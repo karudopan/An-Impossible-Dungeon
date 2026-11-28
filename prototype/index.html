@@ -1,225 +1,162 @@
 <title>絶対にクリア出来ないダンジョン</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.80.1/phaser.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.80.1/phaser.min.js"></script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
 <style>
-/* Layout: 縦に深くなる一本道のダンジョン。上が入口、下が最深部。親指の届く下端に行動バー */
+/* Layout: 画面全体が1台のゲーム機。上にHUD、中央にダンジョンの断面、下に行動ボタン。配色はSweetie 16に統一 */
 :root {
-  --bg: #12141c;
-  --stone: #1b1f2b;
-  --stone-2: #252a39;
-  --line: #363d52;
-  --fg: #ece6d6;
-  --muted: #959bb0;
-  --torch: #e9a23b;
-  --torch-ink: #241703;
-  --blood: #d8594d;
-  --moss: #74c08e;
-  --mana: #86a8ea;
-  --f-display: "DotGothic16", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
-  --f-body: "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
-  --r: 10px;
+  --ink: #1a1c2c; --plum: #5d275d; --red: #b13e53; --orange: #ef7d57; --gold: #ffcd75; --lime: #a7f070;
+  --green: #38b764; --teal: #257179; --navy: #29366f; --blue: #3b5dc9; --sky: #41a6f6; --cyan: #73eff7;
+  --white: #f4f4f4; --silver: #94b0c2; --slate: #566c86; --dusk: #333c57;
+  --px: "DotGothic16", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
   color-scheme: dark;
 }
-html, body { background: var(--bg); color: var(--fg); }
-body { font-family: var(--f-body); font-size: 15px; line-height: 1.6; -webkit-tap-highlight-color: transparent; }
-body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+html, body { height: 100%; background: var(--ink); color: var(--white); }
+body { font-family: var(--px); font-size: 14px; line-height: 1.5; overflow: hidden; -webkit-tap-highlight-color: transparent; }
 button { font: inherit; color: inherit; cursor: pointer; }
-button:focus-visible { outline: 2px solid var(--torch); outline-offset: 2px; }
-button:disabled { cursor: not-allowed; opacity: .4; }
-.num { font-family: var(--f-display); font-variant-numeric: tabular-nums; }
+button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.gut { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.num { font-variant-numeric: tabular-nums; }
+img.ico { width: 32px; height: 32px; image-rendering: pixelated; display: block; flex: none; }
+img.ico.s { width: 16px; height: 16px; }
+img.ico.m { width: 24px; height: 24px; }
+img.ico.l { width: 48px; height: 48px; }
+img.ico.dim { opacity: .35; }
 
-.wrap {
-  max-width: 520px; margin: 0 auto;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 0 calc(120px + env(safe-area-inset-bottom, 0px));
-  display: flex; flex-direction: column; gap: 14px;
+#app { height: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; }
+
+/* ドット絵のウィンドウ */
+.win {
+  background: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--white), inset 0 0 0 4px var(--ink), inset 0 0 0 6px var(--slate);
+  padding: 10px 12px;
 }
 
-/* ヘッダー */
-.hd {
-  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
-  background: var(--bg); padding-block: 10px;
-  display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line);
+/* ドット絵のボタン */
+.pb {
+  background: var(--dusk); color: var(--white); border: 0; border-radius: 0; padding: 8px 12px; white-space: nowrap;
+  box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 4px var(--slate), 0 3px 0 var(--ink);
+  font-size: 14px; line-height: 1.2;
 }
-.hd-day { display: flex; align-items: baseline; gap: 8px; flex: 1; min-width: 0; }
-.hd-cyc { font-size: 12px; color: var(--muted); letter-spacing: .08em; }
-.hd-dnum { font-family: var(--f-display); font-size: 26px; line-height: 1; }
-.hd-dnum small { font-size: 13px; margin-left: 2px; color: var(--muted); }
-.gold { font-family: var(--f-display); font-size: 20px; color: var(--torch); }
-.gold small { font-size: 12px; margin-left: 2px; }
-.icon-btn { background: var(--stone); border: 1px solid var(--line); border-radius: 8px; width: 38px; height: 38px; font-size: 16px; }
+.pb:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 4px var(--slate), 0 1px 0 var(--ink); }
+.pb:disabled { cursor: not-allowed; filter: grayscale(1) brightness(.6); }
+.pb.red { background: var(--red); box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 4px var(--orange), 0 3px 0 var(--ink); }
+.pb.green { background: var(--teal); box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 4px var(--green), 0 3px 0 var(--ink); }
+.pb.gold { background: var(--orange); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 4px var(--gold), 0 3px 0 var(--ink); }
+.pb.on { box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 4px var(--gold), 0 3px 0 var(--ink); color: var(--gold); }
+.pb.sq { width: 40px; height: 40px; padding: 0; display: grid; place-items: center; }
+.pb.wide { width: 100%; padding: 12px; font-size: 16px; }
 
-/* 日数の目盛り */
-.track { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
-.track i { height: 6px; border-radius: 2px; background: var(--stone-2); }
-.track i.done { background: var(--torch); opacity: .45; }
-.track i.now { background: var(--torch); }
-.track i.boss { background: var(--blood); opacity: .5; }
-.track i.boss.now { opacity: 1; }
+/* 上のHUD */
+.top { height: 56px; flex: none; display: flex; align-items: center; gap: 10px; }
+.day { display: flex; align-items: baseline; gap: 4px; flex: 1; min-width: 0; }
+.day small { color: var(--silver); font-size: 12px; }
+.day b { font-weight: 400; font-size: 28px; line-height: 1; }
+.gold { display: flex; align-items: center; gap: 4px; color: var(--gold); font-size: 18px; }
+.gold small { font-size: 12px; }
+.bag { position: relative; }
+.bag i { position: absolute; right: -4px; top: -6px; font-style: normal; font-size: 11px; background: var(--red); color: var(--white); padding: 0 4px; box-shadow: 0 0 0 2px var(--ink); }
+.bt-title { flex: 1; font-size: 18px; }
+.bt-title.boss { color: var(--orange); }
+.speed { display: flex; gap: 6px; }
+.speed .pb { padding: 6px 8px; font-size: 13px; }
 
-/* 予告 */
-.forecast { background: var(--stone); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
-.fc-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.fc-label { font-size: 12px; color: var(--muted); letter-spacing: .08em; }
-.fc-left { font-family: var(--f-display); color: var(--blood); }
-.fc-name { font-family: var(--f-display); font-size: 17px; color: var(--blood); }
-.fc-members { display: flex; flex-wrap: wrap; gap: 10px; }
-.fc-mem { display: flex; align-items: center; gap: 6px; font-size: 13px; }
-.fc-note { font-size: 12px; color: var(--muted); }
-.stars { color: var(--blood); letter-spacing: 2px; }
+/* 情報欄（予告・字幕） */
+.info { height: 84px; flex: none; padding-block: 2px 8px; }
+.info > .win { height: 100%; box-sizing: border-box; }
+.fc { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; color: inherit; cursor: pointer; }
+.fc-l { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.fc-t { font-size: 14px; }
+.fc-t b { font-weight: 400; color: var(--orange); font-size: 18px; }
+.track { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; max-width: 170px; }
+.track i { height: 8px; background: var(--dusk); box-shadow: inset 0 0 0 1px var(--ink); }
+.track i.done { background: var(--slate); }
+.track i.now { background: var(--gold); }
+.track i.boss { background: var(--plum); }
+.track i.boss.now { background: var(--red); }
+.fc-r { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.fc-mem { display: flex; gap: 2px; }
+.fc-r small { font-size: 11px; color: var(--silver); }
+.stars { color: var(--orange); letter-spacing: 1px; }
+.caption { font-size: 14px; line-height: 1.5; overflow: hidden; }
 
-/* トークン */
-.tk {
-  width: 34px; height: 34px; flex: none; display: grid; place-items: center;
-  font-family: var(--f-display); font-size: 16px; line-height: 1; position: relative;
-}
-.tk sub { position: absolute; right: -4px; bottom: -5px; font-size: 10px; background: var(--bg); border: 1px solid currentColor; border-radius: 4px; padding: 1px 3px; line-height: 1; }
-.tk.trap { border: 2px solid var(--torch); color: var(--torch); border-radius: 4px; background: color-mix(in srgb, var(--torch) 10%, transparent); }
-.tk.mon { border: 2px solid var(--moss); color: var(--moss); border-radius: 50%; background: color-mix(in srgb, var(--moss) 12%, transparent); }
-.tk.adv { border: 2px solid var(--blood); color: var(--blood); border-radius: 6px; transform: rotate(45deg); width: 28px; height: 28px; margin: 3px; }
-.tk.adv > span { transform: rotate(-45deg); }
-.tk.adv.unknown { border-style: dashed; color: var(--muted); border-color: var(--muted); }
-.tk.empty { border: 2px dashed var(--line); color: var(--line); border-radius: 4px; }
-.tk.empty.m { border-radius: 50%; }
-.tk.dead { opacity: .3; }
-
-/* ダンジョン */
-.dungeon { display: flex; flex-direction: column; }
-.gate { text-align: center; font-size: 12px; color: var(--muted); letter-spacing: .2em; padding: 4px 0; font-family: var(--f-display); }
-.gate.core { color: var(--torch); }
-.link { width: 2px; height: 14px; background: var(--line); margin: 0 auto; }
-.room {
-  width: 100%; text-align: left; background: var(--stone); border: 1px solid var(--line); border-radius: var(--r);
-  padding: 10px 12px; display: flex; flex-direction: column; gap: 8px;
-}
-.room:active { background: var(--stone-2); }
-.room-hd { display: flex; align-items: center; gap: 8px; font-size: 13px; }
-.room-hd b { font-family: var(--f-display); font-weight: 400; font-size: 15px; }
-.room-cap { margin-left: auto; color: var(--muted); font-size: 12px; }
-.tag { font-size: 11px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--mana); color: var(--mana); }
-.slots { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.slots .sep { width: 1px; height: 26px; background: var(--line); margin: 0 4px; }
-.edit-hint { font-size: 11px; color: var(--muted); }
-
-/* 手持ち */
-.sec-title { font-size: 12px; color: var(--muted); letter-spacing: .08em; display: flex; justify-content: space-between; }
-.inv { display: flex; flex-wrap: wrap; gap: 10px; }
-.inv-empty { font-size: 13px; color: var(--muted); }
-
-/* 行動バー */
-.bar {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
-  background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(6px);
-  border-top: 1px solid var(--line);
-  padding-top: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-}
-.bar-in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.act { background: var(--stone); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 4px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.act b { font-family: var(--f-display); font-weight: 400; font-size: 17px; }
-.act span { font-size: 11px; color: var(--muted); }
-.act.raid b { color: var(--blood); }
-.act.explore b { color: var(--moss); }
-.act.upgrade b { color: var(--torch); }
-.act.boss { grid-column: 1 / -1; background: var(--blood); border-color: var(--blood); color: #fff; padding: 14px; }
-.act.boss b { color: #fff; font-size: 19px; }
-.act.boss span { color: #ffe3df; }
-
-/* シート */
-.scrim { position: fixed; inset: 0; background: rgba(5, 6, 10, .6); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
-.sheet {
-  width: 100%; max-width: 560px; max-height: 88%; overflow-y: auto; background: var(--stone); border: 1px solid var(--line); border-bottom: 0;
-  border-radius: 16px 16px 0 0;
-  padding-top: 16px; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  display: flex; flex-direction: column; gap: 12px;
-}
-.sheet h2 { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: 20px; text-wrap: balance; }
-.sheet h3 { margin: 4px 0 0; font-size: 12px; color: var(--muted); font-weight: 400; letter-spacing: .08em; }
-.sheet p { margin: 0; }
-.sub { font-size: 13px; color: var(--muted); }
-.list { display: flex; flex-direction: column; gap: 8px; }
-.row { display: flex; align-items: center; gap: 12px; background: var(--stone-2); border-radius: 8px; padding: 8px 10px; }
-.row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.row-main b { font-weight: 700; font-size: 14px; }
-.row-main span { font-size: 12px; color: var(--muted); }
-.btn { background: var(--stone-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font-size: 13px; white-space: nowrap; }
-.row .btn { background: var(--stone); }
-.btn.primary { background: var(--torch); border-color: var(--torch); color: var(--torch-ink); font-weight: 700; }
-.btn.danger { border-color: var(--blood); color: var(--blood); }
-.btn.big { padding: 13px; font-size: 15px; width: 100%; }
-.btns { display: flex; gap: 8px; }
-.btns .btn { flex: 1; }
-.place { width: 100%; text-align: left; background: var(--stone-2); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; display: flex; flex-direction: column; gap: 2px; }
-.place b { font-family: var(--f-display); font-weight: 400; font-size: 17px; }
-.place span { font-size: 12px; color: var(--muted); }
-.gain { display: flex; flex-wrap: wrap; gap: 12px; }
-.gain-item { display: flex; align-items: center; gap: 8px; background: var(--stone-2); border-radius: 8px; padding: 8px 12px 8px 8px; }
-.hero-result { font-family: var(--f-display); font-size: 28px; line-height: 1.2; }
-.hero-result.win { color: var(--moss); }
-.hero-result.lose { color: var(--blood); }
-.kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 14px; }
-.kv dt { color: var(--muted); }
-.kv dd { margin: 0; text-align: right; font-family: var(--f-display); }
-.dmg { display: flex; flex-direction: column; gap: 6px; }
-.dmg-row { display: grid; grid-template-columns: 7.5em 1fr 3.5em; gap: 8px; align-items: center; font-size: 13px; }
-.dmg-bar { height: 8px; border-radius: 2px; background: var(--stone-2); overflow: hidden; }
-.dmg-bar i { display: block; height: 100%; background: var(--torch); }
-.dmg-bar i.m { background: var(--moss); }
-.dmg-row .num { text-align: right; }
-.hint { font-size: 13px; background: var(--stone-2); border-left: 3px solid var(--torch); padding: 8px 10px; border-radius: 0 6px 6px 0; }
-.help p, .help li { font-size: 14px; }
-.help ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; }
-
-/* 戦闘（ドット絵の断面図） */
-.battle {
-  position: fixed; inset: 0; z-index: 30; background: #1a1c2c; color: #f4f4f4;
-  display: flex; flex-direction: column;
-  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
-}
-.bt-top, .bt-bottom {
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  max-width: 560px; width: 100%; margin: 0 auto; box-sizing: border-box;
-}
-.bt-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 10px; }
-.bt-top h2 { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: 18px; color: #f4f4f4; }
-.bt-top h2.boss { color: #ef7d57; }
-.speed { display: flex; gap: 4px; }
-.pxbtn {
-  font-family: var(--f-display); font-size: 13px; color: #94b0c2; background: #333c57;
-  border: 0; box-shadow: inset 0 0 0 2px #566c86, 0 2px 0 #1a1c2c; padding: 6px 9px; border-radius: 0;
-}
-.pxbtn.on { color: #ffcd75; box-shadow: inset 0 0 0 2px #ffcd75, 0 2px 0 #1a1c2c; }
-.pxbtn.go { background: #b13e53; color: #f4f4f4; box-shadow: inset 0 0 0 2px #ef7d57, 0 3px 0 #5d275d; font-size: 16px; padding: 12px; width: 100%; }
-.bt-stage { flex: 1; min-height: 0; position: relative; overflow: hidden; display: flex; justify-content: center; align-items: flex-start; }
-.bt-stage canvas { image-rendering: pixelated; }
-.bt-bottom { padding-block: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
-.caption {
-  font-family: var(--f-display); font-size: 14px; line-height: 1.5; min-height: 3em;
-  background: #1a1c2c; box-shadow: inset 0 0 0 2px #f4f4f4, inset 0 0 0 4px #1a1c2c, inset 0 0 0 6px #566c86;
-  padding: 10px 14px; color: #f4f4f4;
-}
+/* ステージ */
+.stage { flex: 1; min-height: 0; position: relative; overflow: hidden; display: flex; justify-content: center; align-items: flex-start; touch-action: none; }
+.stage canvas { image-rendering: pixelated; }
 .banner {
-  position: absolute; left: 0; right: 0; top: 38%; text-align: center; pointer-events: none;
-  font-family: var(--f-display); font-size: 40px; letter-spacing: .08em;
-  text-shadow: 3px 0 0 #1a1c2c, -3px 0 0 #1a1c2c, 0 3px 0 #1a1c2c, 0 -3px 0 #1a1c2c, 3px 3px 0 #1a1c2c;
+  position: absolute; left: 0; right: 0; top: 38%; text-align: center; pointer-events: none; font-size: 40px; letter-spacing: .08em;
+  text-shadow: 3px 0 0 var(--ink), -3px 0 0 var(--ink), 0 3px 0 var(--ink), 0 -3px 0 var(--ink), 3px 3px 0 var(--ink);
   animation: banner .35s steps(4) both;
 }
-.banner.win { color: #a7f070; }
-.banner.lose { color: #b13e53; }
+.banner.win { color: var(--lime); }
+.banner.lose { color: var(--red); }
 @keyframes banner { from { transform: scale(2.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.hint { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); font-size: 12px; color: var(--silver); background: rgba(26, 28, 44, .85); padding: 2px 8px; pointer-events: none; white-space: nowrap; }
+
+/* 下の行動ボタン */
+.bottom { flex: none; padding-block: 8px 12px; }
+.acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.act { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px 6px; }
+.act b { font-weight: 400; font-size: 16px; }
+.act span { font-size: 11px; opacity: .85; }
+.watch { text-align: center; color: var(--silver); padding: 12px; }
+
+/* シート（ウィンドウ） */
+.scrim { position: fixed; inset: 0; background: rgba(13, 14, 22, .7); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+.sheet {
+  width: 100%; max-width: 560px; max-height: 86%; overflow-y: auto; box-sizing: border-box;
+  padding-top: 18px; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 12px;
+}
+.sheet h2 { margin: 0; font-weight: 400; font-size: 20px; color: var(--gold); text-wrap: balance; display: flex; align-items: center; gap: 8px; }
+.sheet h3 { margin: 4px 0 0; font-weight: 400; font-size: 13px; color: var(--silver); letter-spacing: .06em; }
+.sheet p { margin: 0; }
+.sub { font-size: 13px; color: var(--silver); }
+.tag { font-size: 12px; padding: 1px 6px; color: var(--cyan); box-shadow: inset 0 0 0 2px var(--teal); }
+.list { display: flex; flex-direction: column; gap: 6px; }
+.row { display: flex; align-items: center; gap: 10px; background: var(--dusk); box-shadow: inset 0 0 0 2px var(--ink); padding: 6px 8px; }
+.row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.row-main b { font-weight: 400; font-size: 15px; }
+.row-main span { font-size: 12px; color: var(--silver); }
+.lv { color: var(--gold); }
+.slot-empty { width: 32px; height: 32px; flex: none; box-sizing: border-box; border: 2px dashed var(--slate); }
+.place { width: 100%; text-align: left; display: flex; align-items: center; gap: 12px; padding: 10px 12px; }
+.place b { font-weight: 400; font-size: 16px; display: block; }
+.place span { font-size: 12px; opacity: .85; display: block; }
+.btns { display: flex; gap: 8px; }
+.btns .pb { flex: 1; }
+.gain { display: flex; flex-wrap: wrap; gap: 10px; }
+.gain-item { display: flex; align-items: center; gap: 8px; background: var(--dusk); box-shadow: inset 0 0 0 2px var(--ink); padding: 6px 12px 6px 6px; }
+.hero { font-size: 30px; line-height: 1.2; }
+.hero.win { color: var(--lime); }
+.hero.lose { color: var(--red); }
+.party-res { display: flex; gap: 4px; flex-wrap: wrap; }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 0; }
+.kv dt { color: var(--silver); }
+.kv dd { margin: 0; text-align: right; }
+.dmg { display: flex; flex-direction: column; gap: 6px; }
+.dmg-row { display: grid; grid-template-columns: 24px 6.5em 1fr 3em; gap: 8px; align-items: center; font-size: 13px; }
+.dmg-bar { height: 8px; background: var(--dusk); box-shadow: inset 0 0 0 1px var(--ink); }
+.dmg-bar i { display: block; height: 100%; background: var(--orange); }
+.dmg-bar i.m { background: var(--green); }
+.dmg-row .num { text-align: right; }
+.note { font-size: 13px; background: var(--dusk); box-shadow: inset 4px 0 0 var(--orange), inset 0 0 0 2px var(--ink); padding: 8px 10px 8px 14px; }
+.note.good { box-shadow: inset 4px 0 0 var(--green), inset 0 0 0 2px var(--ink); }
+.help ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; }
+.toast { position: fixed; left: 50%; top: calc(150px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 40; max-width: calc(100% - 32px); padding: 10px 16px; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .banner { animation: none; } }
-.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(120px + env(safe-area-inset-bottom, 0px)); z-index: 40; background: var(--stone-2); border: 1px solid var(--blood); border-radius: 8px; padding: 10px 14px; font-size: 14px; max-width: calc(100% - 32px); }
-@media (prefers-reduced-motion: reduce) { .hit { animation: none; } .hpbar i { transition: none; } }
 </style>
 
-<div id="app"></div>
+<div id="app">
+  <header id="top" class="top gut"></header>
+  <section id="info" class="info gut"></section>
+  <div id="stage" class="stage"></div>
+  <nav id="bottom" class="bottom gut"></nav>
+</div>
 <div id="sheet-root"></div>
-<div id="battle-root"></div>
 <div id="toast-root"></div>
 
 <script>
@@ -527,13 +464,15 @@ const Engine = (() => {
 })();
 // ENGINE END
 
-// ---------- UI ----------
+// ---------- UI の基本 ----------
 const E = Engine;
 const rng = Math.random;
 const SAVE_KEY = 'impossible-dungeon-v1';
 let G = null;
 let sheetFn = null;
 let flow = {};
+let game = null;
+let homeScroll = 0;
 
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); } catch (e) {} }
 function load() {
@@ -542,233 +481,11 @@ function load() {
 }
 const $ = sel => document.querySelector(sel);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-
 function itemDef(it) { return it.kind === 'trap' ? E.TRAPS[it.type] : E.MONSTERS[it.type]; }
-function tok(it, opts = {}) {
-  const d = itemDef(it);
-  return `<span class="tk ${it.kind}" title="${esc(d.name)}"><span>${d.ch}</span>${opts.noLv ? '' : `<sub class="num">${it.lv}</sub>`}</span>`;
-}
 function itemStat(it) {
   if (it.kind === 'trap') return `${E.trapDmg(it.type, it.lv)}ダメージ・${itemDef(it).desc}`;
   const st = E.monStats(it.type, it.lv);
-  return `HP ${st.hp}・攻撃 ${st.atk}・経験値 ${it.exp}/${E.expNeed(it.lv)}`;
-}
-function advTok(cls, unknown) {
-  return unknown ? `<span class="tk adv unknown"><span>?</span></span>` : `<span class="tk adv"><span>${E.CLASSES[cls].ch}</span></span>`;
-}
-
-// ---------- メイン画面 ----------
-function render() {
-  const s = G, fc = s.forecast, left = 10 - s.day;
-  const reveal = s.day >= 7;
-  const track = Array.from({ length: 10 }, (_, i) => {
-    const d = i + 1;
-    return `<i class="${d < s.day ? 'done' : ''} ${d === s.day ? 'now' : ''} ${d === 10 ? 'boss' : ''}"></i>`;
-  }).join('');
-
-  const members = reveal
-    ? fc.members.map(m => `<span class="fc-mem">${advTok(m.cls)}${E.CLASSES[m.cls].name} <span class="num">Lv${m.lv}</span></span>`).join('')
-    : fc.members.map(() => `<span class="fc-mem">${advTok(null, true)}</span>`).join('');
-
-  const rooms = s.rooms.map((r, i) => {
-    const traps = [];
-    for (let k = 0; k < r.trapSlots; k++) {
-      const it = r.traps[k] != null ? E.getItem(s, r.traps[k]) : null;
-      traps.push(it ? tok(it) : `<span class="tk empty"></span>`);
-    }
-    const mon = r.mon != null ? tok(E.getItem(s, r.mon)) : `<span class="tk empty m"></span>`;
-    return `<div class="link"></div>
-      <button class="room" data-a="room" data-i="${i}" aria-label="部屋${i + 1}を編集">
-        <div class="room-hd"><b>部屋${i + 1}</b>${r.special ? `<span class="tag">${E.SPECIALS[r.special].name}</span>` : ''}
-          <span class="room-cap">罠 ${r.traps.length}/${r.trapSlots}・モンスター ${r.mon != null ? 1 : 0}/1</span></div>
-        <div class="slots">${traps.join('')}<span class="sep"></span>${mon}</div>
-      </button>`;
-  }).join('');
-
-  const inv = E.inventory(s);
-  const bar = s.day < 10
-    ? `<button class="act raid" data-a="raid"><b>襲来</b><span>お金と経験値</span></button>
-       <button class="act explore" data-a="explore"><b>探索</b><span>罠や卵を探す</span></button>
-       <button class="act upgrade" data-a="upgrade"><b>強化</b><span>お金でLvアップ</span></button>`
-    : `<button class="act boss" data-a="boss"><b>本番の冒険者を迎え撃つ</b><span>突破されたらゲームオーバー</span></button>`;
-
-  $('#app').innerHTML = `
-  <div class="wrap">
-    <header class="hd">
-      <div class="hd-day"><span class="hd-cyc">${s.cycle}周目</span><span class="hd-dnum">${s.day}<small>日目</small></span></div>
-      <div class="gold">${s.gold}<small>G</small></div>
-      <button class="icon-btn" data-a="menu" aria-label="メニュー">≡</button>
-    </header>
-    <div class="track" aria-label="10日のうち${s.day}日目">${track}</div>
-    <section class="forecast">
-      <div class="fc-top"><span class="fc-label">本番の冒険者の予告</span><span class="fc-left">${left > 0 ? `あと${left}日` : '今日'}</span></div>
-      ${fc.name ? `<div class="fc-name">有名パーティ「${fc.name}」</div>` : ''}
-      <div class="fc-members">${members}</div>
-      <div class="fc-note">${reveal ? '職業とレベルが判明した。相手に合わせて対策しよう。' : `${fc.n}人組・強さ <span class="stars">${'★'.repeat(fc.stars)}</span>　7日目に職業が判明する`}</div>
-    </section>
-    <section class="dungeon" aria-label="ダンジョン">
-      <div class="gate">― 入口 ―</div>
-      ${rooms}
-      <div class="link"></div>
-      <div class="gate core">◆ 最深部 ◆</div>
-    </section>
-    <section>
-      <div class="sec-title"><span>手持ち（未配置）</span><span>部屋をタップして配置・無料</span></div>
-      <div class="inv">${inv.length ? inv.map(it => tok(it)).join('') : '<span class="inv-empty">すべて配置済み</span>'}</div>
-    </section>
-  </div>
-  <nav class="bar"><div class="bar-in">${bar}</div></nav>`;
-}
-
-// ---------- シート ----------
-function openSheet(fn) { sheetFn = fn; renderSheet(); }
-function renderSheet() {
-  if (!sheetFn) { $('#sheet-root').innerHTML = ''; return; }
-  $('#sheet-root').innerHTML = `<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-modal="true">${sheetFn()}</div></div>`;
-}
-function closeSheet() { sheetFn = null; renderSheet(); }
-function toast(msg) {
-  $('#toast-root').innerHTML = `<div class="toast">${msg}</div>`;
-  setTimeout(() => { $('#toast-root').innerHTML = ''; }, 2600);
-}
-
-function roomSheet(i) {
-  return () => {
-    const s = G, r = s.rooms[i];
-    const trapRows = [];
-    for (let k = 0; k < r.trapSlots; k++) {
-      const id = r.traps[k];
-      if (id != null) {
-        const it = E.getItem(s, id);
-        trapRows.push(`<div class="row">${tok(it)}<div class="row-main"><b>${itemDef(it).name} Lv${it.lv}</b><span>${itemStat(it)}</span></div><button class="btn" data-a="unplace" data-id="${id}">外す</button></div>`);
-      } else trapRows.push(`<div class="row"><span class="tk empty"></span><div class="row-main"><span>罠の空き枠</span></div></div>`);
-    }
-    const monRow = r.mon != null
-      ? (() => { const it = E.getItem(s, r.mon); return `<div class="row">${tok(it)}<div class="row-main"><b>${itemDef(it).name} Lv${it.lv}</b><span>${itemStat(it)}</span></div><button class="btn" data-a="unplace" data-id="${it.id}">外す</button></div>`; })()
-      : `<div class="row"><span class="tk empty m"></span><div class="row-main"><span>モンスターの空き枠</span></div></div>`;
-    const inv = E.inventory(s);
-    const invRows = inv.map(it => {
-      const full = it.kind === 'trap' ? r.traps.length >= r.trapSlots : r.mon != null;
-      return `<div class="row">${tok(it)}<div class="row-main"><b>${itemDef(it).name} Lv${it.lv}</b><span>${itemStat(it)}</span></div><button class="btn primary" data-a="place" data-id="${it.id}" data-i="${i}" ${full ? 'disabled' : ''}>置く</button></div>`;
-    }).join('');
-    return `<h2>部屋${i + 1}${r.special ? `　<span class="tag">${E.SPECIALS[r.special].name}</span>` : ''}</h2>
-      ${r.special ? `<p class="sub">${E.SPECIALS[r.special].desc}</p>` : ''}
-      <h3>罠（${r.traps.length}/${r.trapSlots}）</h3><div class="list">${trapRows.join('')}</div>
-      <h3>モンスター（${r.mon != null ? 1 : 0}/1）</h3><div class="list">${monRow}</div>
-      <h3>手持ち</h3><div class="list">${invRows || '<p class="sub">手持ちはありません。別の部屋から外すか、探索で入手しよう。</p>'}</div>
-      <button class="btn big" data-a="close">閉じる</button>`;
-  };
-}
-
-function exploreSheet() {
-  return `<h2>どこを探索する？</h2><p class="sub">1〜2個のアイテムが見つかる。卵はすぐに孵る（プロトタイプ仕様）。</p>
-    <div class="list">${E.PLACES.map(p => {
-      const locked = G.cycle < p.unlock;
-      return `<button class="place" data-a="go" data-p="${p.id}" ${locked ? 'disabled' : ''}><b>${p.name}</b><span>${locked ? `${p.unlock}周目から行ける` : p.desc}</span></button>`;
-    }).join('')}</div>
-    <button class="btn big" data-a="close">やめる</button>`;
-}
-function exploreResultSheet(place, results) {
-  return () => `<h2>${place.name}の探索結果</h2>
-    <div class="gain">${results.map(r => r.kind === 'gold'
-      ? `<div class="gain-item"><span class="tk trap" style="border-radius:50%"><span>金</span></span><span class="num">${r.amount}G</span></div>`
-      : `<div class="gain-item">${tok(r)}<span>${itemDef(r).name}${r.kind === 'mon' ? '（卵から孵った）' : ''}</span></div>`).join('')}</div>
-    <p class="sub">手に入れたものは部屋をタップして配置しよう。</p>
-    <button class="btn primary big" data-a="nextday">次の日へ</button>`;
-}
-
-function upgradeSheet() {
-  const s = G;
-  const items = [...s.items].sort((a, b) => (E.roomOf(s, a.id) < 0) - (E.roomOf(s, b.id) < 0) || a.kind.localeCompare(b.kind));
-  const rows = items.map(it => {
-    const cost = E.upgradeCost(it.lv), ri = E.roomOf(s, it.id);
-    return `<div class="row">${tok(it)}<div class="row-main"><b>${itemDef(it).name} Lv${it.lv}</b><span>${ri >= 0 ? `部屋${ri + 1}` : '未配置'}・${itemStat(it)}</span></div>
-      <button class="btn primary" data-a="up" data-id="${it.id}" ${s.gold < cost ? 'disabled' : ''}>Lv${it.lv + 1}へ <span class="num">${cost}G</span></button></div>`;
-  }).join('');
-  return `<h2>強化</h2><p class="sub">所持金 <span class="num" style="color:var(--torch)">${s.gold}G</span>。お金がある限り何回でも強化できる。費用は「今のLv×50G」。</p>
-    <div class="list">${rows}</div>
-    <div class="btns">${flow.bought ? '' : '<button class="btn" data-a="close">やめる</button>'}
-      <button class="btn primary" data-a="upDone" ${flow.bought ? '' : 'disabled'}>強化を終えて次の日へ</button></div>`;
-}
-
-function resultSheet() {
-  const { res, set, isBoss } = flow;
-  const total = res.party.length;
-  const srcs = Object.values(res.src).sort((a, b) => b.dmg - a.dmg);
-  const max = Math.max(1, ...srcs.map(x => x.dmg));
-  const hints = E.analyze(G, res);
-  const ups = set.exp.filter(e => e.ups > 0).map(e => { const it = E.getItem(G, e.id); return `${itemDef(it).name}がLv${e.lv}に上がった`; });
-  let title, cls, btn;
-  if (!res.breached) { title = isBoss ? '本番の冒険者を撃退！' : '撃退成功'; cls = 'win'; }
-  else { title = isBoss ? 'ダンジョンは攻略された' : '突破された'; cls = 'lose'; }
-  if (isBoss && res.breached) btn = `<button class="btn primary big" data-a="gameover">結果を見る</button>`;
-  else if (isBoss) btn = `<button class="btn primary big" data-a="expandOpen">ダンジョンを拡張する</button>`;
-  else btn = `<button class="btn primary big" data-a="nextday">次の日へ</button>`;
-  return `<div class="hero-result ${cls}">${title}</div>
-    ${!isBoss && res.breached ? '<p class="sub">無名の冒険者なので噂は広まらない。ペナルティはないが報酬もなし。</p>' : ''}
-    <dl class="kv">
-      <dt>倒した冒険者</dt><dd>${res.defeated} / ${total}人</dd>
-      <dt>手に入れたお金</dt><dd style="color:var(--torch)">${set.gold}G</dd>
-    </dl>
-    ${ups.length ? `<div class="hint" style="border-color:var(--moss)">${ups.join('<br>')}</div>` : ''}
-    <h3 style="margin:0">活躍した罠・モンスター</h3>
-    <div class="dmg">${srcs.length ? srcs.map(x => `<div class="dmg-row"><span>${esc(x.name)}</span><span class="dmg-bar"><i class="${x.kind === 'mon' ? 'm' : ''}" style="width:${(x.dmg / max * 100).toFixed(0)}%"></i></span><span class="num">${x.dmg}${x.kills ? ` <small>撃破${x.kills}</small>` : ''}</span></div>`).join('') : '<p class="sub">ダメージを与えられなかった。</p>'}</div>
-    ${hints.map(h => `<div class="hint">${esc(h)}</div>`).join('')}
-    ${btn}`;
-}
-
-function expandSheet() {
-  const sp = flow.special;
-  if (flow.widen) {
-    return `<h2>どの部屋を広げる？</h2><p class="sub">選んだ部屋の罠の枠が1つ増える。</p>
-      <div class="list">${G.rooms.map((r, i) => `<button class="place" data-a="widen" data-i="${i}"><b>部屋${i + 1}</b><span>罠の枠 ${r.trapSlots} → ${r.trapSlots + 1}</span></button>`).join('')}</div>
-      <button class="btn big" data-a="widenBack">戻る</button>`;
-  }
-  return `<h2>ダンジョンを拡張する</h2><p class="sub">報酬 <span class="num" style="color:var(--torch)">${flow.set.gold}G</span> を手に入れた。拡張を1つ選ぼう。</p>
-    <div class="list">
-      <button class="place" data-a="exAdd"><b>部屋を増やす</b><span>最深部の手前に部屋を追加（罠2・モンスター1）</span></button>
-      <button class="place" data-a="exWiden"><b>部屋を広げる</b><span>既存の部屋の罠の枠を1つ増やす</span></button>
-      <button class="place" data-a="exSpecial"><b>特殊な部屋「${E.SPECIALS[sp].name}」</b><span>${E.SPECIALS[sp].desc}</span></button>
-    </div>`;
-}
-
-function gameOverSheet() {
-  const beaten = G.bossesBeaten;
-  return `<div class="hero-result lose">ゲームオーバー</div>
-    <p>${G.cycle}周目の本番で、ダンジョンは攻略されてしまった。「絶対にクリア出来ない」の看板は下ろすことに…</p>
-    <dl class="kv"><dt>撃退した本番</dt><dd>${beaten}回</dd><dt>耐えた日数</dt><dd>${(G.cycle - 1) * 10 + 10}日</dd></dl>
-    <button class="btn primary big" data-a="restart">最初から挑戦する</button>`;
-}
-
-function menuSheet() {
-  return `<h2>メニュー</h2>
-    <div class="list">
-      <button class="place" data-a="help"><b>遊び方</b><span>ルールの確認</span></button>
-      ${flow.confirmReset
-        ? `<div class="row"><div class="row-main"><b>本当に最初からやり直す？</b><span>今のダンジョンは消える</span></div><button class="btn danger" data-a="restart">やり直す</button></div>`
-        : `<button class="place" data-a="askReset"><b>最初からやり直す</b><span>新しいダンジョンで始める</span></button>`}
-    </div>
-    <button class="btn big" data-a="close">閉じる</button>`;
-}
-
-function helpSheet() {
-  return `<div class="help" style="display:flex;flex-direction:column;gap:12px">
-    <h2>遊び方</h2>
-    <p>あなたはダンジョンの主。10日ごとにやってくる<b>本番の冒険者</b>に最深部までたどり着かれたらゲームオーバー。</p>
-    <h3>1日に1つ行動を選ぶ</h3>
-    <ul>
-      <li><b style="color:var(--blood)">襲来</b>：無名の冒険者を呼ぶ。撃退するとお金、戦ったモンスターは経験値を得る。突破されても報酬がないだけ。</li>
-      <li><b style="color:var(--moss)">探索</b>：行き先を選んで罠やモンスターの卵を探す。</li>
-      <li><b style="color:var(--torch)">強化</b>：お金で罠やモンスターのレベルを上げる。</li>
-    </ul>
-    <h3>配置は無料</h3>
-    <p>部屋をタップすると、いつでも罠とモンスターを置き換えられる。1部屋に罠2つ・モンスター1体まで。</p>
-    <h3>予告を見て対策する</h3>
-    <ul>
-      <li>戦士はHPが高い。盗賊は罠を見破る。魔法使いは攻撃力が高い。僧侶は仲間を回復する（3周目から）。</li>
-      <li>7日目に本番の冒険者の職業が判明する。</li>
-    </ul>
-    <button class="btn primary big" data-a="close">はじめる</button></div>`;
+  return `HP${st.hp}・攻撃${st.atk}・${itemDef(it).desc}`;
 }
 
 // ---------- 戦闘の再生（ドット絵の断面図） ----------
@@ -848,6 +565,7 @@ const DIGITS = {
   '3': ['111', '001', '111', '001', '111'], '4': ['101', '101', '111', '001', '001'], '5': ['111', '100', '111', '001', '111'],
   '6': ['111', '100', '111', '101', '111'], '7': ['111', '001', '010', '010', '010'], '8': ['111', '101', '111', '101', '111'],
   '9': ['111', '101', '111', '001', '111'], '+': ['000', '010', '111', '010', '000'],
+  'L': ['100', '100', '100', '100', '111'], 'v': ['000', '101', '101', '101', '010'],
 };
 
 const BW = 180, TOP = 48, PITCH = 72, FLOOR = 52;
@@ -895,8 +613,8 @@ function numTex(sc, text, color) {
 }
 
 // 背景（岩盤・部屋・はしご）を1枚の絵として描く
-function drawWorld(sc, nRooms, specials) {
-  const H = TOP + (nRooms + 1) * PITCH + 8;
+function drawWorld(sc, nRooms, specials, minH = 0) {
+  const H = Math.max(TOP + (nRooms + 1) * PITCH + 8, minH);
   const t = sc.textures.createCanvas('world', BW, H);
   const ctx = t.getContext();
   const img = ctx.createImageData(BW, H);
@@ -1100,7 +818,7 @@ function killActor(a) {
 // ---- 1つ1つの出来事を演じる ----
 async function act(e, i) {
   const sc = bt.sc;
-  bt.capEl.textContent = e.text;
+  setCaption(e.text);
   switch (e.type) {
     case 'start': {
       bt.actors.forEach((a, k) => { a.spr.setPosition(-10 - k * 15, 26); a.spr.flipX = false; });
@@ -1268,18 +986,268 @@ function showBanner(text, cls) {
   const b = document.createElement('div');
   b.className = `banner ${cls}`;
   b.textContent = text;
-  bt.stageEl.appendChild(b);
+  $('#stage').appendChild(b);
 }
 
+// ---------- UI用のドット絵アイコン ----------
+const ICONS = {
+  i_spike: ['................', '................', '................', '................', '...#....#....#..', '..#M#..#M#..#M#.', '..#m#..#m#..#m#.', '.#Mmn##Mmn##Mmn#',
+    '.#Mmn##Mmn##Mmn#', '################', '#mmmmmmmmmmmmmn#', '#nnnnnnnnnnnnnN#', '################', '................', '................', '................'],
+  i_rock: ['................', '................', '.....######.....', '...##mmmmnn##...', '..#mMMmmmnnnn#..', '..#mMmmmmnnnN#..', '.#mmmmmmnnnnNN#.', '.#mmmmmnnnnnNN#.',
+    '.#nmmmnnnnnNNN#.', '.#nnnnnnnnNNNN#.', '..#nnnnnnNNNN#..', '..#NnnnNNNNNN#..', '...##NNNNNN##...', '.....######.....', '................', '................'],
+  i_curse: ['................', '......#.........', '.....#P#........', '....#PP#..#.....', '....#PPp##P#....', '...#PPppppP#....', '...#PpppppP#....', '..#Ppp#pp#pu#...',
+    '..#Ppp#pp#pu#...', '..#Ppppppppu#...', '..#pppp##ppu#...', '...#pppppuu#....', '....#uuuuu#.....', '.....#####......', '................', '................'],
+  i_fire: ['................', '.......#........', '......#2#.......', '.....#232#......', '....#23332#.....', '...#2331332#....', '...#2311132#....', '...#2311132#....',
+    '....#23332#.....', '.##############.', '.#nNnNnNnNnNnN#.', '.##############.', '................', '................', '................', '................'],
+  i_gold: ['................', '................', '.....######.....', '....#YYyyyy#....', '...#YyyyyyyO#...', '...#yyOOOOyO#...', '...#yyOyyyyO#...', '...#yyyOOyyO#...',
+    '...#yyyyyOyO#...', '...#yyOOOOyO#...', '...#oyyyyyyO#...', '....#oooooo#....', '.....######.....', '................', '................', '................'],
+  i_bag: ['................', '................', '......####......', '.....#tTTt#.....', '......#yy#......', '....##tTTt##....', '...#tTTTTTtl#...', '..#tTTTTTTTtl#..',
+    '..#tTTTyTTTtl#..', '..#tTTyyyTTtl#..', '..#tTTTyTTTtl#..', '..#ttTTTTTtll#..', '...#lltttlll#...', '....########....', '................', '................'],
+  i_up: ['................', '.......##.......', '......#GG#......', '.....#GGgg#.....', '....#GGgggg#....', '...#GGgggggh#...', '..####Gggh####..', '.....#Gggh#.....',
+    '.....#Gggh#.....', '.....#Gggh#.....', '.....#gghh#.....', '.....######.....', '................', '................', '................', '................'],
+};
+const urlCache = {};
+function pxURL(key, solid) {
+  const ck = key + (solid || '');
+  if (urlCache[ck]) return urlCache[ck];
+  const rows = SPR16[key] || ICONS[key];
+  const c = document.createElement('canvas');
+  c.width = 16; c.height = 16;
+  const x = c.getContext('2d');
+  rows.forEach((r, yy) => [...r].forEach((ch, xx) => {
+    if (ch === '.' || !SP_PAL[ch]) return;
+    x.fillStyle = solid || SP_PAL[ch];
+    x.fillRect(xx, yy, 1, 1);
+  }));
+  return (urlCache[ck] = c.toDataURL());
+}
+const ico = (key, cls = '', solid) => `<img class="ico ${cls}" src="${pxURL(key, solid)}" alt="">`;
+const itemKey = it => (it.kind === 'trap' ? 'i_' + it.type : 'm_' + it.type + '0');
+const advKey = cls => cls + '0';
+
+// ---------- HUD ----------
+function render() {
+  const battle = bt && bt.mode === 'battle';
+  $('#top').innerHTML = battle ? battleTop() : homeTop();
+  $('#info').innerHTML = battle ? `<div class="win caption" id="caption" aria-live="polite">${esc(bt.caption || '')}</div>` : forecastHTML();
+  $('#bottom').innerHTML = battle ? battleBottom() : homeBottom();
+}
+function homeTop() {
+  const inv = E.inventory(G).length;
+  return `<div class="day"><small>${G.cycle}周目</small><b class="num">${G.day}</b><small>日目</small></div>
+    <div class="gold">${ico('i_gold', 'm')}<span class="num">${G.gold}</span><small>G</small></div>
+    <button class="pb sq bag" data-a="bag" aria-label="手持ち">${ico('i_bag', 'm')}${inv ? `<i>${inv}</i>` : ''}</button>
+    <button class="pb sq" data-a="menu" aria-label="メニュー">≡</button>`;
+}
+function forecastHTML() {
+  const fc = G.forecast, left = 10 - G.day, reveal = G.day >= 7;
+  const track = Array.from({ length: 10 }, (_, i) => `<i class="${i + 1 < G.day ? 'done' : ''} ${i + 1 === G.day ? 'now' : ''} ${i === 9 ? 'boss' : ''}"></i>`).join('');
+  const mem = fc.members.map(m => ico(advKey(m.cls), 'm', reveal ? null : '#566c86')).join('');
+  return `<button class="win fc" data-a="forecast">
+    <div class="fc-l"><div class="fc-t">${left > 0 ? `本番の襲来まで あと<b class="num">${left}</b>日` : '<b>今日は本番の襲来</b>'}</div><div class="track">${track}</div></div>
+    <div class="fc-r"><div class="fc-mem">${mem}</div><small>${reveal ? (fc.name ? `「${fc.name}」` : '職業が判明') : `<span class="stars">${'★'.repeat(fc.stars)}</span> 7日目に判明`}</small></div>
+  </button>`;
+}
+function homeBottom() {
+  if (G.day >= 10) {
+    return `<button class="pb red wide" data-a="boss">本番の冒険者を迎え撃つ<br><span style="font-size:12px">突破されたらゲームオーバー</span></button>`;
+  }
+  return `<div class="acts">
+    <button class="pb red act" data-a="raid">${ico('warrior0')}<b>襲来</b><span>お金と経験値</span></button>
+    <button class="pb green act" data-a="explore">${ico('i_bag')}<b>探索</b><span>罠や卵を探す</span></button>
+    <button class="pb gold act" data-a="upgrade">${ico('i_up')}<b>強化</b><span>お金でLvアップ</span></button>
+  </div>`;
+}
+function battleTop() {
+  return `<div class="bt-title ${bt.isBoss ? 'boss' : ''}">${bt.isBoss ? '本番の襲来' : '冒険者の襲来'}</div>
+    <div class="speed">${SPEEDS.map((s, i) => `<button class="pb ${bt.speed === i ? 'on' : ''}" data-a="speed" data-i="${i}">×${s}</button>`).join('')}
+    ${bt.done ? '' : '<button class="pb" data-a="skip">スキップ</button>'}</div>`;
+}
+function battleBottom() {
+  return bt.done ? '<button class="pb red wide" data-a="btResult">結果を見る</button>' : '<div class="watch">冒険者がダンジョンを進んでいる…</div>';
+}
+function setCaption(t) {
+  bt.caption = t;
+  const c = $('#caption');
+  if (c) c.textContent = t;
+}
+
+// ---------- シート ----------
+function openSheet(fn) { sheetFn = fn; renderSheet(); }
+function renderSheet() {
+  if (!sheetFn) { $('#sheet-root').innerHTML = ''; return; }
+  $('#sheet-root').innerHTML = `<div class="scrim" data-a="scrim"><div class="win sheet" role="dialog" aria-modal="true">${sheetFn()}</div></div>`;
+}
+function closeSheet() { sheetFn = null; renderSheet(); }
+function toast(msg) {
+  $('#toast-root').innerHTML = `<div class="win toast">${msg}</div>`;
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => { $('#toast-root').innerHTML = ''; }, 2600);
+}
+const itemRow = (it, right) => `<div class="row">${ico(itemKey(it))}<div class="row-main"><b>${itemDef(it).name} <span class="lv">Lv${it.lv}</span></b><span>${itemStat(it)}</span></div>${right || ''}</div>`;
+
+function roomSheet(i) {
+  return () => {
+    const r = G.rooms[i];
+    const trapRows = [];
+    for (let k = 0; k < r.trapSlots; k++) {
+      const id = r.traps[k];
+      trapRows.push(id != null
+        ? itemRow(E.getItem(G, id), `<button class="pb" data-a="unplace" data-id="${id}">外す</button>`)
+        : '<div class="row"><span class="slot-empty"></span><div class="row-main"><span>罠の空き枠</span></div></div>');
+    }
+    const monRow = r.mon != null
+      ? itemRow(E.getItem(G, r.mon), `<button class="pb" data-a="unplace" data-id="${r.mon}">外す</button>`)
+      : '<div class="row"><span class="slot-empty" style="border-radius:50%"></span><div class="row-main"><span>モンスターの空き枠</span></div></div>';
+    const inv = E.inventory(G).map(it => {
+      const full = it.kind === 'trap' ? r.traps.length >= r.trapSlots : r.mon != null;
+      return itemRow(it, `<button class="pb gold" data-a="place" data-id="${it.id}" data-i="${i}" ${full ? 'disabled' : ''}>置く</button>`);
+    }).join('');
+    return `<h2>部屋${i + 1}${r.special ? `<span class="tag">${E.SPECIALS[r.special].name}</span>` : ''}</h2>
+      ${r.special ? `<p class="sub">${E.SPECIALS[r.special].desc}</p>` : ''}
+      <h3>罠 ${r.traps.length}/${r.trapSlots}</h3><div class="list">${trapRows.join('')}</div>
+      <h3>モンスター ${r.mon != null ? 1 : 0}/1</h3><div class="list">${monRow}</div>
+      <h3>手持ち</h3><div class="list">${inv || '<p class="sub">手持ちはありません。ほかの部屋から外すか、探索で手に入れよう。</p>'}</div>
+      <button class="pb wide" data-a="close">閉じる</button>`;
+  };
+}
+function bagSheet() {
+  const inv = E.inventory(G);
+  return `<h2>${ico('i_bag', 'm')}手持ち</h2>
+    <p class="sub">置きたい部屋をダンジョンの中でタップすると配置できる（無料）。</p>
+    <div class="list">${inv.map(it => itemRow(it)).join('') || '<p class="sub">すべて配置済み。</p>'}</div>
+    <button class="pb wide" data-a="close">閉じる</button>`;
+}
+function forecastSheet() {
+  const fc = G.forecast, reveal = G.day >= 7;
+  const rows = fc.members.map(m => {
+    const c = E.CLASSES[m.cls];
+    return reveal
+      ? `<div class="row">${ico(advKey(m.cls))}<div class="row-main"><b>${c.name} <span class="lv">Lv${m.lv}</span></b><span>${c.desc}</span></div></div>`
+      : `<div class="row">${ico(advKey(m.cls), '', '#566c86')}<div class="row-main"><b>？？？</b><span>7日目に判明する</span></div></div>`;
+  }).join('');
+  return `<h2>本番の冒険者${fc.name ? `「${fc.name}」` : ''}</h2>
+    <p class="sub">${fc.n}人組・強さ <span class="stars">${'★'.repeat(fc.stars)}</span>。10日目にやってくる。突破されたらゲームオーバー。</p>
+    <div class="list">${rows}</div>
+    <button class="pb wide" data-a="close">閉じる</button>`;
+}
+const PLACE_ICON = { forest: 'm_goblin0', mine: 'i_spike', grave: 'm_skeleton0', volcano: 'i_fire' };
+function exploreSheet() {
+  return `<h2>${ico('i_bag', 'm')}どこを探索する？</h2><p class="sub">1〜2個見つかる。卵はすぐに孵る（プロトタイプ仕様）。</p>
+    <div class="list">${E.PLACES.map(p => {
+      const locked = G.cycle < p.unlock;
+      return `<button class="pb place" data-a="go" data-p="${p.id}" ${locked ? 'disabled' : ''}>${ico(PLACE_ICON[p.id])}<span><b>${p.name}</b><span>${locked ? `${p.unlock}周目から行ける` : p.desc}</span></span></button>`;
+    }).join('')}</div>
+    <button class="pb wide" data-a="close">やめる</button>`;
+}
+function exploreResultSheet(place, results) {
+  const fn = () => `<h2>${place.name}の探索結果</h2>
+    <div class="gain">${results.map(r => r.kind === 'gold'
+      ? `<div class="gain-item">${ico('i_gold', 'l')}<span class="num">${r.amount}G</span></div>`
+      : `<div class="gain-item">${ico(itemKey(r), 'l')}<span>${itemDef(r).name}${r.kind === 'mon' ? '<br><span class="sub">卵から孵った</span>' : ''}</span></div>`).join('')}</div>
+    <p class="sub">部屋をタップして配置しよう。</p>
+    <button class="pb gold wide" data-a="nextday">次の日へ</button>`;
+  fn.locked = true;
+  return fn;
+}
+function upgradeSheet() {
+  const items = [...G.items].sort((a, b) => (E.roomOf(G, a.id) < 0) - (E.roomOf(G, b.id) < 0) || a.kind.localeCompare(b.kind));
+  const rows = items.map(it => {
+    const cost = E.upgradeCost(it.lv);
+    return itemRow(it, `<button class="pb gold" data-a="up" data-id="${it.id}" ${G.gold < cost ? 'disabled' : ''}>Lv${it.lv + 1}<br><span class="num">${cost}G</span></button>`);
+  }).join('');
+  return `<h2>${ico('i_up', 'm')}強化</h2>
+    <p class="sub">所持金 <span class="lv num">${G.gold}G</span>。お金がある限り何回でも強化できる。費用は「今のLv×50G」。</p>
+    <div class="list">${rows}</div>
+    <div class="btns">${flow.bought ? '' : '<button class="pb" data-a="close">やめる</button>'}
+      <button class="pb gold" data-a="upDone" ${flow.bought ? '' : 'disabled'}>強化を終えて次の日へ</button></div>`;
+}
+function resultSheet() {
+  const { res, set, isBoss } = flow;
+  const srcs = Object.entries(res.src).sort((a, b) => b[1].dmg - a[1].dmg);
+  const max = Math.max(1, ...srcs.map(([, x]) => x.dmg));
+  const hints = E.analyze(G, res);
+  const ups = set.exp.filter(e => e.ups > 0).map(e => { const it = E.getItem(G, e.id); return `${itemDef(it).name}がLv${e.lv}に上がった！`; });
+  const win = !res.breached;
+  const title = win ? (isBoss ? '本番の冒険者を撃退！' : '撃退成功！') : (isBoss ? 'ダンジョンは攻略された…' : '突破された…');
+  const btn = isBoss && !win ? '<button class="pb red wide" data-a="gameover">結果を見る</button>'
+    : isBoss ? '<button class="pb gold wide" data-a="expandOpen">ダンジョンを拡張する</button>'
+      : '<button class="pb gold wide" data-a="nextday">次の日へ</button>';
+  const party = res.party.map(a => ico(advKey(a.cls), a.hp > 0 ? '' : 'dim')).join('');
+  return `<div class="hero ${win ? 'win' : 'lose'}">${title}</div>
+    ${!isBoss && !win ? '<p class="sub">無名の冒険者なので噂は広まらない。ペナルティはないが報酬もなし。</p>' : ''}
+    <div class="party-res">${party}</div>
+    <dl class="kv"><dt>倒した冒険者</dt><dd class="num">${res.defeated} / ${res.party.length}人</dd>
+      <dt>手に入れたお金</dt><dd class="num lv">${set.gold}G</dd></dl>
+    ${ups.map(u => `<div class="note good">${u}</div>`).join('')}
+    <h3>活躍した罠・モンスター</h3>
+    <div class="dmg">${srcs.length ? srcs.map(([key, x]) => {
+      const it = E.getItem(G, +key.slice(1));
+      return `<div class="dmg-row">${it ? ico(itemKey(it), 'm') : '<span></span>'}<span>${esc(x.name)}</span><span class="dmg-bar"><i class="${x.kind === 'mon' ? 'm' : ''}" style="width:${(x.dmg / max * 100).toFixed(0)}%"></i></span><span class="num">${x.dmg}</span></div>`;
+    }).join('') : '<p class="sub">ダメージを与えられなかった。</p>'}</div>
+    ${hints.map(h => `<div class="note">${esc(h)}</div>`).join('')}
+    ${btn}`;
+}
+function expandSheet() {
+  if (flow.widen) {
+    return `<h2>どの部屋を広げる？</h2><p class="sub">選んだ部屋の罠の枠が1つ増える。</p>
+      <div class="list">${G.rooms.map((r, i) => `<button class="pb place" data-a="widen" data-i="${i}"><span><b>部屋${i + 1}</b><span>罠の枠 ${r.trapSlots} → ${r.trapSlots + 1}</span></span></button>`).join('')}</div>
+      <button class="pb wide" data-a="widenBack">戻る</button>`;
+  }
+  const sp = flow.special;
+  return `<h2>ダンジョンを拡張する</h2><p class="sub">報酬 <span class="lv num">${flow.set.gold}G</span> を手に入れた。拡張を1つ選ぼう。</p>
+    <div class="list">
+      <button class="pb place" data-a="exAdd"><span><b>部屋を増やす</b><span>最深部の手前に部屋を追加（罠2・モンスター1）</span></span></button>
+      <button class="pb place" data-a="exWiden"><span><b>部屋を広げる</b><span>今ある部屋の罠の枠を1つ増やす</span></span></button>
+      <button class="pb place green" data-a="exSpecial"><span><b>特殊な部屋「${E.SPECIALS[sp].name}」</b><span>${E.SPECIALS[sp].desc}</span></span></button>
+    </div>`;
+}
+function gameOverSheet() {
+  return `<div class="hero lose">ゲームオーバー</div>
+    <p>${G.cycle}周目の本番で、ダンジョンは攻略されてしまった。「絶対にクリア出来ない」の看板は下ろすことに…</p>
+    <dl class="kv"><dt>撃退した本番</dt><dd class="num">${G.bossesBeaten}回</dd><dt>耐えた日数</dt><dd class="num">${G.cycle * 10}日</dd></dl>
+    <button class="pb gold wide" data-a="restart">最初から挑戦する</button>`;
+}
+function menuSheet() {
+  return `<h2>メニュー</h2>
+    <div class="list">
+      <button class="pb place" data-a="help"><span><b>遊び方</b><span>ルールの確認</span></span></button>
+      ${flow.confirmReset
+        ? '<div class="row"><div class="row-main"><b>本当に最初からやり直す？</b><span>今のダンジョンは消える</span></div><button class="pb red" data-a="restart">やり直す</button></div>'
+        : '<button class="pb place" data-a="askReset"><span><b>最初からやり直す</b><span>新しいダンジョンで始める</span></span></button>'}
+    </div>
+    <button class="pb wide" data-a="close">閉じる</button>`;
+}
+function helpSheet() {
+  return `<div class="help" style="display:flex;flex-direction:column;gap:12px">
+    <h2>遊び方</h2>
+    <p>あなたはダンジョンの主。10日ごとにやってくる<span class="lv">本番の冒険者</span>に、最深部の宝玉までたどり着かれたらゲームオーバー。</p>
+    <h3>1日に1つ、行動を選ぶ</h3>
+    <ul>
+      <li><span style="color:var(--orange)">襲来</span>：無名の冒険者を呼ぶ。撃退するとお金が入り、戦ったモンスターは経験値を得る。突破されても報酬がないだけ。</li>
+      <li><span style="color:var(--lime)">探索</span>：行き先を選んで、罠やモンスターの卵を探す。</li>
+      <li><span style="color:var(--gold)">強化</span>：お金で罠やモンスターのレベルを上げる。</li>
+    </ul>
+    <h3>配置は無料</h3>
+    <p>ダンジョンの部屋をタップすると、いつでも罠とモンスターを置き換えられる。画面を上下にドラッグすると深い部屋も見られる。</p>
+    <h3>予告を見て対策する</h3>
+    <ul>
+      <li>戦士はHPが高い。盗賊は罠を見破る。魔法使いは攻撃力が高い。僧侶は仲間を回復する（3周目から）。</li>
+      <li>7日目に本番の冒険者の職業が判明する。</li>
+    </ul>
+    <button class="pb gold wide" data-a="close">はじめる</button></div>`;
+}
+
+// ---------- 戦闘の進行 ----------
 async function playAll() {
+  const my = bt;
   const evs = bt.res.events;
-  // 決着の一撃（最後の冒険者が倒れる出来事）を探す
   let decisive = -1;
   if (!bt.res.breached) {
     for (let i = evs.length - 1; i >= 0; i--) if (evs[i].type !== 'win') { decisive = i; break; }
   }
   for (let i = 0; i < evs.length; i++) {
-    if (!bt) return;
+    if (bt !== my) return;
     const climax = i === decisive && !bt.skipping;
     if (climax) {
       const target = bt.actors.find((a, k) => !a.dead && evs[i].hp[k] <= 0) || leader();
@@ -1289,6 +1257,7 @@ async function playAll() {
       await wait(250);
     }
     await act(evs[i], i);
+    if (bt !== my) return;
     if (climax) {
       await hitstop(320);
       bt.slow = 1;
@@ -1296,38 +1265,57 @@ async function playAll() {
       bt.sc.cameras.main.zoomTo(1, 400);
     }
   }
-  if (!bt) return;
+  if (bt !== my) return;
   bt.done = true;
-  renderBattleHud();
+  render();
 }
 
-function battleScene() {
+function newState(mode, extra = {}) {
   return {
-    key: 'battle',
+    mode, speed: 0, slow: 1, skipping: false, done: false, pending: new Set(), dir: 1, room: 0,
+    focus: null, curMon: null, actors: [], monList: [], caption: '', ...extra,
+  };
+}
+function dashRect(g, x, y, w, h) {
+  g.fillStyle(0x94b0c2, 0.55);
+  for (let i = 0; i < w; i += 2) { g.fillRect(x + i, y, 1, 1); g.fillRect(x + i, y + h - 1, 1, 1); }
+  for (let j = 0; j < h; j += 2) { g.fillRect(x, y + j, 1, 1); g.fillRect(x + w - 1, y + j, 1, 1); }
+}
+function roomAt(wy) {
+  const r = Math.floor((wy - TOP) / PITCH);
+  if (r < 0 || r >= G.rooms.length) return -1;
+  return wy - ceilY(r) <= FLOOR + 4 ? r : -1;
+}
+
+function dungeonScene() {
+  return {
+    key: 'dungeon',
     create() {
       const sc = this;
       bt.sc = sc;
+      sc.time.paused = false;
       for (const k in SPR) { makeTex(sc, k, SPR[k]); makeTex(sc, k + 'w', SPR[k], '#f4f4f4'); }
       for (const k in SPR16) { makeTex(sc, k, SPR16[k], null, SP_PAL); makeTex(sc, k + 'w', SPR16[k], '#f4f4f4', SP_PAL); }
+      if (sc.textures.exists('world')) sc.textures.remove('world');
       const n = G.rooms.length;
-      const H = drawWorld(sc, n, G.rooms.map(r => r.special).concat([null]));
+      const H = drawWorld(sc, n, G.rooms.map(r => r.special).concat([null]), Math.ceil(sc.scale.height));
+      bt.worldH = H;
       sc.add.image(0, 0, 'world').setOrigin(0, 0);
       bt.nRooms = n;
-      // 松明と灯り
       bt.torches = [];
-      const glow = sc.add.graphics().setBlendMode(Phaser.BlendModes.ADD).setDepth(5);
-      bt.glow = glow;
-      for (let r = 0; r <= n; r++) for (const x of [58, 122]) {
-        const t = sc.add.image(x, ceilY(r) + 22, 'torch0').setOrigin(0.5, 1).setDepth(6);
-        bt.torches.push(t);
-      }
-      // 最深部の宝玉
+      bt.glow = sc.add.graphics().setBlendMode(Phaser.BlendModes.ADD).setDepth(5);
+      for (let r = 0; r <= n; r++) for (const x of [58, 122]) bt.torches.push(sc.add.image(x, ceilY(r) + 22, 'torch0').setOrigin(0.5, 1).setDepth(6));
       bt.gem = sc.add.image(BW / 2, floorY(n), 'gem').setOrigin(0.5, 1).setDepth(10);
+      const home = bt.mode === 'home';
+      const marks = home ? sc.add.graphics().setDepth(11) : null;
+      const label = (x, y, lv) => { if (home) sc.add.image(x, y, numTex(sc, 'Lv' + lv, '4')).setOrigin(0.5, 1).setDepth(57); };
       // 罠
       bt.traps = {};
       G.rooms.forEach((room, r) => {
-        room.traps.forEach((id, k) => {
-          const it = E.getItem(G, id), x = Math.round(trapX(r, k, room.trapSlots));
+        for (let k = 0; k < room.trapSlots; k++) {
+          const x = Math.round(trapX(r, k, room.trapSlots)), id = room.traps[k];
+          if (id == null) { if (home) dashRect(marks, x - 7, floorY(r) - 5, 14, 6); continue; }
+          const it = E.getItem(G, id);
           let spr;
           if (it.type === 'spike') spr = sc.add.image(x, floorY(r) + 2, 'spike_d').setOrigin(0.5, 1);
           else if (it.type === 'rock') spr = sc.add.image(x, ceilY(r) + 4, 'rock');
@@ -1335,31 +1323,53 @@ function battleScene() {
           else spr = sc.add.image(x, floorY(r) + 2, 'vent').setOrigin(0.5, 1);
           spr.setDepth(12);
           bt.traps[id] = { spr, x, type: it.type };
-        });
+          label(x, it.type === 'rock' ? ceilY(r) + 18 : floorY(r) - 4, it.lv);
+        }
       });
       // モンスター
       bt.mons = {};
       bt.monList = [];
       G.rooms.forEach((room, r) => {
-        if (room.mon == null) return;
+        const x = Math.round(monX(r));
+        if (room.mon == null) { if (home) dashRect(marks, x - 8, floorY(r) - 16, 16, 16); return; }
         const it = E.getItem(G, room.mon), st = E.monStats(it.type, it.lv);
         const y = floorY(r) + (it.type === 'ghost' ? -3 : 0);
-        const spr = sc.add.image(Math.round(monX(r)), y, 'm_' + it.type + '0').setOrigin(0.5, 1).setDepth(20).setFlipX(dirOf(r) > 0);
+        const spr = sc.add.image(x, y, 'm_' + it.type + '0').setOrigin(0.5, 1).setDepth(20).setFlipX(dirOf(r) > 0);
         const m = { spr, key: 'm_' + it.type, type: it.type, isMon: true, hp: st.hp, maxhp: st.hp, flashUntil: 0 };
         bt.mons[it.id] = m;
         bt.monList.push(m);
-      });
-      // 冒険者
-      bt.actors = bt.res.party.map((p, k) => {
-        const spr = sc.add.image(-20, 26, p.cls + '0').setOrigin(0.5, 1).setDepth(30 + k);
-        return { spr, key: p.cls, cls: p.cls, hp: p.maxhp, maxhp: p.maxhp, flashUntil: 0 };
+        label(x, y - 17, it.lv);
       });
       bt.bars = sc.add.graphics().setDepth(58);
+      bt.hl = sc.add.graphics().setDepth(4);
       const cam = sc.cameras.main;
       cam.setBounds(0, 0, BW, H);
       cam.setRoundPixels(true);
-      cam.centerOn(BW / 2, 0);
-      playAll();
+      cam.setZoom(1);
+      if (home) {
+        cam.scrollY = homeScroll;
+        sc.input.on('pointerdown', p => { bt.drag = { y: p.y, sy: cam.scrollY, moved: false, room: roomAt(p.worldY) }; });
+        sc.input.on('pointermove', p => {
+          if (!p.isDown || !bt.drag) return;
+          const dy = p.y - bt.drag.y;
+          if (Math.abs(dy) > 4) bt.drag.moved = true;
+          if (bt.drag.moved) { cam.scrollY = bt.drag.sy - dy; homeScroll = cam.scrollY; }
+        });
+        sc.input.on('pointerup', p => {
+          const d = bt.drag;
+          bt.drag = null;
+          if (!d || d.moved || sheetFn) return;
+          const r = roomAt(p.worldY);
+          if (r >= 0 && r === d.room) openSheet(roomSheet(r));
+        });
+      } else {
+        bt.actors = bt.res.party.map((p, k) => {
+          const spr = sc.add.image(-20, 26, p.cls + '0').setOrigin(0.5, 1).setDepth(30 + k);
+          return { spr, key: p.cls, cls: p.cls, hp: p.maxhp, maxhp: p.maxhp, flashUntil: 0 };
+        });
+        cam.centerOn(BW / 2, 0);
+        playAll();
+      }
     },
     update(time) {
       if (!bt || !bt.sc) return;
@@ -1369,18 +1379,24 @@ function battleScene() {
         const key = a.key + f + (bt.sc.time.now < a.flashUntil ? 'w' : '');
         if (a.spr.texture.key !== key) a.spr.setTexture(key);
       }
-      // HPバー
       const g = bt.bars;
       g.clear();
-      const bar = (a, col) => {
-        const x = Math.round(a.spr.x - 6), y = Math.round(a.spr.y - 19);
-        g.fillStyle(0x1a1c2c).fillRect(x - 1, y - 1, 14, 4);
-        g.fillStyle(0x333c57).fillRect(x, y, 12, 2);
-        g.fillStyle(col).fillRect(x, y, Math.max(1, Math.round((12 * a.hp) / a.maxhp)), 2);
-      };
-      bt.actors.forEach(a => { if (!a.dead) bar(a, 0xb13e53); });
-      bt.monList.forEach(m => { if (!m.dead && m.spr.visible) bar(m, 0x38b764); });
-      // 松明のゆらぎ
+      if (bt.mode === 'battle') {
+        const bar = (a, col) => {
+          const x = Math.round(a.spr.x - 6), y = Math.round(a.spr.y - 19);
+          g.fillStyle(0x1a1c2c).fillRect(x - 1, y - 1, 14, 4);
+          g.fillStyle(0x333c57).fillRect(x, y, 12, 2);
+          g.fillStyle(col).fillRect(x, y, Math.max(1, Math.round((12 * a.hp) / a.maxhp)), 2);
+        };
+        bt.actors.forEach(a => { if (!a.dead) bar(a, 0xb13e53); });
+        bt.monList.forEach(m => { if (!m.dead && m.spr.visible && m.engaged) bar(m, 0x38b764); });
+      }
+      // 押している部屋を強調
+      bt.hl.clear();
+      if (bt.drag && !bt.drag.moved && bt.drag.room >= 0) {
+        const y0 = ceilY(bt.drag.room);
+        bt.hl.fillStyle(0xffcd75, 0.12).fillRect(6, y0, BW - 12, FLOOR);
+      }
       const tf = Math.floor(time / 160) % 2;
       bt.glow.clear();
       bt.torches.forEach((t, i) => {
@@ -1390,56 +1406,62 @@ function battleScene() {
         bt.glow.fillStyle(0xef7d57, a).fillCircle(t.x, t.y - 6, 15);
         bt.glow.fillStyle(0xffcd75, a * 1.5).fillCircle(t.x, t.y - 6, 8);
       });
-      // カメラ
-      const cam = bt.sc.cameras.main, l = leader();
-      const fx_ = bt.focus || (l ? { x: BW / 2, y: l.spr.y - 24 } : null);
-      if (fx_) {
-        const tx = fx_.x - cam.width / 2, ty = fx_.y - cam.height / 2;
-        cam.scrollX += (tx - cam.scrollX) * 0.12;
-        cam.scrollY += (ty - cam.scrollY) * 0.12;
+      if (bt.mode === 'battle') {
+        const cam = bt.sc.cameras.main, l = leader();
+        const f = bt.focus || (l ? { x: BW / 2, y: l.spr.y - 24 } : null);
+        if (f) {
+          cam.scrollX += (f.x - cam.width / 2 - cam.scrollX) * 0.12;
+          cam.scrollY += (f.y - cam.height / 2 - cam.scrollY) * 0.12;
+        }
       }
     },
   };
 }
 
-function renderBattleHud() {
-  if (!bt) return;
-  bt.speedEl.innerHTML = SPEEDS.map((s, i) => `<button class="pxbtn ${bt.speed === i ? 'on' : ''}" data-a="speed" data-i="${i}">×${s}</button>`).join('')
-    + (bt.done ? '' : '<button class="pxbtn" data-a="skip">スキップ</button>');
-  bt.resultBtn.hidden = !bt.done;
+function fitGame() {
+  const st = $('#stage');
+  const cw = st.clientWidth, ch = st.clientHeight;
+  const zoom = Math.max(1, Math.min(Math.floor(cw / BW), Math.floor(ch / 180)));
+  return { zoom, h: Math.max(120, Math.floor(ch / zoom)) };
 }
-
-function startBattle(spec, isBoss) {
-  const res = E.battle(G, spec, rng);
-  const root = $('#battle-root');
-  root.innerHTML = `<div class="battle">
-    <div class="bt-top"><h2 class="${isBoss ? 'boss' : ''}">${isBoss ? '本番の襲来' : '冒険者の襲来'}</h2><div class="speed"></div></div>
-    <div class="bt-stage"></div>
-    <div class="bt-bottom"><div class="caption" aria-live="polite"></div>
-      <button class="pxbtn go" data-a="btResult" hidden>結果を見る</button></div>
-  </div>`;
-  bt = {
-    res, isBoss, speed: speedPref[isBoss ? 'boss' : 'daily'], slow: 1, skipping: false, done: false,
-    pending: new Set(), dir: 1, room: 0, focus: null, curMon: null,
-    stageEl: root.querySelector('.bt-stage'), capEl: root.querySelector('.caption'),
-    speedEl: root.querySelector('.speed'), resultBtn: root.querySelector('[data-a=btResult]'),
-  };
-  renderBattleHud();
-  const cw = bt.stageEl.clientWidth, ch = bt.stageEl.clientHeight;
-  const zoom = Math.max(1, Math.min(Math.floor(cw / BW), Math.floor(ch / 200)));
-  const h = Math.max(160, Math.floor(ch / zoom));
-  bt.game = new Phaser.Game({
-    type: Phaser.AUTO, parent: bt.stageEl, backgroundColor: '#1a1c2c', banner: false,
+function bootGame() {
+  const { zoom, h } = fitGame();
+  game = new Phaser.Game({
+    type: Phaser.AUTO, parent: $('#stage'), backgroundColor: '#1a1c2c', banner: false,
     audio: { noAudio: true },
     render: { pixelArt: true, antialias: false, roundPixels: true },
     scale: { mode: Phaser.Scale.NONE, width: BW, height: h, zoom },
-    scene: battleScene(),
+    scene: dungeonScene(),
   });
+}
+window.addEventListener('resize', () => {
+  if (!game) return;
+  const { zoom, h } = fitGame();
+  game.scale.setZoom(zoom);
+  game.scale.resize(BW, h);
+});
+function restartScene() {
+  document.querySelectorAll('#stage .banner').forEach(b => b.remove());
+  if (!game) { bootGame(); return; }
+  const sc = game.scene.getScene('dungeon');
+  if (sc) sc.scene.restart();
+}
+function goHome() {
+  bt = newState('home');
+  render();
+  restartScene();
+}
+function startBattle(spec, isBoss) {
+  closeSheet();
+  const res = E.battle(G, spec, rng);
+  bt = newState('battle', { res, isBoss, speed: speedPref[isBoss ? 'boss' : 'daily'] });
+  render();
+  restartScene();
 }
 function setSpeed(i) {
   bt.speed = i;
   speedPref[bt.isBoss ? 'boss' : 'daily'] = i;
-  renderBattleHud();
+  render();
 }
 function skipBattle() {
   bt.skipping = true;
@@ -1447,18 +1469,11 @@ function skipBattle() {
   flushPending();
   if (bt.sc) { bt.sc.time.paused = false; bt.sc.tweens.resumeAll(); bt.sc.cameras.main.setZoom(1); }
   bt.focus = null;
-  renderBattleHud();
-}
-function closeBattle() {
-  if (!bt) return;
-  flushPending();
-  const g = bt.game;
-  bt = null;
-  if (g) g.destroy(true);
-  $('#battle-root').innerHTML = '';
+  render();
 }
 
 // ---------- 進行 ----------
+function refreshHome() { save(); render(); if (bt && bt.mode === 'home') restartScene(); }
 function nextDay() {
   G.day++;
   save();
@@ -1470,10 +1485,18 @@ function nextDay() {
 function restart() {
   G = E.newGame(rng);
   flow = {};
-  closeBattle();
+  homeScroll = 0;
   save();
-  render();
+  goHome();
   openSheet(helpSheet);
+}
+function finishCycle() {
+  E.startNextCycle(G, rng);
+  flow = {};
+  save();
+  closeSheet();
+  goHome();
+  toast(`${G.cycle}周目が始まった。次の本番は${G.forecast.n}人組。`);
 }
 
 document.addEventListener('click', ev => {
@@ -1482,7 +1505,7 @@ document.addEventListener('click', ev => {
   const a = el.dataset.a;
   if (a === 'scrim') {
     if (ev.target !== el) return;
-    if (sheetFn === resultSheet || sheetFn === expandSheet || sheetFn === gameOverSheet || (typeof sheetFn === 'function' && sheetFn.locked)) return;
+    if (sheetFn === resultSheet || sheetFn === expandSheet || sheetFn === gameOverSheet || (sheetFn && sheetFn.locked)) return;
     if (sheetFn === upgradeSheet && flow.bought) return;
     closeSheet();
     return;
@@ -1491,11 +1514,12 @@ document.addEventListener('click', ev => {
     case 'close': closeSheet(); break;
     case 'menu': flow.confirmReset = false; openSheet(menuSheet); break;
     case 'help': openSheet(helpSheet); break;
+    case 'bag': openSheet(bagSheet); break;
+    case 'forecast': openSheet(forecastSheet); break;
     case 'askReset': flow.confirmReset = true; renderSheet(); break;
     case 'restart': closeSheet(); restart(); break;
-    case 'room': openSheet(roomSheet(+el.dataset.i)); break;
-    case 'place': E.place(G, +el.dataset.id, +el.dataset.i); save(); render(); renderSheet(); break;
-    case 'unplace': E.unplace(G, +el.dataset.id); save(); render(); renderSheet(); break;
+    case 'place': E.place(G, +el.dataset.id, +el.dataset.i); refreshHome(); renderSheet(); break;
+    case 'unplace': E.unplace(G, +el.dataset.id); refreshHome(); renderSheet(); break;
     case 'raid': startBattle(E.makeDailyParty(G, rng), false); break;
     case 'boss': startBattle(G.forecast.members, true); break;
     case 'explore': openSheet(exploreSheet); break;
@@ -1503,22 +1527,21 @@ document.addEventListener('click', ev => {
       const p = E.PLACES.find(x => x.id === el.dataset.p);
       const results = E.explore(G, p.id, rng);
       save(); render();
-      const fn = exploreResultSheet(p, results); fn.locked = true;
-      openSheet(fn);
+      openSheet(exploreResultSheet(p, results));
       break;
     }
     case 'upgrade': flow.bought = 0; openSheet(upgradeSheet); break;
-    case 'up': if (E.upgrade(G, +el.dataset.id)) { flow.bought++; save(); render(); renderSheet(); } break;
+    case 'up': if (E.upgrade(G, +el.dataset.id)) { flow.bought++; refreshHome(); renderSheet(); } break;
     case 'upDone': nextDay(); break;
     case 'speed': setSpeed(+el.dataset.i); break;
     case 'skip': skipBattle(); break;
     case 'btResult': {
       const { res, isBoss } = bt;
-      closeBattle();
       const set = E.settle(G, res, isBoss);
       flow = { res, set, isBoss };
       if (isBoss && !res.breached) { G.bossesBeaten++; flow.special = E.nextSpecial(rng); }
-      save(); render();
+      save();
+      goHome();
       openSheet(resultSheet);
       break;
     }
@@ -1532,15 +1555,7 @@ document.addEventListener('click', ev => {
     case 'gameover': openSheet(gameOverSheet); break;
   }
 });
-function finishCycle() {
-  E.startNextCycle(G, rng);
-  flow = {};
-  save();
-  closeSheet();
-  render();
-  toast(`${G.cycle}周目が始まった。次の本番は${G.forecast.n}人組。`);
-}
 
 G = load();
-if (G) render(); else restart();
+if (G) goHome(); else restart();
 </script>

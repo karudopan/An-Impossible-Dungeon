@@ -83,7 +83,8 @@ img.ico.dim { opacity: .35; }
 .caption { font-size: 14px; line-height: 1.5; overflow: hidden; }
 
 /* ステージ */
-.stage { flex: 1; min-height: 0; position: relative; overflow: hidden; display: flex; justify-content: center; align-items: flex-start; touch-action: none; }
+.stage { flex: 1; min-height: 0; position: relative; overflow: hidden; touch-action: none; }
+.stage canvas { display: block; }
 .stage canvas { image-rendering: pixelated; }
 .banner {
   position: absolute; left: 0; right: 0; top: 38%; text-align: center; pointer-events: none; font-size: 40px; letter-spacing: .08em;
@@ -472,7 +473,9 @@ let G = null;
 let sheetFn = null;
 let flow = {};
 let game = null;
-let homeScroll = 0;
+let homeScroll = -1e9;
+let PX = 2; // 1ドットあたりの実画面ピクセル数（必ず整数）
+const zoomUp = () => Math.max(PX + 1, Math.round(PX * 1.6));
 let homeDirty = false;
 
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); } catch (e) {} }
@@ -1161,7 +1164,7 @@ async function act(e, i) {
       const n = bt.nRooms;
       await descend(ladderX(n - 1), floorY(n), dirOf(n));
       bt.slow = 0.45;
-      if (!bt.skipping) { bt.focus = { x: BW / 2, y: floorY(n) - 16 }; sc.cameras.main.zoomTo(1.6, D(500)); }
+      if (!bt.skipping) { bt.focus = { x: BW / 2, y: floorY(n) - 16 }; sc.cameras.main.zoomTo(zoomUp(), D(500)); }
       await lineUp(BW / 2 - dirOf(n) * 14);
       fx(() => { sc.cameras.main.flash(D(260), 177, 62, 83); });
       shake(0.02);
@@ -1220,7 +1223,9 @@ const ico = (key, cls = '', solid) => {
   const rows = SPR16[key] || ICONS[key], w = rows[0].length, h = rows.length;
   const size = cls.split(' ').find(c => ICO_SCALE[c] !== undefined && c) || '';
   const k = ICO_SCALE[size][w > 16 ? 1 : 0];
-  return `<img class="ico ${cls}" src="${pxURL(key, solid)}" alt="" style="width:${w * k}px;height:${h * k}px">`;
+  const dpr = window.devicePixelRatio || 1;
+  const n = Math.max(1, Math.round(k * dpr)); // 1ドット＝n実ピクセル（整数）
+  return `<img class="ico ${cls}" src="${pxURL(key, solid)}" alt="" style="width:${(w * n) / dpr}px;height:${(h * n) / dpr}px">`;
 };
 const itemKey = it => (it.kind === 'trap' ? 'i_' + it.type : 'm_' + it.type + '0');
 const advKey = cls => cls + '0';
@@ -1459,7 +1464,7 @@ async function playAll() {
       const target = bt.actors.find((a, k) => !a.dead && evs[i].hp[k] <= 0) || leader();
       bt.slow = 0.4;
       bt.focus = { x: target.spr.x, y: target.spr.y - 10 };
-      bt.sc.cameras.main.zoomTo(1.7, D(300));
+      bt.sc.cameras.main.zoomTo(zoomUp(), D(300));
       await wait(250);
     }
     await act(evs[i], i);
@@ -1468,7 +1473,7 @@ async function playAll() {
       await hitstop(320);
       bt.slow = 1;
       bt.focus = null;
-      bt.sc.cameras.main.zoomTo(1, 400);
+      bt.sc.cameras.main.zoomTo(PX, 400);
     }
   }
   if (bt !== my) return;
@@ -1504,7 +1509,7 @@ function dungeonScene() {
       for (const k in SPR16) { makeTex(sc, k, SPR16[k], null, SP_PAL); makeTex(sc, k + 'w', SPR16[k], '#f4f4f4', SP_PAL); }
       if (sc.textures.exists('world')) sc.textures.remove('world');
       const n = G.rooms.length;
-      const H = drawWorld(sc, n, G.rooms.map(r => r.special).concat([null]), Math.ceil(sc.scale.height));
+      const H = drawWorld(sc, n, G.rooms.map(r => r.special).concat([null]), Math.ceil(sc.scale.height / PX));
       bt.worldH = H;
       sc.add.image(0, 0, 'world').setOrigin(0, 0);
       bt.nRooms = n;
@@ -1551,7 +1556,7 @@ function dungeonScene() {
       const cam = sc.cameras.main;
       cam.setBounds(0, 0, BW, H);
       cam.setRoundPixels(true);
-      cam.setZoom(1);
+      cam.setZoom(PX);
       if (home) {
         cam.scrollY = homeScroll;
         sc.input.on('pointerdown', p => { bt.drag = { y: p.y, sy: cam.scrollY, moved: false, room: roomAt(p.worldY) }; });
@@ -1559,7 +1564,7 @@ function dungeonScene() {
           if (!p.isDown || !bt.drag) return;
           const dy = p.y - bt.drag.y;
           if (Math.abs(dy) > 4) bt.drag.moved = true;
-          if (bt.drag.moved) { cam.scrollY = bt.drag.sy - dy; homeScroll = cam.scrollY; }
+          if (bt.drag.moved) { cam.scrollY = bt.drag.sy - dy / PX; homeScroll = cam.scrollY; }
         });
         sc.input.on('pointerup', p => {
           const d = bt.drag;
@@ -1624,27 +1629,56 @@ function dungeonScene() {
   };
 }
 
+// 画面の実ピクセルに合わせて、1ドット＝整数ピクセルで描く（端数の拡大で歪まないように）
 function fitGame() {
   const st = $('#stage');
+  const dpr = window.devicePixelRatio || 1;
   const cw = st.clientWidth, ch = st.clientHeight;
-  const zoom = Math.max(1, Math.min(Math.floor(cw / BW), Math.floor(ch / 180)));
-  return { zoom, h: Math.max(120, Math.floor(ch / zoom)) };
+  const px = Math.max(1, Math.min(Math.floor((cw * dpr) / BW), Math.floor((ch * dpr) / 180)));
+  const gw = BW * px, gh = Math.max(120 * px, Math.floor(ch * dpr));
+  return { px, gw, gh, dpr };
+}
+function snapCanvas() {
+  if (!game || !game.canvas) return;
+  const { gw, gh, dpr } = fitGame();
+  const c = game.canvas;
+  c.style.width = gw / dpr + 'px';
+  c.style.height = gh / dpr + 'px';
+  c.style.transform = '';
+  c.style.marginLeft = '0px';
+  const st = $('#stage').getBoundingClientRect();
+  // 中央寄せしつつ、左上の位置も実ピクセルの境目にそろえる
+  const left = Math.round(((st.width - gw / dpr) / 2) * dpr) / dpr;
+  c.style.marginLeft = left + 'px';
+  const r = c.getBoundingClientRect();
+  const fx = r.left * dpr - Math.round(r.left * dpr), fy = r.top * dpr - Math.round(r.top * dpr);
+  if (fx || fy) c.style.transform = `translate(${-fx / dpr}px, ${-fy / dpr}px)`;
+  game.scale.updateBounds();
+  // タップ位置の換算（表示サイズ→ゲーム内のピクセル）
+  const b2 = c.getBoundingClientRect();
+  game.scale.displayScale.set(gw / b2.width, gh / b2.height);
 }
 function bootGame() {
-  const { zoom, h } = fitGame();
+  const { px, gw, gh } = fitGame();
+  PX = px;
   game = new Phaser.Game({
     type: Phaser.AUTO, parent: $('#stage'), backgroundColor: '#1a1c2c', banner: false,
     audio: { noAudio: true },
     render: { pixelArt: true, antialias: false, roundPixels: true },
-    scale: { mode: Phaser.Scale.NONE, width: BW, height: h, zoom },
+    scale: { mode: Phaser.Scale.NONE, width: gw, height: gh, zoom: 1 },
+    callbacks: { postBoot: g => { g.scale.on('resize', () => setTimeout(snapCanvas, 0)); snapCanvas(); } },
     scene: dungeonScene(),
   });
 }
 window.addEventListener('resize', () => {
   if (!game) return;
-  const { zoom, h } = fitGame();
-  game.scale.setZoom(zoom);
-  game.scale.resize(BW, h);
+  const { px, gw, gh } = fitGame();
+  const changed = px !== PX;
+  PX = px;
+  game.scale.resize(gw, gh);
+  snapCanvas();
+  if (bt && bt.mode === 'home') restartScene();
+  else if (changed && bt && bt.sc) bt.sc.cameras.main.setZoom(PX);
 });
 function restartScene() {
   document.querySelectorAll('#stage .banner').forEach(b => b.remove());
@@ -1674,7 +1708,7 @@ function skipBattle() {
   bt.skipping = true;
   bt.slow = 1;
   flushPending();
-  if (bt.sc) { bt.sc.time.paused = false; bt.sc.tweens.resumeAll(); bt.sc.cameras.main.setZoom(1); }
+  if (bt.sc) { bt.sc.time.paused = false; bt.sc.tweens.resumeAll(); bt.sc.cameras.main.setZoom(PX); }
   bt.focus = null;
   render();
 }
@@ -1696,7 +1730,7 @@ function nextDay() {
 function restart() {
   G = E.newGame(rng);
   flow = {};
-  homeScroll = 0;
+  homeScroll = -1e9;
   save();
   goHome();
   openSheet(helpSheet);

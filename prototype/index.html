@@ -777,64 +777,47 @@ const PAL = {
   '0': '#1a1c2c', '1': '#5d275d', '2': '#b13e53', '3': '#ef7d57', '4': '#ffcd75', '5': '#a7f070', '6': '#38b764', '7': '#257179',
   '8': '#29366f', '9': '#3b5dc9', 'a': '#41a6f6', 'b': '#73eff7', 'c': '#f4f4f4', 'd': '#94b0c2', 'e': '#566c86', 'f': '#333c57',
 };
-const legs = (rows, a) => rows.concat(a);
-const LEGS_A = c => [`....0${c}00${c}0......`, `....0${c}00${c}0......`, '....00..00......'];
-const LEGS_B = c => [`...0${c}0..0${c}0.....`, `...0${c}0...0${c}0....`, '...00.....00....'];
-const bob = rows => rows.slice(1).concat([''.padEnd(rows[0].length, '.')]);
-const SPR_BODY = {
-  warrior: [
-    '................', '.....00000......', '....0ddcdd0.....', '...0ddddddd0....', '...0eeeeeee0....', '...0e4444040....', '....04444440....',
-    '....00000000....', '...0222220990...', '..0422222099d90.', '..0022222099d90.', '...03333309990..', '...0222220000...'],
-  thief: [
-    '................', '.....000000.....', '....06666660....', '...0666666660...', '...0664444040...', '...0664444440...', '....022222220...',
-    '...07777777770..', '..0477777770d0..', '..0077777770d0..', '...0777777700...', '...03333330.....', '...07777770.....'],
-  mage: [
-    '......00........', '.....010........', '.....0110.......', '....0111100..0..', '..01111111110b0.', '...04444040.030.', '....0444440..3..',
-    '...00999990..3..', '..099999990.43..', '..099999990..3..', '..0999999990.3..', '..0999999990.3..', '..0000000000.3..'],
-  priest: [
-    '................', '.....000000.....', '....0cccccc0....', '...0cccc4ccc0...', '...0cc444040c0..', '...0cc444444c0..', '....0cccccc0....',
-    '...0ccc44cccc0..', '..04cc4444ccc0..', '..00ccc44cccc0..', '...0ccc44ccc0...', '...0dddddddd0...', '...0aaaaaaaa0...'],
+// キャラクター（16×16、拡張パレット）
+const SP_PAL = {
+  '#': '#1a1c2c', 'K': '#26203a',
+  'S': '#ffdcb4', 's': '#f0a878', 'k': '#c0705c',
+  'M': '#f4f4f4', 'm': '#b4c4d8', 'n': '#7484a8', 'N': '#4a5278',
+  'R': '#ff8a6a', 'r': '#e04850', 'q': '#a02c50', 'Q': '#5d275d',
+  'G': '#a7f070', 'g': '#38b764', 'h': '#257179', 'H': '#1e4c5a',
+  'B': '#5fb4f8', 'b': '#3b5dc9', 'v': '#29366f', 'V': '#1f2350',
+  'P': '#c47ae0', 'p': '#8a48b8', 'u': '#5d275d', 'U': '#3a1a48',
+  'W': '#ffffff', 'w': '#e4e6f0', 'x': '#a8b0cc', 'X': '#6c7090',
+  'Y': '#fff09a', 'y': '#ffcd75', 'o': '#ef9d47', 'O': '#b0603a',
+  'T': '#d8a070', 't': '#a8683c', 'l': '#74402c', 'L': '#4a2a28',
+  'E': '#fffbe8', 'e': '#e8dcb8', 'f': '#b8a890', 'F': '#7c6c70',
+  'A': '#c4ffd8', 'a': '#5ee09a', 'i': '#2ca07c', 'I': '#1d5e5a',
+  'C': '#f0ffff', 'c': '#b4ecf4', 'j': '#7ab0d4', 'J': '#4c6a9c',
+  'D': '#d4f07a', 'd': '#8cc84a', 'z': '#4c8a40', 'Z': '#2e5238',
+  '1': '#fff6b0', '2': '#ffc040', '3': '#f06830', '4': '#b02838',
 };
-const LEG_COLOR = { warrior: 'e', thief: 'f', mage: 'f', priest: 'e' };
+const SPR16 = {
+  warrior0: ['................', '..#...####......', '.#M#.#MMmn#.....', '.#M##Mmmmmn#....', '.#m#Mmmmmnnn#...', '..#MMmmmmmmnn#..', '..#NNnnnnnnnN#..', '..#m#NSSKSKs#...', '..#m#NsSKSKs#...', '.#yyy#ksssk#....', '..#t#qRRr#MMm#..', '...#rRRrr#MyMn#.', '...#oyyyo#yyyn#.', '...#rRrqq#mymN#.', '....#lt#l#nmN#..', '....###.####....'],
+  warrior1: ['................', '................', '..#...####......', '.#M#.#MMmn#.....', '.#M##Mmmmmn#....', '.#m#Mmmmmnnn#...', '..#MMmmmmmmnn#..', '..#NNnnnnnnnN#..', '..#m#NSSKSKs#...', '..#m#NsSKSKs#...', '.#yyy#ksssk#....', '..#t#qRRr#MMm#..', '...#rRRrr#MyMn#.', '...#oyyyo#yyyn#.', '...#rRrqq#mymN#.', '...##lt#l##m##..'],
+  thief0: ['................', '....#####.......', '...#gGGGgg#.....', '.##gGgggggh#....', '#hggggggghhh#...', '.##ghhhHHHHHh#..', '..#hHHHSKSKsH#..', '..#hHH#sKSKsh#..', '...#HH#qrRRrh#..', '...#HH#qrrrq#R#.', '..#lTl#ltTTt#rR#', '..#ltl#lttts#.#.', '..#lll#oyyo#MM#.', '...##.#lttl#n#..', '......#L#L#.#...', '......##.##.....'],
+  thief1: ['................', '................', '....#####.......', '...#gGGGgg#.....', '.##gGgggggh#....', '#hggggggghhh#...', '.##ghhhHHHHHh#..', '..#hHHHSKSKsH#..', '..#hHH#sKSKsh#..', '...#HH#qrRRrh#..', '...#HH#qrrrq#R#.', '..#lTl#ltTTt#rR#', '..#ltl#lttts#.#.', '..#lll#oyyo#MM#.', '...##.#lttl#n#..', '.....#L###L#....'],
+  mage0: ['..##........###.', '..#P#......#cCc#', '...#Pp#....#cjc#', '....#Ppp#...#t#.', '....#PPpu#..#t#.', '...#yYyyyo#.#t#.', '#PPPPPppppuu#t#.', '.##UUUUUUUU##t#.', '...#lSKSKs#.#t#.', '...#lsKSKs#.#t#.', '..#bBBbbbvv#sS#.', '..#BBbbbbvvv#t#.', '..#oyyyyyyyo#t#.', '.#BBbbbbbvvv#t#.', '.#VVVVVVVVVV#t#.', '...#L#..#L#..#..'],
+  mage1: ['................', '..##........###.', '..#P#......#cCc#', '...#Pp#....#cjc#', '....#Ppp#...#t#.', '....#PPpu#..#t#.', '...#yYyyyo#.#t#.', '#PPPPPppppuu#t#.', '.##UUUUUUUU##t#.', '...#lSKSKs#.#t#.', '...#lsKSKs#.#t#.', '..#bBBbbbvv#sS#.', '..#BBbbbbvvv#t#.', '..#oyyyyyyyo#t#.', '.#BBbbbbbvvv#t#.', '.#VVVVVVVVVV#t#.'],
+  priest0: ['................', '.....#####......', '....#WWWww#.....', '...#WWwwwwwx#...', '..#WWwwwwwxxx#..', '..#Wwwyyyyyyx#..', '..#wwxySKSKsy#..', '..#wxxysKSKsy#..', '..#xxXyssssky#..', '...#XX#yyyyy#...', '..#WyWwbwww#....', '..#yyywb#bBBb#..', '..#wywxb#WWWb#..', '..#wwxxb#sbbs#..', '..#xxxXXvXXX#...', '...##L###L##....'],
+  priest1: ['................', '................', '.....#####......', '....#WWWww#.....', '...#WWwwwwwx#...', '..#WWwwwwwxxx#..', '..#Wwwyyyyyyx#..', '..#wwxySKSKsy#..', '..#wxxysKSKsy#..', '..#xxXyssssky#..', '...#XX#yyyyy#...', '..#WyWwbwww#....', '..#yyywb#bBBb#..', '..#wywxb#WWWb#..', '..#wwxxb#sbbs#..', '..#xxxXXvXXX#...'],
+  m_slime0: ['................', '................', '................', '................', '................', '......####......', '....##aAAa##....', '...#aAWAaaai#...', '..#aAWAaaaaii#..', '..#aAAaaaaaii#..', '.#aaaa#aa#aaii#.', '.#aaaa#aa#aaii#.', '.#iaaaaIIaaaii#.', '.#iiaaaaaaaiII#.', '..#IiiiiiiiiII#.', '...###########..'],
+  m_slime1: ['................', '................', '................', '................', '................', '................', '......####......', '...###aAAa###...', '..#aAWAaaaaai#..', '.#aAWAaaaaaaii#.', '.#aaaa#aa#aaai#.', '#aaaaa#aa#aaaii#', '#iaaaaaIIaaaaii#', '#iiaaaaaaaaaiII#', '.#IIiiiiiiiiII#.', '..############..'],
+  m_goblin0: ['................', '................', '##.....####....#', '#Dd#.##dDDd##.#d', '#ddzzdDDDdddzdd#', '.#zzdDDddddddz#.', '...#dDYKddYKdz#.', '...#ddddDddddz#.', '....#zKEEEKz##T#', '.....#zzzzz#Ttt#', '....#dDDddz#tt#.', '...#dDdddz#ddd#.', '...#d#tTTtl##t#.', '....##tllt#.#t#.', '.....#z##z#..#..', '.....##..##.....'],
+  m_goblin1: ['................', '................', '................', '##.....####....#', '#Dd#.##dDDd##.#d', '#ddzzdDDDdddzdd#', '.#zzdDDddddddz#.', '...#dDYKddYKdz#.', '...#ddddDddddz#.', '....#zKEEEKz##T#', '.....#zzzzz#Ttt#', '....#dDDddz#tt#.', '...#dDdddz#ddd#.', '...#d#tTTtl##t#.', '....##tllt#.#t#.', '....##z#.#z##...'],
+  m_wolf0: ['................', '................', '..........#.#...', '.........#m#m#..', '.##.....#mmnmmn#', '#mm#....#mMmYmm#', '#mMm#..#nmmmmwwK', '.#mMm####nmmmww#', '.#nmmmMmmmmmw##.', '.#nmmmmmmmmwww#.', '.#Nnmmmmmmmwwn#.', '..#Nnnnnnnnnwn#.', '..#Nnn#####nnN#.', '..#Nn#....#nN#..', '..#Nn#....#nN#..', '..#ww#....#ww#..'],
+  m_wolf1: ['................', '................', '..........#.#...', '.........#m#m#..', '.##.....#mmnmmn#', '#mm#....#mMmYmm#', '#mMm#..#nmmmmwwK', '.#mMm####nmmmww#', '.#nmmmMmmmmmw##.', '.#nmmmmmmmmwww#.', '.#Nnmmmmmmmwwn#.', '..#Nnnnnnnnnwn#.', '..#Nn######nN#..', '.#Nn#.....#n#N#.', '#Nn#.....#n#.#N#', '#ww#.....#ww##w#'],
+  m_skeleton0: ['................', '.....######.....', '....#EEEEEe#....', '...#EEEEEeeef#..', '...#EE##Ee##f#..', '...#EE#rEe#rf#..', '...#eEEEe#eff#..', '....#f#E#E#f#.#.', '.....#fEEEf#.#M#', '......#ff#...#m#', '....#eEEEEe#.#m#', '...#e#E#E#e#ee#.', '...#f#eEEe#.#O##', '.....#e##e#..#..', '.....#e##e#.....', '....#Ef##fE#....'],
+  m_skeleton1: ['................', '................', '.....######.....', '....#EEEEEe#....', '...#EEEEEeeef#..', '...#EE##Ee##f#..', '...#EE#rEe#rf#..', '...#eEEEe#eff#..', '....#f#E#E#f#.#.', '.....#fEEEf#.#M#', '......#ff#...#m#', '....#eEEEEe#.#m#', '...#e#E#E#e#ee#.', '...#f#eEEe#.#O##', '.....#e##e#..#..', '....#Ef##fE#....'],
+  m_ghost0: ['................', '......####......', '....##CCCc##....', '...#CCCCcccj#...', '..#CCCCccccjj#..', '..#CcC##c##jj#..', '..#Ccc##c##jj#..', '..#ccccccccjjj#.', '..#cccccJJcjjj#.', '..#cccccccjjjj#.', '.#ccccccccjjjJ#.', '#cccccccjjjjJJ#.', '#jcc#ccjjjJJJ#..', '.#jj##cjjJJ##...', '..##..#jJJ#.....', '......####......'],
+  m_ghost1: ['......####......', '....##CCCc##....', '...#CCCCcccj#...', '..#CCCCccccjj#..', '..#CcC##c##jj#..', '..#Ccc##c##jj#..', '..#ccccccccjjj#.', '..#cccccJJcjjj#.', '..#cccccccjjjj#.', '.#ccccccccjjjJ#.', '#cccccccjjjjJJ#.', '#jcc#ccjjjJJJ#..', '.#jj##cjjJJ##...', '..##..#jJJ#.....', '......####......', '................'],
+  m_salamander0: ['................', '................', '................', '................', '.1..............', '121.............', '2321............', '#33#.....#####..', '.#q#....#RRRRr#.', '.#rq#..#RRRYKrr#', '..#rq##RRrrrrrrK', '...#qrRRRrr####.', '..#qrrrrrrrrqq#.', '..#qyyyyyyyyq#..', '...#q#Q#..#q#Q#.', '...##.##..##.##.'],
+  m_salamander1: ['................', '................', '................', '................', '1...............', '21..............', '321.............', '#32#.....#####..', '.#q#....#RRRRr#.', '.#rq#..#RRRYKrr#', '..#rq##RRrrrrrrK', '...#qrRRRrr####.', '..#qrrrrrrrrqq#.', '..#qyyyyyyyyq#..', '..#q#.#Q#.#q#Q#.', '..##..##..##.##.'],
+};
 const SPR = {};
-for (const k in SPR_BODY) {
-  SPR[k + '0'] = legs(SPR_BODY[k], LEGS_A(LEG_COLOR[k]));
-  SPR[k + '1'] = legs(SPR_BODY[k], LEGS_B(LEG_COLOR[k]));
-}
-const MON_SPR = {
-  slime: [
-    '................', '................', '................', '................', '................', '................',
-    '......0000......', '....00666600....', '...0665666660...', '..066c56666660..', '..066566666660..', '.06666606660660.',
-    '.06666606660660.', '.06666666666660.', '.00666666666600.', '..000000000000..'],
-  goblin: [
-    '................', '................', '...0......0.....', '...050000050....', '....0555550.....', '...0555505550...', '...0555555550...',
-    '....050cc050....', '.....000000.....', '....06666660.00.', '...0566666650330', '...0522222250330', '....02222220.00.',
-    '.....050050.....', '.....050050.....', '.....00..00.....'],
-  wolf: [
-    '................', '................', '................', '................', '................', '...........0.0..', '..........0d0d0.',
-    '0.........0dddd0', 'd0.0000000ddd0d0', '0e0dddddddddddd0', '.0ddddddddddd000', '.0ddddddddddd0..', '.0eddddddddde0..',
-    '.0e0e0000e0e0...', '.0e0e0..0e0e0...', '.000000..0000...'],
-  skeleton: [
-    '................', '......0000......', '.....0cccc0.....', '....0cccccc0....', '....0c0cc0c0....', '....0cccccc0....', '.....0cdcdc0....',
-    '......0000......', '...00cccccc00...', '...0c0dccdd0c0..', '...0c0cddcc0c0..', '....00cddc00....', '.....0cccc0.....',
-    '.....0c00c0.....', '.....0c00c0.....', '....00c00c00....'],
-  ghost: [
-    '................', '................', '......0000......', '....00cccc00....', '...0cccccccc0...', '..0cccccccccc0..', '..0ccc0ccc0cc0..',
-    '..0ccc0ccc0cc0..', '..0cccccccccc0..', '..0ccccc00ccc0..', '..0cccccccccd0..', '..0ccccccccdd0..', '..0cccccccddd0..',
-    '..0c0cc0cc0dd0..', '..00.00.00.000..', '................'],
-  salamander: [
-    '................', '................', '................', '................', '................', '................', '................',
-    '................', '..........0000..', '.........033330.', '0.....0000303330', '3000033333333330', '0333333444433330',
-    '.003333444433000', '...0220..0220...', '...000...000....'],
-};
-const SLIME_B = [
-  '................', '................', '................', '................', '................', '................', '................',
-  '......0000......', '...0006666000...', '..066566666660..', '.066c5666666660.', '.06666606660660.', '0666666066606660',
-  '0666666666666660', '0066666666666600', '.00000000000000.'];
-for (const k in MON_SPR) {
-  SPR['m_' + k + '0'] = MON_SPR[k];
-  SPR['m_' + k + '1'] = k === 'slime' ? SLIME_B : bob(MON_SPR[k]);
-}
 Object.assign(SPR, {
   spike_d: ['................', '................', '................', '................', '................', '................', '.0e0e0e0e0e0e0..', '.dddddddddddddd.'],
   spike_u: ['...c...c...c....', '...d...d...d....', '..0d0.0d0.0d0...', '..0d0.0d0.0d0...', '.0ddd0ddd0ddd0..', '.0ddd0ddd0ddd0..', '.0e0e0e0e0e0e0..', '.dddddddddddddd.'],
@@ -882,15 +865,15 @@ const SPEEDS = [1, 2, 4];
 
 function hexNum(c) { return parseInt(PAL[c].slice(1), 16); }
 
-function makeTex(sc, key, rows, solid) {
+function makeTex(sc, key, rows, solid, pal = PAL) {
   if (sc.textures.exists(key)) return;
   const h = rows.length, w = Math.max(...rows.map(r => r.length));
   const t = sc.textures.createCanvas(key, w, h);
   const ctx = t.getContext();
   for (let y = 0; y < h; y++) for (let x = 0; x < rows[y].length; x++) {
     const ch = rows[y][x];
-    if (ch === '.' || !PAL[ch]) continue;
-    ctx.fillStyle = solid || PAL[ch];
+    if (ch === '.' || !pal[ch]) continue;
+    ctx.fillStyle = solid || pal[ch];
     ctx.fillRect(x, y, 1, 1);
   }
   t.refresh();
@@ -1053,7 +1036,7 @@ function walkTo(a, x, speed = 52) {
 }
 async function lineUp(x) {
   const d = bt.dir;
-  await Promise.all(alive().map((a, k) => walkTo(a, x - d * 13 * k)));
+  await Promise.all(alive().map((a, k) => walkTo(a, x - d * 15 * k)));
   alive().forEach(a => { a.spr.flipX = d < 0; });
 }
 async function advanceTo(x) {
@@ -1120,7 +1103,7 @@ async function act(e, i) {
   bt.capEl.textContent = e.text;
   switch (e.type) {
     case 'start': {
-      bt.actors.forEach((a, k) => { a.spr.setPosition(-10 - k * 13, 26); a.spr.flipX = false; });
+      bt.actors.forEach((a, k) => { a.spr.setPosition(-10 - k * 15, 26); a.spr.flipX = false; });
       bt.dir = 1;
       await lineUp(17);
       break;
@@ -1325,6 +1308,7 @@ function battleScene() {
       const sc = this;
       bt.sc = sc;
       for (const k in SPR) { makeTex(sc, k, SPR[k]); makeTex(sc, k + 'w', SPR[k], '#f4f4f4'); }
+      for (const k in SPR16) { makeTex(sc, k, SPR16[k], null, SP_PAL); makeTex(sc, k + 'w', SPR16[k], '#f4f4f4', SP_PAL); }
       const n = G.rooms.length;
       const H = drawWorld(sc, n, G.rooms.map(r => r.special).concat([null]));
       sc.add.image(0, 0, 'world').setOrigin(0, 0);
@@ -1359,7 +1343,7 @@ function battleScene() {
       G.rooms.forEach((room, r) => {
         if (room.mon == null) return;
         const it = E.getItem(G, room.mon), st = E.monStats(it.type, it.lv);
-        const y = floorY(r) + (it.type === 'ghost' ? -4 : 0);
+        const y = floorY(r) + (it.type === 'ghost' ? -3 : 0);
         const spr = sc.add.image(Math.round(monX(r)), y, 'm_' + it.type + '0').setOrigin(0.5, 1).setDepth(20).setFlipX(dirOf(r) > 0);
         const m = { spr, key: 'm_' + it.type, type: it.type, isMon: true, hp: st.hp, maxhp: st.hp, flashUntil: 0 };
         bt.mons[it.id] = m;

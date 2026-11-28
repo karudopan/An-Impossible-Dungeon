@@ -2,6 +2,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.80.1/phaser.min.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
 <style>
 /* Layout: 縦に深くなる一本道のダンジョン。上が入口、下が最深部。親指の届く下端に行動バー */
@@ -174,40 +175,44 @@ button:disabled { cursor: not-allowed; opacity: .4; }
 .help p, .help li { font-size: 14px; }
 .help ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; }
 
-/* 戦闘 */
-.battle { position: fixed; inset: 0; z-index: 30; background: var(--bg); overflow-y: auto; }
-.battle .wrap { padding-block: calc(12px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)); }
-.bt-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.bt-hd h2 { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: 20px; }
-.bt-hd h2.boss { color: var(--blood); }
-.speed { display: flex; gap: 6px; }
-.speed .btn { padding: 6px 10px; }
-.speed .btn.on { border-color: var(--torch); color: var(--torch); }
-.map { display: flex; align-items: center; gap: 4px; overflow-x: auto; padding-block: 4px; }
-.map-node { flex: none; min-width: 36px; text-align: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; font-family: var(--f-display); color: var(--muted); }
-.map-node.on { border-color: var(--blood); color: var(--blood); background: color-mix(in srgb, var(--blood) 14%, transparent); }
-.map-node.passed { color: var(--fg); opacity: .5; }
-.map-line { flex: none; width: 10px; height: 2px; background: var(--line); }
-.party { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-.pm { background: var(--stone); border: 1px solid var(--line); border-radius: 8px; padding: 8px; display: flex; gap: 8px; align-items: center; min-width: 0; }
-.pm.dead { opacity: .35; }
-.pm-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
-.hpbar { height: 6px; background: var(--stone-2); border-radius: 2px; overflow: hidden; }
-.hpbar i { display: block; height: 100%; background: var(--blood); transition: width .25s; }
-.hpbar.m i { background: var(--moss); }
-.foe { background: var(--stone); border: 1px solid var(--moss); border-radius: 8px; padding: 10px; display: flex; gap: 10px; align-items: center; min-height: 58px; }
-.foe.none { border-color: var(--line); color: var(--muted); font-size: 13px; justify-content: center; }
-.foe .pm-info { font-size: 13px; }
-.log { display: flex; flex-direction: column; gap: 4px; font-size: 13px; min-height: 9em; }
-.log div { padding: 4px 8px; border-radius: 4px; background: var(--stone); }
-.log div:first-child { background: var(--stone-2); }
-.log .t-trap { color: var(--torch); }
-.log .t-matk, .log .t-mdown { color: var(--moss); }
-.log .t-detect, .log .t-heal { color: var(--mana); }
-.log .t-breach { color: var(--blood); }
-.log .t-win { color: var(--moss); }
-.hit { animation: hit .3s; }
-@keyframes hit { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-4px); } 60% { transform: translateX(4px); } }
+/* 戦闘（ドット絵の断面図） */
+.battle {
+  position: fixed; inset: 0; z-index: 30; background: #1a1c2c; color: #f4f4f4;
+  display: flex; flex-direction: column;
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.bt-top, .bt-bottom {
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  max-width: 560px; width: 100%; margin: 0 auto; box-sizing: border-box;
+}
+.bt-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 10px; }
+.bt-top h2 { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: 18px; color: #f4f4f4; }
+.bt-top h2.boss { color: #ef7d57; }
+.speed { display: flex; gap: 4px; }
+.pxbtn {
+  font-family: var(--f-display); font-size: 13px; color: #94b0c2; background: #333c57;
+  border: 0; box-shadow: inset 0 0 0 2px #566c86, 0 2px 0 #1a1c2c; padding: 6px 9px; border-radius: 0;
+}
+.pxbtn.on { color: #ffcd75; box-shadow: inset 0 0 0 2px #ffcd75, 0 2px 0 #1a1c2c; }
+.pxbtn.go { background: #b13e53; color: #f4f4f4; box-shadow: inset 0 0 0 2px #ef7d57, 0 3px 0 #5d275d; font-size: 16px; padding: 12px; width: 100%; }
+.bt-stage { flex: 1; min-height: 0; position: relative; overflow: hidden; display: flex; justify-content: center; align-items: flex-start; }
+.bt-stage canvas { image-rendering: pixelated; }
+.bt-bottom { padding-block: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.caption {
+  font-family: var(--f-display); font-size: 14px; line-height: 1.5; min-height: 3em;
+  background: #1a1c2c; box-shadow: inset 0 0 0 2px #f4f4f4, inset 0 0 0 4px #1a1c2c, inset 0 0 0 6px #566c86;
+  padding: 10px 14px; color: #f4f4f4;
+}
+.banner {
+  position: absolute; left: 0; right: 0; top: 38%; text-align: center; pointer-events: none;
+  font-family: var(--f-display); font-size: 40px; letter-spacing: .08em;
+  text-shadow: 3px 0 0 #1a1c2c, -3px 0 0 #1a1c2c, 0 3px 0 #1a1c2c, 0 -3px 0 #1a1c2c, 3px 3px 0 #1a1c2c;
+  animation: banner .35s steps(4) both;
+}
+.banner.win { color: #a7f070; }
+.banner.lose { color: #b13e53; }
+@keyframes banner { from { transform: scale(2.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .banner { animation: none; } }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(120px + env(safe-area-inset-bottom, 0px)); z-index: 40; background: var(--stone-2); border: 1px solid var(--blood); border-radius: 8px; padding: 10px 14px; font-size: 14px; max-width: calc(100% - 32px); }
 @media (prefers-reduced-motion: reduce) { .hit { animation: none; } .hpbar i { transition: none; } }
 </style>
@@ -391,7 +396,7 @@ const Engine = (() => {
         const amt = Math.min(tgt.maxhp - tgt.hp, Math.round(p.heal * (chapel ? 0.5 : 1)));
         if (amt > 0) {
           tgt.hp += amt; heals += amt;
-          ev('heal', `${p.name}が${tgt.name}のHPを${amt}回復した`, room, mon, { healed: [tgt.id] });
+          ev('heal', `${p.name}が${tgt.name}のHPを${amt}回復した`, room, mon, { who: p.id, healed: [tgt.id] });
         }
       }
     };
@@ -415,7 +420,7 @@ const Engine = (() => {
             const thief = alive().find(a => a.detect > 0 && rng() < a.detect);
             if (thief) {
               detects++;
-              ev('detect', `${thief.name}が${T.name}を見破った！`, r, null, { healed: [thief.id] });
+              ev('detect', `${thief.name}が${T.name}を見破った！`, r, null, { who: thief.id, trapId: it.id });
               continue;
             }
           }
@@ -428,7 +433,7 @@ const Engine = (() => {
             credit(key, nm, 'trap', real, a.hp <= 0);
             if (a.hp <= 0) dead.push(a.name);
           }
-          ev('trap', `${T.name}が発動！ ${targets.map(a => a.name).join('・')}に${d}ダメージ${dead.length ? `。${dead.join('・')}は倒れた` : ''}`, r, null, { hits: targets.map(a => a.id) });
+          ev('trap', `${T.name}が発動！ ${targets.map(a => a.name).join('・')}に${d}ダメージ${dead.length ? `。${dead.join('・')}は倒れた` : ''}`, r, null, { hits: targets.map(a => a.id), trapId: it.id });
         }
       }
       if (room.mon != null && alive().length) {
@@ -766,59 +771,707 @@ function helpSheet() {
     <button class="btn primary big" data-a="close">はじめる</button></div>`;
 }
 
-// ---------- 戦闘の再生 ----------
-const SPEEDS = [[1, 650], [2, 320], [4, 120]];
+// ---------- 戦闘の再生（ドット絵の断面図） ----------
+// パレット：Sweetie 16（GrafxKid）
+const PAL = {
+  '0': '#1a1c2c', '1': '#5d275d', '2': '#b13e53', '3': '#ef7d57', '4': '#ffcd75', '5': '#a7f070', '6': '#38b764', '7': '#257179',
+  '8': '#29366f', '9': '#3b5dc9', 'a': '#41a6f6', 'b': '#73eff7', 'c': '#f4f4f4', 'd': '#94b0c2', 'e': '#566c86', 'f': '#333c57',
+};
+const legs = (rows, a) => rows.concat(a);
+const LEGS_A = c => [`....0${c}00${c}0......`, `....0${c}00${c}0......`, '....00..00......'];
+const LEGS_B = c => [`...0${c}0..0${c}0.....`, `...0${c}0...0${c}0....`, '...00.....00....'];
+const bob = rows => rows.slice(1).concat([''.padEnd(rows[0].length, '.')]);
+const SPR_BODY = {
+  warrior: [
+    '................', '.....00000......', '....0ddcdd0.....', '...0ddddddd0....', '...0eeeeeee0....', '...0e4444040....', '....04444440....',
+    '....00000000....', '...0222220990...', '..0422222099d90.', '..0022222099d90.', '...03333309990..', '...0222220000...'],
+  thief: [
+    '................', '.....000000.....', '....06666660....', '...0666666660...', '...0664444040...', '...0664444440...', '....022222220...',
+    '...07777777770..', '..0477777770d0..', '..0077777770d0..', '...0777777700...', '...03333330.....', '...07777770.....'],
+  mage: [
+    '......00........', '.....010........', '.....0110.......', '....0111100..0..', '..01111111110b0.', '...04444040.030.', '....0444440..3..',
+    '...00999990..3..', '..099999990.43..', '..099999990..3..', '..0999999990.3..', '..0999999990.3..', '..0000000000.3..'],
+  priest: [
+    '................', '.....000000.....', '....0cccccc0....', '...0cccc4ccc0...', '...0cc444040c0..', '...0cc444444c0..', '....0cccccc0....',
+    '...0ccc44cccc0..', '..04cc4444ccc0..', '..00ccc44cccc0..', '...0ccc44ccc0...', '...0dddddddd0...', '...0aaaaaaaa0...'],
+};
+const LEG_COLOR = { warrior: 'e', thief: 'f', mage: 'f', priest: 'e' };
+const SPR = {};
+for (const k in SPR_BODY) {
+  SPR[k + '0'] = legs(SPR_BODY[k], LEGS_A(LEG_COLOR[k]));
+  SPR[k + '1'] = legs(SPR_BODY[k], LEGS_B(LEG_COLOR[k]));
+}
+const MON_SPR = {
+  slime: [
+    '................', '................', '................', '................', '................', '................',
+    '......0000......', '....00666600....', '...0665666660...', '..066c56666660..', '..066566666660..', '.06666606660660.',
+    '.06666606660660.', '.06666666666660.', '.00666666666600.', '..000000000000..'],
+  goblin: [
+    '................', '................', '...0......0.....', '...050000050....', '....0555550.....', '...0555505550...', '...0555555550...',
+    '....050cc050....', '.....000000.....', '....06666660.00.', '...0566666650330', '...0522222250330', '....02222220.00.',
+    '.....050050.....', '.....050050.....', '.....00..00.....'],
+  wolf: [
+    '................', '................', '................', '................', '................', '...........0.0..', '..........0d0d0.',
+    '0.........0dddd0', 'd0.0000000ddd0d0', '0e0dddddddddddd0', '.0ddddddddddd000', '.0ddddddddddd0..', '.0eddddddddde0..',
+    '.0e0e0000e0e0...', '.0e0e0..0e0e0...', '.000000..0000...'],
+  skeleton: [
+    '................', '......0000......', '.....0cccc0.....', '....0cccccc0....', '....0c0cc0c0....', '....0cccccc0....', '.....0cdcdc0....',
+    '......0000......', '...00cccccc00...', '...0c0dccdd0c0..', '...0c0cddcc0c0..', '....00cddc00....', '.....0cccc0.....',
+    '.....0c00c0.....', '.....0c00c0.....', '....00c00c00....'],
+  ghost: [
+    '................', '................', '......0000......', '....00cccc00....', '...0cccccccc0...', '..0cccccccccc0..', '..0ccc0ccc0cc0..',
+    '..0ccc0ccc0cc0..', '..0cccccccccc0..', '..0ccccc00ccc0..', '..0cccccccccd0..', '..0ccccccccdd0..', '..0cccccccddd0..',
+    '..0c0cc0cc0dd0..', '..00.00.00.000..', '................'],
+  salamander: [
+    '................', '................', '................', '................', '................', '................', '................',
+    '................', '..........0000..', '.........033330.', '0.....0000303330', '3000033333333330', '0333333444433330',
+    '.003333444433000', '...0220..0220...', '...000...000....'],
+};
+const SLIME_B = [
+  '................', '................', '................', '................', '................', '................', '................',
+  '......0000......', '...0006666000...', '..066566666660..', '.066c5666666660.', '.06666606660660.', '0666666066606660',
+  '0666666666666660', '0066666666666600', '.00000000000000.'];
+for (const k in MON_SPR) {
+  SPR['m_' + k + '0'] = MON_SPR[k];
+  SPR['m_' + k + '1'] = k === 'slime' ? SLIME_B : bob(MON_SPR[k]);
+}
+Object.assign(SPR, {
+  spike_d: ['................', '................', '................', '................', '................', '................', '.0e0e0e0e0e0e0..', '.dddddddddddddd.'],
+  spike_u: ['...c...c...c....', '...d...d...d....', '..0d0.0d0.0d0...', '..0d0.0d0.0d0...', '.0ddd0ddd0ddd0..', '.0ddd0ddd0ddd0..', '.0e0e0e0e0e0e0..', '.dddddddddddddd.'],
+  rune: ['................', '...1..1111..1...', '..1.11....11.1..', '...1..1111..1...'],
+  rune_on: ['................', '...2..2222..2...', '..2.22....22.2..', '...2..2222..2...'],
+  vent: ['................', '................', '..0e0e0e0e0e0...', '..eeeeeeeeeee...'],
+  flame: ['...2....', '..22....', '..232...', '.2332...', '.23432..', '2344432.', '23444432', '23444432', '2344c432', '.234432.', '..2332..', '...22...'],
+  rock: ['....0000....', '..00eedd00..', '.0eeeeddcd0.', '.0eeeeeddd0.', '0feeeeeeedd0', '0ffeeeeeeed0', '0ffeeeeeeee0', '0fffeeeeeee0', '.0fffeeeee0.', '.0ffffeeee0.', '..00ffff00..', '....0000....'],
+  b_ex: ['.0000000.', '0ccccccc0', '0ccc2ccc0', '0ccc2ccc0', '0ccc2ccc0', '0ccccccc0', '0ccc2ccc0', '0ccccccc0', '.00c0000.', '...0.....'],
+  b_note: ['.0000000.', '0ccccccc0', '0cccc99c0', '0cccc9c90', '0cccc9cc0', '0cc999cc0', '0cc999cc0', '0ccccccc0', '.00c0000.', '...0.....'],
+  b_sweat: ['.0000000.', '0cccaccc0', '0cccaccc0', '0ccaaacc0', '0caaaaac0', '0caabaac0', '0ccaaacc0', '0ccccccc0', '.00c0000.', '...0.....'],
+  b_gold: ['.0000000.', '0ccccccc0', '0cc000cc0', '0c04440c0', '0c04340c0', '0c04440c0', '0cc000cc0', '0ccccccc0', '.00c0000.', '...0.....'],
+  tomb: ['..0000..', '.0dddd0.', '0dddddd0', '0ddeddd0', '0deeedd0', '0ddeddd0', '0ddeddd0', '0dddddd0', '0eeeeee0', '00000000'],
+  soul: ['..ccc..', '.ccccc.', 'cc0c0cc', 'ccccccc', '.ccccc.', '..ccc..', '...cc..', '....c..'],
+  sparkle: ['..c..', '..b..', 'cbcbc', '..b..', '..c..'],
+  poof: ['..dddd..', '.dccccd.', 'dccccccd', 'dccccccd', 'dccccccd', 'dccccccd', '.dccccd.', '..dddd..'],
+  xmark: ['2...2', '.2.2.', '..2..', '.2.2.', '2...2'],
+  wisp: ['.1...', '..1..', '.1.1.', '1.1.1', '.111.', '11211', '.111.'],
+  spark: ['.b.', 'bcb', '.b.'],
+  torch0: ['..3..', '.33..', '.343.', '.242.', '..2..', '.000.', '..f..', '..f..'],
+  torch1: ['..3..', '..33.', '.343.', '.242.', '..2..', '.000.', '..f..', '..f..'],
+  gem: ['................', '......0000......', '.....0bbcb0.....', '....0bbbcbb0....', '...0abbbbcbb0...', '...0aabbbbbb0...', '....0aabbbb0....', '.....0aabb0.....',
+    '......0aa0......', '.......00.......', '...0000000000...', '...0dddddddd0...', '....0edddde0....', '....0eeeeee0....', '...0eeeeeeee0...', '...0000000000...'],
+});
+// 3×5ドットの数字
+const DIGITS = {
+  '0': ['111', '101', '101', '101', '111'], '1': ['010', '110', '010', '010', '111'], '2': ['111', '001', '111', '100', '111'],
+  '3': ['111', '001', '111', '001', '111'], '4': ['101', '101', '111', '001', '001'], '5': ['111', '100', '111', '001', '111'],
+  '6': ['111', '100', '111', '101', '111'], '7': ['111', '001', '010', '010', '010'], '8': ['111', '101', '111', '101', '111'],
+  '9': ['111', '101', '111', '001', '111'], '+': ['000', '010', '111', '010', '000'],
+};
+
+const BW = 180, TOP = 48, PITCH = 72, FLOOR = 52;
+const floorY = r => TOP + r * PITCH + FLOOR;
+const ceilY = r => TOP + r * PITCH;
+const dirOf = r => (r % 2 === 0 ? 1 : -1);
+const startX = r => (r % 2 === 0 ? 17 : 163);
+const ladderX = r => (r % 2 === 0 ? 163 : 17);
+const trapX = (r, k, n) => startX(r) + dirOf(r) * (n === 1 ? 64 : 36 + k * (60 / (n - 1)));
+const monX = r => startX(r) + dirOf(r) * 122;
+
 let bt = null;
+const speedPref = { daily: 1, boss: 0 };
+const SPEEDS = [1, 2, 4];
+
+function hexNum(c) { return parseInt(PAL[c].slice(1), 16); }
+
+function makeTex(sc, key, rows, solid) {
+  if (sc.textures.exists(key)) return;
+  const h = rows.length, w = Math.max(...rows.map(r => r.length));
+  const t = sc.textures.createCanvas(key, w, h);
+  const ctx = t.getContext();
+  for (let y = 0; y < h; y++) for (let x = 0; x < rows[y].length; x++) {
+    const ch = rows[y][x];
+    if (ch === '.' || !PAL[ch]) continue;
+    ctx.fillStyle = solid || PAL[ch];
+    ctx.fillRect(x, y, 1, 1);
+  }
+  t.refresh();
+}
+function numTex(sc, text, color) {
+  const key = `n_${text}_${color}`;
+  if (sc.textures.exists(key)) return key;
+  const w = text.length * 4 + 1, h = 7;
+  const t = sc.textures.createCanvas(key, w, h);
+  const ctx = t.getContext();
+  const draw = (fill, ox, oy) => {
+    ctx.fillStyle = fill;
+    [...text].forEach((ch, i) => DIGITS[ch].forEach((row, y) => [...row].forEach((b, x) => { if (b === '1') ctx.fillRect(1 + i * 4 + x + ox, 1 + y + oy, 1, 1); })));
+  };
+  for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) draw(PAL['0'], ox, oy);
+  draw(PAL[color], 0, 0);
+  t.refresh();
+  return key;
+}
+
+// 背景（岩盤・部屋・はしご）を1枚の絵として描く
+function drawWorld(sc, nRooms, specials) {
+  const H = TOP + (nRooms + 1) * PITCH + 8;
+  const t = sc.textures.createCanvas('world', BW, H);
+  const ctx = t.getContext();
+  const img = ctx.createImageData(BW, H);
+  let seed = 7;
+  const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const set = (x, y, c) => {
+    if (x < 0 || y < 0 || x >= BW || y >= H) return;
+    const n = hexNum(c), i = (y * BW + x) * 4;
+    img.data[i] = n >> 16; img.data[i + 1] = (n >> 8) & 255; img.data[i + 2] = n & 255; img.data[i + 3] = 255;
+  };
+  // 岩盤
+  for (let y = 0; y < H; y++) for (let x = 0; x < BW; x++) {
+    const row = Math.floor(y / 7), off = (row % 2) * 5;
+    const mortar = y % 7 === 0 || (x + off) % 10 === 0;
+    set(x, y, mortar ? '0' : (rand() < 0.1 ? 'e' : 'f'));
+  }
+  // 地上
+  for (let y = 0; y < 30; y++) for (let x = 0; x < BW; x++) {
+    if (y < 26) set(x, y, y < 12 ? '0' : '8');
+    else set(x, y, y === 26 ? (rand() < 0.3 ? '5' : '6') : (rand() < 0.2 ? '7' : '6'));
+  }
+  for (let i = 0; i < 18; i++) set(Math.floor(rand() * BW), Math.floor(rand() * 20), rand() < 0.5 ? 'd' : 'c');
+  // 部屋（最後の1つは最深部）
+  for (let r = 0; r <= nRooms; r++) {
+    const y0 = ceilY(r), core = r === nRooms, sp = specials[r];
+    const base = core ? '1' : sp === 'fog' ? '7' : sp === 'chapel' ? '1' : sp === 'vault' ? '2' : '8';
+    for (let y = y0; y < y0 + FLOOR; y++) for (let x = 6; x < BW - 6; x++) {
+      const ry = y - y0, row = Math.floor(ry / 6), off = (row % 2) * 6;
+      let c = (ry % 6 === 5 || (x + off) % 12 === 0) ? (core ? '0' : 'f') : base;
+      if (ry < 3) c = '0';
+      else if (ry < 5 && rand() < 0.5) c = '0';
+      set(x, y, c);
+    }
+    const fy = floorY(r);
+    for (let x = 6; x < BW - 6; x++) { set(x, fy, 'd'); set(x, fy + 1, 'e'); set(x, fy + 2, x % 6 === 0 ? '0' : 'e'); set(x, fy + 3, 'f'); }
+  }
+  // 縦穴とはしご
+  const ladder = (lx, top, bottom) => {
+    for (let y = top; y < bottom; y++) { set(lx - 5, y, '2'); set(lx + 4, y, '2'); if ((y - top) % 4 === 1) for (let x = lx - 4; x < lx + 4; x++) set(x, y, '3'); }
+  };
+  const hole = (lx, top, bottom) => { for (let y = top; y < bottom; y++) for (let x = lx - 7; x < lx + 7; x++) set(x, y, '0'); };
+  hole(17, 26, ceilY(0));
+  for (let y = 16; y < 27; y++) { set(8, y, 'd'); set(9, y, 'e'); set(25, y, 'd'); set(26, y, 'e'); }
+  for (let x = 8; x < 27; x++) { set(x, 15, 'd'); set(x, 16, 'e'); }
+  ladder(17, 18, floorY(0));
+  for (let r = 0; r < nRooms; r++) {
+    const lx = ladderX(r);
+    hole(lx, floorY(r), ceilY(r + 1));
+    ladder(lx, floorY(r) - 16, floorY(r + 1));
+  }
+  // 部屋番号
+  for (let r = 0; r < nRooms; r++) {
+    const s = String(r + 1), x0 = dirOf(r) > 0 ? 30 : BW - 30 - s.length * 4;
+    [...s].forEach((ch, i) => DIGITS[ch].forEach((row, y) => [...row].forEach((b, x) => { if (b === '1') set(x0 + i * 4 + x, ceilY(r) + 7 + y, 'e'); })));
+  }
+  ctx.putImageData(img, 0, 0);
+  t.refresh();
+  return H;
+}
+
+// ---- 時間の管理（倍速・スロー・スキップ） ----
+const D = ms => (bt.skipping ? 0 : ms / SPEEDS[bt.speed] / bt.slow);
+function wait(ms) {
+  const d = D(ms);
+  if (d <= 0) return Promise.resolve();
+  return new Promise(res => {
+    const rec = { res };
+    rec.ev = bt.sc.time.delayedCall(d, () => { bt.pending.delete(rec); res(); });
+    bt.pending.add(rec);
+  });
+}
+function tw(targets, props, ms, ease = 'Sine.easeInOut') {
+  const arr = [].concat(targets), d = D(ms);
+  if (d <= 0) { arr.forEach(t => Object.assign(t, props)); return Promise.resolve(); }
+  return new Promise(res => {
+    const rec = { res, arr, props };
+    rec.tw = bt.sc.tweens.add({ targets: arr, ...props, duration: d, ease, onComplete: () => { bt.pending.delete(rec); res(); } });
+    bt.pending.add(rec);
+  });
+}
+function flushPending() {
+  for (const r of [...bt.pending]) {
+    bt.pending.delete(r);
+    if (r.ev) r.ev.remove(false);
+    if (r.tw) { r.tw.stop(); r.arr.forEach(t => Object.assign(t, r.props)); }
+    r.res();
+  }
+}
+const realWait = ms => new Promise(r => setTimeout(r, ms));
+async function hitstop(ms) {
+  if (bt.skipping) return;
+  bt.sc.tweens.pauseAll();
+  bt.sc.time.paused = true;
+  await realWait(ms);
+  if (!bt || !bt.sc) return;
+  bt.sc.time.paused = false;
+  bt.sc.tweens.resumeAll();
+}
+
+// ---- 演出 ----
+function fx(fn) { if (!bt.skipping) fn(); }
+function shake(power) { fx(() => bt.sc.cameras.main.shake(D(150), power)); }
+function popNum(x, y, val, color) {
+  fx(() => {
+    const img = bt.sc.add.image(Math.round(x), Math.round(y), numTex(bt.sc, val, color)).setOrigin(0.5, 1).setDepth(60);
+    bt.sc.tweens.add({ targets: img, y: img.y - 10, duration: D(260), ease: 'Quad.easeOut' });
+    bt.sc.tweens.add({ targets: img, alpha: 0, delay: D(520), duration: D(200), onComplete: () => img.destroy() });
+  });
+}
+function bubble(a, key) {
+  fx(() => {
+    const img = bt.sc.add.image(Math.round(a.spr.x + 5), Math.round(a.spr.y - 16), key).setOrigin(0.5, 1).setDepth(55).setScale(0.2);
+    bt.sc.tweens.add({ targets: img, scale: 1, duration: D(140), ease: 'Back.easeOut' });
+    bt.sc.tweens.add({ targets: img, alpha: 0, delay: D(800), duration: D(150), onComplete: () => img.destroy() });
+  });
+}
+function puff(x, y, key = 'poof', n = 4) {
+  fx(() => {
+    for (let i = 0; i < n; i++) {
+      const p = bt.sc.add.image(x, y, key).setDepth(50).setScale(0.6);
+      const ang = (Math.PI * 2 * i) / n + Math.random();
+      bt.sc.tweens.add({ targets: p, x: x + Math.cos(ang) * 9, y: y + Math.sin(ang) * 6 - 4, scale: 0.2, alpha: 0, duration: D(380), ease: 'Quad.easeOut', onComplete: () => p.destroy() });
+    }
+  });
+}
+function flash(a) { a.flashUntil = bt.sc.time.now + 110; }
+
+// ---- 登場人物 ----
+const alive = () => bt.actors.filter(a => !a.dead);
+const leader = () => alive()[0];
+function walkTo(a, x, speed = 52) {
+  const dist = Math.abs(a.spr.x - x);
+  if (dist < 0.5) return Promise.resolve();
+  a.spr.flipX = x < a.spr.x;
+  a.moving = true;
+  return tw(a.spr, { x }, (dist / speed) * 1000, 'Linear').then(() => { a.moving = false; });
+}
+async function lineUp(x) {
+  const d = bt.dir;
+  await Promise.all(alive().map((a, k) => walkTo(a, x - d * 13 * k)));
+  alive().forEach(a => { a.spr.flipX = d < 0; });
+}
+async function advanceTo(x) {
+  const l = leader();
+  if (l && (x - l.spr.x) * bt.dir > 0.5) await lineUp(x);
+}
+async function descend(lx, toY, newDir) {
+  await Promise.all(alive().map((a, k) => (async () => {
+    await wait(k * 160);
+    await walkTo(a, lx);
+    a.climb = true;
+    await tw(a.spr, { y: toY }, (Math.abs(toY - a.spr.y) / 46) * 1000, 'Linear');
+    a.climb = false;
+  })()));
+  bt.dir = newDir;
+}
+
+function applySnap(e) {
+  const sc = bt.sc;
+  e.hp.forEach((hp, i) => {
+    const a = bt.actors[i], d = hp - a.hp;
+    if (d === 0) return;
+    a.hp = hp;
+    if (d < 0) {
+      flash(a);
+      popNum(a.spr.x, a.spr.y - 17, String(-d), '4');
+      fx(() => sc.tweens.add({ targets: a.spr, x: a.spr.x - bt.dir * 2, duration: D(50), yoyo: true }));
+      if (-d >= 20) shake(0.012);
+      if (hp <= 0) killActor(a);
+    } else {
+      popNum(a.spr.x, a.spr.y - 17, '+' + d, '5');
+      puff(a.spr.x, a.spr.y - 8, 'sparkle', 3);
+    }
+  });
+  if (e.mon && bt.curMon) {
+    const m = bt.curMon, d = e.mon.hp - m.hp;
+    if (d < 0) {
+      m.hp = e.mon.hp;
+      flash(m);
+      popNum(m.spr.x, m.spr.y - 17, String(-d), 'c');
+      fx(() => sc.tweens.add({ targets: m.spr, x: m.spr.x + bt.dir * 2, duration: D(50), yoyo: true }));
+    }
+  }
+  const al = alive();
+  if (al.length === 1 && al[0].hp / al[0].maxhp <= 0.3 && !al[0].sweat) { al[0].sweat = true; bubble(al[0], 'b_sweat'); }
+}
+function killActor(a) {
+  a.dead = true;
+  a.moving = false;
+  const sc = bt.sc;
+  const done = () => {
+    a.spr.setTexture('tomb').setFlipX(false);
+    fx(() => {
+      const s = sc.add.image(a.spr.x, a.spr.y - 12, 'soul').setDepth(45).setAlpha(0.9);
+      sc.tweens.add({ targets: s, y: s.y - 22, alpha: 0, duration: D(900), ease: 'Sine.easeOut', onComplete: () => s.destroy() });
+    });
+  };
+  if (bt.skipping) done(); else sc.time.delayedCall(D(130), done);
+}
+
+// ---- 1つ1つの出来事を演じる ----
+async function act(e, i) {
+  const sc = bt.sc;
+  bt.capEl.textContent = e.text;
+  switch (e.type) {
+    case 'start': {
+      bt.actors.forEach((a, k) => { a.spr.setPosition(-10 - k * 13, 26); a.spr.flipX = false; });
+      bt.dir = 1;
+      await lineUp(17);
+      break;
+    }
+    case 'enter': {
+      const r = e.room;
+      if (r === 0) await descend(17, floorY(0), 1);
+      else await descend(ladderX(r - 1), floorY(r), dirOf(r));
+      bt.room = r;
+      await lineUp(startX(r) + dirOf(r) * 26);
+      break;
+    }
+    case 'info': {
+      alive().forEach(a => bubble(a, 'b_gold'));
+      await wait(700);
+      break;
+    }
+    case 'detect': {
+      const tr = bt.traps[e.trapId];
+      await advanceTo(tr.x - bt.dir * 12);
+      const thief = bt.actors[e.who];
+      bubble(thief, 'b_ex');
+      await wait(380);
+      tr.spr.setAlpha(0.45);
+      fx(() => {
+        const x = sc.add.image(tr.x, tr.spr.y - 10, 'xmark').setDepth(40);
+        sc.tweens.add({ targets: x, alpha: 0, delay: D(600), duration: D(200), onComplete: () => x.destroy() });
+      });
+      await wait(450);
+      break;
+    }
+    case 'trap': {
+      const tr = bt.traps[e.trapId];
+      tr.spr.setAlpha(1);
+      await advanceTo(tr.x + bt.dir * 2);
+      const targets = e.hits.map(h => bt.actors[h]);
+      if (tr.type === 'spike') {
+        tr.spr.setTexture('spike_u');
+        fx(() => sc.tweens.add({ targets: tr.spr, y: tr.spr.y - 2, duration: D(60), yoyo: true }));
+        applySnap(e);
+        shake(0.008);
+        await wait(420);
+        tr.spr.setTexture('spike_d');
+      } else if (tr.type === 'rock') {
+        const t = targets[0];
+        const rock = sc.add.image(t.spr.x, ceilY(bt.room) + 4, 'rock').setDepth(40);
+        await tw(rock, { y: t.spr.y - 6 }, 280, 'Quad.easeIn');
+        applySnap(e);
+        shake(0.02);
+        puff(rock.x, rock.y + 4, 'poof', 5);
+        await tw(rock, { alpha: 0, y: rock.y + 3 }, 220);
+        rock.destroy();
+        await wait(150);
+      } else if (tr.type === 'curse') {
+        tr.spr.setTexture('rune_on');
+        targets.forEach(t => puff(t.spr.x, t.spr.y - 4, 'wisp', 3));
+        await wait(240);
+        applySnap(e);
+        await wait(320);
+        tr.spr.setTexture('rune');
+      } else {
+        const flames = targets.map(t => sc.add.image(t.spr.x, t.spr.y + 1, 'flame').setOrigin(0.5, 1).setDepth(42));
+        const flick = sc.time.addEvent({ delay: 70, loop: true, callback: () => flames.forEach(f => f.setFlipX(!f.flipX)) });
+        await wait(200);
+        applySnap(e);
+        shake(0.012);
+        await wait(300);
+        flick.remove();
+        flames.forEach(f => f.destroy());
+      }
+      await wait(150);
+      break;
+    }
+    case 'mon': {
+      const m = bt.mons[e.mon.id];
+      bt.curMon = m;
+      m.hp = e.mon.maxhp; m.maxhp = e.mon.maxhp; m.engaged = true;
+      await advanceTo(m.spr.x - bt.dir * 18);
+      bubble(m, 'b_ex');
+      fx(() => sc.tweens.add({ targets: m.spr, y: m.spr.y - 4, duration: D(110), yoyo: true, ease: 'Quad.easeOut' }));
+      await wait(520);
+      break;
+    }
+    case 'matk': {
+      const m = bt.curMon, ox = m.spr.x;
+      if (m.type === 'salamander') {
+        await tw(m.spr, { x: ox - bt.dir * 3 }, 90);
+        const targets = e.hits.map(h => bt.actors[h]);
+        const flames = targets.map(t => sc.add.image(t.spr.x, t.spr.y + 1, 'flame').setOrigin(0.5, 1).setDepth(42));
+        await wait(140);
+        applySnap(e);
+        await wait(200);
+        flames.forEach(f => f.destroy());
+        await tw(m.spr, { x: ox }, 120);
+      } else {
+        await tw(m.spr, { x: ox - bt.dir * 8 }, 90, 'Quad.easeOut');
+        applySnap(e);
+        await tw(m.spr, { x: ox }, 150);
+      }
+      await wait(240);
+      break;
+    }
+    case 'patk': {
+      const m = bt.curMon;
+      await Promise.all(alive().map((a, k) => (async () => {
+        await wait(k * 80);
+        const ox = a.spr.x;
+        await tw(a.spr, { x: ox + bt.dir * 6 }, 70, 'Quad.easeOut');
+        if (a.cls === 'mage') fx(() => {
+          const s = sc.add.image(a.spr.x + bt.dir * 6, a.spr.y - 10, 'spark').setDepth(44);
+          sc.tweens.add({ targets: s, x: m.spr.x, y: m.spr.y - 8, duration: D(140), onComplete: () => s.destroy() });
+        });
+        await tw(a.spr, { x: ox }, 110);
+      })()));
+      applySnap(e);
+      await wait(260);
+      break;
+    }
+    case 'heal': {
+      bubble(bt.actors[e.who], 'b_note');
+      await wait(260);
+      applySnap(e);
+      await wait(300);
+      break;
+    }
+    case 'mdown': {
+      const m = bt.curMon;
+      await hitstop(140);
+      fx(() => sc.tweens.add({ targets: m.spr, alpha: 0.2, duration: D(60), yoyo: true, repeat: 3 }));
+      await wait(480);
+      puff(m.spr.x, m.spr.y - 7, 'poof', 6);
+      m.spr.setVisible(false);
+      m.dead = true;
+      bt.curMon = null;
+      await wait(260);
+      break;
+    }
+    case 'breach': {
+      const n = bt.nRooms;
+      await descend(ladderX(n - 1), floorY(n), dirOf(n));
+      bt.slow = 0.45;
+      if (!bt.skipping) { bt.focus = { x: BW / 2, y: floorY(n) - 16 }; sc.cameras.main.zoomTo(1.6, D(500)); }
+      await lineUp(BW / 2 - dirOf(n) * 14);
+      fx(() => { sc.cameras.main.flash(D(260), 177, 62, 83); });
+      shake(0.02);
+      puff(bt.gem.x, bt.gem.y - 10, 'sparkle', 8);
+      fx(() => sc.tweens.add({ targets: bt.gem, alpha: 0.25, duration: D(90), yoyo: true, repeat: 4, onComplete: () => bt && bt.gem.setAlpha(0.35) }));
+      if (bt.skipping) bt.gem.setAlpha(0.35);
+      bt.slow = 1;
+      await wait(400);
+      showBanner('突破された…', 'lose');
+      break;
+    }
+    case 'win': {
+      await wait(250);
+      showBanner('撃退！', 'win');
+      break;
+    }
+  }
+}
+function showBanner(text, cls) {
+  const b = document.createElement('div');
+  b.className = `banner ${cls}`;
+  b.textContent = text;
+  bt.stageEl.appendChild(b);
+}
+
+async function playAll() {
+  const evs = bt.res.events;
+  // 決着の一撃（最後の冒険者が倒れる出来事）を探す
+  let decisive = -1;
+  if (!bt.res.breached) {
+    for (let i = evs.length - 1; i >= 0; i--) if (evs[i].type !== 'win') { decisive = i; break; }
+  }
+  for (let i = 0; i < evs.length; i++) {
+    if (!bt) return;
+    const climax = i === decisive && !bt.skipping;
+    if (climax) {
+      const target = bt.actors.find((a, k) => !a.dead && evs[i].hp[k] <= 0) || leader();
+      bt.slow = 0.4;
+      bt.focus = { x: target.spr.x, y: target.spr.y - 10 };
+      bt.sc.cameras.main.zoomTo(1.7, D(300));
+      await wait(250);
+    }
+    await act(evs[i], i);
+    if (climax) {
+      await hitstop(320);
+      bt.slow = 1;
+      bt.focus = null;
+      bt.sc.cameras.main.zoomTo(1, 400);
+    }
+  }
+  if (!bt) return;
+  bt.done = true;
+  renderBattleHud();
+}
+
+function battleScene() {
+  return {
+    key: 'battle',
+    create() {
+      const sc = this;
+      bt.sc = sc;
+      for (const k in SPR) { makeTex(sc, k, SPR[k]); makeTex(sc, k + 'w', SPR[k], '#f4f4f4'); }
+      const n = G.rooms.length;
+      const H = drawWorld(sc, n, G.rooms.map(r => r.special).concat([null]));
+      sc.add.image(0, 0, 'world').setOrigin(0, 0);
+      bt.nRooms = n;
+      // 松明と灯り
+      bt.torches = [];
+      const glow = sc.add.graphics().setBlendMode(Phaser.BlendModes.ADD).setDepth(5);
+      bt.glow = glow;
+      for (let r = 0; r <= n; r++) for (const x of [58, 122]) {
+        const t = sc.add.image(x, ceilY(r) + 22, 'torch0').setOrigin(0.5, 1).setDepth(6);
+        bt.torches.push(t);
+      }
+      // 最深部の宝玉
+      bt.gem = sc.add.image(BW / 2, floorY(n), 'gem').setOrigin(0.5, 1).setDepth(10);
+      // 罠
+      bt.traps = {};
+      G.rooms.forEach((room, r) => {
+        room.traps.forEach((id, k) => {
+          const it = E.getItem(G, id), x = Math.round(trapX(r, k, room.trapSlots));
+          let spr;
+          if (it.type === 'spike') spr = sc.add.image(x, floorY(r) + 2, 'spike_d').setOrigin(0.5, 1);
+          else if (it.type === 'rock') spr = sc.add.image(x, ceilY(r) + 4, 'rock');
+          else if (it.type === 'curse') spr = sc.add.image(x, floorY(r) + 2, 'rune').setOrigin(0.5, 1);
+          else spr = sc.add.image(x, floorY(r) + 2, 'vent').setOrigin(0.5, 1);
+          spr.setDepth(12);
+          bt.traps[id] = { spr, x, type: it.type };
+        });
+      });
+      // モンスター
+      bt.mons = {};
+      bt.monList = [];
+      G.rooms.forEach((room, r) => {
+        if (room.mon == null) return;
+        const it = E.getItem(G, room.mon), st = E.monStats(it.type, it.lv);
+        const y = floorY(r) + (it.type === 'ghost' ? -4 : 0);
+        const spr = sc.add.image(Math.round(monX(r)), y, 'm_' + it.type + '0').setOrigin(0.5, 1).setDepth(20).setFlipX(dirOf(r) > 0);
+        const m = { spr, key: 'm_' + it.type, type: it.type, isMon: true, hp: st.hp, maxhp: st.hp, flashUntil: 0 };
+        bt.mons[it.id] = m;
+        bt.monList.push(m);
+      });
+      // 冒険者
+      bt.actors = bt.res.party.map((p, k) => {
+        const spr = sc.add.image(-20, 26, p.cls + '0').setOrigin(0.5, 1).setDepth(30 + k);
+        return { spr, key: p.cls, cls: p.cls, hp: p.maxhp, maxhp: p.maxhp, flashUntil: 0 };
+      });
+      bt.bars = sc.add.graphics().setDepth(58);
+      const cam = sc.cameras.main;
+      cam.setBounds(0, 0, BW, H);
+      cam.setRoundPixels(true);
+      cam.centerOn(BW / 2, 0);
+      playAll();
+    },
+    update(time) {
+      if (!bt || !bt.sc) return;
+      for (const a of bt.actors.concat(bt.monList)) {
+        if (a.dead || !a.spr.visible) continue;
+        const f = a.isMon ? Math.floor(time / 420) % 2 : (a.moving || a.climb) ? Math.floor(time / 140) % 2 : 0;
+        const key = a.key + f + (bt.sc.time.now < a.flashUntil ? 'w' : '');
+        if (a.spr.texture.key !== key) a.spr.setTexture(key);
+      }
+      // HPバー
+      const g = bt.bars;
+      g.clear();
+      const bar = (a, col) => {
+        const x = Math.round(a.spr.x - 6), y = Math.round(a.spr.y - 19);
+        g.fillStyle(0x1a1c2c).fillRect(x - 1, y - 1, 14, 4);
+        g.fillStyle(0x333c57).fillRect(x, y, 12, 2);
+        g.fillStyle(col).fillRect(x, y, Math.max(1, Math.round((12 * a.hp) / a.maxhp)), 2);
+      };
+      bt.actors.forEach(a => { if (!a.dead) bar(a, 0xb13e53); });
+      bt.monList.forEach(m => { if (!m.dead && m.spr.visible) bar(m, 0x38b764); });
+      // 松明のゆらぎ
+      const tf = Math.floor(time / 160) % 2;
+      bt.glow.clear();
+      bt.torches.forEach((t, i) => {
+        t.setTexture('torch' + ((tf + i) % 2));
+        const a = 0.03 + 0.012 * Math.sin(time / 130 + i * 1.7);
+        bt.glow.fillStyle(0xef7d57, a).fillCircle(t.x, t.y - 6, 22);
+        bt.glow.fillStyle(0xef7d57, a).fillCircle(t.x, t.y - 6, 15);
+        bt.glow.fillStyle(0xffcd75, a * 1.5).fillCircle(t.x, t.y - 6, 8);
+      });
+      // カメラ
+      const cam = bt.sc.cameras.main, l = leader();
+      const fx_ = bt.focus || (l ? { x: BW / 2, y: l.spr.y - 24 } : null);
+      if (fx_) {
+        const tx = fx_.x - cam.width / 2, ty = fx_.y - cam.height / 2;
+        cam.scrollX += (tx - cam.scrollX) * 0.12;
+        cam.scrollY += (ty - cam.scrollY) * 0.12;
+      }
+    },
+  };
+}
+
+function renderBattleHud() {
+  if (!bt) return;
+  bt.speedEl.innerHTML = SPEEDS.map((s, i) => `<button class="pxbtn ${bt.speed === i ? 'on' : ''}" data-a="speed" data-i="${i}">×${s}</button>`).join('')
+    + (bt.done ? '' : '<button class="pxbtn" data-a="skip">スキップ</button>');
+  bt.resultBtn.hidden = !bt.done;
+}
+
 function startBattle(spec, isBoss) {
   const res = E.battle(G, spec, rng);
-  bt = { res, isBoss, i: 0, speed: bt ? bt.speed : 1, timer: null, log: [], done: false };
-  renderBattle();
-  tick();
+  const root = $('#battle-root');
+  root.innerHTML = `<div class="battle">
+    <div class="bt-top"><h2 class="${isBoss ? 'boss' : ''}">${isBoss ? '本番の襲来' : '冒険者の襲来'}</h2><div class="speed"></div></div>
+    <div class="bt-stage"></div>
+    <div class="bt-bottom"><div class="caption" aria-live="polite"></div>
+      <button class="pxbtn go" data-a="btResult" hidden>結果を見る</button></div>
+  </div>`;
+  bt = {
+    res, isBoss, speed: speedPref[isBoss ? 'boss' : 'daily'], slow: 1, skipping: false, done: false,
+    pending: new Set(), dir: 1, room: 0, focus: null, curMon: null,
+    stageEl: root.querySelector('.bt-stage'), capEl: root.querySelector('.caption'),
+    speedEl: root.querySelector('.speed'), resultBtn: root.querySelector('[data-a=btResult]'),
+  };
+  renderBattleHud();
+  const cw = bt.stageEl.clientWidth, ch = bt.stageEl.clientHeight;
+  const zoom = Math.max(1, Math.min(Math.floor(cw / BW), Math.floor(ch / 200)));
+  const h = Math.max(160, Math.floor(ch / zoom));
+  bt.game = new Phaser.Game({
+    type: Phaser.AUTO, parent: bt.stageEl, backgroundColor: '#1a1c2c', banner: false,
+    audio: { noAudio: true },
+    render: { pixelArt: true, antialias: false, roundPixels: true },
+    scale: { mode: Phaser.Scale.NONE, width: BW, height: h, zoom },
+    scene: battleScene(),
+  });
 }
-function tick() {
-  clearTimeout(bt.timer);
-  if (bt.i >= bt.res.events.length) { bt.done = true; renderBattle(); return; }
-  const e = bt.res.events[bt.i++];
-  bt.log.unshift(e);
-  bt.last = e;
-  renderBattle();
-  bt.timer = setTimeout(tick, SPEEDS[bt.speed][1]);
+function setSpeed(i) {
+  bt.speed = i;
+  speedPref[bt.isBoss ? 'boss' : 'daily'] = i;
+  renderBattleHud();
 }
 function skipBattle() {
-  clearTimeout(bt.timer);
-  const evs = bt.res.events;
-  bt.log = evs.slice(-6).reverse();
-  bt.last = evs[evs.length - 1];
-  bt.i = evs.length;
-  bt.done = true;
-  renderBattle();
+  bt.skipping = true;
+  bt.slow = 1;
+  flushPending();
+  if (bt.sc) { bt.sc.time.paused = false; bt.sc.tweens.resumeAll(); bt.sc.cameras.main.setZoom(1); }
+  bt.focus = null;
+  renderBattleHud();
 }
-function renderBattle() {
-  if (!bt) { $('#battle-root').innerHTML = ''; return; }
-  const { res, isBoss } = bt;
-  const e = bt.last || { hp: res.party.map(a => a.maxhp), room: -1, mon: null };
-  const nodes = ['入口', ...G.rooms.map((_, i) => String(i + 1)), '最深部'];
-  const pos = e.room + 1;
-  const map = nodes.map((n, i) => `${i ? '<span class="map-line"></span>' : ''}<span class="map-node ${i === pos ? 'on' : ''} ${i < pos ? 'passed' : ''}">${n}</span>`).join('');
-  const hits = new Set(e.hits || []);
-  const party = res.party.map((a, i) => {
-    const hp = e.hp[i];
-    return `<div class="pm ${hp <= 0 ? 'dead' : ''} ${hits.has(i) ? 'hit' : ''}">${advTok(a.cls)}<div class="pm-info"><span>${a.name} <span class="num">Lv${a.lv}</span></span><div class="hpbar"><i style="width:${(hp / a.maxhp * 100).toFixed(0)}%"></i></div><span class="num">${hp}/${a.maxhp}</span></div></div>`;
-  }).join('');
-  const m = e.mon;
-  const foe = m
-    ? `<div class="foe ${e.monHit ? 'hit' : ''}"><span class="tk mon"><span>${m.ch}</span><sub class="num">${m.lv}</sub></span><div class="pm-info"><span>${m.name} <span class="num">Lv${m.lv}</span></span><div class="hpbar m"><i style="width:${(m.hp / m.maxhp * 100).toFixed(0)}%"></i></div><span class="num">${m.hp}/${m.maxhp}</span></div></div>`
-    : `<div class="foe none">${e.room >= 0 && e.room < G.rooms.length ? `部屋${e.room + 1}` : e.room < 0 ? '入口' : '最深部'}</div>`;
-  $('#battle-root').innerHTML = `<div class="battle"><div class="wrap">
-    <div class="bt-hd"><h2 class="${isBoss ? 'boss' : ''}">${isBoss ? '本番の襲来' : '冒険者の襲来'}</h2>
-      <div class="speed">${SPEEDS.map((sp, i) => `<button class="btn ${bt.speed === i ? 'on' : ''}" data-a="speed" data-i="${i}">×${sp[0]}</button>`).join('')}
-      ${bt.done ? '' : '<button class="btn" data-a="skip">スキップ</button>'}</div></div>
-    <div class="map">${map}</div>
-    <div class="party">${party}</div>
-    ${foe}
-    <div class="log" aria-live="polite">${bt.log.slice(0, 7).map(l => `<div class="t-${l.type}">${esc(l.text)}</div>`).join('')}</div>
-    ${bt.done ? '<button class="btn primary big" data-a="btResult">結果を見る</button>' : ''}
-  </div></div>`;
+function closeBattle() {
+  if (!bt) return;
+  flushPending();
+  const g = bt.game;
+  bt = null;
+  if (g) g.destroy(true);
+  $('#battle-root').innerHTML = '';
 }
 
 // ---------- 進行 ----------
@@ -833,8 +1486,7 @@ function nextDay() {
 function restart() {
   G = E.newGame(rng);
   flow = {};
-  bt = null;
-  renderBattle();
+  closeBattle();
   save();
   render();
   openSheet(helpSheet);
@@ -874,14 +1526,14 @@ document.addEventListener('click', ev => {
     case 'upgrade': flow.bought = 0; openSheet(upgradeSheet); break;
     case 'up': if (E.upgrade(G, +el.dataset.id)) { flow.bought++; save(); render(); renderSheet(); } break;
     case 'upDone': nextDay(); break;
-    case 'speed': bt.speed = +el.dataset.i; if (!bt.done) { tick(); } else renderBattle(); break;
+    case 'speed': setSpeed(+el.dataset.i); break;
     case 'skip': skipBattle(); break;
     case 'btResult': {
-      clearTimeout(bt.timer);
-      const set = E.settle(G, bt.res, bt.isBoss);
-      flow = { res: bt.res, set, isBoss: bt.isBoss };
-      if (bt.isBoss && !bt.res.breached) { G.bossesBeaten++; flow.special = E.nextSpecial(rng); }
-      bt = null; renderBattle();
+      const { res, isBoss } = bt;
+      closeBattle();
+      const set = E.settle(G, res, isBoss);
+      flow = { res, set, isBoss };
+      if (isBoss && !res.breached) { G.bossesBeaten++; flow.special = E.nextSpecial(rng); }
       save(); render();
       openSheet(resultSheet);
       break;

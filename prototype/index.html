@@ -473,6 +473,7 @@ let sheetFn = null;
 let flow = {};
 let game = null;
 let homeScroll = 0;
+let homeDirty = false;
 
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); } catch (e) {} }
 function load() {
@@ -536,7 +537,7 @@ const SPR16 = {
 };
 const SPR = {};
 Object.assign(SPR, {
-  spike_d: ['................', '................', '................', '................', '................', '................', '.0e0e0e0e0e0e0..', '.dddddddddddddd.'],
+  spike_d: ['................', '................', '................', '................', '...d...d...d....', '..0d0.0d0.0d0...', '.0e0e0e0e0e0e0..', '.dddddddddddddd.'],
   spike_u: ['...c...c...c....', '...d...d...d....', '..0d0.0d0.0d0...', '..0d0.0d0.0d0...', '.0ddd0ddd0ddd0..', '.0ddd0ddd0ddd0..', '.0e0e0e0e0e0e0..', '.dddddddddddddd.'],
   rune: ['................', '...1..1111..1...', '..1.11....11.1..', '...1..1111..1...'],
   rune_on: ['................', '...2..2222..2...', '..2.22....22.2..', '...2..2222..2...'],
@@ -612,63 +613,256 @@ function numTex(sc, text, color) {
   return key;
 }
 
-// 背景（岩盤・部屋・はしご）を1枚の絵として描く
+// 背景（岩盤・部屋・はしご・小物・灯り）を1枚の絵として描く
+const RAMP = {
+  rock: ['#0d0e17', '#161826', '#1f2335', '#2a3047', '#353d5a', '#47526f'],
+  wall: ['#0f1127', '#161a35', '#1e2446', '#272f58', '#323d6c', '#414f86'],
+  fog: ['#0a1b20', '#0f272d', '#14353a', '#1b4648', '#225b5b', '#2c7470'],
+  chapel: ['#150b20', '#1f0f2e', '#2a153d', '#381c4f', '#4a2662', '#5f3278'],
+  vault: ['#190b11', '#251018', '#331620', '#441d29', '#592632', '#71323e'],
+  core: ['#13091e', '#1d0e2e', '#291340', '#381a55', '#4a236c', '#5e2d84'],
+  floor: ['#141622', '#232839', '#363f58', '#4f6280', '#7088a6', '#9fb4ca'],
+  wood: ['#22141a', '#3a2024', '#5a3228', '#7f4d2e', '#a66c3c', '#c99256'],
+  grass: ['#102624', '#1a3d33', '#26603f', '#38b764', '#72d66a', '#b2f27a'],
+  dirt: ['#170f18', '#241820', '#33222a', '#463036'],
+  metal: ['#1a1c2c', '#333c57', '#566c86', '#94b0c2'],
+  gold: ['#7a4420', '#b0603a', '#ef9d47', '#ffcd75', '#fff09a'],
+  red: ['#3a1424', '#5d1e34', '#8e2a44', '#b13e53', '#d8635f'],
+};
+const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+const hash2 = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
+
 function drawWorld(sc, nRooms, specials, minH = 0) {
   const H = Math.max(TOP + (nRooms + 1) * PITCH + 8, minH);
   const t = sc.textures.createCanvas('world', BW, H);
   const ctx = t.getContext();
   const img = ctx.createImageData(BW, H);
-  let seed = 7;
+  let seed = 11;
   const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  const set = (x, y, c) => {
+  const set = (x, y, hex) => {
+    x = Math.round(x); y = Math.round(y);
     if (x < 0 || y < 0 || x >= BW || y >= H) return;
-    const n = hexNum(c), i = (y * BW + x) * 4;
+    const n = parseInt(hex.slice(1), 16), i = (y * BW + x) * 4;
     img.data[i] = n >> 16; img.data[i + 1] = (n >> 8) & 255; img.data[i + 2] = n & 255; img.data[i + 3] = 255;
   };
-  // 岩盤
-  for (let y = 0; y < H; y++) for (let x = 0; x < BW; x++) {
-    const row = Math.floor(y / 7), off = (row % 2) * 5;
-    const mortar = y % 7 === 0 || (x + off) % 10 === 0;
-    set(x, y, mortar ? '0' : (rand() < 0.1 ? 'e' : 'f'));
-  }
-  // 地上
-  for (let y = 0; y < 30; y++) for (let x = 0; x < BW; x++) {
-    if (y < 26) set(x, y, y < 12 ? '0' : '8');
-    else set(x, y, y === 26 ? (rand() < 0.3 ? '5' : '6') : (rand() < 0.2 ? '7' : '6'));
-  }
-  for (let i = 0; i < 18; i++) set(Math.floor(rand() * BW), Math.floor(rand() * 20), rand() < 0.5 ? 'd' : 'c');
-  // 部屋（最後の1つは最深部）
-  for (let r = 0; r <= nRooms; r++) {
-    const y0 = ceilY(r), core = r === nRooms, sp = specials[r];
-    const base = core ? '1' : sp === 'fog' ? '7' : sp === 'chapel' ? '1' : sp === 'vault' ? '2' : '8';
-    for (let y = y0; y < y0 + FLOOR; y++) for (let x = 6; x < BW - 6; x++) {
-      const ry = y - y0, row = Math.floor(ry / 6), off = (row % 2) * 6;
-      let c = (ry % 6 === 5 || (x + off) % 12 === 0) ? (core ? '0' : 'f') : base;
-      if (ry < 3) c = '0';
-      else if (ry < 5 && rand() < 0.5) c = '0';
-      set(x, y, c);
+  const sh = (ramp, i) => RAMP[ramp][Math.max(0, Math.min(RAMP[ramp].length - 1, Math.round(i)))];
+  const dith = (x, y) => BAYER[y & 3][x & 3] / 16;
+  const rect = (x, y, w, h, hex) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) set(x + i, y + j, hex); };
+  const coreR = nRooms;
+
+  // 灯り：その部屋の松明（と最深部の宝玉）からの距離で明るさを段階的に上げる
+  const lightAt = (x, y, r) => {
+    const y0 = ceilY(r);
+    let l = 0;
+    for (const tx of [58, 122]) {
+      const d = Math.hypot(x - tx, (y - (y0 + 15)) * 1.15);
+      l += Math.max(0, 1 - d / 44);
     }
-    const fy = floorY(r);
-    for (let x = 6; x < BW - 6; x++) { set(x, fy, 'd'); set(x, fy + 1, 'e'); set(x, fy + 2, x % 6 === 0 ? '0' : 'e'); set(x, fy + 3, 'f'); }
-  }
-  // 縦穴とはしご
-  const ladder = (lx, top, bottom) => {
-    for (let y = top; y < bottom; y++) { set(lx - 5, y, '2'); set(lx + 4, y, '2'); if ((y - top) % 4 === 1) for (let x = lx - 4; x < lx + 4; x++) set(x, y, '3'); }
+    if (r === coreR) l += Math.max(0, 1 - Math.hypot(x - BW / 2, y - (floorY(r) - 10)) / 56) * 1.2;
+    return Math.min(1.4, l);
   };
-  const hole = (lx, top, bottom) => { for (let y = top; y < bottom; y++) for (let x = lx - 7; x < lx + 7; x++) set(x, y, '0'); };
+  const lit = (x, y, r) => Math.floor(lightAt(x, y, r) * 2 + dith(x, y));
+
+  // 1. 岩盤（大きな石積み）
+  for (let y = 0; y < H; y++) for (let x = 0; x < BW; x++) {
+    const row = Math.floor(y / 7), off = (row % 2) * 6;
+    const bx = (x + off) % 12, by = y % 7, col = Math.floor((x + off) / 12);
+    let i;
+    if (bx === 0 || by === 0) i = 0;
+    else {
+      i = 2 + (hash2(col, row) < 0.3 ? 1 : hash2(col, row) > 0.85 ? -1 : 0);
+      if (by === 1 || bx === 1) i += 1;
+      if (by === 6 || bx === 11) i -= 1;
+      const n = hash2(x * 3.1, y * 1.7);
+      if (n < 0.06) i -= 1; else if (n > 0.97) i += 1;
+    }
+    set(x, y, sh('rock', i - (y > TOP ? 0 : 0)));
+  }
+
+  // 2. 地上：夜空・月・丘・草・土
+  for (let y = 0; y < 34; y++) for (let x = 0; x < BW; x++) {
+    if (y < 26) {
+      const tcol = y / 26 + dith(x, y) * 0.35;
+      set(x, y, tcol < 0.45 ? '#0d0e17' : tcol < 0.8 ? '#161a35' : '#1f2350');
+    } else if (y < 29) {
+      set(x, y, sh('grass', y === 26 ? 4 - (hash2(x, 1) < 0.3 ? 1 : 0) : 3 - (y - 26) - (hash2(x, y) < 0.25 ? 1 : 0)));
+    } else {
+      set(x, y, sh('dirt', 3 - (y - 29) * 0.6 + (hash2(x, y) < 0.12 ? -1 : 0)));
+    }
+  }
+  for (let i = 0; i < 26; i++) { const x = Math.floor(rand() * BW), y = Math.floor(rand() * 17); set(x, y, rand() < 0.25 ? '#f4f4f4' : '#94b0c2'); }
+  // 月（三日月）
+  for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) {
+    const d = Math.hypot(x, y), d2 = Math.hypot(x - 3, y - 2);
+    if (d <= 5.5 && d2 > 4.6) set(150 + x, 9 + y, d > 4.5 ? '#c8c2a8' : '#fff4d6');
+  }
+  // 遠くの丘
+  for (let x = 0; x < BW; x++) {
+    const hgt = 4 + Math.round(3 * Math.sin(x / 17) + 2 * Math.sin(x / 7 + 1));
+    for (let y = 26 - hgt; y < 26; y++) set(x, y, y === 26 - hgt ? '#1a3d33' : '#102624');
+  }
+  // 草の葉先と花
+  for (let x = 0; x < BW; x++) {
+    if (hash2(x, 7) < 0.45) set(x, 25, sh('grass', 3 + (hash2(x, 8) < 0.4 ? 1 : 0)));
+    if (hash2(x, 9) < 0.18) set(x, 24, sh('grass', 4));
+    if (hash2(x, 10) < 0.04) { set(x, 24, hash2(x, 11) < 0.5 ? '#ffcd75' : '#ef7d57'); set(x, 25, '#26603f'); }
+  }
+  for (let i = 0; i < 30; i++) set(Math.floor(rand() * BW), 30 + Math.floor(rand() * 4), sh('rock', 3));
+  for (let i = 0; i < 6; i++) { const x = Math.floor(rand() * BW); for (let y = 29; y < 34; y++) if (rand() < 0.7) set(x + (y % 2), y, sh('wood', 1)); }
+
+  // 3. 部屋
+  for (let r = 0; r <= nRooms; r++) {
+    const y0 = ceilY(r), fy = floorY(r), core = r === coreR, sp = specials[r];
+    const mat = core ? 'core' : sp === 'fog' ? 'fog' : sp === 'chapel' ? 'chapel' : sp === 'vault' ? 'vault' : 'wall';
+    for (let y = y0; y < fy; y++) for (let x = 6; x < BW - 6; x++) {
+      const ry = y - y0, row = Math.floor(ry / 5), off = (row % 2) * 5;
+      const bx = (x + off) % 10, by = ry % 5, col = Math.floor((x + off) / 10);
+      const hb = hash2(col + r * 31, row);
+      // 明るさは煉瓦1つ単位で段階的に変える
+      const cx = col * 10 - off + 5, cy = y0 + row * 5 + 2;
+      const lv = lightAt(cx, cy, r);
+      const boost = lv > 0.95 ? 2 : lv > 0.4 ? 1 : 0;
+      let i;
+      if (bx === 0 || by === 4) i = 1 + (boost === 2 ? 1 : 0);
+      else {
+        i = 3 + (hb < 0.25 ? -1 : 0) + boost;
+        if (by === 0) i += 1;
+        if (by === 3) i -= 1;
+        if (hb > 0.988) i = 0; // 抜け落ちた煉瓦
+        else if (hb > 0.955 && (bx + by) % 3 === 0) i -= 2; // ひび
+      }
+      if (ry < 5) i -= 5 - ry; // 天井の影
+      if (x < 9 || x > BW - 10) i -= 1; // 壁際の影
+      if (y >= fy - 2) i -= 1; // 床際の影
+      set(x, y, sh(mat, i));
+    }
+    // 床（石畳）
+    for (let x = 6; x < BW - 6; x++) {
+      const l = Math.floor(lightAt(x, fy, r) * 1.5 + dith(x, fy));
+      set(x, fy, sh('floor', 4 + Math.min(1, l)));
+      set(x, fy + 1, sh('floor', 3 + Math.min(1, l) - (x % 9 === 0 ? 1 : 0)));
+      set(x, fy + 2, sh('floor', x % 9 === 0 ? 1 : 2));
+      set(x, fy + 3, sh('floor', 1));
+    }
+    // 天井の隅の持ち送り（石の飾り）
+    for (let i = 0; i < 6; i++) for (let k = 0; k < 6 - i; k++) {
+      set(6 + k, y0 + i, sh('rock', k === 5 - i ? 4 : 2));
+      set(BW - 7 - k, y0 + i, sh('rock', k === 5 - i ? 3 : 1));
+    }
+    // 壁の水染み
+    for (let k = 0; k < 3; k++) {
+      const x = 14 + Math.floor(hash2(r, k) * (BW - 28)), len = 6 + Math.floor(hash2(k, r) * 14);
+      for (let y = y0 + 4; y < y0 + 4 + len; y++) if (hash2(x, y) < 0.8) set(x, y, sh(mat, 1));
+    }
+    // 床際の苔
+    for (let x = 7; x < BW - 7; x++) if (hash2(x, r * 13) < 0.12) { set(x, fy - 1, sh('grass', 2)); if (hash2(x, r) < 0.4) set(x, fy - 2, sh('grass', 1)); }
+    // 燭台の金具
+    for (const tx of [58, 122]) { rect(tx - 2, y0 + 22, 5, 1, RAMP.metal[2]); set(tx - 2, y0 + 23, RAMP.metal[1]); set(tx + 2, y0 + 23, RAMP.metal[1]); set(tx, y0 + 23, RAMP.metal[1]); }
+    // 番号の石板
+    if (!core) {
+      const s = String(r + 1), px = dirOf(r) > 0 ? 28 : BW - 38;
+      rect(px, y0 + 6, 10, 9, sh('rock', 1));
+      rect(px + 1, y0 + 7, 8, 7, sh('rock', 3));
+      for (let i = 0; i < 8; i++) set(px + 1 + i, y0 + 7, sh('rock', 4));
+      [...s].forEach((ch, ci) => DIGITS[ch].forEach((rw, yy) => [...rw].forEach((b, xx) => {
+        if (b === '1') set(px + (s.length === 1 ? 4 : 2) + ci * 4 + xx, y0 + 8 + yy, '#ffcd75');
+      })));
+    }
+    // 小物
+    const R = k => hash2(r * 7 + 3, k);
+    if (R(1) < 0.6) { // 蜘蛛の巣
+      const left = R(2) < 0.5, cx = left ? 7 : BW - 8, dx = left ? 1 : -1;
+      for (let i = 0; i < 9; i++) { set(cx + dx * i, y0 + 5, '#566c86'); set(cx, y0 + 5 + i, '#566c86'); if (i < 7) set(cx + dx * i, y0 + 5 + i, '#94b0c2'); }
+      for (const rr of [3, 6]) for (let a = 0; a <= rr; a++) set(cx + dx * a, y0 + 5 + (rr - a), '#566c86');
+    }
+    if (R(3) < 0.55) { // 鎖
+      let x = 26 + Math.floor(R(4) * 128);
+      if (Math.abs(x - 58) < 8 || Math.abs(x - 122) < 8 || Math.abs(x - 90) < 8) x += 12;
+      const len = 6 + Math.floor(R(5) * 9);
+      for (let y = 0; y < len; y++) set(x, y0 + 2 + y, y % 3 === 1 ? RAMP.metal[1] : RAMP.metal[2]);
+      set(x - 1, y0 + 2 + len, RAMP.metal[2]); set(x + 1, y0 + 2 + len, RAMP.metal[2]); set(x, y0 + 3 + len, RAMP.metal[1]);
+    }
+    if (!sp && !core && R(6) < 0.6) { // 旗
+      const bx0 = 85;
+      rect(bx0 - 1, y0 + 6, 12, 1, sh('wood', 3));
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 10; x++) {
+        const tip = y > 12 && Math.abs(x - 4.5) < y - 12;
+        if (tip) continue;
+        let c = x === 0 ? 2 : x === 9 ? 1 : 3;
+        if (y === 0) c = 4;
+        set(bx0 + x, y0 + 7 + y, sh('red', c));
+      }
+      for (const [ex, ey] of [[4, 5], [5, 5], [3, 6], [4, 6], [5, 6], [6, 6], [4, 7], [5, 7], [4, 8], [5, 8]]) set(bx0 + ex, y0 + 7 + ey, '#ffcd75');
+    }
+    if (R(7) < 0.5 && !core) { // 骨
+      const x = 30 + Math.floor(R(8) * 120);
+      for (const [ex, ey, c] of [[0, -1, '#e8dcb8'], [1, -1, '#fffbe8'], [2, -1, '#e8dcb8'], [3, -1, '#fffbe8'], [1, -2, '#e8dcb8'], [2, -2, '#e8dcb8'], [5, -1, '#b8a890'], [6, -1, '#e8dcb8'], [6, -2, '#fffbe8'], [5, -2, '#e8dcb8']]) set(x + ex, fy + ey, c);
+    }
+    // 特殊な部屋の飾り
+    if (sp === 'fog') {
+      for (let y = fy - 12; y < fy; y++) for (let x = 6; x < BW - 6; x++) {
+        const k = (y - (fy - 12)) / 12 * 0.75 + 0.12 * Math.sin(x / 9 + y / 3);
+        if (dith(x, y) < k) set(x, y, k > 0.55 ? '#5aa8a0' : '#3e807c');
+      }
+    }
+    if (sp === 'chapel') {
+      const wx = 84, wy = y0 + 7, cols = ['#b13e53', '#41a6f6', '#ffcd75', '#a7f070', '#c47ae0'];
+      for (let y = 0; y < 22; y++) for (let x = 0; x < 13; x++) {
+        const dx = x - 6, inArch = y > 5 || Math.hypot(dx, 6 - y) <= 6.5;
+        if (!inArch) continue;
+        const edge = x === 0 || x === 12 || y === 21 || (y <= 5 && Math.hypot(dx, 6 - y) > 5.5);
+        const lead = x === 6 || y % 6 === 0;
+        set(wx + x, wy + y, edge ? sh('rock', 4) : lead ? '#1a1c2c' : cols[(Math.floor(x / 3) + Math.floor(y / 6)) % cols.length]);
+      }
+    }
+    if (sp === 'vault') {
+      for (const gx of [32, 140]) for (let y = 0; y < 6; y++) for (let x = -8 + y; x <= 8 - y; x++) {
+        set(gx + x, fy - 1 - y, sh('gold', (x + y) % 3 === 0 ? 4 : y > 3 ? 3 : 2));
+      }
+      const cx = 96; // 宝箱
+      rect(cx, fy - 9, 14, 9, sh('wood', 3)); rect(cx, fy - 9, 14, 1, sh('wood', 5)); rect(cx, fy - 5, 14, 1, sh('gold', 2));
+      rect(cx + 6, fy - 6, 2, 3, sh('gold', 4)); rect(cx - 1, fy - 10, 16, 1, '#1a1c2c'); rect(cx - 1, fy - 9, 1, 9, '#1a1c2c'); rect(cx + 14, fy - 9, 1, 9, '#1a1c2c');
+    }
+    if (core) {
+      for (const px of [26, 154]) { // 石柱
+        for (let y = y0 + 3; y < fy; y++) for (let x = -4; x <= 4; x++) {
+          const capital = y < y0 + 7 || y > fy - 4;
+          if (!capital && Math.abs(x) > 3) continue;
+          set(px + x, y, sh('rock', Math.abs(x) === 4 || Math.abs(x) === 3 && !capital ? 1 : x < -1 ? 4 : x > 1 ? 2 : 3));
+        }
+      }
+      for (let a = 0; a < 360; a += 2) { // 魔法陣
+        const rad = a * Math.PI / 180;
+        for (const [rx, ry2, c] of [[26, 4, '#73eff7'], [18, 3, '#c47ae0']]) set(BW / 2 + Math.cos(rad) * rx, fy + 1 + Math.sin(rad) * ry2 * 0.5, c);
+      }
+    }
+  }
+
+  // 4. 縦穴とはしご
+  const ladder = (lx, top, bottom) => {
+    for (let y = top; y < bottom; y++) {
+      set(lx - 6, y, '#1a1c2c'); set(lx - 5, y, sh('wood', 4)); set(lx - 4, y, sh('wood', 2));
+      set(lx + 3, y, '#1a1c2c'); set(lx + 4, y, sh('wood', 4)); set(lx + 5, y, sh('wood', 2));
+      if ((y - top) % 5 === 2) for (let x = lx - 3; x < lx + 3; x++) { set(x, y, sh('wood', 4)); set(x, y + 1, sh('wood', 2)); }
+    }
+  };
+  const hole = (lx, top, bottom) => {
+    for (let y = top; y < bottom; y++) for (let x = lx - 7; x < lx + 7; x++) {
+      const edge = x === lx - 7 || x === lx + 6;
+      set(x, y, edge ? sh('rock', x === lx - 7 ? 4 : 2) : '#0b0c14');
+    }
+  };
   hole(17, 26, ceilY(0));
-  for (let y = 16; y < 27; y++) { set(8, y, 'd'); set(9, y, 'e'); set(25, y, 'd'); set(26, y, 'e'); }
-  for (let x = 8; x < 27; x++) { set(x, 15, 'd'); set(x, 16, 'e'); }
-  ladder(17, 18, floorY(0));
+  // 入口のアーチ
+  for (let y = 10; y < 27; y++) for (const px of [6, 7, 8, 26, 27, 28]) set(px, y, sh('rock', px === 6 || px === 26 ? 4 : px === 8 || px === 28 ? 1 : 3));
+  for (let x = 6; x < 29; x++) { set(x, 8, sh('rock', 4)); set(x, 9, sh('rock', 3)); set(x, 10, sh('rock', 1)); }
+  for (let x = 9; x < 26; x++) set(x, 11, sh('rock', 0));
+  for (let y = 12; y < 26; y++) for (let x = 9; x < 26; x++) set(x, y, '#0b0c14');
+  ladder(17, 14, floorY(0));
   for (let r = 0; r < nRooms; r++) {
     const lx = ladderX(r);
     hole(lx, floorY(r), ceilY(r + 1));
     ladder(lx, floorY(r) - 16, floorY(r + 1));
-  }
-  // 部屋番号
-  for (let r = 0; r < nRooms; r++) {
-    const s = String(r + 1), x0 = dirOf(r) > 0 ? 30 : BW - 30 - s.length * 4;
-    [...s].forEach((ch, i) => DIGITS[ch].forEach((row, y) => [...row].forEach((b, x) => { if (b === '1') set(x0 + i * 4 + x, ceilY(r) + 7 + y, 'e'); })));
   }
   ctx.putImageData(img, 0, 0);
   t.refresh();
@@ -1073,12 +1267,18 @@ function setCaption(t) {
 }
 
 // ---------- シート ----------
-function openSheet(fn) { sheetFn = fn; renderSheet(); }
+function openSheet(fn) { sheetFn = fn; $('#sheet-root').innerHTML = ''; renderSheet(); }
 function renderSheet() {
   if (!sheetFn) { $('#sheet-root').innerHTML = ''; return; }
+  const old = $('#sheet-root .sheet'), top = old ? old.scrollTop : 0;
   $('#sheet-root').innerHTML = `<div class="scrim" data-a="scrim"><div class="win sheet" role="dialog" aria-modal="true">${sheetFn()}</div></div>`;
+  if (old) $('#sheet-root .sheet').scrollTop = top;
 }
-function closeSheet() { sheetFn = null; renderSheet(); }
+function closeSheet() {
+  sheetFn = null;
+  renderSheet();
+  if (homeDirty && bt && bt.mode === 'home') { homeDirty = false; restartScene(); }
+}
 function toast(msg) {
   $('#toast-root').innerHTML = `<div class="win toast">${msg}</div>`;
   clearTimeout(toast.t);
@@ -1401,11 +1601,11 @@ function dungeonScene() {
       bt.glow.clear();
       bt.torches.forEach((t, i) => {
         t.setTexture('torch' + ((tf + i) % 2));
-        const a = 0.03 + 0.012 * Math.sin(time / 130 + i * 1.7);
-        bt.glow.fillStyle(0xef7d57, a).fillCircle(t.x, t.y - 6, 22);
-        bt.glow.fillStyle(0xef7d57, a).fillCircle(t.x, t.y - 6, 15);
-        bt.glow.fillStyle(0xffcd75, a * 1.5).fillCircle(t.x, t.y - 6, 8);
+        const a = 0.05 + 0.025 * Math.sin(time / 110 + i * 1.7);
+        bt.glow.fillStyle(0xef7d57, a * 0.6).fillCircle(t.x, t.y - 6, 11);
+        bt.glow.fillStyle(0xffcd75, a).fillCircle(t.x, t.y - 6, 6);
       });
+      if (bt.gem.alpha > 0.5) bt.glow.fillStyle(0x73eff7, 0.07 + 0.04 * Math.sin(time / 300)).fillCircle(bt.gem.x, bt.gem.y - 9, 11);
       if (bt.mode === 'battle') {
         const cam = bt.sc.cameras.main, l = leader();
         const f = bt.focus || (l ? { x: BW / 2, y: l.spr.y - 24 } : null);
@@ -1447,6 +1647,7 @@ function restartScene() {
   if (sc) sc.scene.restart();
 }
 function goHome() {
+  homeDirty = false;
   bt = newState('home');
   render();
   restartScene();
@@ -1473,7 +1674,11 @@ function skipBattle() {
 }
 
 // ---------- 進行 ----------
-function refreshHome() { save(); render(); if (bt && bt.mode === 'home') restartScene(); }
+function refreshHome() {
+  save();
+  render();
+  if (bt && bt.mode === 'home') { if (sheetFn) homeDirty = true; else restartScene(); }
+}
 function nextDay() {
   G.day++;
   save();

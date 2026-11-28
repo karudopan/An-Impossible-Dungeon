@@ -1,0 +1,910 @@
+<title>絶対にクリア出来ないダンジョン</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
+<style>
+/* Layout: 縦に深くなる一本道のダンジョン。上が入口、下が最深部。親指の届く下端に行動バー */
+:root {
+  --bg: #12141c;
+  --stone: #1b1f2b;
+  --stone-2: #252a39;
+  --line: #363d52;
+  --fg: #ece6d6;
+  --muted: #959bb0;
+  --torch: #e9a23b;
+  --torch-ink: #241703;
+  --blood: #d8594d;
+  --moss: #74c08e;
+  --mana: #86a8ea;
+  --f-display: "DotGothic16", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
+  --f-body: "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
+  --r: 10px;
+  color-scheme: dark;
+}
+html, body { background: var(--bg); color: var(--fg); }
+body { font-family: var(--f-body); font-size: 15px; line-height: 1.6; -webkit-tap-highlight-color: transparent; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--torch); outline-offset: 2px; }
+button:disabled { cursor: not-allowed; opacity: .4; }
+.num { font-family: var(--f-display); font-variant-numeric: tabular-nums; }
+
+.wrap {
+  max-width: 520px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 calc(120px + env(safe-area-inset-bottom, 0px));
+  display: flex; flex-direction: column; gap: 14px;
+}
+
+/* ヘッダー */
+.hd {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  background: var(--bg); padding-block: 10px;
+  display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line);
+}
+.hd-day { display: flex; align-items: baseline; gap: 8px; flex: 1; min-width: 0; }
+.hd-cyc { font-size: 12px; color: var(--muted); letter-spacing: .08em; }
+.hd-dnum { font-family: var(--f-display); font-size: 26px; line-height: 1; }
+.hd-dnum small { font-size: 13px; margin-left: 2px; color: var(--muted); }
+.gold { font-family: var(--f-display); font-size: 20px; color: var(--torch); }
+.gold small { font-size: 12px; margin-left: 2px; }
+.icon-btn { background: var(--stone); border: 1px solid var(--line); border-radius: 8px; width: 38px; height: 38px; font-size: 16px; }
+
+/* 日数の目盛り */
+.track { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+.track i { height: 6px; border-radius: 2px; background: var(--stone-2); }
+.track i.done { background: var(--torch); opacity: .45; }
+.track i.now { background: var(--torch); }
+.track i.boss { background: var(--blood); opacity: .5; }
+.track i.boss.now { opacity: 1; }
+
+/* 予告 */
+.forecast { background: var(--stone); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.fc-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.fc-label { font-size: 12px; color: var(--muted); letter-spacing: .08em; }
+.fc-left { font-family: var(--f-display); color: var(--blood); }
+.fc-name { font-family: var(--f-display); font-size: 17px; color: var(--blood); }
+.fc-members { display: flex; flex-wrap: wrap; gap: 10px; }
+.fc-mem { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.fc-note { font-size: 12px; color: var(--muted); }
+.stars { color: var(--blood); letter-spacing: 2px; }
+
+/* トークン */
+.tk {
+  width: 34px; height: 34px; flex: none; display: grid; place-items: center;
+  font-family: var(--f-display); font-size: 16px; line-height: 1; position: relative;
+}
+.tk sub { position: absolute; right: -4px; bottom: -5px; font-size: 10px; background: var(--bg); border: 1px solid currentColor; border-radius: 4px; padding: 1px 3px; line-height: 1; }
+.tk.trap { border: 2px solid var(--torch); color: var(--torch); border-radius: 4px; background: color-mix(in srgb, var(--torch) 10%, transparent); }
+.tk.mon { border: 2px solid var(--moss); color: var(--moss); border-radius: 50%; background: color-mix(in srgb, var(--moss) 12%, transparent); }
+.tk.adv { border: 2px solid var(--blood); color: var(--blood); border-radius: 6px; transform: rotate(45deg); width: 28px; height: 28px; margin: 3px; }
+.tk.adv > span { transform: rotate(-45deg); }
+.tk.adv.unknown { border-style: dashed; color: var(--muted); border-color: var(--muted); }
+.tk.empty { border: 2px dashed var(--line); color: var(--line); border-radius: 4px; }
+.tk.empty.m { border-radius: 50%; }
+.tk.dead { opacity: .3; }
+
+/* ダンジョン */
+.dungeon { display: flex; flex-direction: column; }
+.gate { text-align: center; font-size: 12px; color: var(--muted); letter-spacing: .2em; padding: 4px 0; font-family: var(--f-display); }
+.gate.core { color: var(--torch); }
+.link { width: 2px; height: 14px; background: var(--line); margin: 0 auto; }
+.room {
+  width: 100%; text-align: left; background: var(--stone); border: 1px solid var(--line); border-radius: var(--r);
+  padding: 10px 12px; display: flex; flex-direction: column; gap: 8px;
+}
+.room:active { background: var(--stone-2); }
+.room-hd { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.room-hd b { font-family: var(--f-display); font-weight: 400; font-size: 15px; }
+.room-cap { margin-left: auto; color: var(--muted); font-size: 12px; }
+.tag { font-size: 11px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--mana); color: var(--mana); }
+.slots { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.slots .sep { width: 1px; height: 26px; background: var(--line); margin: 0 4px; }
+.edit-hint { font-size: 11px; color: var(--muted); }
+
+/* 手持ち */
+.sec-title { font-size: 12px; color: var(--muted); letter-spacing: .08em; display: flex; justify-content: space-between; }
+.inv { display: flex; flex-wrap: wrap; gap: 10px; }
+.inv-empty { font-size: 13px; color: var(--muted); }
+
+/* 行動バー */
+.bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
+  background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(6px);
+  border-top: 1px solid var(--line);
+  padding-top: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.bar-in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.act { background: var(--stone); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 4px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.act b { font-family: var(--f-display); font-weight: 400; font-size: 17px; }
+.act span { font-size: 11px; color: var(--muted); }
+.act.raid b { color: var(--blood); }
+.act.explore b { color: var(--moss); }
+.act.upgrade b { color: var(--torch); }
+.act.boss { grid-column: 1 / -1; background: var(--blood); border-color: var(--blood); color: #fff; padding: 14px; }
+.act.boss b { color: #fff; font-size: 19px; }
+.act.boss span { color: #ffe3df; }
+
+/* シート */
+.scrim { position: fixed; inset: 0; background: rgba(5, 6, 10, .6); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+.sheet {
+  width: 100%; max-width: 560px; max-height: 88%; overflow-y: auto; background: var(--stone); border: 1px solid var(--line); border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+  padding-top: 16px; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 12px;
+}
+.sheet h2 { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: 20px; text-wrap: balance; }
+.sheet h3 { margin: 4px 0 0; font-size: 12px; color: var(--muted); font-weight: 400; letter-spacing: .08em; }
+.sheet p { margin: 0; }
+.sub { font-size: 13px; color: var(--muted); }
+.list { display: flex; flex-direction: column; gap: 8px; }
+.row { display: flex; align-items: center; gap: 12px; background: var(--stone-2); border-radius: 8px; padding: 8px 10px; }
+.row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.row-main b { font-weight: 700; font-size: 14px; }
+.row-main span { font-size: 12px; color: var(--muted); }
+.btn { background: var(--stone-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font-size: 13px; white-space: nowrap; }
+.row .btn { background: var(--stone); }
+.btn.primary { background: var(--torch); border-color: var(--torch); color: var(--torch-ink); font-weight: 700; }
+.btn.danger { border-color: var(--blood); color: var(--blood); }
+.btn.big { padding: 13px; font-size: 15px; width: 100%; }
+.btns { display: flex; gap: 8px; }
+.btns .btn { flex: 1; }
+.place { width: 100%; text-align: left; background: var(--stone-2); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; display: flex; flex-direction: column; gap: 2px; }
+.place b { font-family: var(--f-display); font-weight: 400; font-size: 17px; }
+.place span { font-size: 12px; color: var(--muted); }
+.gain { display: flex; flex-wrap: wrap; gap: 12px; }
+.gain-item { display: flex; align-items: center; gap: 8px; background: var(--stone-2); border-radius: 8px; padding: 8px 12px 8px 8px; }
+.hero-result { font-family: var(--f-display); font-size: 28px; line-height: 1.2; }
+.hero-result.win { color: var(--moss); }
+.hero-result.lose { color: var(--blood); }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 14px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; text-align: right; font-family: var(--f-display); }
+.dmg { display: flex; flex-direction: column; gap: 6px; }
+.dmg-row { display: grid; grid-template-columns: 7.5em 1fr 3.5em; gap: 8px; align-items: center; font-size: 13px; }
+.dmg-bar { height: 8px; border-radius: 2px; background: var(--stone-2); overflow: hidden; }
+.dmg-bar i { display: block; height: 100%; background: var(--torch); }
+.dmg-bar i.m { background: var(--moss); }
+.dmg-row .num { text-align: right; }
+.hint { font-size: 13px; background: var(--stone-2); border-left: 3px solid var(--torch); padding: 8px 10px; border-radius: 0 6px 6px 0; }
+.help p, .help li { font-size: 14px; }
+.help ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; }
+
+/* 戦闘 */
+.battle { position: fixed; inset: 0; z-index: 30; background: var(--bg); overflow-y: auto; }
+.battle .wrap { padding-block: calc(12px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)); }
+.bt-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bt-hd h2 { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: 20px; }
+.bt-hd h2.boss { color: var(--blood); }
+.speed { display: flex; gap: 6px; }
+.speed .btn { padding: 6px 10px; }
+.speed .btn.on { border-color: var(--torch); color: var(--torch); }
+.map { display: flex; align-items: center; gap: 4px; overflow-x: auto; padding-block: 4px; }
+.map-node { flex: none; min-width: 36px; text-align: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; font-family: var(--f-display); color: var(--muted); }
+.map-node.on { border-color: var(--blood); color: var(--blood); background: color-mix(in srgb, var(--blood) 14%, transparent); }
+.map-node.passed { color: var(--fg); opacity: .5; }
+.map-line { flex: none; width: 10px; height: 2px; background: var(--line); }
+.party { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.pm { background: var(--stone); border: 1px solid var(--line); border-radius: 8px; padding: 8px; display: flex; gap: 8px; align-items: center; min-width: 0; }
+.pm.dead { opacity: .35; }
+.pm-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.hpbar { height: 6px; background: var(--stone-2); border-radius: 2px; overflow: hidden; }
+.hpbar i { display: block; height: 100%; background: var(--blood); transition: width .25s; }
+.hpbar.m i { background: var(--moss); }
+.foe { background: var(--stone); border: 1px solid var(--moss); border-radius: 8px; padding: 10px; display: flex; gap: 10px; align-items: center; min-height: 58px; }
+.foe.none { border-color: var(--line); color: var(--muted); font-size: 13px; justify-content: center; }
+.foe .pm-info { font-size: 13px; }
+.log { display: flex; flex-direction: column; gap: 4px; font-size: 13px; min-height: 9em; }
+.log div { padding: 4px 8px; border-radius: 4px; background: var(--stone); }
+.log div:first-child { background: var(--stone-2); }
+.log .t-trap { color: var(--torch); }
+.log .t-matk, .log .t-mdown { color: var(--moss); }
+.log .t-detect, .log .t-heal { color: var(--mana); }
+.log .t-breach { color: var(--blood); }
+.log .t-win { color: var(--moss); }
+.hit { animation: hit .3s; }
+@keyframes hit { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-4px); } 60% { transform: translateX(4px); } }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(120px + env(safe-area-inset-bottom, 0px)); z-index: 40; background: var(--stone-2); border: 1px solid var(--blood); border-radius: 8px; padding: 10px 14px; font-size: 14px; max-width: calc(100% - 32px); }
+@media (prefers-reduced-motion: reduce) { .hit { animation: none; } .hpbar i { transition: none; } }
+</style>
+
+<div id="app"></div>
+<div id="sheet-root"></div>
+<div id="battle-root"></div>
+<div id="toast-root"></div>
+
+<script>
+// ENGINE START
+const Engine = (() => {
+  const TRAPS = {
+    spike: { name: 'トゲ床', ch: '棘', desc: '冒険者全員にダメージ', target: 'all', base: 8, grow: 5 },
+    rock: { name: '落石', ch: '岩', desc: '1人に大ダメージ', target: 'one', base: 22, grow: 12 },
+    curse: { name: '呪いの罠', ch: '呪', desc: '全員にダメージ。盗賊に見破られない', target: 'all', base: 9, grow: 5, undetectable: true },
+    fire: { name: '火炎罠', ch: '炎', desc: '全員に大ダメージ', target: 'all', base: 15, grow: 8 },
+  };
+  const MONSTERS = {
+    slime: { name: 'スライム', ch: 'ス', hp: 45, atk: 7, ai: 'random', desc: '打たれ強い' },
+    goblin: { name: 'ゴブリン', ch: 'ゴ', hp: 32, atk: 10, ai: 'thief', desc: '盗賊を優先して狙う' },
+    wolf: { name: 'オオカミ', ch: '狼', hp: 36, atk: 12, ai: 'weakest', desc: 'HPが一番低い相手を狙う' },
+    skeleton: { name: 'スケルトン', ch: '骨', hp: 70, atk: 9, ai: 'random', desc: 'とても打たれ強い' },
+    ghost: { name: 'ゴースト', ch: '霊', hp: 40, atk: 13, ai: 'priest', desc: '僧侶を優先して狙う' },
+    salamander: { name: 'サラマンダー', ch: '蜥', hp: 55, atk: 8, ai: 'all', desc: '全員を同時に攻撃する' },
+  };
+  const CLASSES = {
+    warrior: { name: '戦士', ch: '戦', hp: [34, 9], atk: [4, 1.6], desc: 'HPが高い' },
+    thief: { name: '盗賊', ch: '盗', hp: [22, 6], atk: [3, 1.3], detect: 0.4, desc: '罠を見破る' },
+    mage: { name: '魔法使い', ch: '魔', hp: [18, 5], atk: [6, 2.2], desc: '攻撃力が高い' },
+    priest: { name: '僧侶', ch: '僧', hp: [24, 6], atk: [2, 0.8], heal: [5, 2], desc: '仲間を回復する' },
+  };
+  const PLACES = [
+    { id: 'forest', name: '森', desc: '獣系モンスターの卵が出やすい', unlock: 1, table: [['mon', 'slime', 40], ['mon', 'goblin', 35], ['mon', 'wolf', 25]] },
+    { id: 'mine', name: '廃坑', desc: '物理罠が出やすい。たまにお金', unlock: 1, table: [['trap', 'spike', 45], ['trap', 'rock', 40], ['gold', 40, 15]] },
+    { id: 'grave', name: '墓地', desc: 'アンデッドの卵、呪いの罠', unlock: 2, table: [['mon', 'skeleton', 35], ['mon', 'ghost', 30], ['trap', 'curse', 35]] },
+    { id: 'volcano', name: '火山', desc: '炎系の卵と罠。まれに大金', unlock: 3, table: [['mon', 'salamander', 35], ['trap', 'fire', 40], ['gold', 120, 25]] },
+  ];
+  const SPECIALS = {
+    fog: { name: '霧の部屋', desc: 'この部屋の罠は盗賊に見破られない' },
+    chapel: { name: '呪われた礼拝堂', desc: 'この部屋では僧侶の回復量が半分になる' },
+    vault: { name: '偽の宝物庫', desc: '冒険者が足を止め、この部屋の罠が2回発動する' },
+  };
+  const BOSS_NAMES = ['紅の剣団', '白銀の翼', '暁の誓い', '鉄壁旅団', '星詠みの一行', '黄金の獅子'];
+
+  const rnd = (rng, a, b) => a + Math.floor(rng() * (b - a + 1));
+  const pick = (rng, arr) => arr[Math.floor(rng() * arr.length)];
+  const trapDmg = (type, lv) => TRAPS[type].base + TRAPS[type].grow * (lv - 1);
+  const monStats = (type, lv) => ({
+    hp: Math.round(MONSTERS[type].hp * (1 + 0.35 * (lv - 1))),
+    atk: Math.round(MONSTERS[type].atk * (1 + 0.3 * (lv - 1))),
+  });
+  const expNeed = lv => 20 * lv;
+  const upgradeCost = lv => lv * 50;
+  const raidReward = cycle => 20 + 10 * cycle;
+  const bossReward = cycle => 100 * cycle;
+
+  function makeAdv(cls, lv, id) {
+    const c = CLASSES[cls];
+    const hp = Math.round(c.hp[0] + c.hp[1] * lv);
+    return {
+      id, cls, lv, name: c.name, ch: c.ch, hp, maxhp: hp,
+      atk: Math.round(c.atk[0] + c.atk[1] * lv), detect: c.detect || 0,
+      heal: c.heal ? Math.round(c.heal[0] + c.heal[1] * lv) : 0,
+    };
+  }
+  function bossSpec(cycle) {
+    const table = [null, [2, 4], [3, 7], [3, 12], [4, 17], [4, 23]];
+    if (cycle <= 5) return { n: table[cycle][0], lv: table[cycle][1] };
+    return { n: Math.min(6, 4 + Math.floor((cycle - 5) / 3)), lv: 23 + 6 * (cycle - 5) };
+  }
+  const classPool = cycle => cycle >= 3 ? ['warrior', 'thief', 'mage', 'priest'] : ['warrior', 'thief', 'mage'];
+  function makeForecast(cycle, rng) {
+    const { n, lv } = bossSpec(cycle);
+    const classes = cycle >= 3 ? ['priest'] : [];
+    while (classes.length < n) classes.push(pick(rng, classPool(cycle)));
+    const order = ['warrior', 'thief', 'mage', 'priest'];
+    classes.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    return {
+      cycle, n, lv,
+      stars: Math.min(5, cycle + 1),
+      name: cycle % 5 === 0 ? pick(rng, BOSS_NAMES) : null,
+      members: classes.map(c => ({ cls: c, lv: Math.max(1, lv + rnd(rng, -1, 1)) })),
+    };
+  }
+  function makeDailyParty(s, rng) {
+    const base = Math.max(1, Math.round(bossSpec(s.cycle).lv * 0.5));
+    const n = rnd(rng, 1, 3);
+    const out = [];
+    for (let i = 0; i < n; i++) out.push({ cls: pick(rng, classPool(s.cycle)), lv: Math.max(1, base + rnd(rng, -1, 1)) });
+    return out;
+  }
+
+  const newRoom = (special = null) => ({ traps: [], trapSlots: 2, mon: null, special });
+  function addItem(s, kind, type) {
+    const it = { id: s.nextId++, kind, type, lv: 1, exp: 0 };
+    s.items.push(it);
+    return it;
+  }
+  const getItem = (s, id) => s.items.find(i => i.id === id);
+  function roomOf(s, id) {
+    return s.rooms.findIndex(r => r.mon === id || r.traps.includes(id));
+  }
+  const inventory = s => s.items.filter(i => roomOf(s, i.id) < 0);
+
+  function newGame(rng) {
+    const s = { v: 1, cycle: 1, day: 1, gold: 100, nextId: 1, items: [], rooms: [newRoom(), newRoom()], bossesBeaten: 0 };
+    const slime = addItem(s, 'mon', 'slime');
+    const spike = addItem(s, 'trap', 'spike');
+    s.rooms[0].mon = slime.id;
+    s.rooms[0].traps.push(spike.id);
+    s.forecast = makeForecast(1, rng);
+    return s;
+  }
+
+  function place(s, id, ri) {
+    const it = getItem(s, id), room = s.rooms[ri];
+    if (!it || !room || roomOf(s, id) >= 0) return false;
+    if (it.kind === 'trap') {
+      if (room.traps.length >= room.trapSlots) return false;
+      room.traps.push(id);
+    } else {
+      if (room.mon != null) return false;
+      room.mon = id;
+    }
+    return true;
+  }
+  function unplace(s, id) {
+    for (const r of s.rooms) {
+      if (r.mon === id) r.mon = null;
+      r.traps = r.traps.filter(t => t !== id);
+    }
+  }
+
+  function explore(s, placeId, rng) {
+    const p = PLACES.find(x => x.id === placeId);
+    const count = rng() < 0.5 ? 1 : 2;
+    const total = p.table.reduce((a, e) => a + e[2], 0);
+    const results = [];
+    for (let i = 0; i < count; i++) {
+      let roll = rng() * total, entry = p.table[0];
+      for (const e of p.table) { if ((roll -= e[2]) < 0) { entry = e; break; } }
+      if (entry[0] === 'gold') { s.gold += entry[1]; results.push({ kind: 'gold', amount: entry[1] }); }
+      else results.push({ ...addItem(s, entry[0], entry[1]) });
+    }
+    return results;
+  }
+
+  function upgrade(s, id) {
+    const it = getItem(s, id);
+    const cost = upgradeCost(it.lv);
+    if (s.gold < cost) return false;
+    s.gold -= cost;
+    it.lv++;
+    return true;
+  }
+  function gainExp(it, amt) {
+    it.exp += amt;
+    let ups = 0;
+    while (it.exp >= expNeed(it.lv)) { it.exp -= expNeed(it.lv); it.lv++; ups++; }
+    return ups;
+  }
+
+  function battle(s, spec, rng) {
+    const party = spec.map((m, i) => makeAdv(m.cls, m.lv, i));
+    const events = [];
+    const src = {};
+    let detects = 0, heals = 0;
+    const participants = [];
+    const alive = () => party.filter(a => a.hp > 0);
+    const credit = (key, name, kind, d, kill) => {
+      src[key] = src[key] || { name, kind, dmg: 0, kills: 0 };
+      src[key].dmg += d;
+      if (kill) src[key].kills++;
+    };
+    const ev = (type, text, room, mon, extra = {}) =>
+      events.push({ type, text, room, hp: party.map(a => a.hp), mon: mon ? { ...mon } : null, ...extra });
+    const priestHeal = (room, mon, chapel) => {
+      for (const p of alive().filter(a => a.heal)) {
+        const tgt = alive().reduce((m, a) => (a.hp / a.maxhp) < (m.hp / m.maxhp) ? a : m);
+        const amt = Math.min(tgt.maxhp - tgt.hp, Math.round(p.heal * (chapel ? 0.5 : 1)));
+        if (amt > 0) {
+          tgt.hp += amt; heals += amt;
+          ev('heal', `${p.name}が${tgt.name}のHPを${amt}回復した`, room, mon, { healed: [tgt.id] });
+        }
+      }
+    };
+    const emptyRooms = [];
+    ev('start', `${party.length}人の冒険者がダンジョンに入ってきた`, -1, null);
+
+    for (let r = 0; r < s.rooms.length; r++) {
+      if (!alive().length) break;
+      const room = s.rooms[r], sp = room.special;
+      ev('enter', `部屋${r + 1}${sp ? '（' + SPECIALS[sp].name + '）' : ''}に進んだ`, r, null);
+      if (!room.traps.length && room.mon == null) emptyRooms.push(r);
+      if (r > 0) priestHeal(r, null, sp === 'chapel');
+      const reps = sp === 'vault' ? 2 : 1;
+      for (let rep = 0; rep < reps; rep++) {
+        if (rep === 1 && room.traps.length && alive().length) ev('info', '冒険者は偽の宝箱に気を取られている…', r, null);
+        for (const tid of room.traps) {
+          if (!alive().length) break;
+          const it = getItem(s, tid), T = TRAPS[it.type];
+          const key = 'i' + it.id, nm = `${T.name} Lv${it.lv}`;
+          if (!T.undetectable && sp !== 'fog') {
+            const thief = alive().find(a => a.detect > 0 && rng() < a.detect);
+            if (thief) {
+              detects++;
+              ev('detect', `${thief.name}が${T.name}を見破った！`, r, null, { healed: [thief.id] });
+              continue;
+            }
+          }
+          const d = trapDmg(it.type, it.lv);
+          const targets = T.target === 'all' ? alive() : [pick(rng, alive())];
+          const dead = [];
+          for (const a of targets) {
+            const real = Math.min(a.hp, d);
+            a.hp -= real;
+            credit(key, nm, 'trap', real, a.hp <= 0);
+            if (a.hp <= 0) dead.push(a.name);
+          }
+          ev('trap', `${T.name}が発動！ ${targets.map(a => a.name).join('・')}に${d}ダメージ${dead.length ? `。${dead.join('・')}は倒れた` : ''}`, r, null, { hits: targets.map(a => a.id) });
+        }
+      }
+      if (room.mon != null && alive().length) {
+        const it = getItem(s, room.mon), M = MONSTERS[it.type], st = monStats(it.type, it.lv);
+        const mon = { id: it.id, type: it.type, name: M.name, ch: M.ch, lv: it.lv, hp: st.hp, maxhp: st.hp };
+        const key = 'i' + it.id, nm = `${M.name} Lv${it.lv}`;
+        let kills = 0;
+        ev('mon', `${M.name} Lv${it.lv}が立ちはだかる！`, r, mon);
+        for (let round = 0; round < 40 && mon.hp > 0 && alive().length; round++) {
+          const al = alive();
+          let targets;
+          if (M.ai === 'all') targets = al;
+          else if (M.ai === 'thief') targets = [al.find(a => a.cls === 'thief') || pick(rng, al)];
+          else if (M.ai === 'priest') targets = [al.find(a => a.cls === 'priest') || pick(rng, al)];
+          else if (M.ai === 'weakest') targets = [al.reduce((m, a) => a.hp < m.hp ? a : m)];
+          else targets = [pick(rng, al)];
+          const dead = [];
+          for (const a of targets) {
+            const real = Math.min(a.hp, st.atk);
+            a.hp -= real;
+            credit(key, nm, 'mon', real, a.hp <= 0);
+            if (a.hp <= 0) { dead.push(a.name); kills++; }
+          }
+          ev('matk', `${M.name}の攻撃！ ${targets.map(a => a.name).join('・')}に${st.atk}ダメージ${dead.length ? `。${dead.join('・')}は倒れた` : ''}`, r, mon, { hits: targets.map(a => a.id) });
+          if (!alive().length) break;
+          const total = alive().reduce((sum, a) => sum + a.atk, 0);
+          mon.hp = Math.max(0, mon.hp - total);
+          ev('patk', `冒険者の反撃！ ${M.name}に${total}ダメージ`, r, mon, { monHit: true });
+          if (mon.hp <= 0) { ev('mdown', `${M.name}は力尽きた…`, r, mon); break; }
+          priestHeal(r, mon, sp === 'chapel');
+        }
+        participants.push({ id: it.id, kills });
+      }
+    }
+    const survivors = alive();
+    const breached = survivors.length > 0;
+    ev(breached ? 'breach' : 'win',
+      breached ? `${survivors.map(a => a.name).join('・')}が最深部にたどり着いた…` : '冒険者は全滅した！',
+      s.rooms.length, null);
+    return { party, events, breached, survivors, defeated: party.length - survivors.length, src, detects, heals, participants, emptyRooms };
+  }
+
+  function settle(s, res, isBoss) {
+    const exp = [];
+    for (const p of res.participants) {
+      const it = getItem(s, p.id);
+      const amt = (5 + 10 * p.kills) * (isBoss ? 2 : 1);
+      const ups = gainExp(it, amt);
+      exp.push({ id: it.id, amt, ups, lv: it.lv });
+    }
+    let gold = 0;
+    if (isBoss) { if (!res.breached) gold = bossReward(s.cycle); }
+    else if (!res.breached) gold = res.defeated * raidReward(s.cycle);
+    s.gold += gold;
+    return { gold, exp };
+  }
+
+  function analyze(s, res) {
+    const hints = [];
+    if (res.breached) {
+      hints.push(`${res.survivors.map(a => `${a.name}（残りHP ${a.hp}/${a.maxhp}）`).join('、')}に突破された。`);
+      if (res.emptyRooms.length) hints.push(`部屋${res.emptyRooms.map(r => r + 1).join('・')}が空っぽだった。手持ちを配置しよう。`);
+      if (res.detects >= 2) hints.push(`盗賊に罠を${res.detects}回見破られた。ゴブリンや霧の部屋が有効。`);
+      if (res.heals >= 15) hints.push(`僧侶が合計${res.heals}回復した。ゴーストで僧侶を狙うか、呪われた礼拝堂が有効。`);
+      if (!hints[1]) hints.push('火力が足りない。強化でレベルを上げるか、襲来でモンスターを育てよう。');
+    } else {
+      if (res.detects >= 2) hints.push(`盗賊に罠を${res.detects}回見破られた。`);
+      if (res.heals >= 15) hints.push(`僧侶が合計${res.heals}回復した。`);
+    }
+    return hints;
+  }
+
+  function nextSpecial(rng) { return pick(rng, Object.keys(SPECIALS)); }
+  function expand(s, choice, arg) {
+    if (choice === 'add') s.rooms.push(newRoom());
+    else if (choice === 'widen') s.rooms[arg].trapSlots++;
+    else if (choice === 'special') s.rooms.push(newRoom(arg));
+  }
+  function startNextCycle(s, rng) {
+    s.cycle++;
+    s.day = 1;
+    s.forecast = makeForecast(s.cycle, rng);
+  }
+
+  return {
+    TRAPS, MONSTERS, CLASSES, PLACES, SPECIALS,
+    trapDmg, monStats, expNeed, upgradeCost, raidReward, bossReward,
+    newGame, makeDailyParty, place, unplace, explore, upgrade, battle, settle, analyze,
+    nextSpecial, expand, startNextCycle, getItem, roomOf, inventory, makeAdv,
+  };
+})();
+// ENGINE END
+
+// ---------- UI ----------
+const E = Engine;
+const rng = Math.random;
+const SAVE_KEY = 'impossible-dungeon-v1';
+let G = null;
+let sheetFn = null;
+let flow = {};
+
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); } catch (e) {} }
+function load() {
+  try { const raw = localStorage.getItem(SAVE_KEY); if (raw) { const s = JSON.parse(raw); if (s && s.v === 1) return s; } } catch (e) {}
+  return null;
+}
+const $ = sel => document.querySelector(sel);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function itemDef(it) { return it.kind === 'trap' ? E.TRAPS[it.type] : E.MONSTERS[it.type]; }
+function tok(it, opts = {}) {
+  const d = itemDef(it);
+  return `<span class="tk ${it.kind}" title="${esc(d.name)}"><span>${d.ch}</span>${opts.noLv ? '' : `<sub class="num">${it.lv}</sub>`}</span>`;
+}
+function itemStat(it) {
+  if (it.kind === 'trap') return `${E.trapDmg(it.type, it.lv)}ダメージ・${itemDef(it).desc}`;
+  const st = E.monStats(it.type, it.lv);
+  return `HP ${st.hp}・攻撃 ${st.atk}・経験値 ${it.exp}/${E.expNeed(it.lv)}`;
+}
+function advTok(cls, unknown) {
+  return unknown ? `<span class="tk adv unknown"><span>?</span></span>` : `<span class="tk adv"><span>${E.CLASSES[cls].ch}</span></span>`;
+}
+
+// ---------- メイン画面 ----------
+function render() {
+  const s = G, fc = s.forecast, left = 10 - s.day;
+  const reveal = s.day >= 7;
+  const track = Array.from({ length: 10 }, (_, i) => {
+    const d = i + 1;
+    return `<i class="${d < s.day ? 'done' : ''} ${d === s.day ? 'now' : ''} ${d === 10 ? 'boss' : ''}"></i>`;
+  }).join('');
+
+  const members = reveal
+    ? fc.members.map(m => `<span class="fc-mem">${advTok(m.cls)}${E.CLASSES[m.cls].name} <span class="num">Lv${m.lv}</span></span>`).join('')
+    : fc.members.map(() => `<span class="fc-mem">${advTok(null, true)}</span>`).join('');
+
+  const rooms = s.rooms.map((r, i) => {
+    const traps = [];
+    for (let k = 0; k < r.trapSlots; k++) {
+      const it = r.traps[k] != null ? E.getItem(s, r.traps[k]) : null;
+      traps.push(it ? tok(it) : `<span class="tk empty"></span>`);
+    }
+    const mon = r.mon != null ? tok(E.getItem(s, r.mon)) : `<span class="tk empty m"></span>`;
+    return `<div class="link"></div>
+      <button class="room" data-a="room" data-i="${i}" aria-label="部屋${i + 1}を編集">
+        <div class="room-hd"><b>部屋${i + 1}</b>${r.special ? `<span class="tag">${E.SPECIALS[r.special].name}</span>` : ''}
+          <span class="room-cap">罠 ${r.traps.length}/${r.trapSlots}・モンスター ${r.mon != null ? 1 : 0}/1</span></div>
+        <div class="slots">${traps.join('')}<span class="sep"></span>${mon}</div>
+      </button>`;
+  }).join('');
+
+  const inv = E.inventory(s);
+  const bar = s.day < 10
+    ? `<button class="act raid" data-a="raid"><b>襲来</b><span>お金と経験値</span></button>
+       <button class="act explore" data-a="explore"><b>探索</b><span>罠や卵を探す</span></button>
+       <button class="act upgrade" data-a="upgrade"><b>強化</b><span>お金でLvアップ</span></button>`
+    : `<button class="act boss" data-a="boss"><b>本番の冒険者を迎え撃つ</b><span>突破されたらゲームオーバー</span></button>`;
+
+  $('#app').innerHTML = `
+  <div class="wrap">
+    <header class="hd">
+      <div class="hd-day"><span class="hd-cyc">${s.cycle}周目</span><span class="hd-dnum">${s.day}<small>日目</small></span></div>
+      <div class="gold">${s.gold}<small>G</small></div>
+      <button class="icon-btn" data-a="menu" aria-label="メニュー">≡</button>
+    </header>
+    <div class="track" aria-label="10日のうち${s.day}日目">${track}</div>
+    <section class="forecast">
+      <div class="fc-top"><span class="fc-label">本番の冒険者の予告</span><span class="fc-left">${left > 0 ? `あと${left}日` : '今日'}</span></div>
+      ${fc.name ? `<div class="fc-name">有名パーティ「${fc.name}」</div>` : ''}
+      <div class="fc-members">${members}</div>
+      <div class="fc-note">${reveal ? '職業とレベルが判明した。相手に合わせて対策しよう。' : `${fc.n}人組・強さ <span class="stars">${'★'.repeat(fc.stars)}</span>　7日目に職業が判明する`}</div>
+    </section>
+    <section class="dungeon" aria-label="ダンジョン">
+      <div class="gate">― 入口 ―</div>
+      ${rooms}
+      <div class="link"></div>
+      <div class="gate core">◆ 最深部 ◆</div>
+    </section>
+    <section>
+      <div class="sec-title"><span>手持ち（未配置）</span><span>部屋をタップして配置・無料</span></div>
+      <div class="inv">${inv.length ? inv.map(it => tok(it)).join('') : '<span class="inv-empty">すべて配置済み</span>'}</div>
+    </section>
+  </div>
+  <nav class="bar"><div class="bar-in">${bar}</div></nav>`;
+}
+
+// ---------- シート ----------
+function openSheet(fn) { sheetFn = fn; renderSheet(); }
+function renderSheet() {
+  if (!sheetFn) { $('#sheet-root').innerHTML = ''; return; }
+  $('#sheet-root').innerHTML = `<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-modal="true">${sheetFn()}</div></div>`;
+}
+function closeSheet() { sheetFn = null; renderSheet(); }
+function toast(msg) {
+  $('#toast-root').innerHTML = `<div class="toast">${msg}</div>`;
+  setTimeout(() => { $('#toast-root').innerHTML = ''; }, 2600);
+}
+
+function roomSheet(i) {
+  return () => {
+    const s = G, r = s.rooms[i];
+    const trapRows = [];
+    for (let k = 0; k < r.trapSlots; k++) {
+      const id = r.traps[k];
+      if (id != null) {
+        const it = E.getItem(s, id);
+        trapRows.push(`<div class="row">${tok(it)}<div class="row-main"><b>${itemDef(it).name} Lv${it.lv}</b><span>${itemStat(it)}</span></div><button class="btn" data-a="unplace" data-id="${id}">外す</button></div>`);
+      } else trapRows.push(`<div class="row"><span class="tk empty"></span><div class="row-main"><span>罠の空き枠</span></div></div>`);
+    }
+    const monRow = r.mon != null
+      ? (() => { const it = E.getItem(s, r.mon); return `<div class="row">${tok(it)}<div class="row-main"><b>${itemDef(it).name} Lv${it.lv}</b><span>${itemStat(it)}</span></div><button class="btn" data-a="unplace" data-id="${it.id}">外す</button></div>`; })()
+      : `<div class="row"><span class="tk empty m"></span><div class="row-main"><span>モンスターの空き枠</span></div></div>`;
+    const inv = E.inventory(s);
+    const invRows = inv.map(it => {
+      const full = it.kind === 'trap' ? r.traps.length >= r.trapSlots : r.mon != null;
+      return `<div class="row">${tok(it)}<div class="row-main"><b>${itemDef(it).name} Lv${it.lv}</b><span>${itemStat(it)}</span></div><button class="btn primary" data-a="place" data-id="${it.id}" data-i="${i}" ${full ? 'disabled' : ''}>置く</button></div>`;
+    }).join('');
+    return `<h2>部屋${i + 1}${r.special ? `　<span class="tag">${E.SPECIALS[r.special].name}</span>` : ''}</h2>
+      ${r.special ? `<p class="sub">${E.SPECIALS[r.special].desc}</p>` : ''}
+      <h3>罠（${r.traps.length}/${r.trapSlots}）</h3><div class="list">${trapRows.join('')}</div>
+      <h3>モンスター（${r.mon != null ? 1 : 0}/1）</h3><div class="list">${monRow}</div>
+      <h3>手持ち</h3><div class="list">${invRows || '<p class="sub">手持ちはありません。別の部屋から外すか、探索で入手しよう。</p>'}</div>
+      <button class="btn big" data-a="close">閉じる</button>`;
+  };
+}
+
+function exploreSheet() {
+  return `<h2>どこを探索する？</h2><p class="sub">1〜2個のアイテムが見つかる。卵はすぐに孵る（プロトタイプ仕様）。</p>
+    <div class="list">${E.PLACES.map(p => {
+      const locked = G.cycle < p.unlock;
+      return `<button class="place" data-a="go" data-p="${p.id}" ${locked ? 'disabled' : ''}><b>${p.name}</b><span>${locked ? `${p.unlock}周目から行ける` : p.desc}</span></button>`;
+    }).join('')}</div>
+    <button class="btn big" data-a="close">やめる</button>`;
+}
+function exploreResultSheet(place, results) {
+  return () => `<h2>${place.name}の探索結果</h2>
+    <div class="gain">${results.map(r => r.kind === 'gold'
+      ? `<div class="gain-item"><span class="tk trap" style="border-radius:50%"><span>金</span></span><span class="num">${r.amount}G</span></div>`
+      : `<div class="gain-item">${tok(r)}<span>${itemDef(r).name}${r.kind === 'mon' ? '（卵から孵った）' : ''}</span></div>`).join('')}</div>
+    <p class="sub">手に入れたものは部屋をタップして配置しよう。</p>
+    <button class="btn primary big" data-a="nextday">次の日へ</button>`;
+}
+
+function upgradeSheet() {
+  const s = G;
+  const items = [...s.items].sort((a, b) => (E.roomOf(s, a.id) < 0) - (E.roomOf(s, b.id) < 0) || a.kind.localeCompare(b.kind));
+  const rows = items.map(it => {
+    const cost = E.upgradeCost(it.lv), ri = E.roomOf(s, it.id);
+    return `<div class="row">${tok(it)}<div class="row-main"><b>${itemDef(it).name} Lv${it.lv}</b><span>${ri >= 0 ? `部屋${ri + 1}` : '未配置'}・${itemStat(it)}</span></div>
+      <button class="btn primary" data-a="up" data-id="${it.id}" ${s.gold < cost ? 'disabled' : ''}>Lv${it.lv + 1}へ <span class="num">${cost}G</span></button></div>`;
+  }).join('');
+  return `<h2>強化</h2><p class="sub">所持金 <span class="num" style="color:var(--torch)">${s.gold}G</span>。お金がある限り何回でも強化できる。費用は「今のLv×50G」。</p>
+    <div class="list">${rows}</div>
+    <div class="btns">${flow.bought ? '' : '<button class="btn" data-a="close">やめる</button>'}
+      <button class="btn primary" data-a="upDone" ${flow.bought ? '' : 'disabled'}>強化を終えて次の日へ</button></div>`;
+}
+
+function resultSheet() {
+  const { res, set, isBoss } = flow;
+  const total = res.party.length;
+  const srcs = Object.values(res.src).sort((a, b) => b.dmg - a.dmg);
+  const max = Math.max(1, ...srcs.map(x => x.dmg));
+  const hints = E.analyze(G, res);
+  const ups = set.exp.filter(e => e.ups > 0).map(e => { const it = E.getItem(G, e.id); return `${itemDef(it).name}がLv${e.lv}に上がった`; });
+  let title, cls, btn;
+  if (!res.breached) { title = isBoss ? '本番の冒険者を撃退！' : '撃退成功'; cls = 'win'; }
+  else { title = isBoss ? 'ダンジョンは攻略された' : '突破された'; cls = 'lose'; }
+  if (isBoss && res.breached) btn = `<button class="btn primary big" data-a="gameover">結果を見る</button>`;
+  else if (isBoss) btn = `<button class="btn primary big" data-a="expandOpen">ダンジョンを拡張する</button>`;
+  else btn = `<button class="btn primary big" data-a="nextday">次の日へ</button>`;
+  return `<div class="hero-result ${cls}">${title}</div>
+    ${!isBoss && res.breached ? '<p class="sub">無名の冒険者なので噂は広まらない。ペナルティはないが報酬もなし。</p>' : ''}
+    <dl class="kv">
+      <dt>倒した冒険者</dt><dd>${res.defeated} / ${total}人</dd>
+      <dt>手に入れたお金</dt><dd style="color:var(--torch)">${set.gold}G</dd>
+    </dl>
+    ${ups.length ? `<div class="hint" style="border-color:var(--moss)">${ups.join('<br>')}</div>` : ''}
+    <h3 style="margin:0">活躍した罠・モンスター</h3>
+    <div class="dmg">${srcs.length ? srcs.map(x => `<div class="dmg-row"><span>${esc(x.name)}</span><span class="dmg-bar"><i class="${x.kind === 'mon' ? 'm' : ''}" style="width:${(x.dmg / max * 100).toFixed(0)}%"></i></span><span class="num">${x.dmg}${x.kills ? ` <small>撃破${x.kills}</small>` : ''}</span></div>`).join('') : '<p class="sub">ダメージを与えられなかった。</p>'}</div>
+    ${hints.map(h => `<div class="hint">${esc(h)}</div>`).join('')}
+    ${btn}`;
+}
+
+function expandSheet() {
+  const sp = flow.special;
+  if (flow.widen) {
+    return `<h2>どの部屋を広げる？</h2><p class="sub">選んだ部屋の罠の枠が1つ増える。</p>
+      <div class="list">${G.rooms.map((r, i) => `<button class="place" data-a="widen" data-i="${i}"><b>部屋${i + 1}</b><span>罠の枠 ${r.trapSlots} → ${r.trapSlots + 1}</span></button>`).join('')}</div>
+      <button class="btn big" data-a="widenBack">戻る</button>`;
+  }
+  return `<h2>ダンジョンを拡張する</h2><p class="sub">報酬 <span class="num" style="color:var(--torch)">${flow.set.gold}G</span> を手に入れた。拡張を1つ選ぼう。</p>
+    <div class="list">
+      <button class="place" data-a="exAdd"><b>部屋を増やす</b><span>最深部の手前に部屋を追加（罠2・モンスター1）</span></button>
+      <button class="place" data-a="exWiden"><b>部屋を広げる</b><span>既存の部屋の罠の枠を1つ増やす</span></button>
+      <button class="place" data-a="exSpecial"><b>特殊な部屋「${E.SPECIALS[sp].name}」</b><span>${E.SPECIALS[sp].desc}</span></button>
+    </div>`;
+}
+
+function gameOverSheet() {
+  const beaten = G.bossesBeaten;
+  return `<div class="hero-result lose">ゲームオーバー</div>
+    <p>${G.cycle}周目の本番で、ダンジョンは攻略されてしまった。「絶対にクリア出来ない」の看板は下ろすことに…</p>
+    <dl class="kv"><dt>撃退した本番</dt><dd>${beaten}回</dd><dt>耐えた日数</dt><dd>${(G.cycle - 1) * 10 + 10}日</dd></dl>
+    <button class="btn primary big" data-a="restart">最初から挑戦する</button>`;
+}
+
+function menuSheet() {
+  return `<h2>メニュー</h2>
+    <div class="list">
+      <button class="place" data-a="help"><b>遊び方</b><span>ルールの確認</span></button>
+      ${flow.confirmReset
+        ? `<div class="row"><div class="row-main"><b>本当に最初からやり直す？</b><span>今のダンジョンは消える</span></div><button class="btn danger" data-a="restart">やり直す</button></div>`
+        : `<button class="place" data-a="askReset"><b>最初からやり直す</b><span>新しいダンジョンで始める</span></button>`}
+    </div>
+    <button class="btn big" data-a="close">閉じる</button>`;
+}
+
+function helpSheet() {
+  return `<div class="help" style="display:flex;flex-direction:column;gap:12px">
+    <h2>遊び方</h2>
+    <p>あなたはダンジョンの主。10日ごとにやってくる<b>本番の冒険者</b>に最深部までたどり着かれたらゲームオーバー。</p>
+    <h3>1日に1つ行動を選ぶ</h3>
+    <ul>
+      <li><b style="color:var(--blood)">襲来</b>：無名の冒険者を呼ぶ。撃退するとお金、戦ったモンスターは経験値を得る。突破されても報酬がないだけ。</li>
+      <li><b style="color:var(--moss)">探索</b>：行き先を選んで罠やモンスターの卵を探す。</li>
+      <li><b style="color:var(--torch)">強化</b>：お金で罠やモンスターのレベルを上げる。</li>
+    </ul>
+    <h3>配置は無料</h3>
+    <p>部屋をタップすると、いつでも罠とモンスターを置き換えられる。1部屋に罠2つ・モンスター1体まで。</p>
+    <h3>予告を見て対策する</h3>
+    <ul>
+      <li>戦士はHPが高い。盗賊は罠を見破る。魔法使いは攻撃力が高い。僧侶は仲間を回復する（3周目から）。</li>
+      <li>7日目に本番の冒険者の職業が判明する。</li>
+    </ul>
+    <button class="btn primary big" data-a="close">はじめる</button></div>`;
+}
+
+// ---------- 戦闘の再生 ----------
+const SPEEDS = [[1, 650], [2, 320], [4, 120]];
+let bt = null;
+function startBattle(spec, isBoss) {
+  const res = E.battle(G, spec, rng);
+  bt = { res, isBoss, i: 0, speed: bt ? bt.speed : 1, timer: null, log: [], done: false };
+  renderBattle();
+  tick();
+}
+function tick() {
+  clearTimeout(bt.timer);
+  if (bt.i >= bt.res.events.length) { bt.done = true; renderBattle(); return; }
+  const e = bt.res.events[bt.i++];
+  bt.log.unshift(e);
+  bt.last = e;
+  renderBattle();
+  bt.timer = setTimeout(tick, SPEEDS[bt.speed][1]);
+}
+function skipBattle() {
+  clearTimeout(bt.timer);
+  const evs = bt.res.events;
+  bt.log = evs.slice(-6).reverse();
+  bt.last = evs[evs.length - 1];
+  bt.i = evs.length;
+  bt.done = true;
+  renderBattle();
+}
+function renderBattle() {
+  if (!bt) { $('#battle-root').innerHTML = ''; return; }
+  const { res, isBoss } = bt;
+  const e = bt.last || { hp: res.party.map(a => a.maxhp), room: -1, mon: null };
+  const nodes = ['入口', ...G.rooms.map((_, i) => String(i + 1)), '最深部'];
+  const pos = e.room + 1;
+  const map = nodes.map((n, i) => `${i ? '<span class="map-line"></span>' : ''}<span class="map-node ${i === pos ? 'on' : ''} ${i < pos ? 'passed' : ''}">${n}</span>`).join('');
+  const hits = new Set(e.hits || []);
+  const party = res.party.map((a, i) => {
+    const hp = e.hp[i];
+    return `<div class="pm ${hp <= 0 ? 'dead' : ''} ${hits.has(i) ? 'hit' : ''}">${advTok(a.cls)}<div class="pm-info"><span>${a.name} <span class="num">Lv${a.lv}</span></span><div class="hpbar"><i style="width:${(hp / a.maxhp * 100).toFixed(0)}%"></i></div><span class="num">${hp}/${a.maxhp}</span></div></div>`;
+  }).join('');
+  const m = e.mon;
+  const foe = m
+    ? `<div class="foe ${e.monHit ? 'hit' : ''}"><span class="tk mon"><span>${m.ch}</span><sub class="num">${m.lv}</sub></span><div class="pm-info"><span>${m.name} <span class="num">Lv${m.lv}</span></span><div class="hpbar m"><i style="width:${(m.hp / m.maxhp * 100).toFixed(0)}%"></i></div><span class="num">${m.hp}/${m.maxhp}</span></div></div>`
+    : `<div class="foe none">${e.room >= 0 && e.room < G.rooms.length ? `部屋${e.room + 1}` : e.room < 0 ? '入口' : '最深部'}</div>`;
+  $('#battle-root').innerHTML = `<div class="battle"><div class="wrap">
+    <div class="bt-hd"><h2 class="${isBoss ? 'boss' : ''}">${isBoss ? '本番の襲来' : '冒険者の襲来'}</h2>
+      <div class="speed">${SPEEDS.map((sp, i) => `<button class="btn ${bt.speed === i ? 'on' : ''}" data-a="speed" data-i="${i}">×${sp[0]}</button>`).join('')}
+      ${bt.done ? '' : '<button class="btn" data-a="skip">スキップ</button>'}</div></div>
+    <div class="map">${map}</div>
+    <div class="party">${party}</div>
+    ${foe}
+    <div class="log" aria-live="polite">${bt.log.slice(0, 7).map(l => `<div class="t-${l.type}">${esc(l.text)}</div>`).join('')}</div>
+    ${bt.done ? '<button class="btn primary big" data-a="btResult">結果を見る</button>' : ''}
+  </div></div>`;
+}
+
+// ---------- 進行 ----------
+function nextDay() {
+  G.day++;
+  save();
+  closeSheet();
+  render();
+  if (G.day === 7) toast('本番の冒険者の職業が判明した！');
+  if (G.day === 10) toast('今日は本番の冒険者がやってくる。配置を確認しよう。');
+}
+function restart() {
+  G = E.newGame(rng);
+  flow = {};
+  bt = null;
+  renderBattle();
+  save();
+  render();
+  openSheet(helpSheet);
+}
+
+document.addEventListener('click', ev => {
+  const el = ev.target.closest('[data-a]');
+  if (!el) return;
+  const a = el.dataset.a;
+  if (a === 'scrim') {
+    if (ev.target !== el) return;
+    if (sheetFn === resultSheet || sheetFn === expandSheet || sheetFn === gameOverSheet || (typeof sheetFn === 'function' && sheetFn.locked)) return;
+    if (sheetFn === upgradeSheet && flow.bought) return;
+    closeSheet();
+    return;
+  }
+  switch (a) {
+    case 'close': closeSheet(); break;
+    case 'menu': flow.confirmReset = false; openSheet(menuSheet); break;
+    case 'help': openSheet(helpSheet); break;
+    case 'askReset': flow.confirmReset = true; renderSheet(); break;
+    case 'restart': closeSheet(); restart(); break;
+    case 'room': openSheet(roomSheet(+el.dataset.i)); break;
+    case 'place': E.place(G, +el.dataset.id, +el.dataset.i); save(); render(); renderSheet(); break;
+    case 'unplace': E.unplace(G, +el.dataset.id); save(); render(); renderSheet(); break;
+    case 'raid': startBattle(E.makeDailyParty(G, rng), false); break;
+    case 'boss': startBattle(G.forecast.members, true); break;
+    case 'explore': openSheet(exploreSheet); break;
+    case 'go': {
+      const p = E.PLACES.find(x => x.id === el.dataset.p);
+      const results = E.explore(G, p.id, rng);
+      save(); render();
+      const fn = exploreResultSheet(p, results); fn.locked = true;
+      openSheet(fn);
+      break;
+    }
+    case 'upgrade': flow.bought = 0; openSheet(upgradeSheet); break;
+    case 'up': if (E.upgrade(G, +el.dataset.id)) { flow.bought++; save(); render(); renderSheet(); } break;
+    case 'upDone': nextDay(); break;
+    case 'speed': bt.speed = +el.dataset.i; if (!bt.done) { tick(); } else renderBattle(); break;
+    case 'skip': skipBattle(); break;
+    case 'btResult': {
+      clearTimeout(bt.timer);
+      const set = E.settle(G, bt.res, bt.isBoss);
+      flow = { res: bt.res, set, isBoss: bt.isBoss };
+      if (bt.isBoss && !bt.res.breached) { G.bossesBeaten++; flow.special = E.nextSpecial(rng); }
+      bt = null; renderBattle();
+      save(); render();
+      openSheet(resultSheet);
+      break;
+    }
+    case 'nextday': nextDay(); break;
+    case 'expandOpen': flow.widen = false; openSheet(expandSheet); break;
+    case 'exAdd': E.expand(G, 'add'); finishCycle(); break;
+    case 'exWiden': flow.widen = true; renderSheet(); break;
+    case 'widenBack': flow.widen = false; renderSheet(); break;
+    case 'widen': E.expand(G, 'widen', +el.dataset.i); finishCycle(); break;
+    case 'exSpecial': E.expand(G, 'special', flow.special); finishCycle(); break;
+    case 'gameover': openSheet(gameOverSheet); break;
+  }
+});
+function finishCycle() {
+  E.startNextCycle(G, rng);
+  flow = {};
+  save();
+  closeSheet();
+  render();
+  toast(`${G.cycle}周目が始まった。次の本番は${G.forecast.n}人組。`);
+}
+
+G = load();
+if (G) render(); else restart();
+</script>

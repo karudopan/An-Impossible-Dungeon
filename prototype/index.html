@@ -91,10 +91,10 @@ img.ico.dim { opacity: .35; }
   text-shadow: 3px 0 0 var(--ink), -3px 0 0 var(--ink), 0 3px 0 var(--ink), 0 -3px 0 var(--ink), 3px 3px 0 var(--ink);
   animation: banner .35s steps(4) both;
 }
-.banner.win { color: var(--lime); }
-.banner.lose { color: var(--red); }
+.banner.bwin { color: var(--lime); }
+.banner.blose { color: var(--red); }
 @keyframes banner { from { transform: scale(2.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-.hint { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); font-size: 12px; color: var(--silver); background: rgba(26, 28, 44, .85); padding: 2px 8px; pointer-events: none; white-space: nowrap; }
+.hint { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); font-size: 12px; color: var(--gold); background: rgba(26, 28, 44, .92); box-shadow: inset 0 0 0 2px var(--slate); padding: 4px 10px; pointer-events: none; white-space: nowrap; max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; z-index: 2; }
 
 /* 下の行動ボタン */
 .bottom { flex: none; padding-block: 8px 12px; }
@@ -738,6 +738,7 @@ Object.assign(SPR, {
   tomb: ['..0000..', '.0dddd0.', '0dddddd0', '0ddeddd0', '0deeedd0', '0ddeddd0', '0ddeddd0', '0dddddd0', '0eeeeee0', '00000000'],
   soul: ['..ccc..', '.ccccc.', 'cc0c0cc', 'ccccccc', '.ccccc.', '..ccc..', '...cc..', '....c..'],
   sparkle: ['..c..', '..b..', 'cbcbc', '..b..', '..c..'],
+  coin: ['.000.', '04440', '04340', '04440', '.000.'],
   poof: ['..dddd..', '.dccccd.', 'dccccccd', 'dccccccd', 'dccccccd', 'dccccccd', '.dccccd.', '..dddd..'],
   xmark: ['2...2', '.2.2.', '..2..', '.2.2.', '2...2'],
   wisp: ['.1...', '..1..', '.1.1.', '1.1.1', '.111.', '11211', '.111.'],
@@ -1423,8 +1424,16 @@ async function act(e, i) {
     }
     case 'win': {
       await wait(250);
-      showBanner('撃退！', 'win');
+      showBanner(bt.isBoss ? 'ダンジョン防衛成功！' : '撃退！', 'win');
       sfx('win');
+      if (bt.isBoss) fx(() => {
+        const cam = sc.cameras.main, cx = cam.midPoint.x, cy = cam.midPoint.y;
+        for (let k = 0; k < 24; k++) {
+          const c = sc.add.image(cx + (Math.random() - 0.5) * 30, cy + 10, 'coin').setDepth(70);
+          sc.tweens.add({ targets: c, x: c.x + (Math.random() - 0.5) * 140, y: cy - 30 - Math.random() * 50, duration: D(420), ease: 'Quad.easeOut' });
+          sc.tweens.add({ targets: c, y: cy + 90, delay: D(420), duration: D(700), ease: 'Quad.easeIn', onComplete: () => c.destroy() });
+        }
+      });
       break;
     }
     case 'poison': {
@@ -1466,8 +1475,10 @@ async function act(e, i) {
 }
 function showBanner(text, cls) {
   const b = document.createElement('div');
-  b.className = `banner ${cls}`;
+  b.className = `banner b${cls}`;
   b.textContent = text;
+  if (text.length > 5) b.style.fontSize = Math.max(22, Math.floor(300 / text.length)) + 'px';
+  b.style.whiteSpace = 'nowrap';
   $('#stage').appendChild(b);
 }
 
@@ -1517,11 +1528,33 @@ const itemKey = it => (it.kind === 'trap' ? 'i_' + it.type : 'm_' + it.type + '0
 const advKey = cls => cls + '0';
 
 // ---------- HUD ----------
+function nextHint() {
+  const inv = E.inventory(G);
+  const freeTrap = G.rooms.some(r => r.traps.length < r.trapSlots), freeMon = G.rooms.some(r => r.mon == null);
+  if (inv.some(it => (it.kind === 'trap' && freeTrap) || (it.kind === 'mon' && freeMon))) return `手持ちが${inv.length}つある。部屋をタップして配置しよう`;
+  const empty = G.rooms.findIndex(r => !r.traps.length && r.mon == null);
+  if (empty >= 0) return `部屋${empty + 1}が空っぽ。探索で罠や卵を集めよう`;
+  if (G.day >= 10) return '本番の日。配置を確かめてから迎え撃とう';
+  const placed = G.items.filter(i => E.roomOf(G, i.id) >= 0);
+  const cheapest = Math.min(...placed.map(i => E.upgradeCost(i.lv)));
+  if (placed.length && G.gold >= cheapest * 2) return 'お金が貯まった。強化でレベルを上げよう';
+  if (G.day >= 7 && G.day < 10) return '本番の冒険者の職業が判明。予告欄をタップして確かめよう';
+  if (G.cycle === 1 && G.day <= 3) return '襲来で冒険者を倒すと、お金とモンスターの経験値が手に入る';
+  return '';
+}
+function renderHint() {
+  let h = $('#hint');
+  if (!h) { h = document.createElement('div'); h.id = 'hint'; h.className = 'hint'; $('#stage').appendChild(h); }
+  const text = bt && bt.mode === 'home' ? nextHint() : '';
+  h.textContent = text;
+  h.hidden = !text;
+}
 function render() {
   const battle = bt && bt.mode === 'battle';
   $('#top').innerHTML = battle ? battleTop() : homeTop();
   $('#info').innerHTML = battle ? `<div class="win caption" id="caption" aria-live="polite">${esc(bt.caption || '')}</div>` : forecastHTML();
   $('#bottom').innerHTML = battle ? battleBottom() : homeBottom();
+  renderHint();
 }
 function homeTop() {
   const inv = E.inventory(G).length;

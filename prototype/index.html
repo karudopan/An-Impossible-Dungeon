@@ -191,6 +191,16 @@ const Engine = (() => {
     arrow: { name: '矢の罠', ch: '矢', desc: 'ランダムな相手に3本の矢を放つ', target: 'multi', shots: 3, base: 7, grow: 4 },
     ice: { name: '氷の罠', ch: '氷', desc: '全員にダメージ。この部屋での最初の反撃を封じる', target: 'all', base: 5, grow: 3, freeze: true },
     bolt: { name: '雷の罠', ch: '雷', desc: 'HPが一番高い1人に大ダメージ', target: 'strongest', base: 24, grow: 13 },
+    blade: { name: '振り子の刃', ch: '刃', desc: '先頭の1人に大ダメージ', target: 'front', base: 26, grow: 13 },
+    saw: { name: '回転ノコギリ', ch: '鋸', desc: '最後尾の1人に大ダメージ', target: 'back', base: 24, grow: 12 },
+    spikewall: { name: '針の壁', ch: '針', desc: '前の2人にダメージ', target: 'front2', base: 14, grow: 8 },
+    barrel: { name: '爆発樽', ch: '樽', desc: '全員に大ダメージ', target: 'all', base: 14, grow: 8 },
+    tchest: { name: '罠の宝箱', ch: '宝', desc: '盗賊を優先して大ダメージ。見破られない', target: 'thief', base: 30, grow: 15, undetectable: true },
+    glue: { name: '粘着床', ch: '粘', desc: '全員を足止め。この部屋のモンスターの最初の攻撃が1回増える', target: 'all', base: 3, grow: 2, stuck: true },
+    flower: { name: '眠りの花', ch: '眠', desc: '1人を眠らせ、この部屋で戦えなくする', target: 'one', base: 2, grow: 1, sleep: true },
+    vine: { name: '吸血の蔦', ch: '蔦', desc: 'HPが一番低い1人にダメージ。攻撃力を下げる', target: 'weakest', base: 12, grow: 7, weaken: true },
+    acid: { name: '酸の雨', ch: '酸', desc: '全員にダメージ。以後モンスターから受けるダメージが増える', target: 'all', base: 5, grow: 3, vuln: true },
+    mirror: { name: '呪いの鏡', ch: '鏡', desc: '全員から最大HPの一定割合を奪う', target: 'all', base: 10, grow: 3, percent: true },
   };
   const MONSTERS = {
     slime: { name: 'スライム', ch: 'ス', hp: 45, atk: 7, ai: 'random', desc: '打たれ強い' },
@@ -204,6 +214,16 @@ const Engine = (() => {
     golem: { name: 'ゴーレム', ch: '像', hp: 110, atk: 15, ai: 'random', desc: 'とても打たれ強い。2ターンに1回だけ攻撃', slow: true },
     mandrake: { name: 'マンドラゴラ', ch: '根', hp: 26, atk: 5, ai: 'random', desc: '出会った瞬間の叫び声で全員にダメージ', scream: true },
     vampire: { name: 'ヴァンパイア', ch: '吸', hp: 50, atk: 11, ai: 'weakest', desc: 'HPの低い相手を狙い、与えたダメージの半分を回復', drain: true },
+    spider: { name: '大グモ', ch: '蜘', hp: 34, atk: 8, ai: 'random', desc: '攻撃で毒を与える', poisonAtk: true },
+    orc: { name: 'オーク', ch: '豚', hp: 62, atk: 14, ai: 'random', desc: '力自慢。一撃が重い' },
+    shadow: { name: 'シャドウ', ch: '影', hp: 34, atk: 11, ai: 'random', desc: '3割の確率で反撃をかわす', evade: 0.3 },
+    zombie: { name: 'ゾンビ', ch: '屍', hp: 44, atk: 9, ai: 'random', desc: '倒されても1度だけ起き上がる', revive: true },
+    magma: { name: 'マグマスライム', ch: '溶', hp: 40, atk: 8, ai: 'random', desc: '倒されると爆発して全員にダメージ', explode: true },
+    treant: { name: 'トレント', ch: '樹', hp: 80, atk: 8, ai: 'random', desc: '毎ターンHPが回復する', regen: 0.12 },
+    eye: { name: 'イビルアイ', ch: '眼', hp: 30, atk: 12, ai: 'back', desc: '最後尾の相手を狙う' },
+    gargoyle: { name: 'ガーゴイル', ch: '石', hp: 50, atk: 10, ai: 'random', desc: '石の体で受けるダメージが半分', armor: 0.5 },
+    witch: { name: 'ウィッチ', ch: '魔', hp: 36, atk: 7, ai: 'all', desc: '全員を魔法で攻撃し、攻撃力を下げる', weakAtk: true },
+    dragon: { name: 'ドラゴンパピー', ch: '竜', hp: 70, atk: 12, ai: 'random', desc: '3ターンごとに全員へ炎の息', breath: true },
   };
   const CLASSES = {
     warrior: { name: '戦士', ch: '戦', hp: [34, 9], atk: [4, 1.6], desc: 'HPが高い' },
@@ -212,11 +232,14 @@ const Engine = (() => {
     priest: { name: '僧侶', ch: '僧', hp: [24, 6], atk: [2, 0.8], heal: [5, 2], desc: '仲間を回復する' },
   };
   const PLACES = [
-    { id: 'forest', name: '森', desc: 'スライム、ゴブリン、オオカミ、コウモリ、マンドラゴラ', unlock: 1, table: [['mon', 'slime', 25], ['mon', 'goblin', 22], ['mon', 'wolf', 18], ['mon', 'bat', 20], ['mon', 'mandrake', 15]] },
-    { id: 'mine', name: '廃坑', desc: 'トゲ床、落石、落とし穴、矢の罠。たまにお金', unlock: 1, table: [['trap', 'spike', 25], ['trap', 'rock', 22], ['trap', 'pit', 20], ['trap', 'arrow', 18], ['gold', 40, 15]] },
-    { id: 'grave', name: '墓地', desc: 'スケルトン、ゴースト、ヴァンパイア、呪いと毒ガスの罠', unlock: 2, table: [['mon', 'skeleton', 25], ['mon', 'ghost', 22], ['trap', 'curse', 20], ['trap', 'poison', 18], ['mon', 'vampire', 15]] },
-    { id: 'castle', name: '古城', desc: 'ミミック、ゴーレム、氷と雷の罠。たまにお金', unlock: 2, table: [['mon', 'mimic', 25], ['mon', 'golem', 20], ['trap', 'ice', 25], ['trap', 'bolt', 15], ['gold', 80, 15]] },
-    { id: 'volcano', name: '火山', desc: '炎系の卵と罠。まれに大金', unlock: 3, table: [['mon', 'salamander', 35], ['trap', 'fire', 40], ['gold', 120, 25]] },
+    { id: 'forest', name: '森', desc: 'スライム、ゴブリン、オオカミ、コウモリ、マンドラゴラ、トレント', unlock: 1, table: [['mon', 'slime', 20], ['mon', 'goblin', 18], ['mon', 'wolf', 16], ['mon', 'bat', 16], ['mon', 'mandrake', 14], ['mon', 'treant', 12]] },
+    { id: 'mine', name: '廃坑', desc: 'トゲ床、落石、落とし穴、矢、回転ノコギリ、爆発樽。たまにお金', unlock: 1, table: [['trap', 'spike', 20], ['trap', 'rock', 18], ['trap', 'pit', 16], ['trap', 'arrow', 16], ['trap', 'saw', 12], ['trap', 'barrel', 10], ['gold', 40, 8]] },
+    { id: 'cave', name: '洞窟', desc: '大グモ、オーク、イビルアイ、振り子の刃、針の壁。たまにお金', unlock: 1, table: [['mon', 'spider', 22], ['mon', 'orc', 16], ['mon', 'eye', 16], ['trap', 'blade', 18], ['trap', 'spikewall', 18], ['gold', 30, 8]] },
+    { id: 'swamp', name: '沼地', desc: 'ゾンビ、スライム、粘着床、眠りの花、吸血の蔦、酸の雨', unlock: 1, table: [['mon', 'zombie', 22], ['mon', 'slime', 8], ['trap', 'glue', 20], ['trap', 'flower', 18], ['trap', 'vine', 18], ['trap', 'acid', 14]] },
+    { id: 'grave', name: '墓地', desc: 'スケルトン、ゴースト、ヴァンパイア、呪い、毒ガス、呪いの鏡', unlock: 2, table: [['mon', 'skeleton', 20], ['mon', 'ghost', 18], ['mon', 'vampire', 14], ['trap', 'curse', 16], ['trap', 'poison', 16], ['mon', 'zombie', 8], ['trap', 'mirror', 8]] },
+    { id: 'castle', name: '古城', desc: 'ミミック、ゴーレム、ガーゴイル、氷、雷、罠の宝箱。たまにお金', unlock: 2, table: [['mon', 'mimic', 18], ['mon', 'golem', 16], ['mon', 'gargoyle', 16], ['trap', 'ice', 18], ['trap', 'bolt', 12], ['trap', 'tchest', 12], ['gold', 80, 8]] },
+    { id: 'volcano', name: '火山', desc: 'サラマンダー、マグマスライム、ドラゴンパピー、火炎罠、爆発樽。まれに大金', unlock: 3, table: [['mon', 'salamander', 22], ['mon', 'magma', 20], ['mon', 'dragon', 12], ['trap', 'fire', 22], ['trap', 'barrel', 12], ['gold', 120, 12]] },
+    { id: 'witchwood', name: '魔女の森', desc: 'ウィッチ、シャドウ、トレント、眠りの花、呪いの鏡、吸血の蔦', unlock: 3, table: [['mon', 'witch', 22], ['mon', 'shadow', 18], ['mon', 'treant', 12], ['trap', 'flower', 16], ['trap', 'mirror', 16], ['trap', 'vine', 16]] },
   ];
   const SPECIALS = {
     fog: { name: '霧の部屋', desc: 'この部屋の罠は盗賊に見破られない' },
@@ -375,7 +398,8 @@ const Engine = (() => {
       const room = s.rooms[r], sp = room.special;
       ev('enter', `部屋${r + 1}${sp ? '（' + SPECIALS[sp].name + '）' : ''}に進んだ`, r, null);
       if (!room.traps.length && room.mon == null) emptyRooms.push(r);
-      let frozenRoom = false;
+      let frozenRoom = false, stuckRoom = false;
+      const sleepers = new Set();
       const poisoned = alive().filter(a => a.poison);
       if (poisoned.length) {
         const dead = [];
@@ -406,25 +430,38 @@ const Engine = (() => {
           }
           const d = trapDmg(it.type, it.lv);
           let targets;
-          if (T.target === 'all') targets = alive();
-          else if (T.target === 'strongest') targets = [alive().reduce((m, a) => a.hp > m.hp ? a : m)];
-          else if (T.target === 'multi') { targets = []; for (let k = 0; k < T.shots; k++) targets.push(pick(rng, alive())); }
-          else targets = [pick(rng, alive())];
+          const al0 = alive();
+          if (T.target === 'all') targets = al0;
+          else if (T.target === 'strongest') targets = [al0.reduce((m, a) => a.hp > m.hp ? a : m)];
+          else if (T.target === 'weakest') targets = [al0.reduce((m, a) => a.hp < m.hp ? a : m)];
+          else if (T.target === 'front') targets = [al0[0]];
+          else if (T.target === 'back') targets = [al0[al0.length - 1]];
+          else if (T.target === 'front2') targets = al0.slice(0, 2);
+          else if (T.target === 'thief') targets = [al0.find(a => a.cls === 'thief') || pick(rng, al0)];
+          else if (T.target === 'multi') { targets = []; for (let k = 0; k < T.shots; k++) targets.push(pick(rng, al0)); }
+          else targets = [pick(rng, al0)];
           const dead = [], fell = [];
+          let slept = null;
           for (const a of targets) {
             if (a.hp <= 0) continue;
-            const real = Math.min(a.hp, d);
+            const dd = T.percent ? Math.max(1, Math.ceil(a.maxhp * d / 100)) : d;
+            const real = Math.min(a.hp, dd);
             a.hp -= real;
             credit(key, nm, 'trap', real, a.hp <= 0);
             if (T.execute && a.hp > 0 && a.hp <= a.maxhp * T.execute) { credit(key, nm, 'trap', a.hp, true); a.hp = 0; fell.push(a.name); continue; }
-            if (a.hp <= 0) dead.push(a.name);
-            else if (T.poison) { a.poison = Math.max(a.poison || 0, d); a.poisonSrc = [key, nm]; }
+            if (a.hp <= 0) { dead.push(a.name); continue; }
+            if (T.poison) { a.poison = Math.max(a.poison || 0, d); a.poisonSrc = [key, nm]; }
+            if (T.weaken) a.weak = Math.min(a.weak || 1, 0.7);
+            if (T.vuln) a.vuln = Math.max(a.vuln || 1, 1.25);
+            if (T.sleep) { sleepers.add(a.id); slept = a; }
           }
           if (T.freeze) frozenRoom = true;
+          if (T.stuck) stuckRoom = true;
           const who = [...new Set(targets.map(a => a.name))].join('・');
-          const head = T.target === 'multi' ? `${T.name}から矢が${T.shots}本飛んだ！ ${targets.map(a => a.name).join('・')}に${d}ずつ` : `${T.name}が発動！ ${who}に${d}ダメージ`;
-          const tail = (T.poison ? '。毒に冒された' : '') + (T.freeze ? '。体が凍えた' : '') + (fell.length ? `。${fell.join('・')}は穴に落ちた` : '') + (dead.length ? `。${dead.join('・')}は倒れた` : '');
-          ev('trap', head + tail, r, null, { hits: targets.map(a => a.id), trapId: it.id });
+          const amount = T.percent ? `最大HPの${d}%の` : `${d}`;
+          const head = T.target === 'multi' ? `${T.name}から矢が${T.shots}本飛んだ！ ${targets.map(a => a.name).join('・')}に${d}ずつ` : `${T.name}が発動！ ${who}に${amount}ダメージ`;
+          const tail = (T.poison ? '。毒に冒された' : '') + (T.freeze ? '。体が凍えた' : '') + (T.stuck ? '。足が床に貼りついた' : '') + (slept ? `。${slept.name}は眠ってしまった` : '') + (T.weaken ? '。力を吸い取られた' : '') + (T.vuln ? '。鎧が溶けた' : '') + (fell.length ? `。${fell.join('・')}は穴に落ちた` : '') + (dead.length ? `。${dead.join('・')}は倒れた` : '');
+          ev('trap', head + tail, r, null, { hits: targets.map(a => a.id), trapId: it.id, slept: slept ? slept.id : null });
         }
       }
       if (room.mon != null && alive().length) {
@@ -438,10 +475,12 @@ const Engine = (() => {
           let total = 0;
           for (const a of targets) {
             if (a.hp <= 0) continue;
-            const real = Math.min(a.hp, dmgv);
+            const real = Math.min(a.hp, Math.round(dmgv * (a.vuln || 1)));
             a.hp -= real; total += real;
             credit(key, nm, 'mon', real, a.hp <= 0);
-            if (a.hp <= 0) { dead.push(a.name); kills++; }
+            if (a.hp <= 0) { dead.push(a.name); kills++; continue; }
+            if (M.poisonAtk) { a.poison = Math.max(a.poison || 0, Math.ceil(st.atk * 0.6)); a.poisonSrc = [key, nm]; }
+            if (M.weakAtk) a.weak = Math.min(a.weak || 1, 0.8);
           }
           return { dead, total };
         };
@@ -449,26 +488,31 @@ const Engine = (() => {
           const tg = alive(), { dead } = hitAll(tg, st.atk * 2);
           ev('scream', `${M.name}の叫び声！ 全員に${st.atk * 2}ダメージ${dead.length ? `。${dead.join('・')}は倒れた` : ''}`, r, mon, { hits: tg.map(a => a.id) });
         }
-        let frozen = frozenRoom, first = true;
+        let frozen = frozenRoom, first = true, revived = false;
         for (let round = 0; round < 40 && mon.hp > 0 && alive().length; round++) {
           if (M.slow && round % 2 === 1) {
             ev('rest', `${M.name}は力をためている…`, r, mon);
           } else {
-            for (let h = 0; h < (M.hits || 1) && alive().length; h++) {
+            const breath = M.breath && round % 3 === 2;
+            const nHits = breath ? 1 : (M.hits || 1) + (stuckRoom && round === 0 ? 1 : 0);
+            for (let h = 0; h < nHits && alive().length; h++) {
               const al = alive();
               let targets;
-              if (M.ai === 'all') targets = al;
+              if (breath || M.ai === 'all') targets = al;
+              else if (M.ai === 'back') targets = [al[al.length - 1]];
               else if (M.ai === 'thief') targets = [al.find(a => a.cls === 'thief') || pick(rng, al)];
               else if (M.ai === 'priest') targets = [al.find(a => a.cls === 'priest') || pick(rng, al)];
               else if (M.ai === 'weakest') targets = [al.reduce((m, a) => a.hp < m.hp ? a : m)];
               else targets = [pick(rng, al)];
               const surprise = M.surprise && first;
-              const dmgv = st.atk * (surprise ? 3 : 1);
+              const dmgv = breath ? Math.round(st.atk * 1.5) : st.atk * (surprise ? 3 : 1);
               const { dead, total } = hitAll(targets, dmgv);
               let heal = 0;
               if (M.drain && total > 0) { heal = Math.min(mon.maxhp - mon.hp, Math.floor(total / 2)); mon.hp += heal; }
               first = false;
-              ev('matk', `${M.name}の${surprise ? '不意打ち' : '攻撃'}！ ${targets.map(a => a.name).join('・')}に${dmgv}ダメージ${heal ? `。${heal}吸収した` : ''}${dead.length ? `。${dead.join('・')}は倒れた` : ''}`, r, mon, { hits: targets.map(a => a.id), surprise });
+              const verb = breath ? '炎の息' : surprise ? '不意打ち' : M.ai === 'all' ? '魔法' : '攻撃';
+              const extra = (M.poisonAtk ? '。毒に冒された' : '') + (M.weakAtk ? '。力が抜けた' : '');
+              ev('matk', `${M.name}の${verb}！ ${targets.map(a => a.name).join('・')}に${dmgv}ダメージ${heal ? `。${heal}吸収した` : ''}${extra}${dead.length ? `。${dead.join('・')}は倒れた` : ''}`, r, mon, { hits: targets.map(a => a.id), surprise, breath });
             }
           }
           if (!alive().length) break;
@@ -477,10 +521,35 @@ const Engine = (() => {
             ev('frozen', '冒険者は凍えて反撃できない！', r, mon, { hits: alive().map(a => a.id) });
             continue;
           }
-          const total = alive().reduce((sum, a) => sum + a.atk, 0);
-          mon.hp = Math.max(0, mon.hp - total);
-          ev('patk', `冒険者の反撃！ ${M.name}に${total}ダメージ`, r, mon, { monHit: true });
-          if (mon.hp <= 0) { ev('mdown', `${M.name}は力尽きた…`, r, mon); break; }
+          const fighters = alive().filter(a => !sleepers.has(a.id));
+          if (!fighters.length) {
+            ev('sleep', '冒険者は眠っていて反撃できない…', r, mon);
+          } else if (M.evade && rng() < M.evade) {
+            ev('evade', `${M.name}は反撃をかわした！`, r, mon);
+          } else {
+            let total = fighters.reduce((sum, a) => sum + Math.round(a.atk * (a.weak || 1)), 0);
+            if (M.armor) total = Math.max(1, Math.round(total * (1 - M.armor)));
+            mon.hp = Math.max(0, mon.hp - total);
+            ev('patk', `冒険者の反撃！ ${M.name}に${total}ダメージ${M.armor ? '（石の体で半減）' : ''}`, r, mon, { monHit: true });
+          }
+          if (mon.hp <= 0) {
+            if (M.revive && !revived) {
+              revived = true;
+              mon.hp = Math.round(mon.maxhp * 0.5);
+              ev('revive', `${M.name}が起き上がった！`, r, mon);
+              continue;
+            }
+            ev('mdown', `${M.name}は力尽きた…`, r, mon);
+            if (M.explode && alive().length) {
+              const tg = alive(), dmg = Math.round(st.atk * 2.5), { dead } = hitAll(tg, dmg);
+              ev('explode', `${M.name}が爆発した！ 全員に${dmg}ダメージ${dead.length ? `。${dead.join('・')}は倒れた` : ''}`, r, null, { hits: tg.map(a => a.id) });
+            }
+            break;
+          }
+          if (M.regen) {
+            const heal = Math.min(mon.maxhp - mon.hp, Math.ceil(mon.maxhp * M.regen));
+            if (heal > 0) { mon.hp += heal; ev('regen', `${M.name}のHPが${heal}回復した`, r, mon); }
+          }
           priestHeal(r, mon, sp === 'chapel');
         }
         participants.push({ id: it.id, kills });
@@ -567,7 +636,7 @@ const $ = sel => document.querySelector(sel);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function itemDef(it) { return it.kind === 'trap' ? E.TRAPS[it.type] : E.MONSTERS[it.type]; }
 function itemStat(it) {
-  if (it.kind === 'trap') return `${E.trapDmg(it.type, it.lv)}ダメージ・${itemDef(it).desc}`;
+  if (it.kind === 'trap') return `${E.TRAPS[it.type].percent ? `最大HPの${E.trapDmg(it.type, it.lv)}%` : E.trapDmg(it.type, it.lv) + 'ダメージ'}・${itemDef(it).desc}`;
   const st = E.monStats(it.type, it.lv);
   return `HP${st.hp}・攻撃${st.atk}・${itemDef(it).desc}`;
 }
@@ -634,6 +703,8 @@ const SFX = (() => {
     levelup: c => notes(c, [523, 659, 784, 1047], 'square', 0.05, 0.07),
     day: c => notes(c, [659, 784], 'triangle', 0.06, 0.09),
     start: c => notes(c, [392, 523, 659, 784], 'square', 0.05, 0.08),
+    boom: c => { noise(c, { dur: 0.5, vol: 0.4, freq: 500 }); tone(c, { type: 'triangle', f: 110, f2: 35, dur: 0.45, vol: 0.22 }); },
+    sleep: c => { tone(c, { type: 'sine', f: 660, f2: 330, dur: 0.5, vol: 0.06 }); tone(c, { type: 'sine', f: 495, f2: 247, dur: 0.5, vol: 0.05, at: 0.15 }); },
   };
   return {
     play(name) {
@@ -654,7 +725,7 @@ const SFX = (() => {
   };
 })();
 const sfx = n => { if (!bt || !bt.skipping) SFX.play(n); };
-const TRAP_SFX = { spike: 'spike', rock: 'rock', curse: 'curse', fire: 'fire', pit: 'pit', poison: 'poison', arrow: 'arrow', ice: 'ice', bolt: 'bolt' };
+const TRAP_SFX = { spike: 'spike', rock: 'rock', curse: 'curse', fire: 'fire', pit: 'pit', poison: 'poison', arrow: 'arrow', ice: 'ice', bolt: 'bolt', blade: 'spike', saw: 'spike', spikewall: 'spike', barrel: 'boom', tchest: 'boom', glue: 'poison', flower: 'sleep', vine: 'poison', acid: 'poison', mirror: 'curse' };
 
 // ---------- 戦闘の再生（ドット絵の断面図） ----------
 // パレット：Sweetie 16（GrafxKid）
@@ -721,6 +792,38 @@ const SPR16 = {
   boltrod: ['..#nn#..', '..#nn#..', '..#nn#..', '.#yYYy#.', '#yYWWYy#', '#yYWWYy#', '.#yYYy#.', '..####..'],
   gas: ['..gggg..', '.gGGggh.', 'gGgggghh', 'gggggghh', '.gggghh.', '..hhhh..'],
   icefx: ['..C..', '..c..', 'CcWcC', '..c..', '..C..'],
+  m_spider0: ['................', '................', '.....######.....', '....#nNnnNn#....', '....#NpNNpN#....', '.##.#nNppNn#.##.', '#n.##nnnnnn##.n#', '#.#n#NrnnrN#n#.#', '.#.##nrnnrn##.#.', '#n#n#nnWWnn#n#n#', '#.#.##n##n##.#.#', '..#n#.#..#.#n#..', '.#..#......#..#.', '................', '................', '................'],
+  m_spider1: ['................', '................', '.....######.....', '....#nNnnNn#....', '....#NpNNpN#....', '..#.#nNppNn#.#..', '.#n##nnnnnn##n#.', '#n#.#NrnnrN#.#n#', '#.#n#nrnnrn#n#.#', '..#.#nnWWnn#.#..', '.#n###n##n###n#.', '#..#.#.#..#.#..#', '.....#......#...', '................', '................', '................'],
+  m_orc0: ['......##........', '.....#UU#.......', '....#zzzzz#.....', '...#zdddddz#....', '...#zrddrdz#....', '...#zddddddz#...', '...#zE####Ez#...', '....#zzzzzz#....', '..##lllllllL##..', '.#dz#lLllLl#zd#.', '.#dz#llOOll#zd#.', '.#zz#lllllL#zz#.', '..##.#ll#ll#.##.', '.....#zz#zz#....', '....###..###....', '................'],
+  m_orc1: ['................', '......##........', '.....#UU#.......', '....#zzzzz#.....', '...#zdddddz#....', '...#zrddrdz#....', '...#zddddddz#...', '...#zE####Ez#...', '....#zzzzzz#....', '..##lllllllL##..', '.#dz#lLllLl#zd#.', '.#dz#llOOll#zd#.', '.#zz#lllllL#zz#.', '..##.#ll#ll#.##.', '.....#zz#zz#....', '....###..###....'],
+  m_shadow0: ['................', '......####......', '.....#pupu#.....', '....#puuuuu#....', '....#uYuuYu#....', '....#uuuuuU#....', '...#puuuuuuU#...', '..#puuuuuuuuU#..', '.#pu#uuuuuuU#uU#', '.#u#.#uuuuU#.#U#', '..#..#uuuuU#..#.', '.....#uuuUU#....', '....#uU#uuU#....', '...#U#..#uU#U#..', '....#....#.#.#..', '................'],
+  m_shadow1: ['......####......', '.....#pupu#.....', '....#puuuuu#....', '....#uYuuYu#....', '....#uuuuuU#....', '...#puuuuuuU#...', '..#puuuuuuuuU#..', '.#pu#uuuuuuU#uU#', '.#u#.#uuuuU#.#U#', '..#..#uuuuU#..#.', '.....#uuuUU#....', '....#uU#uuU#....', '...#U#..#uU#U#..', '....#....#.#.#..', '................', '................'],
+  m_zombie0: ['................', '.....######.....', '....#gGghhh#....', '....#ghhhhh#....', '....#hrhhrh#....', '....#hhh##h#....', '....#hhhhhh#....', '...#bbbbbb######', '...#bvbbvb#hhhh#', '...#bbbvbb#hhhh#', '...#vbbbbv######', '....#vb#vb#.....', '....#vb#vb#.....', '....#hh#hh#.....', '...###..###.....', '................'],
+  m_zombie1: ['................', '................', '.....######.....', '....#gGghhh#....', '....#ghhhhh#....', '....#hrhhrh#....', '....#hhh##h#....', '....#hhhhhh#....', '...#bbbbbb######', '...#bvbbvb#hhhh#', '...#bbbvbb#hhhh#', '...#vbbbbv######', '....#vb#vb#.....', '....#vb#vb#.....', '....#hh#hh#.....', '...###..###.....'],
+  m_magma0: ['................', '................', '................', '................', '................', '......####......', '....##rRRr##....', '...#rRRRrrrq#...', '..#rR1Rrrr3qq#..', '..#rRRrr3rrqq#..', '.#rrrr#rr#3rqq#.', '.#rr3r#rr#rrqq#.', '.#qrrr3rrrr3qQ#.', '.#qq3rrrrrrqQQ#.', '..#QqqqqqqqQQ#..', '...##########...'],
+  m_magma1: ['................', '................', '................', '................', '................', '................', '......####......', '...###rRRr###...', '..#rRRRrrrrrq#..', '.#rR1Rrr3rrrqq#.', '.#rrrr#rr#3rrq#.', '#rrr3r#rr#rrrqq#', '#qrrr3rrrrr3qqQ#', '#qq3rrrrrrrrqQQ#', '.#QQqqqqqqqqQQ#.', '..############..'],
+  m_treant0: ['....#######.....', '..##gGGgGgg##...', '.#gGGgggGgggh#..', '#gGgggghgggghh#.', '.#hgghhgghhhh#..', '..###lttttl###..', '.#l#ltTttttl#l#.', '#l#.l#TTt#tl.#l#', '#l#.lt##t##l.#l#', '.#.#ltTttttl#.#.', '...#lt####tl#...', '...#lttttttl#...', '..#lt#ltt#tlL#..', '.#lL#.#ll#.#lL#.', '.##...####...##.', '................'],
+  m_treant1: ['................', '....#######.....', '..##gGGgGgg##...', '.#gGGgggGgggh#..', '#gGgggghgggghh#.', '.#hgghhgghhhh#..', '..###lttttl###..', '.#l#ltTttttl#l#.', '#l#.l#TTt#tl.#l#', '#l#.lt##t##l.#l#', '.#.#ltTttttl#.#.', '...#lt####tl#...', '...#lttttttl#...', '..#lt#ltt#tlL#..', '.#lL#.#ll#.#lL#.', '.##...####...##.'],
+  m_eye0: ['................', '................', '.....######.....', '...##WWWWWW##...', '..#WWWWWWWWWx#..', '.#WWWWrrrWWWWx#.', '#p#WWrr##rWWx#p#', '#pp#Wrr##rWx#pp#', '#ppp#WrrrWWx#pp#', '.#p#WWWWWWWx#p#.', '..##xWWWWWxx##..', '....##xxxx##....', '......####......', '................', '................', '................'],
+  m_eye1: ['................', '.....######.....', '...##WWWWWW##...', '..#WWWWWWWWWx#..', '.#WWWWrrrWWWWx#.', '#p#WWrr##rWWx#p#', '#pp#Wrr##rWx#pp#', '#ppp#WrrrWWx#pp#', '.#p#WWWWWWWx#p#.', '..##xWWWWWxx##..', '....##xxxx##....', '......####......', '................', '................', '................', '................'],
+  m_gargoyle0: ['................', '................', '..#..........#..', '.#m#..####..#m#.', '.#nm##mmmn##mn#.', '#N#.#mBmBmn#.#N#', '#nN#.#mmmn#.#Nn#', '#nnN##mEEm##Nnn#', '#nnn#mmmmmmn#nn#', '.#nN#mnmmnmn#N#.', '..##mmnmmnmmn##.', '...#mn#mm#nn#...', '...#nn#..#nn#...', '..####....####..', '................', '................'],
+  m_gargoyle1: ['................', '................', '................', '..#..........#..', '.#m#..####..#m#.', '.#nm##mmmn##mn#.', '#N#.#mBmBmn#.#N#', '#nN#.#mmmn#.#Nn#', '#nnN##mEEm##Nnn#', '#nnn#mmmmmmn#nn#', '.#nN#mnmmnmn#N#.', '..##mmnmmnmmn##.', '...#mn#mm#nn#...', '...#nn#..#nn#...', '..####....####..', '................'],
+  m_witch0: ['.......#........', '......#U#.......', '.....#UuU#......', '....#UuuuU#.....', '...#ppppppp#....', '.#UUUUUUUUUUU#..', '...#3gGggg#.....', '...#3g#gg#gg#...', '...#33ggggg#....', '...#3#gEEg#.....', '..#UUU#gg#UU#...', '.#UuUUUUUUUuU#..', '.#UUUUpUUUUUU#..', '.#UUUUUUUUUUU#..', '..###########...', '................'],
+  m_witch1: ['................', '.......#........', '......#U#.......', '.....#UuU#......', '....#UuuuU#.....', '...#ppppppp#....', '.#UUUUUUUUUUU#..', '...#3gGggg#.....', '...#3g#gg#gg#...', '...#33ggggg#....', '...#3#gEEg#.....', '..#UUU#gg#UU#...', '.#UuUUUUUUUuU#..', '.#UUUUpUUUUUU#..', '.#UUUUUUUUUUU#..', '..###########...'],
+  m_dragon0: ['................', '................', '..#.........#...', '.#P#.......#y#..', '#pP#......#gy##.', '#ppP#....#gGgg#.', '.#ppP#..#gGg#gW#', '..#pP###gggggggK', '...#ggggggggg##.', '..#gGggggggg#...', '.#gggyyyyygg#...', '#hg#gyyyyyg#....', '#h#.#gg#gg#.....', '.#..#hh#hh#.....', '....###.###.....', '................'],
+  m_dragon1: ['................', '..#.........#...', '.#P#.......#y#..', '#pP#......#gy##.', '#ppP#....#gGgg#.', '.#ppP#..#gGg#gW#', '..#pP###gggggggK', '...#ggggggggg##.', '..#gGggggggg#...', '.#gggyyyyygg#...', '#hg#gyyyyyg#....', '#h#.#gg#gg#.....', '.#..#hh#hh#.....', '....###.###.....', '................', '................'],
+  blade: ['...#...', '..#n#..', '..#n#..', '..#n#..', '..#n#..', '.#MMM#.', '#MMWMM#', '#nMMMn#', '.#nnn#.', '..###..'],
+  saw: ['....###....', '..##MWM##..', '.#MnMMMnM#.', '#MMn#n#nMM#', '#MM##y##MM#', '#MMn#n#nMM#', '.#MnMMMnM#.', '..##MMM##..', '....###....'],
+  sawslot: ['................', '................', '.##############.', '#nNNNNNNNNNNNNn#', '.##############.'],
+  spikewall: ['..####..', '.#mnnm#.', '#MmMmMm#', '#mnmnmn#', '#MmMmMm#', '#mnmnmn#', '.#nnnn#.', '..####..'],
+  barrel: ['...####...', '..#tTTt#..', '.#ttttll#.', '.#nnnnnn#.', '.#tTttll#.', '.#ttrrll#.', '.#nnnnnn#.', '.#tTttll#.', '..#tttl#..', '...####...'],
+  tchest: ['..########..', '.#TTTyyTTl#.', '.#tttyytll#.', '.#yyyyyyyo#.', '.#TTttttll#.', '.#ttt##tll#.', '.#lllllllL#.', '..########..'],
+  glue: ['................', '....#.....#.....', '...#a#...#a#....', '.###aa###aa###..', '#iaaaAaaaaAaaai#', '.##############.'],
+  flower: ['...#.#.#....', '..#P#P#P#...', '.#PpPWPpP#..', '..#PpYpP#...', '.#.#PpP#.#..', '#g#.#g#.#g#.', '#gg#g#g#gg#.', '.#ggggggg#..', '..#######...'],
+  vine: ['..#........#..', '.#g#......#g#.', '.#gG#....#Gg#.', '..#gg#..#gg#..', '..#hg#..#gh#..', '...#gg##gg#...', '...#hgggggh#..', '..#hhhhhhhh#..', '..##########..'],
+  acid: ['..##########..', '.#jjjjjjjjjj#.', '#jJjjJjjjJjjj#', '.###a###a###a#', '...#a#.#a#.#a#', '....#...#...#.'],
+  mirror: ['...######...', '..#yoooooy#.', '.#yo#####oy#', '.#o#ccCcc#o#', '.#o#cCjjc#o#', '.#o#CjjJj#o#', '.#o#cjJJj#o#', '.#o#cjjJj#o#', '.#yo#####oy#', '..#yoooooy#.', '...######...'],
+  boom: ['...3.3...', '.3.232.3.', '..21112..', '3211W1123', '..21112..', '.3.232.3.', '...3.3...'],
 };
 const SPR = {};
 Object.assign(SPR, {
@@ -739,6 +842,7 @@ Object.assign(SPR, {
   soul: ['..ccc..', '.ccccc.', 'cc0c0cc', 'ccccccc', '.ccccc.', '..ccc..', '...cc..', '....c..'],
   sparkle: ['..c..', '..b..', 'cbcbc', '..b..', '..c..'],
   coin: ['.000.', '04440', '04340', '04440', '.000.'],
+  zzz: ['.0000000.', '0ccccccc0', '0c999ccc0', '0ccc9ccc0', '0cc9cc9c0', '0c999c990', '0ccccc990', '0ccccccc0', '.00c0000.', '...0.....'],
   poof: ['..dddd..', '.dccccd.', 'dccccccd', 'dccccccd', 'dccccccd', 'dccccccd', '.dccccd.', '..dddd..'],
   xmark: ['2...2', '.2.2.', '..2..', '.2.2.', '2...2'],
   wisp: ['.1...', '..1..', '.1.1.', '1.1.1', '.111.', '11211', '.111.'],
@@ -1277,6 +1381,40 @@ async function act(e, i) {
         applySnap(e);
         await wait(320);
         tr.spr.setTexture('rune');
+      } else if (tr.type === 'blade') {
+        await tw(tr.spr, { angle: -50 }, 120, 'Quad.easeOut');
+        await tw(tr.spr, { angle: 45 }, 140, 'Quad.easeIn');
+        applySnap(e); shake(0.015);
+        await tw(tr.spr, { angle: 0 }, 260);
+      } else if (tr.type === 'saw') {
+        const t = targets[0], ox = tr.spr.x;
+        fx(() => sc.tweens.add({ targets: tr.spr, angle: 720, duration: D(500) }));
+        await tw(tr.spr, { x: t.spr.x }, 180, 'Quad.easeIn');
+        applySnap(e); shake(0.012);
+        await tw(tr.spr, { x: ox }, 260);
+        tr.spr.angle = 0;
+      } else if (['spikewall', 'barrel', 'tchest', 'glue', 'flower', 'vine', 'acid', 'mirror'].includes(tr.type)) {
+        const T2 = tr.type;
+        if (T2 === 'barrel' || T2 === 'tchest') {
+          fx(() => { const b = sc.add.image(tr.spr.x, tr.spr.y - 6, 'boom').setDepth(46).setScale(0.4); sc.tweens.add({ targets: b, scale: 2, alpha: 0, duration: D(380), onComplete: () => b.destroy() }); sc.cameras.main.flash(D(120), 239, 125, 87); });
+          shake(0.025);
+        } else if (T2 === 'mirror') {
+          fx(() => sc.cameras.main.flash(D(160), 196, 122, 224));
+          targets.forEach(t => puff(t.spr.x, t.spr.y - 6, 'wisp', 3));
+        } else if (T2 === 'vine') {
+          const t = targets[0];
+          fx(() => { const v = sc.add.image(t.spr.x, t.spr.y + 1, 'vine').setOrigin(0.5, 1).setDepth(43).setScale(1, 0.1); sc.tweens.add({ targets: v, scaleY: 1, duration: D(160), yoyo: true, hold: D(200), onComplete: () => v.destroy() }); });
+        } else if (T2 === 'spikewall') {
+          fx(() => sc.tweens.add({ targets: tr.spr, x: tr.spr.x + bt.dir * 3, duration: D(70), yoyo: true }));
+          targets.forEach(t => puff(t.spr.x, t.spr.y - 8, 'spark', 3));
+        } else {
+          const key = T2 === 'flower' ? 'sparkle' : 'gas';
+          targets.forEach(t => puff(t.spr.x, t.spr.y - 6, key, 3));
+        }
+        await wait(220);
+        applySnap(e);
+        if (e.slept != null) bubble(bt.actors[e.slept], 'zzz');
+        await wait(320);
       } else if (tr.type === 'pit') {
         const t = targets[0], oy = t.spr.y;
         fx(() => sc.tweens.add({ targets: tr.spr, x: tr.spr.x + 1, duration: D(40), yoyo: true, repeat: 2 }));
@@ -1350,7 +1488,7 @@ async function act(e, i) {
     }
     case 'matk': {
       const m = bt.curMon, ox = m.spr.x;
-      if (m.type === 'salamander') {
+      if (m.type === 'salamander' || e.breath) {
         await tw(m.spr, { x: ox - bt.dir * 3 }, 90);
         const targets = e.hits.map(h => bt.actors[h]);
         const flames = targets.map(t => sc.add.image(t.spr.x, t.spr.y + 1, 'flame').setOrigin(0.5, 1).setDepth(42));
@@ -1401,6 +1539,7 @@ async function act(e, i) {
       puff(m.spr.x, m.spr.y - 7, 'poof', 6);
       m.spr.setVisible(false);
       m.dead = true;
+      bt.lastMon = m;
       bt.curMon = null;
       await wait(260);
       break;
@@ -1461,6 +1600,38 @@ async function act(e, i) {
       await wait(500);
       break;
     }
+    case 'evade': {
+      const m = bt.curMon;
+      sfx('arrow');
+      fx(() => sc.tweens.add({ targets: m.spr, x: m.spr.x + bt.dir * 6, alpha: 0.4, duration: D(90), yoyo: true }));
+      await wait(450);
+      break;
+    }
+    case 'revive': {
+      const m = bt.curMon;
+      sfx('heal');
+      puff(m.spr.x, m.spr.y - 8, 'sparkle', 5);
+      m.hp = e.mon.hp;
+      fx(() => sc.tweens.add({ targets: m.spr, y: m.spr.y - 3, duration: D(120), yoyo: true }));
+      await wait(500);
+      break;
+    }
+    case 'explode': {
+      const m = bt.lastMon;
+      sfx('boom');
+      if (m) fx(() => { const b = sc.add.image(m.spr.x, m.spr.y - 8, 'boom').setDepth(46).setScale(0.5); sc.tweens.add({ targets: b, scale: 3, alpha: 0, duration: D(450), onComplete: () => b.destroy() }); sc.cameras.main.flash(D(150), 239, 125, 87); });
+      shake(0.03);
+      await wait(200);
+      applySnap(e);
+      await wait(350);
+      break;
+    }
+    case 'regen': {
+      sfx('heal');
+      applySnap(e);
+      await wait(350);
+      break;
+    }
     case 'frozen': {
       sfx('ice');
       alive().forEach(a => puff(a.spr.x, a.spr.y - 8, 'icefx', 2));
@@ -1484,6 +1655,16 @@ function showBanner(text, cls) {
 
 // ---------- UI用のドット絵アイコン ----------
 const ICONS = {
+  i_blade: ['................', '.......#........', '......#n#.......', '......#n#.......', '......#n#.......', '......#n#.......', '.....#MMM#......', '....#MMWMM#.....', '...#MMMMMMM#....', '...#nMMMMMn#....', '....#nnnnn#.....', '.....#####......', '................', '................', '................', '................'],
+  i_saw: ['................', '.....#####......', '...##MMWMM##....', '..#MnMMMMMnM#...', '.#MMn#nnn#nMM#..', '.#MM#nyyyn#MM#..', '.#MMn#nyn#nMM#..', '..#MnMMMMMnM#...', '...##MMMMM##....', '.....#####......', '................', '.##############.', '#nNNNNNNNNNNNNn#', '.##############.', '................', '................'],
+  i_spikewall: ['................', '................', '................', '....########....', '...#mnnnnnnm#...', '..#MmMmMmMmMm#..', '..#mnmnmnmnmn#..', '..#MmMmMmMmMm#..', '..#mnmnmnmnmn#..', '..#MmMmMmMmMm#..', '..#mnmnmnmnmn#..', '...#nnnnnnnn#...', '....########....', '................', '................', '................'],
+  i_barrel: ['................', '.......#3.......', '......#.2.......', '.....######.....', '....#tTTTtl#....', '...#ttttttll#...', '...#nnnnnnnn#...', '...#tTtrrtll#...', '...#ttrrrrll#...', '...#tTtrrtll#...', '...#nnnnnnnn#...', '....#tttttl#....', '.....######.....', '................', '................', '................'],
+  i_tchest: ['................', '................', '................', '................', '..############..', '.#TTTTTyyTTTTl#.', '.#tttttyytttll#.', '.#yyyyyyyyyyyo#.', '.#TTttttttttll#.', '.#tttt####tlll#.', '.#tttt#rr#tlll#.', '.#llllllllllLL#.', '..############..', '................', '................', '................'],
+  i_glue: ['................', '................', '................', '................', '......#...#.....', '.....#a#.#a#....', '.....#a#.#a#....', '..###aa###aa###.', '.#iaaAaaaaaAaai#', '#iaaaaaaaaaaaaii', '#iiaaaaaaaaaaiI#', '.#IIiiiiiiiiII#.', '..############..', '................', '................', '................'],
+  i_flower: ['................', '................', '................', '.....#.#.#......', '....#P#P#P#.....', '...#PpPWPpP#....', '....#PpYpP#.....', '...#.#PpP#.#....', '..#g#.#g#.#g#...', '..#gg#g#g#gg#...', '...#ggggggg#....', '....#######.....', '................', '................', '................', '................'],
+  i_vine: ['................', '................', '................', '..#........#....', '.#g#......#g#...', '.#gG#....#Gg#...', '..#gg#..#gg#....', '..#hg#..#gh#....', '...#gg##gg#.....', '...#hgggggh#....', '..#hhhhhhhh#....', '..##########....', '................', '................', '................', '................'],
+  i_acid: ['................', '................', '...########.....', '..#jjjjjjjj#....', '.#jJjjJjjJjj#...', '#jjjjjjjjjjjj#..', '.############...', '...#a#..#a#.....', '...#a#..#a#.....', '....#..#a#......', '.......#a#......', '........#.......', '................', '................', '................', '................'],
+  i_mirror: ['................', '................', '....########....', '...#yooooooy#...', '..#yo######oy#..', '..#o#ccCccc#o#..', '..#o#cCjjjc#o#..', '..#o#CjjJjj#o#..', '..#o#cjJJjj#o#..', '..#o#cjjJjj#o#..', '..#o#cjjjjj#o#..', '..#yo######oy#..', '...#yooooooy#...', '....########....', '................', '................'],
   i_pit: ['................', '................', '................', '................', '..############..', '.#nnnnnnnnnnnn#.', '#mmVVVVVVVVVVmm#', '#mVVVVVVVVVVVVm#', '#mVVVVVVVVVVVVm#', '.#mVVVVVVVVVVm#.', '..##mmmmmmmm##..', '....########....', '................', '................', '................', '................'],
   i_poison: ['................', '................', '.....####.......', '...##GGgg##.....', '..#GGgggggg###..', '.#Gg##ggg##gGg#.', '.#gg##ggg##ggh#.', '.#ggggg#gggggh#.', '..#gg#g#g#gghh#.', '..#hhhhhhhhhh#..', '...##########...', '................', '................', '................', '................', '................'],
   i_arrow: ['................', '............###.', '...........#MM#.', '..........#MMn#.', '.........#Mn##..', '........#tn#....', '.......#t##.....', '......#t#.......', '.....#t#........', '....#t#.........', '..##t#..........', '.#Tt#...........', '#TTT#...........', '#T##............', '##..............', '................'],
@@ -1617,7 +1798,7 @@ function toast(msg) {
 const itemRow = (it, right, stat) => `<div class="row">${ico(itemKey(it))}<div class="row-main"><b>${itemDef(it).name} <span class="lv">Lv${it.lv}</span></b><span>${stat || itemStat(it)}</span></div>${right || ''}</div>`;
 function upgradePreview(it) {
   const up = s => `<span style="color:var(--lime)">${s}</span>`;
-  if (it.kind === 'trap') return `ダメージ ${E.trapDmg(it.type, it.lv)} → ${up(E.trapDmg(it.type, it.lv + 1))}`;
+  if (it.kind === 'trap') { const pc = E.TRAPS[it.type].percent ? '%' : ''; return `ダメージ ${E.trapDmg(it.type, it.lv)}${pc} → ${up(E.trapDmg(it.type, it.lv + 1) + pc)}`; }
   const a = E.monStats(it.type, it.lv), b = E.monStats(it.type, it.lv + 1);
   return `HP ${a.hp} → ${up(b.hp)}・攻撃 ${a.atk} → ${up(b.atk)}`;
 }
@@ -1667,7 +1848,7 @@ function forecastSheet() {
     <div class="list">${rows}</div>
     <button class="pb wide" data-a="close">閉じる</button>`;
 }
-const PLACE_ICON = { forest: 'm_goblin0', mine: 'i_spike', grave: 'm_skeleton0', castle: 'm_mimic0', volcano: 'i_fire' };
+const PLACE_ICON = { forest: 'm_goblin0', mine: 'i_spike', cave: 'm_spider0', swamp: 'm_zombie0', grave: 'm_skeleton0', castle: 'm_mimic0', volcano: 'i_fire', witchwood: 'm_witch0' };
 // 今日行ける探索先（解放済みの中からランダムに3か所。日が変わるまで固定）
 function exploreOffer() {
   const key = `${G.cycle}-${G.day}`;
@@ -1879,10 +2060,21 @@ function dungeonScene() {
           else if (it.type === 'arrow') spr = sc.add.image(x, floorY(r) - 14, 'arrowtrap');
           else if (it.type === 'ice') spr = sc.add.image(x, floorY(r) + 2, 'icetrap').setOrigin(0.5, 1);
           else if (it.type === 'bolt') spr = sc.add.image(x, ceilY(r), 'boltrod').setOrigin(0.5, 0);
+          else if (it.type === 'blade') spr = sc.add.image(x, ceilY(r), 'blade').setOrigin(0.5, 0);
+          else if (it.type === 'saw') { sc.add.image(x, floorY(r) + 2, 'sawslot').setOrigin(0.5, 1).setDepth(13); spr = sc.add.image(x, floorY(r) - 1, 'saw'); }
+          else if (it.type === 'spikewall') spr = sc.add.image(x, floorY(r) - 12, 'spikewall');
+          else if (it.type === 'barrel') spr = sc.add.image(x, floorY(r) + 1, 'barrel').setOrigin(0.5, 1);
+          else if (it.type === 'tchest') spr = sc.add.image(x, floorY(r) + 1, 'tchest').setOrigin(0.5, 1);
+          else if (it.type === 'glue') spr = sc.add.image(x, floorY(r) + 2, 'glue').setOrigin(0.5, 1);
+          else if (it.type === 'flower') spr = sc.add.image(x, floorY(r) + 1, 'flower').setOrigin(0.5, 1);
+          else if (it.type === 'vine') spr = sc.add.image(x, floorY(r) + 1, 'vine').setOrigin(0.5, 1);
+          else if (it.type === 'acid') spr = sc.add.image(x, ceilY(r) + 2, 'acid').setOrigin(0.5, 0);
+          else if (it.type === 'mirror') spr = sc.add.image(x, floorY(r) - 18, 'mirror');
           else spr = sc.add.image(x, floorY(r) + 2, 'vent').setOrigin(0.5, 1);
           spr.setDepth(12);
           bt.traps[id] = { spr, x, type: it.type };
-          label(x, it.type === 'rock' ? ceilY(r) + 27 : it.type === 'bolt' ? ceilY(r) + 16 : it.type === 'arrow' ? floorY(r) - 19 : it.type === 'spike' ? floorY(r) - 5 : floorY(r) - 4, it.lv);
+          const hang = ['rock', 'bolt', 'blade', 'acid'].includes(it.type);
+          label(x, hang ? Math.round(spr.getBottomCenter().y) + 8 : Math.round(spr.getTopCenter().y) - 1, it.lv);
         }
       });
       // モンスター
@@ -1892,7 +2084,7 @@ function dungeonScene() {
         const x = Math.round(monX(r));
         if (room.mon == null) { if (home) dashRect(marks, x - 8, floorY(r) - 16, 16, 16); return; }
         const it = E.getItem(G, room.mon), st = E.monStats(it.type, it.lv);
-        const y = floorY(r) + (it.type === 'ghost' || it.type === 'bat' ? -3 : 0);
+        const y = floorY(r) + (['ghost', 'bat', 'shadow', 'eye'].includes(it.type) ? -3 : 0);
         const spr = sc.add.image(x, y, 'm_' + it.type + '0').setOrigin(0.5, 1).setDepth(20).setFlipX(dirOf(r) > 0);
         const m = { spr, key: 'm_' + it.type, type: it.type, isMon: true, hp: st.hp, maxhp: st.hp, flashUntil: 0 };
         bt.mons[it.id] = m;

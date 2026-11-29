@@ -1668,12 +1668,26 @@ function forecastSheet() {
     <button class="pb wide" data-a="close">閉じる</button>`;
 }
 const PLACE_ICON = { forest: 'm_goblin0', mine: 'i_spike', grave: 'm_skeleton0', castle: 'm_mimic0', volcano: 'i_fire' };
+// 今日行ける探索先（解放済みの中からランダムに3か所。日が変わるまで固定）
+function exploreOffer() {
+  const key = `${G.cycle}-${G.day}`;
+  const open = E.PLACES.filter(p => G.cycle >= p.unlock);
+  if (!G.offer || G.offer.key !== key || !G.offer.ids.every(id => open.some(p => p.id === id))) {
+    const pool = open.map(p => p.id);
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    G.offer = { key, ids: pool.slice(0, 3) };
+    save();
+  }
+  return G.offer.ids.map(id => E.PLACES.find(p => p.id === id));
+}
 function exploreSheet() {
-  return `<h2>${ico('i_bag', 'm')}どこを探索する？</h2><p class="sub">1〜2個見つかる。卵はすぐに孵る（プロトタイプ仕様）。</p>
-    <div class="list">${E.PLACES.map(p => {
-      const locked = G.cycle < p.unlock;
-      return `<button class="pb place" data-a="go" data-p="${p.id}" ${locked ? 'disabled' : ''}>${ico(PLACE_ICON[p.id])}<span><b>${p.name}</b><span>${locked ? `${p.unlock}周目から行ける` : p.desc}</span></span></button>`;
-    }).join('')}</div>
+  const offer = exploreOffer();
+  const open = E.PLACES.filter(p => G.cycle >= p.unlock).length;
+  const next = E.PLACES.filter(p => G.cycle < p.unlock).sort((a, b) => a.unlock - b.unlock)[0];
+  return `<h2>${ico('i_bag', 'm')}どこを探索する？</h2>
+    <p class="sub">今日行けるのはこの${offer.length}か所（解放済み${open}か所からランダム。明日には変わる）。1〜2個見つかる。卵はすぐに孵る。</p>
+    <div class="list">${offer.map(p => `<button class="pb place" data-a="go" data-p="${p.id}">${ico(PLACE_ICON[p.id])}<span><b>${p.name}</b><span>${p.desc}</span></span></button>`).join('')}</div>
+    ${next ? `<p class="sub">次の解放：${next.name}（${next.unlock}周目から）</p>` : ''}
     <button class="pb wide" data-a="close">やめる</button>`;
 }
 function exploreResultSheet(place, results) {
@@ -2146,6 +2160,7 @@ document.addEventListener('click', ev => {
     case 'explore': openSheet(exploreSheet); break;
     case 'go': {
       const p = E.PLACES.find(x => x.id === el.dataset.p);
+      if (!exploreOffer().includes(p)) break;
       const results = E.explore(G, p.id, rng);
       SFX.play(results.some(r => r.kind !== 'gold') ? 'item' : 'coin');
       save(); render();

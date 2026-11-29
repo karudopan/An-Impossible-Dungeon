@@ -554,6 +554,90 @@ function itemStat(it) {
   return `HP${st.hp}・攻撃${st.atk}・${itemDef(it).desc}`;
 }
 
+// ---------- 効果音（ブラウザで合成。音声ファイルは使わない） ----------
+const SFX = (() => {
+  let ac = null, on = true, nbuf = null;
+  const last = {};
+  try { on = localStorage.getItem('impossible-dungeon-sfx') !== '0'; } catch (e) {}
+  const ctx = () => {
+    if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ac = new C(); }
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+  };
+  function tone(c, { type = 'square', f = 440, f2, dur = 0.1, vol = 0.1, at = 0 }) {
+    const t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(c.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  function noise(c, { dur = 0.15, vol = 0.15, at = 0, freq = 1200, q = 0.8, type = 'lowpass' }) {
+    if (!nbuf) {
+      nbuf = c.createBuffer(1, c.sampleRate, c.sampleRate);
+      const d = nbuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const t = c.currentTime + at, src = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = nbuf; fl.type = type; fl.frequency.value = freq; fl.Q.value = q;
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(fl).connect(g).connect(c.destination);
+    src.start(t); src.stop(t + dur + 0.02);
+  }
+  const notes = (c, list, type = 'square', vol = 0.07, step = 0.09) =>
+    list.forEach((f, i) => { if (f) tone(c, { type, f, dur: step * 1.15, vol, at: i * step }); });
+  const P = {
+    click: c => tone(c, { f: 880, dur: 0.035, vol: 0.04 }),
+    hit: c => { noise(c, { dur: 0.07, vol: 0.16, freq: 2500 }); tone(c, { f: 200, f2: 90, dur: 0.07, vol: 0.05 }); },
+    monhit: c => { noise(c, { dur: 0.06, vol: 0.12, freq: 1800 }); tone(c, { type: 'triangle', f: 170, f2: 70, dur: 0.08, vol: 0.12 }); },
+    spike: c => { tone(c, { type: 'sawtooth', f: 900, f2: 300, dur: 0.08, vol: 0.05 }); noise(c, { dur: 0.05, vol: 0.1, freq: 4000, type: 'highpass' }); },
+    rock: c => { noise(c, { dur: 0.35, vol: 0.32, freq: 400, at: 0.25 }); tone(c, { type: 'triangle', f: 90, f2: 40, dur: 0.3, vol: 0.2, at: 0.25 }); },
+    fire: c => noise(c, { dur: 0.45, vol: 0.2, freq: 900, type: 'bandpass', q: 0.6 }),
+    curse: c => { tone(c, { type: 'sine', f: 300, f2: 150, dur: 0.45, vol: 0.1 }); tone(c, { type: 'sine', f: 317, f2: 158, dur: 0.45, vol: 0.08 }); },
+    poison: c => { noise(c, { dur: 0.3, vol: 0.08, freq: 600 }); tone(c, { type: 'sine', f: 180, f2: 120, dur: 0.3, vol: 0.06 }); },
+    arrow: c => tone(c, { type: 'square', f: 1400, f2: 600, dur: 0.06, vol: 0.035 }),
+    ice: c => notes(c, [1568, 2093, 2637], 'triangle', 0.05, 0.045),
+    bolt: c => { noise(c, { dur: 0.3, vol: 0.28, freq: 3000, type: 'highpass' }); tone(c, { type: 'sawtooth', f: 120, f2: 60, dur: 0.25, vol: 0.1 }); },
+    pit: c => tone(c, { type: 'triangle', f: 500, f2: 80, dur: 0.35, vol: 0.12 }),
+    detect: c => notes(c, [1320, 1760], 'square', 0.04, 0.06),
+    heal: c => notes(c, [784, 988, 1175], 'triangle', 0.06, 0.06),
+    die: c => tone(c, { type: 'square', f: 400, f2: 100, dur: 0.3, vol: 0.06 }),
+    mdown: c => { tone(c, { type: 'square', f: 300, f2: 60, dur: 0.4, vol: 0.07 }); noise(c, { dur: 0.3, vol: 0.1, freq: 800 }); },
+    scream: c => { tone(c, { type: 'sawtooth', f: 900, f2: 1500, dur: 0.35, vol: 0.05 }); tone(c, { type: 'sawtooth', f: 960, f2: 1400, dur: 0.35, vol: 0.04 }); },
+    monster: c => notes(c, [220, 185], 'square', 0.05, 0.08),
+    win: c => notes(c, [523, 659, 784, 1047, 0, 1047], 'square', 0.06, 0.11),
+    lose: c => notes(c, [392, 330, 262, 196], 'triangle', 0.1, 0.18),
+    coin: c => notes(c, [988, 1319], 'square', 0.045, 0.06),
+    item: c => notes(c, [659, 880, 1175], 'square', 0.045, 0.07),
+    levelup: c => notes(c, [523, 659, 784, 1047], 'square', 0.05, 0.07),
+    day: c => notes(c, [659, 784], 'triangle', 0.06, 0.09),
+    start: c => notes(c, [392, 523, 659, 784], 'square', 0.05, 0.08),
+  };
+  return {
+    play(name) {
+      if (!on || !P[name]) return;
+      const now = performance.now();
+      if (last[name] && now - last[name] < 45) return;
+      last[name] = now;
+      const c = ctx();
+      if (!c) return;
+      try { P[name](c); } catch (e) {}
+    },
+    toggle() {
+      on = !on;
+      try { localStorage.setItem('impossible-dungeon-sfx', on ? '1' : '0'); } catch (e) {}
+      if (on) ctx();
+    },
+    get on() { return on; },
+  };
+})();
+const sfx = n => { if (!bt || !bt.skipping) SFX.play(n); };
+const TRAP_SFX = { spike: 'spike', rock: 'rock', curse: 'curse', fire: 'fire', pit: 'pit', poison: 'poison', arrow: 'arrow', ice: 'ice', bolt: 'bolt' };
+
 // ---------- 戦闘の再生（ドット絵の断面図） ----------
 // パレット：Sweetie 16（GrafxKid）
 const PAL = {
@@ -1059,6 +1143,7 @@ function applySnap(e) {
     a.hp = hp;
     if (d < 0) {
       flash(a);
+      sfx('hit');
       popNum(a.spr.x, a.spr.y - 17, String(-d), '4');
       fx(() => sc.tweens.add({ targets: a.spr, x: a.spr.x - bt.dir * 2, duration: D(50), yoyo: true }));
       if (-d >= 20) shake(0.012);
@@ -1066,6 +1151,7 @@ function applySnap(e) {
     } else {
       popNum(a.spr.x, a.spr.y - 17, '+' + d, '5');
       puff(a.spr.x, a.spr.y - 8, 'sparkle', 3);
+      sfx('heal');
     }
   });
   if (e.mon && bt.curMon) {
@@ -1078,6 +1164,7 @@ function applySnap(e) {
     if (d < 0) {
       m.hp = e.mon.hp;
       flash(m);
+      sfx('monhit');
       popNum(m.spr.x, m.spr.y - m.spr.height - 1, String(-d), 'c');
       fx(() => sc.tweens.add({ targets: m.spr, x: m.spr.x + bt.dir * 2, duration: D(50), yoyo: true }));
     }
@@ -1087,6 +1174,7 @@ function applySnap(e) {
 }
 function killActor(a) {
   a.dead = true;
+  sfx('die');
   a.moving = false;
   const sc = bt.sc;
   const done = () => {
@@ -1128,6 +1216,7 @@ async function act(e, i) {
       await advanceTo(tr.x - bt.dir * 12);
       const thief = bt.actors[e.who];
       bubble(thief, 'b_ex');
+      sfx('detect');
       await wait(380);
       tr.spr.setAlpha(0.45);
       fx(() => {
@@ -1141,6 +1230,7 @@ async function act(e, i) {
       const tr = bt.traps[e.trapId];
       tr.spr.setAlpha(1);
       await advanceTo(tr.x + bt.dir * 2);
+      if (tr.type !== 'arrow') sfx(TRAP_SFX[tr.type]);
       const targets = e.hits.map(h => bt.actors[h]);
       if (tr.type === 'spike') {
         tr.spr.setTexture('spike_u');
@@ -1184,6 +1274,7 @@ async function act(e, i) {
         await wait(300);
       } else if (tr.type === 'arrow') {
         for (const t of targets) {
+          sfx('arrow');
           const ar = sc.add.image(tr.spr.x, tr.spr.y, 'arrow').setDepth(44).setFlipX(t.spr.x < tr.spr.x);
           await tw(ar, { x: t.spr.x, y: t.spr.y - 8 }, 110, 'Linear');
           ar.destroy();
@@ -1233,6 +1324,7 @@ async function act(e, i) {
       m.hp = e.mon.maxhp; m.maxhp = e.mon.maxhp; m.engaged = true;
       await advanceTo(m.spr.x - bt.dir * 18);
       bubble(m, 'b_ex');
+      sfx('monster');
       fx(() => sc.tweens.add({ targets: m.spr, y: m.spr.y - 4, duration: D(110), yoyo: true, ease: 'Quad.easeOut' }));
       await wait(520);
       break;
@@ -1283,6 +1375,7 @@ async function act(e, i) {
     }
     case 'mdown': {
       const m = bt.curMon;
+      sfx('mdown');
       await hitstop(140);
       fx(() => sc.tweens.add({ targets: m.spr, alpha: 0.2, duration: D(60), yoyo: true, repeat: 3 }));
       await wait(480);
@@ -1307,14 +1400,17 @@ async function act(e, i) {
       bt.slow = 1;
       await wait(400);
       showBanner('突破された…', 'lose');
+      sfx('lose');
       break;
     }
     case 'win': {
       await wait(250);
       showBanner('撃退！', 'win');
+      sfx('win');
       break;
     }
     case 'poison': {
+      sfx('poison');
       e.hits.forEach(h => puff(bt.actors[h].spr.x, bt.actors[h].spr.y - 6, 'gas', 3));
       await wait(200);
       applySnap(e);
@@ -1324,6 +1420,7 @@ async function act(e, i) {
     case 'scream': {
       const m = bt.curMon;
       bubble(m, 'b_ex');
+      sfx('scream');
       fx(() => sc.tweens.add({ targets: m.spr, x: m.spr.x + 1, duration: D(30), yoyo: true, repeat: 5 }));
       shake(0.015);
       await wait(250);
@@ -1338,6 +1435,7 @@ async function act(e, i) {
       break;
     }
     case 'frozen': {
+      sfx('ice');
       alive().forEach(a => puff(a.spr.x, a.spr.y - 8, 'icefx', 2));
       await wait(500);
       break;
@@ -1593,6 +1691,7 @@ function menuSheet() {
   return `<h2>メニュー</h2>
     <div class="list">
       <button class="pb place" data-a="help"><span><b>遊び方</b><span>ルールの確認</span></span></button>
+      <button class="pb place" data-a="sfx"><span><b>効果音：${SFX.on ? 'オン' : 'オフ'}</b><span>タップで切り替え</span></span></button>
       ${flow.confirmReset
         ? '<div class="row"><div class="row-main"><b>本当に最初からやり直す？</b><span>今のダンジョンは消える</span></div><button class="pb red" data-a="restart">やり直す</button></div>'
         : '<button class="pb place" data-a="askReset"><span><b>最初からやり直す</b><span>新しいダンジョンで始める</span></span></button>'}
@@ -1923,6 +2022,7 @@ document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-a]');
   if (!el) return;
   const a = el.dataset.a;
+  if (el.tagName === 'BUTTON' && !['up', 'go', 'btResult'].includes(a)) SFX.play('click');
   if (a === 'scrim') {
     if (ev.target !== el) return;
     if (sheetFn === resultSheet || sheetFn === expandSheet || sheetFn === gameOverSheet || (sheetFn && sheetFn.locked)) return;
@@ -1934,6 +2034,7 @@ document.addEventListener('click', ev => {
     case 'close': closeSheet(); break;
     case 'menu': flow.confirmReset = false; openSheet(menuSheet); break;
     case 'help': openSheet(helpSheet); break;
+    case 'sfx': SFX.toggle(); renderSheet(); if (SFX.on) SFX.play('coin'); break;
     case 'bag': openSheet(bagSheet); break;
     case 'forecast': openSheet(forecastSheet); break;
     case 'askReset': flow.confirmReset = true; renderSheet(); break;
@@ -1946,12 +2047,13 @@ document.addEventListener('click', ev => {
     case 'go': {
       const p = E.PLACES.find(x => x.id === el.dataset.p);
       const results = E.explore(G, p.id, rng);
+      SFX.play(results.some(r => r.kind !== 'gold') ? 'item' : 'coin');
       save(); render();
       openSheet(exploreResultSheet(p, results));
       break;
     }
     case 'upgrade': flow.bought = 0; openSheet(upgradeSheet); break;
-    case 'up': if (E.upgrade(G, +el.dataset.id)) { flow.bought++; refreshHome(); renderSheet(); } break;
+    case 'up': if (E.upgrade(G, +el.dataset.id)) { SFX.play('levelup'); flow.bought++; refreshHome(); renderSheet(); } break;
     case 'upDone': nextDay(); break;
     case 'speed': setSpeed(+el.dataset.i); break;
     case 'skip': skipBattle(); break;
@@ -1963,6 +2065,8 @@ document.addEventListener('click', ev => {
       save();
       goHome();
       openSheet(resultSheet);
+      if (set.exp.some(x => x.ups > 0)) setTimeout(() => SFX.play('levelup'), 250);
+      else if (set.gold > 0) SFX.play('coin');
       break;
     }
     case 'nextday': nextDay(); break;

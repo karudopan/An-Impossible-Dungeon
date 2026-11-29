@@ -147,6 +147,23 @@ img.ico.dim { opacity: .35; }
 .note { font-size: 13px; background: var(--dusk); box-shadow: inset 4px 0 0 var(--orange), inset 0 0 0 2px var(--ink); padding: 8px 10px 8px 14px; }
 .note.good { box-shadow: inset 4px 0 0 var(--green), inset 0 0 0 2px var(--ink); }
 .help ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; }
+.banner.daybn { color: var(--gold); font-size: 30px; top: 30%; animation: dayb 1.1s steps(6) both; }
+@keyframes dayb { 0% { opacity: 0; transform: translateY(12px); } 20%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-8px); } }
+.title {
+  position: fixed; inset: 0; z-index: 50; background: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background-image: radial-gradient(circle at 50% 38%, #29366f 0, #1a1c2c 62%);
+}
+.title-logo { font-size: 34px; line-height: 1.25; color: var(--gold); letter-spacing: .04em; text-shadow: 3px 0 0 var(--red), -3px 0 0 var(--ink), 0 3px 0 var(--ink), 0 -3px 0 var(--ink), 3px 3px 0 var(--ink); }
+.title-logo small { display: block; font-size: 15px; color: var(--silver); text-shadow: none; letter-spacing: .2em; margin-bottom: 6px; }
+.title-cast { display: flex; align-items: flex-end; gap: 6px; }
+.title-cast .vs { color: var(--red); font-size: 18px; margin: 0 6px 10px; }
+.title-cast .flip { transform: scaleX(-1); }
+.title-rec { font-size: 13px; color: var(--silver); }
+.title-rec b { color: var(--gold); font-weight: 400; }
+.title-btns { display: flex; flex-direction: column; gap: 10px; width: min(280px, 100%); }
+.title-foot { font-size: 11px; color: var(--slate); }
+@media (prefers-reduced-motion: reduce) { .banner.daybn { animation: none; opacity: 0; } }
 .toast { position: fixed; left: 50%; top: calc(150px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 40; max-width: calc(100% - 32px); padding: 10px 16px; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .banner { animation: none; } }
 </style>
@@ -159,6 +176,7 @@ img.ico.dim { opacity: .35; }
 </div>
 <div id="sheet-root"></div>
 <div id="toast-root"></div>
+<div id="title-root"></div>
 
 <script>
 // ENGINE START
@@ -1563,7 +1581,13 @@ function toast(msg) {
   clearTimeout(toast.t);
   toast.t = setTimeout(() => { $('#toast-root').innerHTML = ''; }, 2600);
 }
-const itemRow = (it, right) => `<div class="row">${ico(itemKey(it))}<div class="row-main"><b>${itemDef(it).name} <span class="lv">Lv${it.lv}</span></b><span>${itemStat(it)}</span></div>${right || ''}</div>`;
+const itemRow = (it, right, stat) => `<div class="row">${ico(itemKey(it))}<div class="row-main"><b>${itemDef(it).name} <span class="lv">Lv${it.lv}</span></b><span>${stat || itemStat(it)}</span></div>${right || ''}</div>`;
+function upgradePreview(it) {
+  const up = s => `<span style="color:var(--lime)">${s}</span>`;
+  if (it.kind === 'trap') return `ダメージ ${E.trapDmg(it.type, it.lv)} → ${up(E.trapDmg(it.type, it.lv + 1))}`;
+  const a = E.monStats(it.type, it.lv), b = E.monStats(it.type, it.lv + 1);
+  return `HP ${a.hp} → ${up(b.hp)}・攻撃 ${a.atk} → ${up(b.atk)}`;
+}
 
 function roomSheet(i) {
   return () => {
@@ -1633,7 +1657,7 @@ function upgradeSheet() {
   const items = [...G.items].sort((a, b) => (E.roomOf(G, a.id) < 0) - (E.roomOf(G, b.id) < 0) || a.kind.localeCompare(b.kind));
   const rows = items.map(it => {
     const cost = E.upgradeCost(it.lv);
-    return itemRow(it, `<button class="pb gold" data-a="up" data-id="${it.id}" ${G.gold < cost ? 'disabled' : ''}>Lv${it.lv + 1}<br><span class="num">${cost}G</span></button>`);
+    return itemRow(it, `<button class="pb gold" data-a="up" data-id="${it.id}" ${G.gold < cost ? 'disabled' : ''}>Lv${it.lv + 1}<br><span class="num">${cost}G</span></button>`, upgradePreview(it));
   }).join('');
   return `<h2>${ico('i_up', 'm')}強化</h2>
     <p class="sub">所持金 <span class="lv num">${G.gold}G</span>。お金がある限り何回でも強化できる。費用は「今のLv×50G」。</p>
@@ -1685,12 +1709,15 @@ function gameOverSheet() {
   return `<div class="hero lose">ゲームオーバー</div>
     <p>${G.cycle}周目の本番で、ダンジョンは攻略されてしまった。「絶対にクリア出来ない」の看板は下ろすことに…</p>
     <dl class="kv"><dt>撃退した本番</dt><dd class="num">${G.bossesBeaten}回</dd><dt>耐えた日数</dt><dd class="num">${G.cycle * 10}日</dd></dl>
-    <button class="pb gold wide" data-a="restart">最初から挑戦する</button>`;
+    <p class="sub">最高記録：${loadBest().cycle}周目まで到達・本番を${loadBest().beaten}回撃退</p>
+    <button class="pb gold wide" data-a="restart">最初から挑戦する</button>
+    <button class="pb wide" data-a="toTitle">タイトルへ</button>`;
 }
 function menuSheet() {
   return `<h2>メニュー</h2>
     <div class="list">
       <button class="pb place" data-a="help"><span><b>遊び方</b><span>ルールの確認</span></span></button>
+      <button class="pb place" data-a="toTitle"><span><b>タイトルへ</b><span>進行は自動で保存されている</span></span></button>
       <button class="pb place" data-a="sfx"><span><b>効果音：${SFX.on ? 'オン' : 'オフ'}</b><span>タップで切り替え</span></span></button>
       ${flow.confirmReset
         ? '<div class="row"><div class="row-main"><b>本当に最初からやり直す？</b><span>今のダンジョンは消える</span></div><button class="pb red" data-a="restart">やり直す</button></div>'
@@ -1987,6 +2014,41 @@ function skipBattle() {
   render();
 }
 
+// ---------- 記録とタイトル ----------
+const BEST_KEY = 'impossible-dungeon-best';
+function loadBest() { try { return JSON.parse(localStorage.getItem(BEST_KEY)) || { cycle: 0, beaten: 0 }; } catch (e) { return { cycle: 0, beaten: 0 }; } }
+function saveBest() {
+  const b = loadBest();
+  const nb = { cycle: Math.max(b.cycle, G.cycle), beaten: Math.max(b.beaten, G.bossesBeaten) };
+  try { localStorage.setItem(BEST_KEY, JSON.stringify(nb)); } catch (e) {}
+}
+function showTitle() {
+  const best = loadBest();
+  const canContinue = G && !G.over && (G.day > 1 || G.cycle > 1 || G.items.length > 2);
+  const left = ['warrior0', 'mage0', 'priest0'].map(k => ico(k, 'l')).join('');
+  const right = ['m_mimic0', 'm_wolf0', 'm_goblin0'].map(k => ico(k, 'l flip')).join('');
+  $('#title-root').innerHTML = `<div class="title" role="dialog" aria-label="タイトル">
+    <div class="title-logo"><small>ダンジョン防衛シミュレーション</small>絶対に<br>クリア出来ない<br>ダンジョン</div>
+    <div class="title-cast">${left}<span class="vs">VS</span>${right}</div>
+    <div class="title-rec">${best.cycle ? `最高記録：<b>${best.cycle}周目</b>まで到達・本番を<b>${best.beaten}回</b>撃退` : '冒険者を迎え撃ち、ダンジョンを守り抜け'}</div>
+    <div class="title-btns">
+      ${canContinue ? `<button class="pb gold wide" data-a="tContinue">つづきから（${G.cycle}周目 ${G.day}日目）</button>` : ''}
+      ${flow.confirmNew
+        ? '<button class="pb red wide" data-a="tNewYes">今のダンジョンを消して はじめから</button><button class="pb wide" data-a="tNewNo">やめる</button>'
+        : `<button class="pb ${canContinue ? '' : 'gold'} wide" data-a="tNew">はじめから</button>`}
+    </div>
+    <div class="title-foot">プロトタイプ版</div>
+  </div>`;
+}
+function hideTitle() { $('#title-root').innerHTML = ''; flow.confirmNew = false; }
+function dayBanner(text) {
+  const b = document.createElement('div');
+  b.className = 'banner daybn';
+  b.textContent = text;
+  $('#stage').appendChild(b);
+  setTimeout(() => b.remove(), 1200);
+}
+
 // ---------- 進行 ----------
 function refreshHome() {
   save();
@@ -1998,6 +2060,8 @@ function nextDay() {
   save();
   closeSheet();
   render();
+  dayBanner(G.day >= 10 ? '本番の日' : `${G.day}日目`);
+  SFX.play('day');
   if (G.day === 7) toast('本番の冒険者の職業が判明した！');
   if (G.day === 10) toast('今日は本番の冒険者がやってくる。配置を確認しよう。');
 }
@@ -2015,6 +2079,9 @@ function finishCycle() {
   save();
   closeSheet();
   goHome();
+  saveBest();
+  setTimeout(() => dayBanner(`${G.cycle}周目`), 150);
+  SFX.play('start');
   toast(`${G.cycle}周目が始まった。次の本番は${G.forecast.n}人組。`);
 }
 
@@ -2062,6 +2129,8 @@ document.addEventListener('click', ev => {
       const set = E.settle(G, res, isBoss);
       flow = { res, set, isBoss };
       if (isBoss && !res.breached) { G.bossesBeaten++; flow.special = E.nextSpecial(rng); }
+      if (isBoss && res.breached) G.over = true;
+      saveBest();
       save();
       goHome();
       openSheet(resultSheet);
@@ -2077,9 +2146,16 @@ document.addEventListener('click', ev => {
     case 'widen': E.expand(G, 'widen', +el.dataset.i); finishCycle(); break;
     case 'exSpecial': E.expand(G, 'special', flow.special); finishCycle(); break;
     case 'gameover': openSheet(gameOverSheet); break;
+    case 'toTitle': closeSheet(); showTitle(); break;
+    case 'tContinue': hideTitle(); SFX.play('start'); break;
+    case 'tNew': if (G && !G.over && (G.day > 1 || G.cycle > 1)) { flow.confirmNew = true; showTitle(); } else { hideTitle(); SFX.play('start'); restart(); } break;
+    case 'tNewYes': hideTitle(); SFX.play('start'); restart(); break;
+    case 'tNewNo': flow.confirmNew = false; showTitle(); break;
   }
 });
 
 G = load();
-if (G) goHome(); else restart();
+if (!G) { G = E.newGame(rng); save(); }
+goHome();
+showTitle();
 </script>

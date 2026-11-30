@@ -57,6 +57,8 @@ img.ico.dim { opacity: .35; }
 .gold { display: flex; align-items: center; gap: 4px; color: var(--gold); font-size: 18px; }
 .gold small { font-size: 12px; }
 .bag { position: relative; }
+.row.sold { opacity: .55; }
+.soldout { font-size: 12px; color: var(--red); white-space: nowrap; padding: 0 6px; }
 .bag i { position: absolute; right: -4px; top: -6px; font-style: normal; font-size: 11px; background: var(--red); color: var(--white); padding: 0 4px; box-shadow: 0 0 0 2px var(--ink); }
 .bt-title { flex: 1; font-size: 18px; }
 .bt-title.boss { color: var(--orange); }
@@ -240,6 +242,9 @@ const Engine = (() => {
     { id: 'castle', name: '古城', desc: 'ミミック、ゴーレム、ガーゴイル、氷、雷、罠の宝箱。たまにお金', unlock: 2, table: [['mon', 'mimic', 18], ['mon', 'golem', 16], ['mon', 'gargoyle', 16], ['trap', 'ice', 18], ['trap', 'bolt', 12], ['trap', 'tchest', 12], ['gold', 80, 8]] },
     { id: 'volcano', name: '火山', desc: 'サラマンダー、マグマスライム、ドラゴンパピー、火炎罠、爆発樽。まれに大金', unlock: 3, table: [['mon', 'salamander', 22], ['mon', 'magma', 20], ['mon', 'dragon', 12], ['trap', 'fire', 22], ['trap', 'barrel', 12], ['gold', 120, 12]] },
     { id: 'witchwood', name: '魔女の森', desc: 'ウィッチ、シャドウ、トレント、眠りの花、呪いの鏡、吸血の蔦', unlock: 3, table: [['mon', 'witch', 22], ['mon', 'shadow', 18], ['mon', 'treant', 12], ['trap', 'flower', 16], ['trap', 'mirror', 16], ['trap', 'vine', 16]] },
+    // 商人の地図でしか行けない
+    { id: 'ruins', name: '古代遺跡', desc: 'ゴーレム、ガーゴイル、イビルアイ、雷、振り子の刃、呪いの鏡。たまに大金', unlock: 99, map: true, table: [['mon', 'golem', 18], ['mon', 'gargoyle', 16], ['mon', 'eye', 14], ['trap', 'bolt', 14], ['trap', 'blade', 12], ['trap', 'mirror', 10], ['gold', 100, 10]] },
+    { id: 'dragonnest', name: '竜の巣', desc: 'ドラゴンパピーがよく見つかる。サラマンダー、マグマスライム、火炎罠。まれに大金', unlock: 99, map: true, table: [['mon', 'dragon', 26], ['mon', 'salamander', 16], ['mon', 'magma', 14], ['trap', 'fire', 18], ['gold', 150, 12]] },
   ];
   const SPECIALS = {
     fog: { name: '霧の部屋', desc: 'この部屋の罠は盗賊に見破られない' },
@@ -339,9 +344,12 @@ const Engine = (() => {
 
   function explore(s, placeId, rng) {
     const p = PLACES.find(x => x.id === placeId);
-    const count = rng() < 0.5 ? 1 : 2;
+    const charm = !!s.charm;
+    const count = (rng() < 0.5 ? 1 : 2) + (charm ? 1 : 0);
+    s.charm = 0;
     const total = p.table.reduce((a, e) => a + e[2], 0);
     const results = [];
+    results.charm = charm;
     for (let i = 0; i < count; i++) {
       let roll = rng() * total, entry = p.table[0];
       for (const e of p.table) { if ((roll -= e[2]) < 0) { entry = e; break; } }
@@ -349,6 +357,59 @@ const Engine = (() => {
       else results.push({ ...addItem(s, entry[0], entry[1]) });
     }
     return results;
+  }
+
+  // ---- 商人 ----
+  const isOpen = (s, p) => s.cycle >= p.unlock || (s.maps || []).includes(p.id);
+  // 罠・モンスターの格（いちばん早く行ける探索先の解放周）
+  function tierOf(kind, type) {
+    let t = 9;
+    for (const p of PLACES) if (!p.map && p.table.some(e => e[0] === kind && e[1] === type)) t = Math.min(t, p.unlock);
+    return t;
+  }
+  const ITEM_PRICE = { 1: 80, 2: 140, 3: 220 };
+  const SHOP_SPECIALS = {
+    letter: { name: '偵察の手紙', desc: '本番の冒険者の職業とレベルが、今すぐわかる' },
+    tools: { name: '大工道具', desc: '選んだ部屋の罠の枠を1つ増やす' },
+    charm: { name: '幸運のお守り', desc: '次の探索で見つかる数が1つ増える' },
+  };
+  function makeShop(s, rng) {
+    const items = [];
+    for (const [kind, defs] of [['trap', TRAPS], ['mon', MONSTERS]]) {
+      for (const type in defs) {
+        const t = tierOf(kind, type);
+        if (t <= s.cycle + 1 && ITEM_PRICE[t]) items.push({ kind, type, price: ITEM_PRICE[t] + Math.round((rng() - 0.5) * 4) * 10 });
+      }
+    }
+    const specials = [];
+    for (const p of PLACES) if (!isOpen(s, p)) specials.push({ kind: 'map', place: p.id, price: p.map ? 200 : p.unlock >= 3 ? 260 : 160 });
+    if (!s.forecast.revealed && s.day < 7) specials.push({ kind: 'letter', price: 60 });
+    specials.push({ kind: 'tools', price: 260 });
+    if (!s.charm) specials.push({ kind: 'charm', price: 70 });
+    const pick = a => a.splice(Math.floor(rng() * a.length), 1)[0];
+    // 特別な品は種類（地図・手紙・道具・お守り）を等確率で選んでから、その中の1つ
+    const pickSpecial = () => {
+      const kinds = [...new Set(specials.map(w => w.kind))], k = kinds[Math.floor(rng() * kinds.length)];
+      const same = specials.filter(w => w.kind === k), w = same[Math.floor(rng() * same.length)];
+      specials.splice(specials.indexOf(w), 1);
+      return w;
+    };
+    const wares = [pickSpecial()]; // 1つは必ず特別な品
+    while (wares.length < 3) wares.push(specials.length && rng() < 0.3 ? pickSpecial() : pick(items));
+    return wares.map(w => ({ ...w, sold: false }));
+  }
+  function buy(s, idx, arg) {
+    const w = s.shop && s.shop.wares[idx];
+    if (!w || w.sold || s.gold < w.price) return null;
+    if (w.kind === 'tools' && !s.rooms[arg]) return null;
+    s.gold -= w.price;
+    w.sold = true;
+    if (w.kind === 'trap' || w.kind === 'mon') return { ware: w, item: addItem(s, w.kind, w.type) };
+    if (w.kind === 'map') (s.maps = s.maps || []).push(w.place);
+    if (w.kind === 'letter') s.forecast.revealed = true;
+    if (w.kind === 'tools') s.rooms[arg].trapSlots++;
+    if (w.kind === 'charm') s.charm = 1;
+    return { ware: w };
   }
 
   function upgrade(s, id) {
@@ -610,6 +671,7 @@ const Engine = (() => {
     trapDmg, monStats, expNeed, upgradeCost, raidReward, bossReward,
     newGame, makeDailyParty, place, unplace, explore, upgrade, battle, settle, analyze,
     nextSpecial, expand, startNextCycle, getItem, roomOf, inventory, makeAdv,
+    isOpen, makeShop, buy, SHOP_SPECIALS,
   };
 })();
 // ENGINE END
@@ -1656,6 +1718,11 @@ function showBanner(text, cls) {
 
 // ---------- UI用のドット絵アイコン ----------
 const ICONS = {
+  i_shop: ['.##############.', '#RRWWRRWWRRWWRR#', '#rrwwrrwwrrwwrr#', '#qqxxqqxxqqxxqq#', '#KKKKKKKKKKKKKK#', '#KlKKKKKKKKKKlK#', '#KlKKKKKKKnKKlK#', '#KlKYYKKKbBbKlK#', '#KlKyoKKKbbvKlK#', 'TTTTTTTTTTTTTTTT', '#tttttttttttttl#', '#tlttttttltttll#', '#llllllllllllll#', '.##############.', '................', '................'],
+  i_map: ['................', '.####.....####..', '#eeee#####EEEE#.', '#eeeeeEEEEfeee#.', '#eqeeeEEEEfqeq#.', '#eeqeegEEEfeqe#.', '#eeqqeggEEfqeq#.', '#eeeeqggEEfeee#.', '#eeeeeqEqEqeee#.', '#eggeeEEEEfeee#.', '#egggeEEEEfeee#.', '#eeeeeEEEEfeee#.', '#ffffeEEEEffff#.', '.####fffff####..', '.....#####......', '................'],
+  i_letter: ['................', '................', '................', '.##############.', '#WWWWWWWWWWWWWW#', '#wxwwwwwwwwwwxw#', '#wwxwwwwwwwwxww#', '#wwwxwwwwwwxwww#', '#wwwwxwwwwxwwww#', '#wwwwwxRRxwwwww#', '#wwwwwRRRrwwwww#', '#wwwwwwrrwwwwww#', '#xxxxxxxxxxxxxx#', '.##############.', '................', '................'],
+  i_tools: ['................', '..##########....', '.#MMMMMMWMMm#...', '.#mmmmmmmmmn#...', '.#nnnnnnnnnN#...', '..####tl####....', '.....#tl#.......', '.....#tl#.......', '.....#tl#...###.', '.....#tl#..#MMm#', '.....#tl#...#n#.', '.....#tl#...#n#.', '.....#tl#...#n#.', '.....#ll#...#N#.', '......##.....#..', '................'],
+  i_charm: ['....##...##.....', '...#GG#.#GG#....', '..#GGgg#GGgg#...', '..#Gggghgggh#...', '...#gghhhgh#....', '....#hh#hh#.....', '...#GGgYYGg#....', '..#GGggghggh#...', '..#Gggghgggh#...', '...#ghh#hhh#....', '....###h###.....', '......#h#.......', '.....#h#........', '.....#h#........', '......#.........', '................'],
   i_blade: ['................', '.......#........', '......#n#.......', '......#n#.......', '......#n#.......', '......#n#.......', '.....#MMM#......', '....#MMWMM#.....', '...#MMMMMMM#....', '...#nMMMMMn#....', '....#nnnnn#.....', '.....#####......', '................', '................', '................', '................'],
   i_saw: ['................', '.....#####......', '...##MMWMM##....', '..#MnMMMMMnM#...', '.#MMn#nnn#nMM#..', '.#MM#nyyyn#MM#..', '.#MMn#nyn#nMM#..', '..#MnMMMMMnM#...', '...##MMMMM##....', '.....#####......', '................', '.##############.', '#nNNNNNNNNNNNNn#', '.##############.', '................', '................'],
   i_spikewall: ['................', '................', '..############..', '.#NnnnnnnnnnnN#.', '#NnnWnnnWnnnWnN#', '#NnmMmnmMmnmMmN#', '#NnnNnnnNnnnNnN#', '#NnnnnnnnnnnnnN#', '#NnnWnnnWnnnWnN#', '#NnmMmnmMmnmMmN#', '#NnnNnnnNnnnNnN#', '.#NNNNNNNNNNNN#.', '..############..', '................', '................', '................'],
@@ -1718,7 +1785,7 @@ function nextHint() {
   if (G.day >= 10) return '本番の日。配置を確かめてから迎え撃とう';
   const placed = G.items.filter(i => E.roomOf(G, i.id) >= 0);
   const cheapest = Math.min(...placed.map(i => E.upgradeCost(i.lv)));
-  if (placed.length && G.gold >= cheapest * 2) return 'お金が貯まった。強化でレベルを上げよう';
+  if (placed.length && G.gold >= cheapest * 2) return 'お金が貯まった。右上の↑で強化しよう（日は進まない）';
   if (G.day >= 7 && G.day < 10) return '本番の冒険者の職業が判明。予告欄をタップして確かめよう';
   if (G.cycle === 1 && G.day <= 3) return '襲来で冒険者を倒すと、お金とモンスターの経験値が手に入る';
   return '';
@@ -1737,20 +1804,22 @@ function render() {
   $('#bottom').innerHTML = battle ? battleBottom() : homeBottom();
   renderHint();
 }
+const revealed = () => G.day >= 7 || !!G.forecast.revealed;
 function homeTop() {
   const inv = E.inventory(G).length;
   return `<div class="day"><small>${G.cycle}周目</small><b class="num">${G.day}</b><small>日目</small></div>
     <div class="gold">${ico('i_gold', 'm')}<span class="num">${G.gold}</span><small>G</small></div>
+    <button class="pb sq up" data-a="upgrade" aria-label="強化">${ico('i_up', 'm')}</button>
     <button class="pb sq bag" data-a="bag" aria-label="手持ち">${ico('i_bag', 'm')}${inv ? `<i>${inv}</i>` : ''}</button>
     <button class="pb sq" data-a="menu" aria-label="メニュー">≡</button>`;
 }
 function forecastHTML() {
-  const fc = G.forecast, left = 10 - G.day, reveal = G.day >= 7;
+  const fc = G.forecast, left = 10 - G.day, reveal = revealed();
   const track = Array.from({ length: 10 }, (_, i) => `<i class="${i + 1 < G.day ? 'done' : ''} ${i + 1 === G.day ? 'now' : ''} ${i === 9 ? 'boss' : ''}"></i>`).join('');
   const mem = fc.members.map(m => ico(advKey(m.cls), 'm', reveal ? null : '#566c86')).join('');
   return `<button class="win fc" data-a="forecast">
     <div class="fc-l"><div class="fc-t">${left > 0 ? `本番の襲来まで あと<b class="num">${left}</b>日` : '<b>今日は本番の襲来</b>'}</div><div class="track">${track}</div></div>
-    <div class="fc-r"><div class="fc-mem">${mem}</div><small>${reveal ? (fc.name ? `「${fc.name}」` : '職業が判明') : `<span class="stars">${'★'.repeat(fc.stars)}</span> 7日目に判明`}</small></div>
+    <div class="fc-r"><div class="fc-mem">${mem}</div><small>${reveal ? (fc.name ? `「${fc.name}」` : '正体が判明') : `<span class="stars">${'★'.repeat(fc.stars)}</span> 7日目に判明`}</small></div>
   </button>`;
 }
 function homeBottom() {
@@ -1760,7 +1829,7 @@ function homeBottom() {
   return `<div class="acts">
     <button class="pb red act" data-a="raid">${ico('warrior0')}<b>襲来</b><span>お金と経験値</span></button>
     <button class="pb green act" data-a="explore">${ico('i_bag')}<b>探索</b><span>罠や卵を探す</span></button>
-    <button class="pb gold act" data-a="upgrade">${ico('i_up')}<b>強化</b><span>お金でLvアップ</span></button>
+    <button class="pb gold act" data-a="shop">${ico('i_shop')}<b>商人</b><span>今日の品は3つ</span></button>
   </div>`;
 }
 function battleTop() {
@@ -1836,7 +1905,7 @@ function bagSheet() {
     <button class="pb wide" data-a="close">閉じる</button>`;
 }
 function forecastSheet() {
-  const fc = G.forecast, reveal = G.day >= 7;
+  const fc = G.forecast, reveal = revealed();
   const rows = fc.members.map(m => {
     const c = E.CLASSES[m.cls];
     return reveal
@@ -1848,11 +1917,11 @@ function forecastSheet() {
     <div class="list">${rows}</div>
     <button class="pb wide" data-a="close">閉じる</button>`;
 }
-const PLACE_ICON = { forest: 'm_goblin0', mine: 'i_spike', cave: 'm_spider0', swamp: 'm_zombie0', grave: 'm_skeleton0', castle: 'm_mimic0', volcano: 'i_fire', witchwood: 'm_witch0' };
+const PLACE_ICON = { ruins: 'm_golem0', dragonnest: 'm_dragon0', forest: 'm_goblin0', mine: 'i_spike', cave: 'm_spider0', swamp: 'm_zombie0', grave: 'm_skeleton0', castle: 'm_mimic0', volcano: 'i_fire', witchwood: 'm_witch0' };
 // 今日行ける探索先（解放済みの中からランダムに3か所。日が変わるまで固定）
 function exploreOffer() {
   const key = `${G.cycle}-${G.day}`;
-  const open = E.PLACES.filter(p => G.cycle >= p.unlock);
+  const open = E.PLACES.filter(p => E.isOpen(G, p));
   if (!G.offer || G.offer.key !== key || !G.offer.ids.every(id => open.some(p => p.id === id))) {
     const pool = open.map(p => p.id);
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
@@ -1863,12 +1932,13 @@ function exploreOffer() {
 }
 function exploreSheet() {
   const offer = exploreOffer();
-  const open = E.PLACES.filter(p => G.cycle >= p.unlock).length;
-  const next = E.PLACES.filter(p => G.cycle < p.unlock).sort((a, b) => a.unlock - b.unlock)[0];
+  const open = E.PLACES.filter(p => E.isOpen(G, p)).length;
+  const next = E.PLACES.filter(p => !E.isOpen(G, p) && !p.map).sort((a, b) => a.unlock - b.unlock)[0];
   return `<h2>${ico('i_bag', 'm')}どこを探索する？</h2>
     <p class="sub">今日行けるのはこの${offer.length}か所（解放済み${open}か所からランダム。明日には変わる）。1〜2個見つかる。卵はすぐに孵る。</p>
     <div class="list">${offer.map(p => `<button class="pb place" data-a="go" data-p="${p.id}">${ico(PLACE_ICON[p.id])}<span><b>${p.name}</b><span>${p.desc}</span></span></button>`).join('')}</div>
-    ${next ? `<p class="sub">次の解放：${next.name}（${next.unlock}周目から）</p>` : ''}
+    ${G.charm ? '<div class="note good">幸運のお守り：今日の探索は見つかる数が1つ増える</div>' : ''}
+    <p class="sub">${next ? `次の解放：${next.name}（${next.unlock}周目から）。` : ''}商人の地図があれば、新しい探索先にすぐ行ける。</p>
     <button class="pb wide" data-a="close">やめる</button>`;
 }
 function exploreResultSheet(place, results) {
@@ -1876,10 +1946,63 @@ function exploreResultSheet(place, results) {
     <div class="gain">${results.map(r => r.kind === 'gold'
       ? `<div class="gain-item">${ico('i_gold', 'l')}<span class="num">${r.amount}G</span></div>`
       : `<div class="gain-item">${ico(itemKey(r), 'l')}<span>${itemDef(r).name}${r.kind === 'mon' ? '<br><span class="sub">卵から孵った</span>' : ''}</span></div>`).join('')}</div>
+    ${results.charm ? '<div class="note good">幸運のお守りの効果で、1つ多く見つかった！</div>' : ''}
     <p class="sub">部屋をタップして配置しよう。</p>
     <button class="pb gold wide" data-a="nextday">次の日へ</button>`;
   fn.locked = true;
   return fn;
+}
+const SHOP_ICON = { map: 'i_map', letter: 'i_letter', tools: 'i_tools', charm: 'i_charm' };
+// 今日の品（日が変わるまで固定）
+function shopToday() {
+  const key = `${G.cycle}-${G.day}`;
+  if (!G.shop || G.shop.key !== key) { G.shop = { key, wares: E.makeShop(G, rng) }; save(); }
+  return G.shop.wares;
+}
+function wareInfo(w) {
+  if (w.kind === 'trap' || w.kind === 'mon') {
+    const d = w.kind === 'trap' ? E.TRAPS[w.type] : E.MONSTERS[w.type];
+    return { icon: w.kind === 'trap' ? 'i_' + w.type : 'm_' + w.type + '0', name: w.kind === 'mon' ? `${d.name}の卵` : d.name, desc: w.kind === 'mon' ? `${d.desc}。買うとすぐ孵る` : d.desc };
+  }
+  if (w.kind === 'map') {
+    const p = E.PLACES.find(x => x.id === w.place);
+    return { icon: 'i_map', name: `地図「${p.name}」`, desc: `探索先に${p.name}が加わる${p.map ? '（地図でしか行けない）' : ''}。${p.desc}`, special: true };
+  }
+  const sp = E.SHOP_SPECIALS[w.kind];
+  return { icon: SHOP_ICON[w.kind], name: sp.name, desc: sp.desc, special: true };
+}
+function doBuy(i, arg) {
+  const r = E.buy(G, i, arg);
+  if (!r) return;
+  flow.shopBought = (flow.shopBought || 0) + 1;
+  const w = r.ware, f = wareInfo(w);
+  SFX.play(r.item ? 'item' : 'coin');
+  if (r.item) toast(`${itemDef(r.item).name}を手に入れた。部屋をタップして配置しよう`);
+  else if (w.kind === 'map') toast(`${f.name}を手に入れた。探索先に加わった！`);
+  else if (w.kind === 'letter') toast('本番の冒険者の正体がわかった！予告欄をタップしよう');
+  else if (w.kind === 'tools') toast(`部屋${arg + 1}の罠の枠が1つ増えた`);
+  else if (w.kind === 'charm') toast('お守りを手に入れた。次の探索で1つ多く見つかる');
+  refreshHome();
+  renderSheet();
+}
+function shopSheet() {
+  if (flow.toolsIdx != null) {
+    return `<h2>${ico('i_tools', 'm')}どの部屋を広げる？</h2>
+      <p class="sub">大工道具で、選んだ部屋の罠の枠が1つ増える。</p>
+      <div class="list">${G.rooms.map((r, i) => `<button class="pb place" data-a="toolsRoom" data-i="${i}"><span><b>部屋${i + 1}</b><span>罠の枠 ${r.trapSlots} → ${r.trapSlots + 1}</span></span></button>`).join('')}</div>
+      <button class="pb wide" data-a="toolsBack">戻る</button>`;
+  }
+  const rows = shopToday().map((w, i) => {
+    const f = wareInfo(w);
+    const right = w.sold ? '<span class="soldout">売り切れ</span>'
+      : `<button class="pb gold" data-a="buy" data-i="${i}" ${G.gold < w.price ? 'disabled' : ''}><span class="num">${w.price}G</span></button>`;
+    return `<div class="row ${w.sold ? 'sold' : ''}">${ico(f.icon)}<div class="row-main"><b>${f.name}${f.special ? ' <span class="tag">特別</span>' : ''}</b><span>${f.desc}</span></div>${right}</div>`;
+  }).join('');
+  return `<h2>${ico('i_shop', 'm')}商人</h2>
+    <p class="sub">所持金 <span class="lv num">${G.gold}G</span>。今日の品は3つ（明日には入れ替わる）。お金があればいくつでも買える。何か買うとこの日は終わり。</p>
+    <div class="list">${rows}</div>
+    <div class="btns">${flow.shopBought ? '' : '<button class="pb" data-a="close">やめる</button>'}
+      <button class="pb gold" data-a="shopDone" ${flow.shopBought ? '' : 'disabled'}>店を出て次の日へ</button></div>`;
 }
 function upgradeSheet() {
   const items = [...G.items].sort((a, b) => (E.roomOf(G, a.id) < 0) - (E.roomOf(G, b.id) < 0) || a.kind.localeCompare(b.kind));
@@ -1888,10 +2011,9 @@ function upgradeSheet() {
     return itemRow(it, `<button class="pb gold" data-a="up" data-id="${it.id}" ${G.gold < cost ? 'disabled' : ''}>Lv${it.lv + 1}<br><span class="num">${cost}G</span></button>`, upgradePreview(it));
   }).join('');
   return `<h2>${ico('i_up', 'm')}強化</h2>
-    <p class="sub">所持金 <span class="lv num">${G.gold}G</span>。お金がある限り何回でも強化できる。費用は「今のLv×50G」。</p>
+    <p class="sub">所持金 <span class="lv num">${G.gold}G</span>。強化は<span class="lv">日を使わない</span>。いつでも何回でもできる。費用は「今のLv×50G」。</p>
     <div class="list">${rows}</div>
-    <div class="btns">${flow.bought ? '' : '<button class="pb" data-a="close">やめる</button>'}
-      <button class="pb gold" data-a="upDone" ${flow.bought ? '' : 'disabled'}>強化を終えて次の日へ</button></div>`;
+    <button class="pb wide" data-a="close">閉じる</button>`;
 }
 function resultSheet() {
   const { res, set, isBoss } = flow;
@@ -1961,8 +2083,10 @@ function helpSheet() {
     <ul>
       <li><span style="color:var(--orange)">襲来</span>：無名の冒険者を呼ぶ。撃退するとお金が入り、戦ったモンスターは経験値を得る。突破されても報酬がないだけ。</li>
       <li><span style="color:var(--lime)">探索</span>：行き先を選んで、罠やモンスターの卵を探す。</li>
-      <li><span style="color:var(--gold)">強化</span>：お金で罠やモンスターのレベルを上げる。</li>
+      <li><span style="color:var(--gold)">商人</span>：毎日3つの品が並ぶ。罠・卵のほか、新しい探索先の地図などの特別な品も買える。</li>
     </ul>
+    <h3>強化はいつでも</h3>
+    <p>右上の↑ボタンから、お金で罠やモンスターのレベルを上げられる。日は進まない。</p>
     <h3>配置は無料</h3>
     <p>ダンジョンの部屋をタップすると、いつでも罠とモンスターを置き換えられる。画面を上下にドラッグすると深い部屋も見られる。</p>
     <h3>予告を見て対策する</h3>
@@ -2333,11 +2457,11 @@ document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-a]');
   if (!el) return;
   const a = el.dataset.a;
-  if (el.tagName === 'BUTTON' && !['up', 'go', 'btResult'].includes(a)) SFX.play('click');
+  if (el.tagName === 'BUTTON' && !['up', 'go', 'btResult', 'buy', 'toolsRoom'].includes(a)) SFX.play('click');
   if (a === 'scrim') {
     if (ev.target !== el) return;
     if (sheetFn === resultSheet || sheetFn === expandSheet || sheetFn === gameOverSheet || (sheetFn && sheetFn.locked)) return;
-    if (sheetFn === upgradeSheet && flow.bought) return;
+    if (sheetFn === shopSheet && flow.shopBought) return;
     closeSheet();
     return;
   }
@@ -2364,9 +2488,19 @@ document.addEventListener('click', ev => {
       openSheet(exploreResultSheet(p, results));
       break;
     }
-    case 'upgrade': flow.bought = 0; openSheet(upgradeSheet); break;
-    case 'up': if (E.upgrade(G, +el.dataset.id)) { SFX.play('levelup'); flow.bought++; refreshHome(); renderSheet(); } break;
-    case 'upDone': nextDay(); break;
+    case 'upgrade': openSheet(upgradeSheet); break;
+    case 'shop': flow.shopBought = 0; flow.toolsIdx = null; openSheet(shopSheet); break;
+    case 'buy': {
+      const i = +el.dataset.i, w = shopToday()[i];
+      if (!w || w.sold || G.gold < w.price) break;
+      if (w.kind === 'tools') { flow.toolsIdx = i; renderSheet(); break; }
+      doBuy(i);
+      break;
+    }
+    case 'toolsRoom': { const i = flow.toolsIdx; flow.toolsIdx = null; doBuy(i, +el.dataset.i); break; }
+    case 'toolsBack': flow.toolsIdx = null; renderSheet(); break;
+    case 'shopDone': nextDay(); break;
+    case 'up': if (E.upgrade(G, +el.dataset.id)) { SFX.play('levelup'); refreshHome(); renderSheet(); } break;
     case 'speed': setSpeed(+el.dataset.i); break;
     case 'skip': skipBattle(); break;
     case 'btResult': {

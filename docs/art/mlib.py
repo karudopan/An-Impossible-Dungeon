@@ -62,3 +62,35 @@ def shift(rows, dx=0, dy=0):
 def check(S):
     for k, v in S.items():
         assert len(v) == 16 and all(len(r) == 16 for r in v), (k, len(v), [len(r) for r in v])
+
+
+class SCanvas(Canvas):
+    """16マス基準の座標で描くと、n×n の解像度で塗る（陰影・縁は大きいサイズで計算し直す）"""
+    def __init__(self, n):
+        super().__init__(n, n)
+        self.s = n / 16
+
+    def ellipse(self, cx, cy, rx, ry, m, clip=None):
+        s = self.s
+        super().ellipse(cx * s, cy * s, rx * s, ry * s, m, (lambda x, y: clip((x + .5) / s - .5, (y + .5) / s - .5)) if clip else None)
+
+    def rect(self, x0, y0, x1, y1, m):
+        s = self.s
+        for y in range(self.h):
+            for x in range(self.w):
+                if x0 * s <= x + .5 < (x1 + 1) * s and y0 * s <= y + .5 < (y1 + 1) * s:
+                    self.mat[y][x] = m
+
+    def poly(self, pts, m):
+        super().poly([(x * self.s, y * self.s) for (x, y) in pts], m)
+
+    def line(self, x0, y0, x1, y1, m, width=1):
+        s = self.s
+        super().line((x0 + .5) * s - .5, (y0 + .5) * s - .5, (x1 + .5) * s - .5, (y1 + .5) * s - .5, m, max(1, round(width * s - 0.1)))
+
+
+def ground(rows):
+    """いちばん下の行まで下げる（足元を最下行にそろえる）"""
+    n = len(rows)
+    ys = [y for y, r in enumerate(rows) if r.strip('.')]
+    return shift(rows, 0, n - 1 - ys[-1]) if ys else rows

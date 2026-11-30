@@ -59,6 +59,7 @@ img.ico.dim { opacity: .35; }
 .bag { position: relative; }
 .rk { color: var(--gold); letter-spacing: -1px; }
 .place .rk { display: inline; font-size: inherit; opacity: 1; }
+.place.pick b .sub { display: inline; font-size: 12px; }
 .rk.r2 { color: #73eff7; }
 .rk.r3 { color: #ff8ad8; text-shadow: 0 0 6px rgba(255,138,216,.6); }
 .place-rare { font-size: 11px; opacity: .9; }
@@ -189,98 +190,98 @@ img.ico.dim { opacity: .35; }
 // ENGINE START
 const Engine = (() => {
   // 罠・モンスター・探索先は docs/art/roster.py から生成（★ランク：探索先ごとに★5・★★3・★★★1種）
-  const RANK_MUL = {"1": 1.0, "2": 1.4, "3": 2.0}, TIER_MUL = {"1": 1.0, "2": 1.25, "3": 1.5};
+  const RANK_MUL = {"1": 1.0, "2": 1.25, "3": 1.55}, TIER_MUL = {"1": 1.0, "2": 1.25, "3": 1.5};
   const TRAPS = {
     thorn: {"name": "イバラの茂み", "ch": "イ", "desc": "全員にダメージ", "rank": 1, "place": "forest", "target": "all", "vis": "spike", "base": 7, "grow": 4},
     log: {"name": "丸太落とし", "ch": "丸", "desc": "ランダムな1人に大ダメージ", "rank": 1, "place": "forest", "target": "one", "vis": "rock", "base": 20, "grow": 11},
     beehive: {"name": "ハチの巣", "ch": "ハ", "desc": "全員にダメージ。毒にする（部屋を進むたびにダメージ）", "rank": 1, "place": "forest", "target": "all", "vis": "poison", "base": 4, "grow": 2, "poison": true},
     snare: {"name": "くくり罠", "ch": "く", "desc": "先頭の1人にダメージ。足止めし、この部屋のモンスターの最初の攻撃を1回増やす", "rank": 1, "place": "forest", "target": "front", "vis": "vine", "base": 10, "grow": 6, "stuck": true},
     acorn: {"name": "どんぐり落とし", "ch": "ど", "desc": "ランダムな相手に3回ダメージ", "rank": 1, "place": "forest", "target": "multi", "vis": "arrow", "base": 6, "grow": 3, "shots": 3},
-    sleepshroom: {"name": "眠りダケ", "ch": "眠", "desc": "ランダムな1人にダメージ。眠らせてこの部屋で戦えなくする", "rank": 2, "place": "forest", "target": "one", "vis": "flower", "base": 4, "grow": 3, "sleep": true},
-    fallentree: {"name": "倒れる大木", "ch": "倒", "desc": "前の2人にダメージ", "rank": 2, "place": "forest", "target": "front2", "vis": "rock", "base": 20, "grow": 11},
-    whipvine: {"name": "ムチヅタ", "ch": "ム", "desc": "HPが一番低い1人にダメージ。攻撃力を下げる", "rank": 2, "place": "forest", "target": "weakest", "vis": "vine", "base": 17, "grow": 10, "weaken": true},
-    oldroot: {"name": "大樹の根", "ch": "大", "desc": "全員にダメージ。足止めし、この部屋のモンスターの最初の攻撃を1回増やす", "rank": 3, "place": "forest", "target": "all", "vis": "vine", "base": 16, "grow": 10, "stuck": true},
+    sleepshroom: {"name": "眠りダケ", "ch": "眠", "desc": "ランダムな1人にダメージ。眠らせてこの部屋で戦えなくする", "rank": 2, "place": "forest", "target": "one", "vis": "flower", "base": 4, "grow": 2, "sleep": true},
+    fallentree: {"name": "倒れる大木", "ch": "倒", "desc": "前の2人にダメージ", "rank": 2, "place": "forest", "target": "front2", "vis": "rock", "base": 18, "grow": 10},
+    whipvine: {"name": "ムチヅタ", "ch": "ム", "desc": "HPが一番低い1人にダメージ。攻撃力を下げる", "rank": 2, "place": "forest", "target": "weakest", "vis": "vine", "base": 15, "grow": 9, "weaken": true},
+    oldroot: {"name": "大樹の根", "ch": "大", "desc": "全員にダメージ。足止めし、この部屋のモンスターの最初の攻撃を1回増やす", "rank": 3, "place": "forest", "target": "all", "vis": "vine", "base": 12, "grow": 8, "stuck": true},
     spike: {"name": "トゲ床", "ch": "ト", "desc": "全員にダメージ", "rank": 1, "place": "mine", "target": "all", "vis": "spike", "base": 8, "grow": 5},
     rock: {"name": "落石", "ch": "落", "desc": "ランダムな1人に大ダメージ", "rank": 1, "place": "mine", "target": "one", "vis": "rock", "base": 22, "grow": 12},
     arrow: {"name": "矢の罠", "ch": "矢", "desc": "ランダムな相手に3回ダメージ", "rank": 1, "place": "mine", "target": "multi", "vis": "arrow", "base": 7, "grow": 4, "shots": 3},
     minecart: {"name": "暴走トロッコ", "ch": "暴", "desc": "前の2人にダメージ", "rank": 1, "place": "mine", "target": "front2", "vis": "saw", "base": 13, "grow": 7},
     torchtrap: {"name": "松明の罠", "ch": "松", "desc": "全員にダメージ", "rank": 1, "place": "mine", "target": "all", "vis": "fire", "base": 7, "grow": 4},
-    pit: {"name": "落とし穴", "ch": "落", "desc": "ランダムな1人に大ダメージ。弱った相手にはとどめを刺す", "rank": 2, "place": "mine", "target": "one", "vis": "pit", "base": 22, "grow": 13, "execute": 0.3},
-    saw: {"name": "回転ノコギリ", "ch": "回", "desc": "最後尾の1人に大ダメージ", "rank": 2, "place": "mine", "target": "back", "vis": "saw", "base": 34, "grow": 17},
-    barrel: {"name": "爆発樽", "ch": "爆", "desc": "全員にダメージ", "rank": 2, "place": "mine", "target": "all", "vis": "barrel", "base": 17, "grow": 10},
-    cavein: {"name": "大落盤", "ch": "大", "desc": "全員にダメージ", "rank": 3, "place": "mine", "target": "all", "vis": "rock", "base": 24, "grow": 14},
+    pit: {"name": "落とし穴", "ch": "落", "desc": "ランダムな1人に大ダメージ。弱った相手にはとどめを刺す", "rank": 2, "place": "mine", "target": "one", "vis": "pit", "base": 20, "grow": 11, "execute": 0.3},
+    saw: {"name": "回転ノコギリ", "ch": "回", "desc": "最後尾の1人に大ダメージ", "rank": 2, "place": "mine", "target": "back", "vis": "saw", "base": 30, "grow": 15},
+    barrel: {"name": "爆発樽", "ch": "爆", "desc": "全員にダメージ", "rank": 2, "place": "mine", "target": "all", "vis": "barrel", "base": 15, "grow": 9},
+    cavein: {"name": "大落盤", "ch": "大", "desc": "全員にダメージ", "rank": 3, "place": "mine", "target": "all", "vis": "rock", "base": 19, "grow": 11},
     icicle: {"name": "つらら", "ch": "つ", "desc": "ランダムな1人に大ダメージ", "rank": 1, "place": "cave", "target": "one", "vis": "rock", "base": 20, "grow": 11},
     stalag: {"name": "石筍の槍", "ch": "石", "desc": "先頭の1人に大ダメージ", "rank": 1, "place": "cave", "target": "front", "vis": "spike", "base": 24, "grow": 12},
     batswarm: {"name": "コウモリの群れ", "ch": "コ", "desc": "ランダムな相手に4回ダメージ", "rank": 1, "place": "cave", "target": "multi", "vis": "arrow", "base": 5, "grow": 3, "shots": 4},
     cobweb: {"name": "クモの巣", "ch": "ク", "desc": "全員にダメージ。足止めし、この部屋のモンスターの最初の攻撃を1回増やす", "rank": 1, "place": "cave", "target": "all", "vis": "glue", "base": 3, "grow": 2, "stuck": true},
     moss: {"name": "すべる苔", "ch": "す", "desc": "全員にダメージ。攻撃力を下げる", "rank": 1, "place": "cave", "target": "all", "vis": "glue", "base": 4, "grow": 2, "weaken": true},
-    blade: {"name": "振り子の刃", "ch": "振", "desc": "先頭の1人に大ダメージ", "rank": 2, "place": "cave", "target": "front", "vis": "blade", "base": 36, "grow": 18},
-    spikewall: {"name": "針の壁", "ch": "針", "desc": "前の2人にダメージ", "rank": 2, "place": "cave", "target": "front2", "vis": "spikewall", "base": 20, "grow": 11},
-    darkness: {"name": "暗闇の罠", "ch": "暗", "desc": "全員にダメージ。攻撃力を下げる", "rank": 2, "place": "cave", "target": "all", "vis": "curse", "base": 7, "grow": 4, "weaken": true},
-    gpendulum: {"name": "大振り子", "ch": "大", "desc": "前の2人にダメージ", "rank": 3, "place": "cave", "target": "front2", "vis": "blade", "base": 40, "grow": 22},
+    blade: {"name": "振り子の刃", "ch": "振", "desc": "先頭の1人に大ダメージ", "rank": 2, "place": "cave", "target": "front", "vis": "blade", "base": 32, "grow": 16},
+    spikewall: {"name": "針の壁", "ch": "針", "desc": "前の2人にダメージ", "rank": 2, "place": "cave", "target": "front2", "vis": "spikewall", "base": 18, "grow": 10},
+    darkness: {"name": "暗闇の罠", "ch": "暗", "desc": "全員にダメージ。攻撃力を下げる", "rank": 2, "place": "cave", "target": "all", "vis": "curse", "base": 6, "grow": 4, "weaken": true},
+    gpendulum: {"name": "大振り子", "ch": "大", "desc": "前の2人にダメージ", "rank": 3, "place": "cave", "target": "front2", "vis": "blade", "base": 31, "grow": 17},
     glue: {"name": "粘着床", "ch": "粘", "desc": "全員にダメージ。足止めし、この部屋のモンスターの最初の攻撃を1回増やす", "rank": 1, "place": "swamp", "target": "all", "vis": "glue", "base": 3, "grow": 2, "stuck": true},
     quicksand: {"name": "底なし沼", "ch": "底", "desc": "ランダムな1人にダメージ。弱った相手にはとどめを刺す", "rank": 1, "place": "swamp", "target": "one", "vis": "pit", "base": 14, "grow": 8, "execute": 0.25},
     swampgas: {"name": "沼ガス", "ch": "沼", "desc": "全員にダメージ。毒にする（部屋を進むたびにダメージ）", "rank": 1, "place": "swamp", "target": "all", "vis": "poison", "base": 4, "grow": 2, "poison": true},
     blowdart: {"name": "吹き矢", "ch": "吹", "desc": "ランダムな1人にダメージ。毒にする（部屋を進むたびにダメージ）", "rank": 1, "place": "swamp", "target": "one", "vis": "arrow", "base": 10, "grow": 6, "shots": 1, "poison": true},
     leechpond: {"name": "ヒルの池", "ch": "ヒ", "desc": "HPが一番低い1人にダメージ。攻撃力を下げる", "rank": 1, "place": "swamp", "target": "weakest", "vis": "pit", "base": 11, "grow": 6, "weaken": true},
-    flower: {"name": "眠りの花", "ch": "眠", "desc": "ランダムな1人にダメージ。眠らせてこの部屋で戦えなくする", "rank": 2, "place": "swamp", "target": "one", "vis": "flower", "base": 3, "grow": 1, "sleep": true},
-    vine: {"name": "吸血の蔦", "ch": "吸", "desc": "HPが一番低い1人にダメージ。攻撃力を下げる", "rank": 2, "place": "swamp", "target": "weakest", "vis": "vine", "base": 17, "grow": 10, "weaken": true},
-    acid: {"name": "酸の雨", "ch": "酸", "desc": "全員にダメージ。以後モンスターから受けるダメージが増える", "rank": 2, "place": "swamp", "target": "all", "vis": "acid", "base": 7, "grow": 4, "vuln": true},
-    toxicfog: {"name": "猛毒の霧", "ch": "猛", "desc": "全員にダメージ。毒にする（部屋を進むたびにダメージ）。以後モンスターから受けるダメージが増える", "rank": 3, "place": "swamp", "target": "all", "vis": "poison", "base": 12, "grow": 6, "poison": true, "vuln": true},
+    flower: {"name": "眠りの花", "ch": "眠", "desc": "ランダムな1人にダメージ。眠らせてこの部屋で戦えなくする", "rank": 2, "place": "swamp", "target": "one", "vis": "flower", "base": 2, "grow": 1, "sleep": true},
+    vine: {"name": "吸血の蔦", "ch": "吸", "desc": "HPが一番低い1人にダメージ。攻撃力を下げる", "rank": 2, "place": "swamp", "target": "weakest", "vis": "vine", "base": 15, "grow": 9, "weaken": true},
+    acid: {"name": "酸の雨", "ch": "酸", "desc": "全員にダメージ。以後モンスターから受けるダメージが増える", "rank": 2, "place": "swamp", "target": "all", "vis": "acid", "base": 6, "grow": 4, "vuln": true},
+    toxicfog: {"name": "猛毒の霧", "ch": "猛", "desc": "全員にダメージ。毒にする（部屋を進むたびにダメージ）。以後モンスターから受けるダメージが増える", "rank": 3, "place": "swamp", "target": "all", "vis": "poison", "base": 9, "grow": 5, "poison": true, "vuln": true},
     curse: {"name": "呪いの罠", "ch": "呪", "desc": "全員にダメージ。盗賊に見破られない", "rank": 1, "place": "grave", "target": "all", "vis": "curse", "base": 10, "grow": 6, "undetectable": true},
     poison: {"name": "毒ガス", "ch": "毒", "desc": "全員にダメージ。毒にする（部屋を進むたびにダメージ）", "rank": 1, "place": "grave", "target": "all", "vis": "poison", "base": 5, "grow": 2, "poison": true},
     gravehand: {"name": "墓穴の手", "ch": "墓", "desc": "ランダムな1人にダメージ。足止めし、この部屋のモンスターの最初の攻撃を1回増やす", "rank": 1, "place": "grave", "target": "one", "vis": "vine", "base": 15, "grow": 9, "stuck": true},
     coffin: {"name": "人食い棺桶", "ch": "人", "desc": "ランダムな1人に大ダメージ。盗賊に見破られない", "rank": 1, "place": "grave", "target": "one", "vis": "tchest", "base": 28, "grow": 15, "undetectable": true},
     onibi: {"name": "鬼火", "ch": "鬼", "desc": "ランダムな相手に3回ダメージ", "rank": 1, "place": "grave", "target": "multi", "vis": "arrow", "base": 8, "grow": 4, "shots": 3},
-    mirror: {"name": "呪いの鏡", "ch": "呪", "desc": "全員から最大HPの一定割合を奪う", "rank": 2, "place": "grave", "target": "all", "vis": "mirror", "base": 13, "grow": 3, "percent": true},
-    scythe: {"name": "死神の鎌", "ch": "死", "desc": "HPが一番低い1人に大ダメージ。弱った相手にはとどめを刺す", "rank": 2, "place": "grave", "target": "weakest", "vis": "blade", "base": 28, "grow": 16, "execute": 0.3},
-    bell: {"name": "怨念の鐘", "ch": "怨", "desc": "全員にダメージ。攻撃力を下げる", "rank": 2, "place": "grave", "target": "all", "vis": "curse", "base": 9, "grow": 5, "weaken": true},
-    hellgate: {"name": "冥府の門", "ch": "冥", "desc": "全員から最大HPの一定割合を奪う。盗賊に見破られない", "rank": 3, "place": "grave", "target": "all", "vis": "mirror", "base": 19, "grow": 3, "undetectable": true, "percent": true},
+    mirror: {"name": "呪いの鏡", "ch": "呪", "desc": "全員から最大HPの一定割合を奪う", "rank": 2, "place": "grave", "target": "all", "vis": "mirror", "base": 12, "grow": 3, "percent": true},
+    scythe: {"name": "死神の鎌", "ch": "死", "desc": "HPが一番低い1人に大ダメージ。弱った相手にはとどめを刺す", "rank": 2, "place": "grave", "target": "weakest", "vis": "blade", "base": 25, "grow": 14, "execute": 0.3},
+    bell: {"name": "怨念の鐘", "ch": "怨", "desc": "全員にダメージ。攻撃力を下げる", "rank": 2, "place": "grave", "target": "all", "vis": "curse", "base": 8, "grow": 5, "weaken": true},
+    hellgate: {"name": "冥府の門", "ch": "冥", "desc": "全員から最大HPの一定割合を奪う。盗賊に見破られない", "rank": 3, "place": "grave", "target": "all", "vis": "mirror", "base": 16, "grow": 3, "undetectable": true, "percent": true},
     ice: {"name": "氷の罠", "ch": "氷", "desc": "全員にダメージ。この部屋での最初の反撃を封じる", "rank": 1, "place": "castle", "target": "all", "vis": "ice", "base": 6, "grow": 4, "freeze": true},
     portcullis: {"name": "落とし格子", "ch": "落", "desc": "前の2人にダメージ", "rank": 1, "place": "castle", "target": "front2", "vis": "blade", "base": 16, "grow": 9},
     spearwall: {"name": "槍の壁", "ch": "槍", "desc": "先頭の1人に大ダメージ", "rank": 1, "place": "castle", "target": "front", "vis": "spikewall", "base": 30, "grow": 15},
     chandelier: {"name": "シャンデリア", "ch": "シ", "desc": "全員にダメージ", "rank": 1, "place": "castle", "target": "all", "vis": "rock", "base": 9, "grow": 5},
     crossbow: {"name": "仕掛けボウガン", "ch": "仕", "desc": "ランダムな相手に2回ダメージ", "rank": 1, "place": "castle", "target": "multi", "vis": "arrow", "base": 11, "grow": 6, "shots": 2},
-    bolt: {"name": "雷の罠", "ch": "雷", "desc": "HPが一番高い1人に大ダメージ", "rank": 2, "place": "castle", "target": "strongest", "vis": "bolt", "base": 42, "grow": 23},
-    tchest: {"name": "罠の宝箱", "ch": "罠", "desc": "盗賊を優先して大ダメージ。盗賊に見破られない", "rank": 2, "place": "castle", "target": "thief", "vis": "tchest", "base": 52, "grow": 26, "undetectable": true},
-    cannon: {"name": "大砲", "ch": "大", "desc": "HPが一番高い1人に大ダメージ", "rank": 2, "place": "castle", "target": "strongest", "vis": "barrel", "base": 38, "grow": 21},
-    guillotine: {"name": "断頭台", "ch": "断", "desc": "ランダムな1人に大ダメージ。弱った相手にはとどめを刺す", "rank": 3, "place": "castle", "target": "one", "vis": "blade", "base": 55, "grow": 30, "execute": 0.4},
+    bolt: {"name": "雷の罠", "ch": "雷", "desc": "HPが一番高い1人に大ダメージ", "rank": 2, "place": "castle", "target": "strongest", "vis": "bolt", "base": 38, "grow": 20},
+    tchest: {"name": "罠の宝箱", "ch": "罠", "desc": "盗賊を優先して大ダメージ。盗賊に見破られない", "rank": 2, "place": "castle", "target": "thief", "vis": "tchest", "base": 47, "grow": 23, "undetectable": true},
+    cannon: {"name": "大砲", "ch": "大", "desc": "HPが一番高い1人に大ダメージ", "rank": 2, "place": "castle", "target": "strongest", "vis": "barrel", "base": 34, "grow": 19},
+    guillotine: {"name": "断頭台", "ch": "断", "desc": "ランダムな1人に大ダメージ。弱った相手にはとどめを刺す", "rank": 3, "place": "castle", "target": "one", "vis": "blade", "base": 43, "grow": 23, "execute": 0.4},
     fire: {"name": "火炎罠", "ch": "火", "desc": "全員にダメージ", "rank": 1, "place": "volcano", "target": "all", "vis": "fire", "base": 14, "grow": 8},
     lavapool: {"name": "溶岩だまり", "ch": "溶", "desc": "ランダムな1人に大ダメージ", "rank": 1, "place": "volcano", "target": "one", "vis": "pit", "base": 30, "grow": 16},
     volcbomb: {"name": "火山弾", "ch": "火", "desc": "ランダムな相手に3回ダメージ", "rank": 1, "place": "volcano", "target": "multi", "vis": "rock", "base": 10, "grow": 6, "shots": 3},
     steam: {"name": "蒸気の噴出口", "ch": "蒸", "desc": "全員にダメージ。攻撃力を下げる", "rank": 1, "place": "volcano", "target": "all", "vis": "poison", "base": 8, "grow": 4, "weaken": true},
     hotfloor: {"name": "灼熱の床", "ch": "灼", "desc": "全員にダメージ", "rank": 1, "place": "volcano", "target": "all", "vis": "spike", "base": 10, "grow": 6},
-    eruption: {"name": "噴火口", "ch": "噴", "desc": "全員にダメージ", "rank": 2, "place": "volcano", "target": "all", "vis": "fire", "base": 23, "grow": 13},
-    firepillar: {"name": "炎の柱", "ch": "炎", "desc": "前の2人にダメージ", "rank": 2, "place": "volcano", "target": "front2", "vis": "fire", "base": 29, "grow": 17},
-    magmarain: {"name": "マグマの雨", "ch": "マ", "desc": "全員にダメージ。以後モンスターから受けるダメージが増える", "rank": 2, "place": "volcano", "target": "all", "vis": "acid", "base": 13, "grow": 6, "vuln": true},
-    furnace: {"name": "業火の炉", "ch": "業", "desc": "全員にダメージ。攻撃力を下げる", "rank": 3, "place": "volcano", "target": "all", "vis": "fire", "base": 30, "grow": 18, "weaken": true},
+    eruption: {"name": "噴火口", "ch": "噴", "desc": "全員にダメージ", "rank": 2, "place": "volcano", "target": "all", "vis": "fire", "base": 21, "grow": 11},
+    firepillar: {"name": "炎の柱", "ch": "炎", "desc": "前の2人にダメージ", "rank": 2, "place": "volcano", "target": "front2", "vis": "fire", "base": 26, "grow": 15},
+    magmarain: {"name": "マグマの雨", "ch": "マ", "desc": "全員にダメージ。以後モンスターから受けるダメージが増える", "rank": 2, "place": "volcano", "target": "all", "vis": "acid", "base": 11, "grow": 6, "vuln": true},
+    furnace: {"name": "業火の炉", "ch": "業", "desc": "全員にダメージ。攻撃力を下げる", "rank": 3, "place": "volcano", "target": "all", "vis": "fire", "base": 23, "grow": 14, "weaken": true},
     magiccircle: {"name": "魔法陣", "ch": "魔", "desc": "全員にダメージ", "rank": 1, "place": "witchwood", "target": "all", "vis": "curse", "base": 10, "grow": 6},
     poisonapple: {"name": "毒リンゴ", "ch": "毒", "desc": "ランダムな1人にダメージ。毒にする（部屋を進むたびにダメージ）", "rank": 1, "place": "witchwood", "target": "one", "vis": "flower", "base": 15, "grow": 9, "poison": true},
     lostfog: {"name": "迷いの霧", "ch": "迷", "desc": "全員にダメージ。攻撃力を下げる", "rank": 1, "place": "witchwood", "target": "all", "vis": "poison", "base": 6, "grow": 3, "weaken": true},
     pumpkinbomb: {"name": "カボチャ爆弾", "ch": "カ", "desc": "全員にダメージ", "rank": 1, "place": "witchwood", "target": "all", "vis": "barrel", "base": 10, "grow": 6},
     stardust: {"name": "星くずの罠", "ch": "星", "desc": "ランダムな相手に4回ダメージ", "rank": 1, "place": "witchwood", "target": "multi", "vis": "arrow", "base": 8, "grow": 4, "shots": 4},
     incense: {"name": "眠りの香", "ch": "眠", "desc": "ランダムな1人にダメージ。眠らせてこの部屋で戦えなくする。盗賊に見破られない", "rank": 2, "place": "witchwood", "target": "one", "vis": "flower", "base": 8, "grow": 4, "sleep": true, "undetectable": true},
-    thundercloud: {"name": "雷雲の魔法", "ch": "雷", "desc": "HPが一番高い1人に大ダメージ", "rank": 2, "place": "witchwood", "target": "strongest", "vis": "bolt", "base": 46, "grow": 25},
-    shadowhand: {"name": "影の手", "ch": "影", "desc": "HPが一番低い1人にダメージ。弱った相手にはとどめを刺す", "rank": 2, "place": "witchwood", "target": "weakest", "vis": "vine", "base": 29, "grow": 17, "execute": 0.3},
-    grandcurse: {"name": "大魔女の呪い", "ch": "大", "desc": "全員から最大HPの一定割合を奪う。攻撃力を下げる", "rank": 3, "place": "witchwood", "target": "all", "vis": "mirror", "base": 22, "grow": 3, "weaken": true, "percent": true},
+    thundercloud: {"name": "雷雲の魔法", "ch": "雷", "desc": "HPが一番高い1人に大ダメージ", "rank": 2, "place": "witchwood", "target": "strongest", "vis": "bolt", "base": 41, "grow": 22},
+    shadowhand: {"name": "影の手", "ch": "影", "desc": "HPが一番低い1人にダメージ。弱った相手にはとどめを刺す", "rank": 2, "place": "witchwood", "target": "weakest", "vis": "vine", "base": 26, "grow": 15, "execute": 0.3},
+    grandcurse: {"name": "大魔女の呪い", "ch": "大", "desc": "全員から最大HPの一定割合を奪う。攻撃力を下げる", "rank": 3, "place": "witchwood", "target": "all", "vis": "mirror", "base": 18, "grow": 3, "weaken": true, "percent": true},
     stonearrow: {"name": "石の矢", "ch": "石", "desc": "ランダムな相手に3回ダメージ", "rank": 1, "place": "ruins", "target": "multi", "vis": "arrow", "base": 10, "grow": 6, "shots": 3},
     sandpit: {"name": "流砂の穴", "ch": "流", "desc": "ランダムな1人にダメージ。弱った相手にはとどめを刺す", "rank": 1, "place": "ruins", "target": "one", "vis": "pit", "base": 21, "grow": 12, "execute": 0.25},
     boulder: {"name": "転がる石球", "ch": "転", "desc": "前の2人にダメージ", "rank": 1, "place": "ruins", "target": "front2", "vis": "saw", "base": 20, "grow": 10},
     tablet: {"name": "呪いの石板", "ch": "呪", "desc": "全員にダメージ。盗賊に見破られない", "rank": 1, "place": "ruins", "target": "all", "vis": "curse", "base": 10, "grow": 6, "undetectable": true},
     scarabnest: {"name": "虫の巣穴", "ch": "虫", "desc": "全員にダメージ。毒にする（部屋を進むたびにダメージ）", "rank": 1, "place": "ruins", "target": "all", "vis": "poison", "base": 6, "grow": 3, "poison": true},
-    laser: {"name": "光線の罠", "ch": "光", "desc": "HPが一番高い1人に大ダメージ", "rank": 2, "place": "ruins", "target": "strongest", "vis": "bolt", "base": 50, "grow": 27},
-    bladecorridor: {"name": "刃の回廊", "ch": "刃", "desc": "前の2人にダメージ", "rank": 2, "place": "ruins", "target": "front2", "vis": "saw", "base": 29, "grow": 17},
-    crushceiling: {"name": "吊り天井", "ch": "吊", "desc": "全員にダメージ", "rank": 2, "place": "ruins", "target": "all", "vis": "rock", "base": 23, "grow": 13},
-    ancienteye: {"name": "古代兵器の眼", "ch": "古", "desc": "全員にダメージ。盗賊に見破られない", "rank": 3, "place": "ruins", "target": "all", "vis": "bolt", "base": 33, "grow": 18, "undetectable": true},
+    laser: {"name": "光線の罠", "ch": "光", "desc": "HPが一番高い1人に大ダメージ", "rank": 2, "place": "ruins", "target": "strongest", "vis": "bolt", "base": 45, "grow": 24},
+    bladecorridor: {"name": "刃の回廊", "ch": "刃", "desc": "前の2人にダメージ", "rank": 2, "place": "ruins", "target": "front2", "vis": "saw", "base": 26, "grow": 15},
+    crushceiling: {"name": "吊り天井", "ch": "吊", "desc": "全員にダメージ", "rank": 2, "place": "ruins", "target": "all", "vis": "rock", "base": 21, "grow": 11},
+    ancienteye: {"name": "古代兵器の眼", "ch": "古", "desc": "全員にダメージ。盗賊に見破られない", "rank": 3, "place": "ruins", "target": "all", "vis": "bolt", "base": 26, "grow": 14, "undetectable": true},
     scalefloor: {"name": "竜鱗の床", "ch": "竜", "desc": "全員にダメージ", "rank": 1, "place": "dragonnest", "target": "all", "vis": "spike", "base": 10, "grow": 6},
     bonestake: {"name": "竜骨の杭", "ch": "竜", "desc": "先頭の1人に大ダメージ", "rank": 1, "place": "dragonnest", "target": "front", "vis": "spike", "base": 36, "grow": 18},
     gempile: {"name": "宝石の山", "ch": "宝", "desc": "盗賊を優先して大ダメージ。盗賊に見破られない", "rank": 1, "place": "dragonnest", "target": "thief", "vis": "tchest", "base": 39, "grow": 20, "undetectable": true},
     breathvent: {"name": "火竜の吐息口", "ch": "火", "desc": "全員にダメージ", "rank": 1, "place": "dragonnest", "target": "all", "vis": "fire", "base": 12, "grow": 8},
     scalearrow: {"name": "竜鱗の矢", "ch": "竜", "desc": "ランダムな相手に3回ダメージ", "rank": 1, "place": "dragonnest", "target": "multi", "vis": "arrow", "base": 10, "grow": 6, "shots": 3},
-    dragontail: {"name": "竜の尾", "ch": "竜", "desc": "前の2人にダメージ", "rank": 2, "place": "dragonnest", "target": "front2", "vis": "blade", "base": 31, "grow": 17},
-    goldslide: {"name": "金貨の雪崩", "ch": "金", "desc": "全員にダメージ。足止めし、この部屋のモンスターの最初の攻撃を1回増やす", "rank": 2, "place": "dragonnest", "target": "all", "vis": "rock", "base": 17, "grow": 10, "stuck": true},
-    roar: {"name": "竜の咆哮", "ch": "竜", "desc": "全員にダメージ。攻撃力を下げる", "rank": 2, "place": "dragonnest", "target": "all", "vis": "curse", "base": 13, "grow": 6, "weaken": true},
-    kingflame: {"name": "竜王の炎", "ch": "竜", "desc": "全員にダメージ", "rank": 3, "place": "dragonnest", "target": "all", "vis": "fire", "base": 36, "grow": 21},
+    dragontail: {"name": "竜の尾", "ch": "竜", "desc": "前の2人にダメージ", "rank": 2, "place": "dragonnest", "target": "front2", "vis": "blade", "base": 28, "grow": 15},
+    goldslide: {"name": "金貨の雪崩", "ch": "金", "desc": "全員にダメージ。足止めし、この部屋のモンスターの最初の攻撃を1回増やす", "rank": 2, "place": "dragonnest", "target": "all", "vis": "rock", "base": 15, "grow": 9, "stuck": true},
+    roar: {"name": "竜の咆哮", "ch": "竜", "desc": "全員にダメージ。攻撃力を下げる", "rank": 2, "place": "dragonnest", "target": "all", "vis": "curse", "base": 11, "grow": 6, "weaken": true},
+    kingflame: {"name": "竜王の炎", "ch": "竜", "desc": "全員にダメージ", "rank": 3, "place": "dragonnest", "target": "all", "vis": "fire", "base": 28, "grow": 16},
   };
   const MONSTERS = {
     slime: {"name": "スライム", "ch": "ス", "desc": "打たれ強い", "rank": 1, "place": "forest", "hp": 45, "atk": 7, "ai": "random"},
@@ -288,91 +289,91 @@ const Engine = (() => {
     wolf: {"name": "オオカミ", "ch": "オ", "desc": "HPが一番低い相手を狙う", "rank": 1, "place": "forest", "hp": 36, "atk": 12, "ai": "weakest"},
     bat: {"name": "コウモリ", "ch": "コ", "desc": "1ターンに2回攻撃する", "rank": 1, "place": "forest", "hp": 22, "atk": 6, "ai": "random", "hits": 2, "fly": true},
     kinoko: {"name": "キノコン", "ch": "キ", "desc": "攻撃で毒を与える", "rank": 1, "place": "forest", "hp": 34, "atk": 7, "ai": "random", "poisonAtk": true},
-    mandrake: {"name": "マンドラゴラ", "ch": "マ", "desc": "出会った瞬間の叫び声で全員にダメージ", "rank": 2, "place": "forest", "hp": 39, "atk": 8, "ai": "random", "scream": true},
-    grizzly: {"name": "グリズリー", "ch": "グ", "desc": "打たれ強い", "rank": 2, "place": "forest", "hp": 84, "atk": 18, "ai": "random"},
-    hornet: {"name": "キラービー", "ch": "キ", "desc": "1ターンに2回攻撃する。攻撃で毒を与える", "rank": 2, "place": "forest", "hp": 34, "atk": 8, "ai": "random", "hits": 2, "poisonAtk": true, "fly": true},
-    treant: {"name": "トレント", "ch": "ト", "desc": "毎ターンHPが回復する", "rank": 3, "place": "forest", "hp": 140, "atk": 18, "ai": "random", "regen": 0.12},
+    mandrake: {"name": "マンドラゴラ", "ch": "マ", "desc": "出会った瞬間の叫び声で全員にダメージ", "rank": 2, "place": "forest", "hp": 35, "atk": 8, "ai": "random", "scream": true},
+    grizzly: {"name": "グリズリー", "ch": "グ", "desc": "打たれ強い", "rank": 2, "place": "forest", "hp": 75, "atk": 16, "ai": "random"},
+    hornet: {"name": "キラービー", "ch": "キ", "desc": "1ターンに2回攻撃する。攻撃で毒を与える", "rank": 2, "place": "forest", "hp": 30, "atk": 8, "ai": "random", "hits": 2, "poisonAtk": true, "fly": true},
+    treant: {"name": "トレント", "ch": "ト", "desc": "毎ターンHPが回復する", "rank": 3, "place": "forest", "hp": 108, "atk": 14, "ai": "random", "regen": 0.12},
     rat: {"name": "大ネズミ", "ch": "大", "desc": "HPが一番低い相手を狙う。1ターンに2回攻撃する", "rank": 1, "place": "mine", "hp": 26, "atk": 8, "ai": "weakest", "hits": 2},
     mole: {"name": "モグラ", "ch": "モ", "desc": "最初の一撃は3倍の不意打ち", "rank": 1, "place": "mine", "hp": 34, "atk": 9, "ai": "random", "surprise": true},
     kobold: {"name": "コボルト", "ch": "コ", "desc": "最後尾の相手を狙う", "rank": 1, "place": "mine", "hp": 32, "atk": 10, "ai": "back"},
     orecrab: {"name": "鉱石ガニ", "ch": "鉱", "desc": "受けるダメージを3割減らす", "rank": 1, "place": "mine", "hp": 40, "atk": 8, "ai": "random", "armor": 0.3},
     rockslime: {"name": "岩スライム", "ch": "岩", "desc": "受けるダメージを2割減らす", "rank": 1, "place": "mine", "hp": 50, "atk": 6, "ai": "random", "armor": 0.2},
-    minerghost: {"name": "坑夫の亡霊", "ch": "坑", "desc": "僧侶を優先して狙う", "rank": 2, "place": "mine", "hp": 48, "atk": 15, "ai": "priest", "fly": true},
-    cartmimic: {"name": "トロッコミミック", "ch": "ト", "desc": "最初の一撃は3倍の不意打ち", "rank": 2, "place": "mine", "hp": 70, "atk": 13, "ai": "random", "surprise": true},
-    rockworm: {"name": "ロックワーム", "ch": "ロ", "desc": "全員を同時に攻撃する", "rank": 2, "place": "mine", "hp": 77, "atk": 10, "ai": "all"},
-    crystalgolem: {"name": "クリスタルゴーレム", "ch": "ク", "desc": "2ターンに1回だけ攻撃。受けるダメージを4割減らす", "rank": 3, "place": "mine", "hp": 160, "atk": 28, "ai": "random", "slow": true, "armor": 0.4},
+    minerghost: {"name": "坑夫の亡霊", "ch": "坑", "desc": "僧侶を優先して狙う", "rank": 2, "place": "mine", "hp": 42, "atk": 14, "ai": "priest", "fly": true},
+    cartmimic: {"name": "トロッコミミック", "ch": "ト", "desc": "最初の一撃は3倍の不意打ち", "rank": 2, "place": "mine", "hp": 62, "atk": 11, "ai": "random", "surprise": true},
+    rockworm: {"name": "ロックワーム", "ch": "ロ", "desc": "全員を同時に攻撃する", "rank": 2, "place": "mine", "hp": 69, "atk": 9, "ai": "all"},
+    crystalgolem: {"name": "クリスタルゴーレム", "ch": "ク", "desc": "2ターンに1回だけ攻撃。受けるダメージを4割減らす", "rank": 3, "place": "mine", "hp": 124, "atk": 22, "ai": "random", "slow": true, "armor": 0.4},
     spider: {"name": "大グモ", "ch": "大", "desc": "攻撃で毒を与える", "rank": 1, "place": "cave", "hp": 34, "atk": 8, "ai": "random", "poisonAtk": true},
     slug: {"name": "大ナメクジ", "ch": "大", "desc": "攻撃した相手の攻撃力を下げる", "rank": 1, "place": "cave", "hp": 50, "atk": 6, "ai": "random", "weakAtk": true},
     lizardman: {"name": "リザードマン", "ch": "リ", "desc": "先頭の相手を狙う", "rank": 1, "place": "cave", "hp": 38, "atk": 10, "ai": "front"},
     glowmoth: {"name": "ヒカリガ", "ch": "ヒ", "desc": "3割の確率で反撃をかわす", "rank": 1, "place": "cave", "hp": 24, "atk": 7, "ai": "random", "evade": 0.3, "fly": true},
     cavefrog: {"name": "ケイブフロッグ", "ch": "ケ", "desc": "HPが一番低い相手を狙う", "rank": 1, "place": "cave", "hp": 32, "atk": 9, "ai": "weakest"},
-    orc: {"name": "オーク", "ch": "オ", "desc": "打たれ強い", "rank": 2, "place": "cave", "hp": 84, "atk": 20, "ai": "random"},
-    eye: {"name": "イビルアイ", "ch": "イ", "desc": "最後尾の相手を狙う", "rank": 2, "place": "cave", "hp": 42, "atk": 17, "ai": "back", "fly": true},
-    troll: {"name": "トロル", "ch": "ト", "desc": "毎ターンHPが回復する", "rank": 2, "place": "cave", "hp": 98, "atk": 15, "ai": "random", "regen": 0.1},
-    basilisk: {"name": "バジリスク", "ch": "バ", "desc": "全員を同時に攻撃する。攻撃した相手の攻撃力を下げる", "rank": 3, "place": "cave", "hp": 120, "atk": 20, "ai": "all", "weakAtk": true},
+    orc: {"name": "オーク", "ch": "オ", "desc": "打たれ強い", "rank": 2, "place": "cave", "hp": 75, "atk": 18, "ai": "random"},
+    eye: {"name": "イビルアイ", "ch": "イ", "desc": "最後尾の相手を狙う", "rank": 2, "place": "cave", "hp": 38, "atk": 15, "ai": "back", "fly": true},
+    troll: {"name": "トロル", "ch": "ト", "desc": "毎ターンHPが回復する", "rank": 2, "place": "cave", "hp": 88, "atk": 14, "ai": "random", "regen": 0.1},
+    basilisk: {"name": "バジリスク", "ch": "バ", "desc": "全員を同時に攻撃する。攻撃した相手の攻撃力を下げる", "rank": 3, "place": "cave", "hp": 93, "atk": 16, "ai": "all", "weakAtk": true},
     zombie: {"name": "ゾンビ", "ch": "ゾ", "desc": "倒されても1度だけ起き上がる", "rank": 1, "place": "swamp", "hp": 40, "atk": 9, "ai": "random", "revive": true},
     leech: {"name": "大ヒル", "ch": "大", "desc": "HPが一番低い相手を狙う。与えたダメージの半分を回復", "rank": 1, "place": "swamp", "hp": 30, "atk": 8, "ai": "weakest", "drain": true},
     mosquito: {"name": "吸血ブヨ", "ch": "吸", "desc": "1ターンに2回攻撃する。与えたダメージの半分を回復", "rank": 1, "place": "swamp", "hp": 20, "atk": 5, "ai": "random", "hits": 2, "drain": true, "fly": true},
     mudman: {"name": "マッドマン", "ch": "マ", "desc": "毎ターンHPが回復する", "rank": 1, "place": "swamp", "hp": 50, "atk": 7, "ai": "random", "regen": 0.08},
     poisonslime: {"name": "毒スライム", "ch": "毒", "desc": "攻撃で毒を与える", "rank": 1, "place": "swamp", "hp": 38, "atk": 6, "ai": "random", "poisonAtk": true},
-    croc: {"name": "人食いワニ", "ch": "人", "desc": "最初の一撃は3倍の不意打ち", "rank": 2, "place": "swamp", "hp": 77, "atk": 18, "ai": "random", "surprise": true},
-    wisp: {"name": "ウィルオウィスプ", "ch": "ウ", "desc": "全員を同時に攻撃する。3割の確率で反撃をかわす", "rank": 2, "place": "swamp", "hp": 39, "atk": 11, "ai": "all", "evade": 0.3, "fly": true, "fire": true},
-    swampsnake: {"name": "沼の大蛇", "ch": "沼", "desc": "HPが一番低い相手を狙う。攻撃で毒を与える", "rank": 2, "place": "swamp", "hp": 56, "atk": 14, "ai": "weakest", "poisonAtk": true},
-    hydra: {"name": "ヒドラ", "ch": "ヒ", "desc": "1ターンに3回攻撃する。攻撃で毒を与える", "rank": 3, "place": "swamp", "hp": 130, "atk": 16, "ai": "random", "hits": 3, "poisonAtk": true},
+    croc: {"name": "人食いワニ", "ch": "人", "desc": "最初の一撃は3倍の不意打ち", "rank": 2, "place": "swamp", "hp": 69, "atk": 16, "ai": "random", "surprise": true},
+    wisp: {"name": "ウィルオウィスプ", "ch": "ウ", "desc": "全員を同時に攻撃する。3割の確率で反撃をかわす", "rank": 2, "place": "swamp", "hp": 35, "atk": 10, "ai": "all", "evade": 0.3, "fly": true, "fire": true},
+    swampsnake: {"name": "沼の大蛇", "ch": "沼", "desc": "HPが一番低い相手を狙う。攻撃で毒を与える", "rank": 2, "place": "swamp", "hp": 50, "atk": 12, "ai": "weakest", "poisonAtk": true},
+    hydra: {"name": "ヒドラ", "ch": "ヒ", "desc": "1ターンに3回攻撃する。攻撃で毒を与える", "rank": 3, "place": "swamp", "hp": 101, "atk": 12, "ai": "random", "hits": 3, "poisonAtk": true},
     skeleton: {"name": "スケルトン", "ch": "ス", "desc": "打たれ強い", "rank": 1, "place": "grave", "hp": 69, "atk": 10, "ai": "random"},
     ghost: {"name": "ゴースト", "ch": "ゴ", "desc": "僧侶を優先して狙う", "rank": 1, "place": "grave", "hp": 42, "atk": 14, "ai": "priest", "fly": true},
     ghoul: {"name": "グール", "ch": "グ", "desc": "攻撃した相手の攻撃力を下げる", "rank": 1, "place": "grave", "hp": 48, "atk": 11, "ai": "random", "weakAtk": true},
     crow: {"name": "墓場ガラス", "ch": "墓", "desc": "HPが一番低い相手を狙う。1ターンに2回攻撃する", "rank": 1, "place": "grave", "hp": 28, "atk": 8, "ai": "weakest", "hits": 2, "fly": true},
     skelarcher: {"name": "骨の弓兵", "ch": "骨", "desc": "最後尾の相手を狙う", "rank": 1, "place": "grave", "hp": 38, "atk": 14, "ai": "back"},
-    vampire: {"name": "ヴァンパイア", "ch": "ヴ", "desc": "HPが一番低い相手を狙う。与えたダメージの半分を回復", "rank": 2, "place": "grave", "hp": 79, "atk": 18, "ai": "weakest", "drain": true},
-    mummy: {"name": "マミー", "ch": "マ", "desc": "倒されても1度だけ起き上がる", "rank": 2, "place": "grave", "hp": 96, "atk": 16, "ai": "random", "revive": true},
-    banshee: {"name": "バンシー", "ch": "バ", "desc": "出会った瞬間の叫び声で全員にダメージ", "rank": 2, "place": "grave", "hp": 52, "atk": 12, "ai": "random", "scream": true, "fly": true},
-    lich: {"name": "リッチ", "ch": "リ", "desc": "全員を同時に攻撃する。倒されても1度だけ起き上がる", "rank": 3, "place": "grave", "hp": 125, "atk": 22, "ai": "all", "revive": true},
+    vampire: {"name": "ヴァンパイア", "ch": "ヴ", "desc": "HPが一番低い相手を狙う。与えたダメージの半分を回復", "rank": 2, "place": "grave", "hp": 70, "atk": 16, "ai": "weakest", "drain": true},
+    mummy: {"name": "マミー", "ch": "マ", "desc": "倒されても1度だけ起き上がる", "rank": 2, "place": "grave", "hp": 86, "atk": 14, "ai": "random", "revive": true},
+    banshee: {"name": "バンシー", "ch": "バ", "desc": "出会った瞬間の叫び声で全員にダメージ", "rank": 2, "place": "grave", "hp": 47, "atk": 11, "ai": "random", "scream": true, "fly": true},
+    lich: {"name": "リッチ", "ch": "リ", "desc": "全員を同時に攻撃する。倒されても1度だけ起き上がる", "rank": 3, "place": "grave", "hp": 97, "atk": 17, "ai": "all", "revive": true},
     livingarmor: {"name": "リビングアーマー", "ch": "リ", "desc": "受けるダメージを3割減らす", "rank": 1, "place": "castle", "hp": 62, "atk": 10, "ai": "random", "armor": 0.3},
     imp: {"name": "インプ", "ch": "イ", "desc": "3割の確率で反撃をかわす", "rank": 1, "place": "castle", "hp": 30, "atk": 10, "ai": "random", "evade": 0.3, "fly": true},
     cursedoll: {"name": "呪い人形", "ch": "呪", "desc": "全員を同時に攻撃する。攻撃した相手の攻撃力を下げる", "rank": 1, "place": "castle", "hp": 35, "atk": 8, "ai": "all", "weakAtk": true},
     candleghost: {"name": "燭台おばけ", "ch": "燭", "desc": "全員を同時に攻撃する", "rank": 1, "place": "castle", "hp": 38, "atk": 10, "ai": "all", "fire": true},
     jester: {"name": "道化師", "ch": "道", "desc": "盗賊を優先して狙う。最初の一撃は3倍の不意打ち", "rank": 1, "place": "castle", "hp": 40, "atk": 11, "ai": "thief", "surprise": true},
-    mimic: {"name": "ミミック", "ch": "ミ", "desc": "最初の一撃は3倍の不意打ち", "rank": 2, "place": "castle", "hp": 96, "atk": 16, "ai": "random", "surprise": true},
-    golem: {"name": "ゴーレム", "ch": "ゴ", "desc": "2ターンに1回だけ攻撃。受けるダメージを2割減らす", "rank": 2, "place": "castle", "hp": 140, "atk": 23, "ai": "random", "slow": true, "armor": 0.2},
-    gargoyle: {"name": "ガーゴイル", "ch": "ガ", "desc": "受けるダメージが半分", "rank": 2, "place": "castle", "hp": 79, "atk": 16, "ai": "random", "armor": 0.5, "fly": true},
-    darkknight: {"name": "暗黒騎士", "ch": "暗", "desc": "1ターンに2回攻撃する。受けるダメージを3割減らす", "rank": 3, "place": "castle", "hp": 150, "atk": 30, "ai": "random", "hits": 2, "armor": 0.3},
+    mimic: {"name": "ミミック", "ch": "ミ", "desc": "最初の一撃は3倍の不意打ち", "rank": 2, "place": "castle", "hp": 86, "atk": 14, "ai": "random", "surprise": true},
+    golem: {"name": "ゴーレム", "ch": "ゴ", "desc": "2ターンに1回だけ攻撃。受けるダメージを2割減らす", "rank": 2, "place": "castle", "hp": 125, "atk": 20, "ai": "random", "slow": true, "armor": 0.2},
+    gargoyle: {"name": "ガーゴイル", "ch": "ガ", "desc": "受けるダメージが半分", "rank": 2, "place": "castle", "hp": 70, "atk": 14, "ai": "random", "armor": 0.5, "fly": true},
+    darkknight: {"name": "暗黒騎士", "ch": "暗", "desc": "1ターンに2回攻撃する。受けるダメージを3割減らす", "rank": 3, "place": "castle", "hp": 116, "atk": 23, "ai": "random", "hits": 2, "armor": 0.3},
     salamander: {"name": "サラマンダー", "ch": "サ", "desc": "全員を同時に攻撃する", "rank": 1, "place": "volcano", "hp": 68, "atk": 10, "ai": "all", "fire": true},
     magma: {"name": "マグマスライム", "ch": "マ", "desc": "倒されると爆発して全員にダメージ", "rank": 1, "place": "volcano", "hp": 57, "atk": 12, "ai": "random", "explode": true},
     hellhound: {"name": "ヘルハウンド", "ch": "ヘ", "desc": "HPが一番低い相手を狙う", "rank": 1, "place": "volcano", "hp": 54, "atk": 16, "ai": "weakest"},
     ashbird: {"name": "灰かぶり鳥", "ch": "灰", "desc": "1ターンに2回攻撃する", "rank": 1, "place": "volcano", "hp": 33, "atk": 9, "ai": "random", "hits": 2, "fly": true},
     lavaturtle: {"name": "ヨウガンガメ", "ch": "ヨ", "desc": "受けるダメージを3割減らす", "rank": 1, "place": "volcano", "hp": 82, "atk": 10, "ai": "random", "armor": 0.3},
-    ifrit: {"name": "イフリート", "ch": "イ", "desc": "全員を同時に攻撃する", "rank": 2, "place": "volcano", "hp": 84, "atk": 17, "ai": "all", "fly": true, "fire": true},
-    lavagolem: {"name": "溶岩ゴーレム", "ch": "溶", "desc": "2ターンに1回だけ攻撃。倒されると爆発して全員にダメージ", "rank": 2, "place": "volcano", "hp": 147, "atk": 25, "ai": "random", "slow": true, "explode": true},
-    firedrake: {"name": "ファイアドレイク", "ch": "フ", "desc": "3ターンごとに全員へ炎の息", "rank": 2, "place": "volcano", "hp": 105, "atk": 23, "ai": "random", "breath": true},
-    phoenix: {"name": "フェニックス", "ch": "フ", "desc": "全員を同時に攻撃する。倒されても1度だけ起き上がる", "rank": 3, "place": "volcano", "hp": 135, "atk": 27, "ai": "all", "revive": true, "fly": true, "fire": true},
+    ifrit: {"name": "イフリート", "ch": "イ", "desc": "全員を同時に攻撃する", "rank": 2, "place": "volcano", "hp": 75, "atk": 15, "ai": "all", "fly": true, "fire": true},
+    lavagolem: {"name": "溶岩ゴーレム", "ch": "溶", "desc": "2ターンに1回だけ攻撃。倒されると爆発して全員にダメージ", "rank": 2, "place": "volcano", "hp": 131, "atk": 22, "ai": "random", "slow": true, "explode": true},
+    firedrake: {"name": "ファイアドレイク", "ch": "フ", "desc": "3ターンごとに全員へ炎の息", "rank": 2, "place": "volcano", "hp": 94, "atk": 21, "ai": "random", "breath": true},
+    phoenix: {"name": "フェニックス", "ch": "フ", "desc": "全員を同時に攻撃する。倒されても1度だけ起き上がる", "rank": 3, "place": "volcano", "hp": 105, "atk": 21, "ai": "all", "revive": true, "fly": true, "fire": true},
     blackcat: {"name": "黒猫", "ch": "黒", "desc": "4割の確率で反撃をかわす", "rank": 1, "place": "witchwood", "hp": 39, "atk": 12, "ai": "random", "evade": 0.35},
     pumpkin: {"name": "カボチャおばけ", "ch": "カ", "desc": "倒されると爆発して全員にダメージ", "rank": 1, "place": "witchwood", "hp": 48, "atk": 10, "ai": "random", "explode": true},
     owl: {"name": "使い魔フクロウ", "ch": "使", "desc": "最後尾の相手を狙う", "rank": 1, "place": "witchwood", "hp": 39, "atk": 15, "ai": "back", "fly": true},
     broom: {"name": "空飛ぶほうき", "ch": "空", "desc": "盗賊を優先して狙う。1ターンに2回攻撃する", "rank": 1, "place": "witchwood", "hp": 33, "atk": 9, "ai": "thief", "hits": 2, "fly": true},
     cauldron: {"name": "魔女の大鍋", "ch": "魔", "desc": "全員を同時に攻撃する。攻撃で毒を与える", "rank": 1, "place": "witchwood", "hp": 66, "atk": 9, "ai": "all", "poisonAtk": true},
-    witch: {"name": "ウィッチ", "ch": "ウ", "desc": "全員を同時に攻撃する。攻撃した相手の攻撃力を下げる", "rank": 2, "place": "witchwood", "hp": 71, "atk": 15, "ai": "all", "weakAtk": true},
-    shadow: {"name": "シャドウ", "ch": "シ", "desc": "3割の確率で反撃をかわす", "rank": 2, "place": "witchwood", "hp": 71, "atk": 23, "ai": "random", "evade": 0.3, "fly": true},
-    dryad: {"name": "ドリアード", "ch": "ド", "desc": "全員を同時に攻撃する。毎ターンHPが回復する", "rank": 2, "place": "witchwood", "hp": 84, "atk": 17, "ai": "all", "regen": 0.1},
-    nightmare: {"name": "ナイトメア", "ch": "ナ", "desc": "全員を同時に攻撃する。攻撃した相手の攻撃力を下げる。3割の確率で反撃をかわす", "rank": 3, "place": "witchwood", "hp": 150, "atk": 30, "ai": "all", "evade": 0.3, "weakAtk": true},
+    witch: {"name": "ウィッチ", "ch": "ウ", "desc": "全員を同時に攻撃する。攻撃した相手の攻撃力を下げる", "rank": 2, "place": "witchwood", "hp": 64, "atk": 13, "ai": "all", "weakAtk": true},
+    shadow: {"name": "シャドウ", "ch": "シ", "desc": "3割の確率で反撃をかわす", "rank": 2, "place": "witchwood", "hp": 64, "atk": 21, "ai": "random", "evade": 0.3, "fly": true},
+    dryad: {"name": "ドリアード", "ch": "ド", "desc": "全員を同時に攻撃する。毎ターンHPが回復する", "rank": 2, "place": "witchwood", "hp": 75, "atk": 15, "ai": "all", "regen": 0.1},
+    nightmare: {"name": "ナイトメア", "ch": "ナ", "desc": "全員を同時に攻撃する。攻撃した相手の攻撃力を下げる。3割の確率で反撃をかわす", "rank": 3, "place": "witchwood", "hp": 116, "atk": 23, "ai": "all", "evade": 0.3, "weakAtk": true},
     stonesoldier: {"name": "石の兵士", "ch": "石", "desc": "受けるダメージを3割減らす", "rank": 1, "place": "ruins", "hp": 72, "atk": 12, "ai": "random", "armor": 0.3},
     scarab: {"name": "スカラベ", "ch": "ス", "desc": "1ターンに2回攻撃する", "rank": 1, "place": "ruins", "hp": 36, "atk": 9, "ai": "random", "hits": 2},
     mummycat: {"name": "ミイラ猫", "ch": "ミ", "desc": "3割の確率で反撃をかわす", "rank": 1, "place": "ruins", "hp": 42, "atk": 12, "ai": "random", "evade": 0.3},
     sandsnake: {"name": "砂ヘビ", "ch": "砂", "desc": "攻撃で毒を与える", "rank": 1, "place": "ruins", "hp": 45, "atk": 12, "ai": "random", "poisonAtk": true},
     guardianorb: {"name": "守護の宝珠", "ch": "守", "desc": "最後尾の相手を狙う", "rank": 1, "place": "ruins", "hp": 45, "atk": 16, "ai": "back", "fly": true},
-    sphinx: {"name": "スフィンクス", "ch": "ス", "desc": "全員を同時に攻撃する。攻撃した相手の攻撃力を下げる", "rank": 2, "place": "ruins", "hp": 94, "atk": 17, "ai": "all", "weakAtk": true},
-    ancientweapon: {"name": "古代兵器", "ch": "古", "desc": "2ターンに1回だけ攻撃。受けるダメージを3割減らす", "rank": 2, "place": "ruins", "hp": 147, "atk": 29, "ai": "random", "slow": true, "armor": 0.3},
-    pharaoh: {"name": "ファラオの亡霊", "ch": "フ", "desc": "僧侶を優先して狙う。与えたダメージの半分を回復", "rank": 2, "place": "ruins", "hp": 84, "atk": 21, "ai": "priest", "drain": true, "fly": true},
-    titan: {"name": "タイタン", "ch": "タ", "desc": "2ターンに1回だけ攻撃。受けるダメージを4割減らす", "rank": 3, "place": "ruins", "hp": 255, "atk": 45, "ai": "random", "slow": true, "armor": 0.4},
+    sphinx: {"name": "スフィンクス", "ch": "ス", "desc": "全員を同時に攻撃する。攻撃した相手の攻撃力を下げる", "rank": 2, "place": "ruins", "hp": 84, "atk": 15, "ai": "all", "weakAtk": true},
+    ancientweapon: {"name": "古代兵器", "ch": "古", "desc": "2ターンに1回だけ攻撃。受けるダメージを3割減らす", "rank": 2, "place": "ruins", "hp": 131, "atk": 26, "ai": "random", "slow": true, "armor": 0.3},
+    pharaoh: {"name": "ファラオの亡霊", "ch": "フ", "desc": "僧侶を優先して狙う。与えたダメージの半分を回復", "rank": 2, "place": "ruins", "hp": 75, "atk": 19, "ai": "priest", "drain": true, "fly": true},
+    titan: {"name": "タイタン", "ch": "タ", "desc": "2ターンに1回だけ攻撃。受けるダメージを4割減らす", "rank": 3, "place": "ruins", "hp": 198, "atk": 35, "ai": "random", "slow": true, "armor": 0.4},
     dragon: {"name": "ドラゴンパピー", "ch": "ド", "desc": "3ターンごとに全員へ炎の息", "rank": 1, "place": "dragonnest", "hp": 68, "atk": 14, "ai": "random", "breath": true},
     dragonegg: {"name": "竜の卵", "ch": "竜", "desc": "倒されても1度だけ起き上がる", "rank": 1, "place": "dragonnest", "hp": 75, "atk": 8, "ai": "random", "revive": true},
     dragonfly: {"name": "オニヤンマ", "ch": "オ", "desc": "1ターンに2回攻撃する", "rank": 1, "place": "dragonnest", "hp": 33, "atk": 9, "ai": "random", "hits": 2, "fly": true},
     dragonewt: {"name": "竜人兵", "ch": "竜", "desc": "先頭の相手を狙う", "rank": 1, "place": "dragonnest", "hp": 57, "atk": 15, "ai": "front"},
     gemlizard: {"name": "宝石トカゲ", "ch": "宝", "desc": "3割の確率で反撃をかわす", "rank": 1, "place": "dragonnest", "hp": 42, "atk": 12, "ai": "random", "evade": 0.3},
-    wyvern: {"name": "ワイバーン", "ch": "ワ", "desc": "1ターンに2回攻撃する。攻撃で毒を与える", "rank": 2, "place": "dragonnest", "hp": 80, "atk": 15, "ai": "random", "hits": 2, "poisonAtk": true, "fly": true},
-    earthdragon: {"name": "アースドラゴン", "ch": "ア", "desc": "3ターンごとに全員へ炎の息。受けるダメージを3割減らす", "rank": 2, "place": "dragonnest", "hp": 147, "atk": 21, "ai": "random", "armor": 0.3, "breath": true},
-    dragonzombie: {"name": "ドラゴンゾンビ", "ch": "ド", "desc": "3ターンごとに全員へ炎の息。倒されても1度だけ起き上がる", "rank": 2, "place": "dragonnest", "hp": 115, "atk": 23, "ai": "random", "revive": true, "breath": true},
-    dragonking: {"name": "竜王", "ch": "竜", "desc": "3ターンごとに全員へ炎の息。受けるダメージを3割減らす", "rank": 3, "place": "dragonnest", "hp": 225, "atk": 42, "ai": "random", "armor": 0.3, "breath": true},
+    wyvern: {"name": "ワイバーン", "ch": "ワ", "desc": "1ターンに2回攻撃する。攻撃で毒を与える", "rank": 2, "place": "dragonnest", "hp": 71, "atk": 13, "ai": "random", "hits": 2, "poisonAtk": true, "fly": true},
+    earthdragon: {"name": "アースドラゴン", "ch": "ア", "desc": "3ターンごとに全員へ炎の息。受けるダメージを3割減らす", "rank": 2, "place": "dragonnest", "hp": 131, "atk": 19, "ai": "random", "armor": 0.3, "breath": true},
+    dragonzombie: {"name": "ドラゴンゾンビ", "ch": "ド", "desc": "3ターンごとに全員へ炎の息。倒されても1度だけ起き上がる", "rank": 2, "place": "dragonnest", "hp": 103, "atk": 21, "ai": "random", "revive": true, "breath": true},
+    dragonking: {"name": "竜王", "ch": "竜", "desc": "3ターンごとに全員へ炎の息。受けるダメージを3割減らす", "rank": 3, "place": "dragonnest", "hp": 174, "atk": 33, "ai": "random", "armor": 0.3, "breath": true},
   };
   const CLASSES = {
     warrior: { name: '戦士', ch: '戦', hp: [34, 9], atk: [4, 1.6], desc: 'HPが高い' },
@@ -381,16 +382,16 @@ const Engine = (() => {
     priest: { name: '僧侶', ch: '僧', hp: [24, 6], atk: [2, 0.8], heal: [5, 2], desc: '仲間を回復する' },
   };
   const PLACES = [
-    {"id": "forest", "name": "森", "desc": "木漏れ日の森。動物や植物の魔物が多い", "tier": 1, "unlock": 1, "table": [["trap", "thorn", 10], ["trap", "log", 10], ["trap", "beehive", 10], ["trap", "snare", 10], ["trap", "acorn", 10], ["trap", "sleepshroom", 4], ["trap", "fallentree", 4], ["trap", "whipvine", 4], ["trap", "oldroot", 1.5], ["mon", "slime", 10], ["mon", "goblin", 10], ["mon", "wolf", 10], ["mon", "bat", 10], ["mon", "kinoko", 10], ["mon", "mandrake", 4], ["mon", "grizzly", 4], ["mon", "hornet", 4], ["mon", "treant", 1.5]]},
-    {"id": "mine", "name": "廃坑", "desc": "掘り尽くされた鉱山。仕掛けの罠が眠っている", "tier": 1, "unlock": 1, "table": [["trap", "spike", 10], ["trap", "rock", 10], ["trap", "arrow", 10], ["trap", "minecart", 10], ["trap", "torchtrap", 10], ["trap", "pit", 4], ["trap", "saw", 4], ["trap", "barrel", 4], ["trap", "cavein", 1.5], ["mon", "rat", 10], ["mon", "mole", 10], ["mon", "kobold", 10], ["mon", "orecrab", 10], ["mon", "rockslime", 10], ["mon", "minerghost", 4], ["mon", "cartmimic", 4], ["mon", "rockworm", 4], ["mon", "crystalgolem", 1.5], ["gold", 40, 6]]},
-    {"id": "cave", "name": "洞窟", "desc": "暗く湿った洞窟。虫や地底の魔物がひそむ", "tier": 1, "unlock": 1, "table": [["trap", "icicle", 10], ["trap", "stalag", 10], ["trap", "batswarm", 10], ["trap", "cobweb", 10], ["trap", "moss", 10], ["trap", "blade", 4], ["trap", "spikewall", 4], ["trap", "darkness", 4], ["trap", "gpendulum", 1.5], ["mon", "spider", 10], ["mon", "slug", 10], ["mon", "lizardman", 10], ["mon", "glowmoth", 10], ["mon", "cavefrog", 10], ["mon", "orc", 4], ["mon", "eye", 4], ["mon", "troll", 4], ["mon", "basilisk", 1.5], ["gold", 30, 5]]},
-    {"id": "swamp", "name": "沼地", "desc": "霧の立ちこめる沼。毒と足止めの宝庫", "tier": 1, "unlock": 1, "table": [["trap", "glue", 10], ["trap", "quicksand", 10], ["trap", "swampgas", 10], ["trap", "blowdart", 10], ["trap", "leechpond", 10], ["trap", "flower", 4], ["trap", "vine", 4], ["trap", "acid", 4], ["trap", "toxicfog", 1.5], ["mon", "zombie", 10], ["mon", "leech", 10], ["mon", "mosquito", 10], ["mon", "mudman", 10], ["mon", "poisonslime", 10], ["mon", "croc", 4], ["mon", "wisp", 4], ["mon", "swampsnake", 4], ["mon", "hydra", 1.5]]},
-    {"id": "grave", "name": "墓地", "desc": "月夜の墓地。アンデッドと呪いの罠", "tier": 2, "unlock": 2, "table": [["trap", "curse", 10], ["trap", "poison", 10], ["trap", "gravehand", 10], ["trap", "coffin", 10], ["trap", "onibi", 10], ["trap", "mirror", 4], ["trap", "scythe", 4], ["trap", "bell", 4], ["trap", "hellgate", 1.5], ["mon", "skeleton", 10], ["mon", "ghost", 10], ["mon", "ghoul", 10], ["mon", "crow", 10], ["mon", "skelarcher", 10], ["mon", "vampire", 4], ["mon", "mummy", 4], ["mon", "banshee", 4], ["mon", "lich", 1.5]]},
-    {"id": "castle", "name": "古城", "desc": "主を失った古城。仕掛けと魔法生物", "tier": 2, "unlock": 2, "table": [["trap", "ice", 10], ["trap", "portcullis", 10], ["trap", "spearwall", 10], ["trap", "chandelier", 10], ["trap", "crossbow", 10], ["trap", "bolt", 4], ["trap", "tchest", 4], ["trap", "cannon", 4], ["trap", "guillotine", 1.5], ["mon", "livingarmor", 10], ["mon", "imp", 10], ["mon", "cursedoll", 10], ["mon", "candleghost", 10], ["mon", "jester", 10], ["mon", "mimic", 4], ["mon", "golem", 4], ["mon", "gargoyle", 4], ["mon", "darkknight", 1.5], ["gold", 80, 6]]},
-    {"id": "volcano", "name": "火山", "desc": "煮えたぎる火山。炎の魔物と罠", "tier": 3, "unlock": 3, "table": [["trap", "fire", 10], ["trap", "lavapool", 10], ["trap", "volcbomb", 10], ["trap", "steam", 10], ["trap", "hotfloor", 10], ["trap", "eruption", 4], ["trap", "firepillar", 4], ["trap", "magmarain", 4], ["trap", "furnace", 1.5], ["mon", "salamander", 10], ["mon", "magma", 10], ["mon", "hellhound", 10], ["mon", "ashbird", 10], ["mon", "lavaturtle", 10], ["mon", "ifrit", 4], ["mon", "lavagolem", 4], ["mon", "firedrake", 4], ["mon", "phoenix", 1.5], ["gold", 120, 6]]},
-    {"id": "witchwood", "name": "魔女の森", "desc": "魔女が住む森。眠りと呪いの魔法", "tier": 3, "unlock": 3, "table": [["trap", "magiccircle", 10], ["trap", "poisonapple", 10], ["trap", "lostfog", 10], ["trap", "pumpkinbomb", 10], ["trap", "stardust", 10], ["trap", "incense", 4], ["trap", "thundercloud", 4], ["trap", "shadowhand", 4], ["trap", "grandcurse", 1.5], ["mon", "blackcat", 10], ["mon", "pumpkin", 10], ["mon", "owl", 10], ["mon", "broom", 10], ["mon", "cauldron", 10], ["mon", "witch", 4], ["mon", "shadow", 4], ["mon", "dryad", 4], ["mon", "nightmare", 1.5]]},
-    {"id": "ruins", "name": "古代遺跡", "desc": "砂に埋もれた遺跡。古代の兵器が残る", "tier": 3, "unlock": 99, "table": [["trap", "stonearrow", 10], ["trap", "sandpit", 10], ["trap", "boulder", 10], ["trap", "tablet", 10], ["trap", "scarabnest", 10], ["trap", "laser", 4], ["trap", "bladecorridor", 4], ["trap", "crushceiling", 4], ["trap", "ancienteye", 1.5], ["mon", "stonesoldier", 10], ["mon", "scarab", 10], ["mon", "mummycat", 10], ["mon", "sandsnake", 10], ["mon", "guardianorb", 10], ["mon", "sphinx", 4], ["mon", "ancientweapon", 4], ["mon", "pharaoh", 4], ["mon", "titan", 1.5], ["gold", 100, 6]], "map": true},
-    {"id": "dragonnest", "name": "竜の巣", "desc": "竜が眠る山頂の巣。強力な竜族", "tier": 3, "unlock": 99, "table": [["trap", "scalefloor", 10], ["trap", "bonestake", 10], ["trap", "gempile", 10], ["trap", "breathvent", 10], ["trap", "scalearrow", 10], ["trap", "dragontail", 4], ["trap", "goldslide", 4], ["trap", "roar", 4], ["trap", "kingflame", 1.5], ["mon", "dragon", 10], ["mon", "dragonegg", 10], ["mon", "dragonfly", 10], ["mon", "dragonewt", 10], ["mon", "gemlizard", 10], ["mon", "wyvern", 4], ["mon", "earthdragon", 4], ["mon", "dragonzombie", 4], ["mon", "dragonking", 1.5], ["gold", 150, 6]], "map": true},
+    {"id": "forest", "name": "森", "desc": "木漏れ日の森。動物や植物の魔物が多い", "tier": 1, "unlock": 1, "table": [["trap", "thorn", 10], ["trap", "log", 10], ["trap", "beehive", 10], ["trap", "snare", 10], ["trap", "acorn", 10], ["trap", "sleepshroom", 3], ["trap", "fallentree", 3], ["trap", "whipvine", 3], ["trap", "oldroot", 1], ["mon", "slime", 10], ["mon", "goblin", 10], ["mon", "wolf", 10], ["mon", "bat", 10], ["mon", "kinoko", 10], ["mon", "mandrake", 3], ["mon", "grizzly", 3], ["mon", "hornet", 3], ["mon", "treant", 1]]},
+    {"id": "mine", "name": "廃坑", "desc": "掘り尽くされた鉱山。仕掛けの罠が眠っている", "tier": 1, "unlock": 1, "table": [["trap", "spike", 10], ["trap", "rock", 10], ["trap", "arrow", 10], ["trap", "minecart", 10], ["trap", "torchtrap", 10], ["trap", "pit", 3], ["trap", "saw", 3], ["trap", "barrel", 3], ["trap", "cavein", 1], ["mon", "rat", 10], ["mon", "mole", 10], ["mon", "kobold", 10], ["mon", "orecrab", 10], ["mon", "rockslime", 10], ["mon", "minerghost", 3], ["mon", "cartmimic", 3], ["mon", "rockworm", 3], ["mon", "crystalgolem", 1], ["gold", 40, 6]]},
+    {"id": "cave", "name": "洞窟", "desc": "暗く湿った洞窟。虫や地底の魔物がひそむ", "tier": 1, "unlock": 1, "table": [["trap", "icicle", 10], ["trap", "stalag", 10], ["trap", "batswarm", 10], ["trap", "cobweb", 10], ["trap", "moss", 10], ["trap", "blade", 3], ["trap", "spikewall", 3], ["trap", "darkness", 3], ["trap", "gpendulum", 1], ["mon", "spider", 10], ["mon", "slug", 10], ["mon", "lizardman", 10], ["mon", "glowmoth", 10], ["mon", "cavefrog", 10], ["mon", "orc", 3], ["mon", "eye", 3], ["mon", "troll", 3], ["mon", "basilisk", 1], ["gold", 30, 5]]},
+    {"id": "swamp", "name": "沼地", "desc": "霧の立ちこめる沼。毒と足止めの宝庫", "tier": 1, "unlock": 1, "table": [["trap", "glue", 10], ["trap", "quicksand", 10], ["trap", "swampgas", 10], ["trap", "blowdart", 10], ["trap", "leechpond", 10], ["trap", "flower", 3], ["trap", "vine", 3], ["trap", "acid", 3], ["trap", "toxicfog", 1], ["mon", "zombie", 10], ["mon", "leech", 10], ["mon", "mosquito", 10], ["mon", "mudman", 10], ["mon", "poisonslime", 10], ["mon", "croc", 3], ["mon", "wisp", 3], ["mon", "swampsnake", 3], ["mon", "hydra", 1]]},
+    {"id": "grave", "name": "墓地", "desc": "月夜の墓地。アンデッドと呪いの罠", "tier": 2, "unlock": 2, "table": [["trap", "curse", 10], ["trap", "poison", 10], ["trap", "gravehand", 10], ["trap", "coffin", 10], ["trap", "onibi", 10], ["trap", "mirror", 3], ["trap", "scythe", 3], ["trap", "bell", 3], ["trap", "hellgate", 1], ["mon", "skeleton", 10], ["mon", "ghost", 10], ["mon", "ghoul", 10], ["mon", "crow", 10], ["mon", "skelarcher", 10], ["mon", "vampire", 3], ["mon", "mummy", 3], ["mon", "banshee", 3], ["mon", "lich", 1]]},
+    {"id": "castle", "name": "古城", "desc": "主を失った古城。仕掛けと魔法生物", "tier": 2, "unlock": 2, "table": [["trap", "ice", 10], ["trap", "portcullis", 10], ["trap", "spearwall", 10], ["trap", "chandelier", 10], ["trap", "crossbow", 10], ["trap", "bolt", 3], ["trap", "tchest", 3], ["trap", "cannon", 3], ["trap", "guillotine", 1], ["mon", "livingarmor", 10], ["mon", "imp", 10], ["mon", "cursedoll", 10], ["mon", "candleghost", 10], ["mon", "jester", 10], ["mon", "mimic", 3], ["mon", "golem", 3], ["mon", "gargoyle", 3], ["mon", "darkknight", 1], ["gold", 80, 6]]},
+    {"id": "volcano", "name": "火山", "desc": "煮えたぎる火山。炎の魔物と罠", "tier": 3, "unlock": 3, "table": [["trap", "fire", 10], ["trap", "lavapool", 10], ["trap", "volcbomb", 10], ["trap", "steam", 10], ["trap", "hotfloor", 10], ["trap", "eruption", 3], ["trap", "firepillar", 3], ["trap", "magmarain", 3], ["trap", "furnace", 1], ["mon", "salamander", 10], ["mon", "magma", 10], ["mon", "hellhound", 10], ["mon", "ashbird", 10], ["mon", "lavaturtle", 10], ["mon", "ifrit", 3], ["mon", "lavagolem", 3], ["mon", "firedrake", 3], ["mon", "phoenix", 1], ["gold", 120, 6]]},
+    {"id": "witchwood", "name": "魔女の森", "desc": "魔女が住む森。眠りと呪いの魔法", "tier": 3, "unlock": 3, "table": [["trap", "magiccircle", 10], ["trap", "poisonapple", 10], ["trap", "lostfog", 10], ["trap", "pumpkinbomb", 10], ["trap", "stardust", 10], ["trap", "incense", 3], ["trap", "thundercloud", 3], ["trap", "shadowhand", 3], ["trap", "grandcurse", 1], ["mon", "blackcat", 10], ["mon", "pumpkin", 10], ["mon", "owl", 10], ["mon", "broom", 10], ["mon", "cauldron", 10], ["mon", "witch", 3], ["mon", "shadow", 3], ["mon", "dryad", 3], ["mon", "nightmare", 1]]},
+    {"id": "ruins", "name": "古代遺跡", "desc": "砂に埋もれた遺跡。古代の兵器が残る", "tier": 3, "unlock": 99, "table": [["trap", "stonearrow", 10], ["trap", "sandpit", 10], ["trap", "boulder", 10], ["trap", "tablet", 10], ["trap", "scarabnest", 10], ["trap", "laser", 3], ["trap", "bladecorridor", 3], ["trap", "crushceiling", 3], ["trap", "ancienteye", 1], ["mon", "stonesoldier", 10], ["mon", "scarab", 10], ["mon", "mummycat", 10], ["mon", "sandsnake", 10], ["mon", "guardianorb", 10], ["mon", "sphinx", 3], ["mon", "ancientweapon", 3], ["mon", "pharaoh", 3], ["mon", "titan", 1], ["gold", 100, 6]], "map": true},
+    {"id": "dragonnest", "name": "竜の巣", "desc": "竜が眠る山頂の巣。強力な竜族", "tier": 3, "unlock": 99, "table": [["trap", "scalefloor", 10], ["trap", "bonestake", 10], ["trap", "gempile", 10], ["trap", "breathvent", 10], ["trap", "scalearrow", 10], ["trap", "dragontail", 3], ["trap", "goldslide", 3], ["trap", "roar", 3], ["trap", "kingflame", 1], ["mon", "dragon", 10], ["mon", "dragonegg", 10], ["mon", "dragonfly", 10], ["mon", "dragonewt", 10], ["mon", "gemlizard", 10], ["mon", "wyvern", 3], ["mon", "earthdragon", 3], ["mon", "dragonzombie", 3], ["mon", "dragonking", 1], ["gold", 150, 6]], "map": true},
   ];
   const SPECIALS = {
     fog: { name: '霧の部屋', desc: 'この部屋の罠は盗賊に見破られない' },
@@ -488,22 +489,35 @@ const Engine = (() => {
     }
   }
 
-  function explore(s, placeId, rng) {
+  // 探索：選んだ場所で候補を引く（同じ種類は重ならない。お守りがあれば4つ）。1つだけ持ち帰る
+  function exploreRoll(s, placeId, rng) {
     const p = PLACES.find(x => x.id === placeId);
+    const pool = p.table.filter(e => e[0] !== 'gold').map(e => e.slice());
     const charm = !!s.charm;
-    const count = (rng() < 0.5 ? 1 : 2) + (charm ? 1 : 0);
     s.charm = 0;
-    const total = p.table.reduce((a, e) => a + e[2], 0);
-    const results = [];
-    results.charm = charm;
-    for (let i = 0; i < count; i++) {
-      let roll = rng() * total, entry = p.table[0];
-      for (const e of p.table) { if ((roll -= e[2]) < 0) { entry = e; break; } }
-      if (entry[0] === 'gold') { s.gold += entry[1]; results.push({ kind: 'gold', amount: entry[1] }); }
-      else results.push({ ...addItem(s, entry[0], entry[1]) });
+    const n = 3 + (charm ? 1 : 0), cands = [];
+    while (cands.length < n && pool.length) {
+      const total = pool.reduce((a, e) => a + e[2], 0);
+      let roll = rng() * total, k = 0;
+      for (; k < pool.length - 1; k++) { if ((roll -= pool[k][2]) < 0) break; }
+      const e = pool.splice(k, 1)[0];
+      cands.push({ kind: e[0], type: e[1] });
     }
-    return results;
+    return { place: placeId, cands, charm };
   }
+  function exploreTake(s, pick, i) {
+    const c = pick && pick.cands[i];
+    return c ? addItem(s, c.kind, c.type) : null;
+  }
+  // シミュレーション用：候補のうち一番ランクの高いものを取る
+  function explore(s, placeId, rng) {
+    const r = exploreRoll(s, placeId, rng);
+    const rk = c => (c.kind === 'trap' ? TRAPS : MONSTERS)[c.type].rank;
+    let best = 0;
+    r.cands.forEach((c, i) => { if (rk(c) > rk(r.cands[best])) best = i; });
+    return [exploreTake(s, r, best)];
+  }
+
 
   // ---- 商人 ----
   const isOpen = (s, p) => s.cycle >= p.unlock || (s.maps || []).includes(p.id);
@@ -511,7 +525,7 @@ const Engine = (() => {
   const SHOP_SPECIALS = {
     letter: { name: '偵察の手紙', desc: '本番の冒険者の職業とレベルが、今すぐわかる' },
     tools: { name: '大工道具', desc: '選んだ部屋の罠の枠を1つ増やす' },
-    charm: { name: '幸運のお守り', desc: '次の探索で見つかる数が1つ増える' },
+    charm: { name: '幸運のお守り', desc: '次の探索で、選べる候補が1つ増える（4つから選べる）' },
   };
   function makeShop(s, rng) {
     const items = [];
@@ -816,7 +830,7 @@ const Engine = (() => {
     trapDmg, monStats, expNeed, upgradeCost, raidReward, bossReward,
     newGame, makeDailyParty, place, unplace, explore, upgrade, battle, settle, analyze,
     nextSpecial, expand, startNextCycle, getItem, roomOf, inventory, makeAdv,
-    isOpen, makeShop, buy, SHOP_SPECIALS,
+    isOpen, makeShop, buy, SHOP_SPECIALS, exploreRoll, exploreTake,
   };
 })();
 // ENGINE END
@@ -2394,23 +2408,33 @@ function exploreSheet() {
   const open = E.PLACES.filter(p => E.isOpen(G, p)).length;
   const next = E.PLACES.filter(p => !E.isOpen(G, p) && !p.map).sort((a, b) => a.unlock - b.unlock)[0];
   return `<h2>${ico('i_bag', 'm')}どこを探索する？</h2>
-    <p class="sub">今日行けるのはこの${offer.length}か所（解放済み${open}か所からランダム。明日には変わる）。1〜2個見つかる。卵はすぐに孵る。★が多いほど強く、見つかりにくい。</p>
+    <p class="sub">今日行けるのはこの${offer.length}か所（解放済み${open}か所からランダム。明日には変わる）。行った先で3つの候補が見つかり、その中から1つだけ持ち帰れる。卵はすぐに孵る。★が多いほど強く、見つかりにくい。</p>
     <div class="list">${offer.map(p => `<button class="pb place" data-a="go" data-p="${p.id}">${ico(PLACE_ICON[p.id])}<span><b>${p.name}</b><span>${p.desc}</span><span class="place-rare">${stars(3)} ${rareOf(p)}</span></span></button>`).join('')}</div>
-    ${G.charm ? '<div class="note good">幸運のお守り：今日の探索は見つかる数が1つ増える</div>' : ''}
+    ${G.charm ? '<div class="note good">幸運のお守り：今日の探索は4つの候補から選べる</div>' : ''}
     <p class="sub">${next ? `次の解放：${next.name}（${next.unlock}周目から）。` : ''}商人の地図があれば、新しい探索先にすぐ行ける。</p>
     <button class="pb wide" data-a="close">やめる</button>`;
 }
 function exploreResultSheet(place, results) {
   const fn = () => `<h2>${place.name}の探索結果</h2>
-    <div class="gain">${results.map(r => r.kind === 'gold'
-      ? `<div class="gain-item">${ico('i_gold', 'l')}<span class="num">${r.amount}G</span></div>`
-      : `<div class="gain-item">${ico(itemKey(r), 'l')}<span>${stars(itemDef(r).rank)}<br>${itemDef(r).name}${r.kind === 'mon' ? '<br><span class="sub">卵から孵った</span>' : ''}</span></div>`).join('')}</div>
-    ${results.charm ? '<div class="note good">幸運のお守りの効果で、1つ多く見つかった！</div>' : ''}
+    <div class="gain">${results.map(r => `<div class="gain-item">${ico(itemKey(r), 'l')}<span>${stars(itemDef(r).rank)}<br>${itemDef(r).name}${r.kind === 'mon' ? '<br><span class="sub">卵から孵った</span>' : ''}</span></div>`).join('')}</div>
     <p class="sub">部屋をタップして配置しよう。</p>
     <button class="pb gold wide" data-a="nextday">次の日へ</button>`;
   fn.locked = true;
   return fn;
 }
+// 探索先で見つかった候補から1つ選ぶ
+function pickSheet() {
+  const pk = G.pick, place = E.PLACES.find(p => p.id === pk.place);
+  const rows = pk.cands.map((c, i) => {
+    const it = { kind: c.kind, type: c.type, lv: 1, exp: 0 }, d = itemDef(it);
+    return `<button class="pb place pick" data-a="take" data-i="${i}">${ico(itemKey(it))}<span><b>${stars(d.rank)} ${d.name}${c.kind === 'mon' ? '<span class="sub">（卵）</span>' : ''}</b><span>${itemStat(it)}</span></span></button>`;
+  }).join('');
+  return `<h2>${ico(PLACE_ICON[place.id], 'm')}${place.name}で見つけた</h2>
+    <p class="sub">${pk.cands.length}つの中から<span class="lv">1つだけ</span>持ち帰れる。</p>
+    ${pk.charm ? '<div class="note good">幸運のお守りの効果で、候補が1つ増えた！</div>' : ''}
+    <div class="list">${rows}</div>`;
+}
+pickSheet.locked = true;
 const SHOP_ICON = { map: 'i_map', letter: 'i_letter', tools: 'i_tools', charm: 'i_charm' };
 // 今日の品（日が変わるまで固定）
 function shopToday() {
@@ -2440,7 +2464,7 @@ function doBuy(i, arg) {
   else if (w.kind === 'map') toast(`${f.name}を手に入れた。探索先に加わった！`);
   else if (w.kind === 'letter') toast('本番の冒険者の正体がわかった！予告欄をタップしよう');
   else if (w.kind === 'tools') toast(`部屋${arg + 1}の罠の枠が1つ増えた`);
-  else if (w.kind === 'charm') toast('お守りを手に入れた。次の探索で1つ多く見つかる');
+  else if (w.kind === 'charm') toast('お守りを手に入れた。次の探索は4つの候補から選べる');
   refreshHome();
   renderSheet();
 }
@@ -2541,7 +2565,7 @@ function helpSheet() {
     <h3>1日に1つ、行動を選ぶ</h3>
     <ul>
       <li><span style="color:var(--orange)">襲来</span>：無名の冒険者を呼ぶ。撃退するとお金が入り、戦ったモンスターは経験値を得る。突破されても報酬がないだけ。</li>
-      <li><span style="color:var(--lime)">探索</span>：行き先を選んで、罠やモンスターの卵を探す。</li>
+      <li><span style="color:var(--lime)">探索</span>：行き先を選ぶと3つの候補が見つかる。その中から1つ持ち帰る。</li>
       <li><span style="color:var(--gold)">商人</span>：毎日3つの品が並ぶ。罠・卵のほか、新しい探索先の地図などの特別な品も買える。</li>
     </ul>
     <h3>強化はいつでも</h3>
@@ -2908,10 +2932,10 @@ document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-a]');
   if (!el) return;
   const a = el.dataset.a;
-  if (el.tagName === 'BUTTON' && !['up', 'go', 'btResult', 'buy', 'toolsRoom'].includes(a)) SFX.play('click');
+  if (el.tagName === 'BUTTON' && !['up', 'go', 'take', 'btResult', 'buy', 'toolsRoom'].includes(a)) SFX.play('click');
   if (a === 'scrim') {
     if (ev.target !== el) return;
-    if (sheetFn === resultSheet || sheetFn === expandSheet || sheetFn === gameOverSheet || (sheetFn && sheetFn.locked)) return;
+    if (sheetFn === pickSheet || sheetFn === resultSheet || sheetFn === expandSheet || sheetFn === gameOverSheet || (sheetFn && sheetFn.locked)) return;
     if (sheetFn === shopSheet && flow.shopBought) return;
     closeSheet();
     return;
@@ -2933,10 +2957,22 @@ document.addEventListener('click', ev => {
     case 'go': {
       const p = E.PLACES.find(x => x.id === el.dataset.p);
       if (!exploreOffer().includes(p)) break;
-      const results = E.explore(G, p.id, rng);
-      SFX.play(results.some(r => r.kind !== 'gold') ? 'item' : 'coin');
-      save(); render();
-      openSheet(exploreResultSheet(p, results));
+      G.pick = E.exploreRoll(G, p.id, rng);
+      G.pick.key = `${G.cycle}-${G.day}`;
+      SFX.play('item');
+      save();
+      openSheet(pickSheet);
+      break;
+    }
+    case 'take': {
+      if (!G.pick) break;
+      const place = E.PLACES.find(x => x.id === G.pick.place);
+      const it = E.exploreTake(G, G.pick, +el.dataset.i);
+      if (!it) break;
+      G.pick = null;
+      SFX.play('levelup');
+      refreshHome();
+      openSheet(exploreResultSheet(place, [it]));
       break;
     }
     case 'upgrade': openSheet(upgradeSheet); break;
@@ -2977,7 +3013,7 @@ document.addEventListener('click', ev => {
     case 'exSpecial': E.expand(G, 'special', flow.special); finishCycle(); break;
     case 'gameover': openSheet(gameOverSheet); break;
     case 'toTitle': closeSheet(); showTitle(); break;
-    case 'tContinue': hideTitle(); SFX.play('start'); break;
+    case 'tContinue': hideTitle(); SFX.play('start'); if (G.pick && G.pick.key === `${G.cycle}-${G.day}`) openSheet(pickSheet); break;
     case 'tNew': if (G && !G.over && (G.day > 1 || G.cycle > 1)) { flow.confirmNew = true; showTitle(); } else { hideTitle(); SFX.play('start'); restart(); } break;
     case 'tNewYes': hideTitle(); SFX.play('start'); restart(); break;
     case 'tNewNo': flow.confirmNew = false; showTitle(); break;

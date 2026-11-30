@@ -538,7 +538,144 @@ def treant(f=0):
         P(g, [(x, yy)], 'h', only='Ttl')
     return fin(g, re=True)
 
-REG = {'dragonking': dragonking, 'phoenix': phoenix, 'nightmare': nightmare, 'basilisk': basilisk, 'hydra': hydra, 'lich': lich, 'darkknight': darkknight, 'titan': titan, 'crystalgolem': crystalgolem, 'treant': treant}
+def basilisk2(f=0):
+    """正面向き：王冠の模様のフードを広げ、とぐろの上から睨む"""
+    c = cv()
+    fl = 0.8 if f else 0
+    up = -1 if f else 0
+    # しっぽの先・とぐろ（奥→手前）
+    c.poly([(3.0, 21.4), (0.4, 18.0), (1.2, 16.4), (2.6, 18.6), (4.6, 20.0)], 'dark2')
+    c.ellipse(11.6, 18.0, 7.6, 2.4, 'dark2')
+    c.ellipse(11.8, 21.2, 9.8, 2.6, 'dark')
+    # 胴（とぐろから立ち上がる）
+    c.poly([(9.4, 18.6), (9.6, 12.0), (14.4, 12.0), (14.6, 18.6)], 'dark2')
+    # 大きく広げたフード：外は暗い紫、内は赤
+    hood = [(12, 1.4 + up), (17.2 + fl, 2.8 + up), (20.8 + fl, 6.6), (20.6 + fl, 11.6), (16.6, 14.2), (12, 13.2), (7.4, 14.2), (3.4 - fl, 11.6), (3.2 - fl, 6.6), (6.8 - fl, 2.8 + up)]
+    c.poly(hood, 'dark')
+    inner = [(12, 3.0 + up), (16.6 + fl, 4.2 + up), (19.2 + fl, 7.2), (19.0 + fl, 11.0), (16.0, 12.8), (12, 12.0), (8.0, 12.8), (5.0 - fl, 11.0), (4.8 - fl, 7.2), (7.4 - fl, 4.2 + up)]
+    c.poly(inner, 'red')
+    g = grid(c.render(sep={('red', 'dark'), ('dark2', 'dark'), ('dark', 'dark2'), ('dark', 'red'), ('dark2', 'red')}))
+    # フードの金の目玉もようと縁取り
+    for (cx, cy) in [(6, 8), (17, 8)]:
+        P(g, [(cx, cy - 1), (cx - 1, cy), (cx + 1, cy), (cx, cy + 1)], 'Y', only='RrqQ')
+        P(g, [(cx, cy)], 'K', only='RrqQ')
+    for (x, y) in [(6, 11), (7, 12), (17, 11), (16, 12), (5, 6), (18, 6)]:
+        P(g, [(x, y)], 'o', only='RrqQ')
+    for y in range(1, H):
+        for x in range(W):
+            if g[y][x] in 'uU' and g[y - 1][x] == '#': g[y][x] = 'p'
+    # 頭と王冠（手描き）
+    crown = ['Y.YY.Y', 'YRYYBY', 'oooooo']
+    head = ['.pPPPPp.',
+            'UUPppPUU',
+            'pYKppKYu',
+            'pUppppUu',
+            '.pppppu.',
+            '.pUppUu.',
+            '..WuuW..' if not f else '..WQQW..',
+            '........' if not f else '...rr...',
+            '........' if not f else '..r..r..']
+    hx, hy = 8, 5 + up
+    for yy, row in enumerate(crown):
+        for xx, ch in enumerate(row):
+            if ch != '.': g[hy - 3 + yy][hx + 1 + xx] = ch
+    mask = set()
+    for yy, row in enumerate(head):
+        for xx, ch in enumerate(row):
+            if ch != '.':
+                g[hy + yy][hx + xx] = ch; mask.add((hx + xx, hy + yy))
+    # 頭のまわりを暗い赤で縁取って、フードから浮かせる
+    for (x, y) in list(mask):
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            X, Y = x + dx, y + dy
+            if (X, Y) not in mask and 0 <= X < W and 0 <= Y < H and g[Y][X] in 'RrqQ': g[Y][X] = 'Q'
+    # 胴の腹板（正面）・とぐろの腹と背のうろこ
+    for y in range(13, 19):
+        P(g, [(11, y), (12, y)], 'e' if y % 2 else 'f', only='puUV')
+    for x in range(3, 21):
+        P(g, [(x, 22)], 'f' if x % 2 else 'e', only='puUV')
+    for y in range(14, H):
+        for x in range(W):
+            if g[y][x] == 'u' and (x + 2 * y) % 4 == 0: g[y][x] = 'U'
+    return fin(g, re=True)
+
+# ヒドラの頭（右向き、塗りだけ）。左向きは左右反転
+HEAD_CLOSED = [
+    'EE......',
+    '.EGGg...',
+    'hgYKggg.',
+    'hggggggg',
+    'hhHHHHHh',
+    '.hgggh..',
+]
+HEAD_OPEN = [
+    'EE......',
+    '.EGGg...',
+    'hgYKgggg',
+    'hggggggW',
+    'hhQQQQQ.',
+    '.hgWgWg.',
+]
+
+def stamp(g, rows, x0, y0, flip=False):
+    for yy, row in enumerate(rows):
+        if flip: row = row[::-1]
+        for xx, ch in enumerate(row):
+            if ch != '.' and 0 <= x0 + xx < W and 0 <= y0 + yy < H:
+                g[y0 + yy][x0 + xx] = ch
+
+def hydra2(f=0):
+    c = cv()
+    sw = 1 if f else 0
+    # しっぽ・胴
+    c.poly([(16.6, 19.2), (21.6, 17.6), (23.6, 19.6), (18.0, 22.6)], 'teal')
+    c.ellipse(11.4, 20.0, 7.6, 3.6, 'teal')
+    # 首：太さが先へ細くなる帯
+    def neck(pts, w0, w1, m):
+        L, Rr = [], []
+        n = len(pts)
+        for i, (x, y) in enumerate(pts):
+            w = w0 + (w1 - w0) * i / (n - 1)
+            dx, dy = (pts[i + 1][0] - x, pts[i + 1][1] - y) if i < n - 1 else (x - pts[i - 1][0], y - pts[i - 1][1])
+            d = math.hypot(dx, dy) or 1
+            nx, ny = -dy / d, dx / d
+            L.append((x + nx * w, y + ny * w)); Rr.append((x - nx * w, y - ny * w))
+        c.poly(L + Rr[::-1], m)
+        return pts
+    nl = neck([(8.4, 19.0), (6.0, 15.0), (5.0, 11.4 + sw)], 2.0, 1.5, 'teal2')
+    nr = neck([(15.0, 19.0), (17.6, 15.0), (18.4, 11.4 - sw)], 2.0, 1.5, 'teal2')
+    nm = neck([(11.6, 18.0), (11.6, 12.0), (12.0, 7.6 - sw)], 2.1, 1.6, 'teal')
+    # 前足
+    c.ellipse(7.0, 22.2, 1.8, 1.4, 'teal'); c.ellipse(16.0, 22.2, 1.8, 1.4, 'teal')
+    g = grid(c.render(sep={('teal2', 'teal'), ('teal', 'teal2')}))
+    # 首の腹側に、途切れない明るい帯（内側）
+    def belly(pts, side):
+        for i in range(len(pts) - 1):
+            (x0, y0), (x1, y1) = pts[i], pts[i + 1]
+            n = int(max(abs(x1 - x0), abs(y1 - y0)) * 2) + 1
+            for k in range(n + 1):
+                t = k / n
+                x = x0 + (x1 - x0) * t + side * 0.9; y = y0 + (y1 - y0) * t
+                P(g, [(int(x), int(y))], 'y' if int(y) % 2 else 'Y', only='ghHV')
+    belly(nl, 1); belly(nr, -1); belly(nm, 0)
+    # 胴の腹
+    for x in range(6, 18):
+        P(g, [(x, 22)], 'y' if x % 2 else 'o', only='ghHV')
+    # 背中のうろこ
+    for (x, y) in [(5, 19), (8, 18), (15, 18), (18, 19), (10, 20), (13, 20)]:
+        P(g, [(x, y)], 'G', only='gh')
+    # 頭（手描き）を首の先に置く
+    hl = HEAD_OPEN if f else HEAD_CLOSED
+    hm = HEAD_OPEN if f else HEAD_CLOSED
+    hr = HEAD_CLOSED if f else HEAD_OPEN
+    stamp(g, hl, 0, 6 + sw, flip=True)     # 左の頭：左向き
+    stamp(g, hm, 10, 2 - sw)               # 真ん中：右向き
+    stamp(g, hr, 16, 6 - sw)               # 右：右向き
+    # 爪
+    P(g, [(5, 23), (7, 23), (15, 23), (17, 23)], 'W', only='ghHV')
+    return fin(g, re=True)
+
+REG = {'basilisk2': basilisk2, 'hydra2': hydra2, 'dragonking': dragonking, 'phoenix': phoenix, 'nightmare': nightmare, 'basilisk': basilisk, 'hydra': hydra, 'lich': lich, 'darkknight': darkknight, 'titan': titan, 'crystalgolem': crystalgolem, 'treant': treant}
 
 if __name__ == '__main__':
     names = sys.argv[2:] or list(REG)

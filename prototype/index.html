@@ -146,6 +146,17 @@ img.ico.dim { opacity: .35; }
 .sheet h3 { margin: 4px 0 0; font-weight: 400; font-size: 13px; color: var(--silver); letter-spacing: .06em; }
 .sheet p { margin: 0; }
 .sub { font-size: 13px; color: var(--silver); }
+.cards { display: flex; flex-direction: column; gap: 10px; margin: 8px 0; }
+.rcard { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 10px 12px 10px 16px; background: var(--dusk); border: 0; position: relative;
+  box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 4px var(--rc), 0 3px 0 var(--ink); }
+.rcard::before { content: ""; position: absolute; left: 4px; top: 4px; bottom: 4px; width: 6px; background: var(--rc); }
+.rcard:active { transform: translateY(2px); }
+.rc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rc-top b { font-size: 16px; color: var(--rc); }
+.rc-slot { display: flex; align-items: center; gap: 2px; font-size: 12px; white-space: nowrap; }
+.rc-slot .no { color: var(--slate); }
+.rc-desc { font-size: 13px; }
+.rc-where { font-size: 11px; color: var(--silver); }
 .tag { font-size: 12px; padding: 1px 6px; color: var(--cyan); box-shadow: inset 0 0 0 2px var(--teal); }
 .list { display: flex; flex-direction: column; gap: 6px; }
 .row { display: flex; align-items: center; gap: 10px; background: var(--dusk); box-shadow: inset 0 0 0 2px var(--ink); padding: 6px 8px; }
@@ -417,11 +428,6 @@ const Engine = (() => {
     {"id": "ruins", "name": "古代遺跡", "desc": "砂に埋もれた遺跡。古代の兵器が残る", "tier": 3, "unlock": 99, "table": [["trap", "stonearrow", 10], ["trap", "sandpit", 10], ["trap", "boulder", 10], ["trap", "tablet", 10], ["trap", "scarabnest", 10], ["trap", "laser", 3], ["trap", "bladecorridor", 3], ["trap", "crushceiling", 3], ["trap", "ancienteye", 0.4], ["mon", "stonesoldier", 10], ["mon", "scarab", 10], ["mon", "mummycat", 10], ["mon", "sandsnake", 10], ["mon", "guardianorb", 10], ["mon", "sphinx", 3], ["mon", "ancientweapon", 3], ["mon", "pharaoh", 3], ["mon", "titan", 0.4], ["gold", 100, 6]], "map": true},
     {"id": "dragonnest", "name": "竜の巣", "desc": "竜が眠る山頂の巣。強力な竜族", "tier": 3, "unlock": 99, "table": [["trap", "scalefloor", 10], ["trap", "bonestake", 10], ["trap", "gempile", 10], ["trap", "breathvent", 10], ["trap", "scalearrow", 10], ["trap", "dragontail", 3], ["trap", "goldslide", 3], ["trap", "roar", 3], ["trap", "kingflame", 0.4], ["mon", "dragon", 10], ["mon", "dragonegg", 10], ["mon", "dragonfly", 10], ["mon", "dragonewt", 10], ["mon", "gemlizard", 10], ["mon", "wyvern", 3], ["mon", "earthdragon", 3], ["mon", "dragonzombie", 3], ["mon", "dragonking", 0.4], ["gold", 150, 6]], "map": true},
   ];
-  const SPECIALS = {
-    fog: { name: '霧の部屋', desc: 'この部屋の罠は盗賊に見破られない' },
-    chapel: { name: '呪われた礼拝堂', desc: 'この部屋では僧侶の回復量が半分になる' },
-    vault: { name: '偽の宝物庫', desc: '冒険者が足を止め、この部屋の罠が2回発動する' },
-  };
   const BOSS_NAMES = ['紅の剣団', '白銀の翼', '暁の誓い', '鉄壁旅団', '星詠みの一行', '黄金の獅子'];
 
   const rnd = (rng, a, b) => a + Math.floor(rng() * (b - a + 1));
@@ -478,7 +484,48 @@ const Engine = (() => {
     return out;
   }
 
-  const newRoom = (special = null) => ({ traps: [], trapSlots: 2, mon: null, special });
+
+  // ---- 部屋の種類（30種）。本番に勝つと、この山から3枚引いて1枚選ぶ ----
+  const ROOMS = {
+    basic: { name: '石の小部屋', traps: 2, mon: true, desc: '普通の部屋。クセがない', mat: 'wall' },
+    corridor: { name: '罠の回廊', traps: 4, mon: false, desc: 'モンスターは置けないが、罠を4つ置ける', mat: 'wall', deco: 'spikes' },
+    guardian: { name: '番人の間', traps: 0, mon: true, monBuff: 1, desc: '罠は置けないが、モンスターのHP・攻撃2倍', mat: 'vault', deco: 'statues' },
+    fog: { name: '霧の部屋', traps: 2, mon: true, undetect: true, desc: 'この部屋の罠は盗賊に見破られない', mat: 'fog', deco: 'fog' },
+    chapel: { name: '呪われた礼拝堂', traps: 2, mon: true, healHalf: true, desc: 'この部屋では僧侶の回復が半分', mat: 'chapel', deco: 'chapel' },
+    vault: { name: '偽の宝物庫', traps: 2, mon: true, trapTwice: true, desc: '冒険者が足を止め、罠が2回発動する', mat: 'vault', deco: 'vault' },
+    lava: { name: '溶岩の床', traps: 2, mon: true, lava: 0.04, desc: 'モンスターと戦う間、毎ターン冒険者全員に最大HPの4%のダメージ', mat: 'lava', deco: 'lava' },
+    ice: { name: '凍える間', traps: 2, mon: true, freeze: true, desc: '冒険者の最初の反撃を封じる', mat: 'ice', deco: 'ice' },
+    prison: { name: '牢獄', traps: 2, mon: true, jail: true, desc: '先頭の冒険者は牢に閉じ込められ、この部屋で戦えない', mat: 'wall', deco: 'bars' },
+    dojo: { name: '訓練場', traps: 2, mon: true, expx: 2, desc: 'この部屋で戦ったモンスターの経験値2倍', mat: 'sand', deco: 'dummies' },
+    treasury: { name: '黄金の間', traps: 2, mon: true, goldUp: 0.3, desc: 'この部屋があると、戦いに勝ったときの報酬+30%', mat: 'gold', deco: 'vault' },
+    swamp: { name: '毒沼の部屋', traps: 2, mon: true, poisonAll: true, desc: '入った冒険者全員を毒にする', mat: 'moss', deco: 'swamp' },
+    narrow: { name: '狭い通路', traps: 2, mon: true, oneCounter: true, desc: '冒険者は先頭の1人しか反撃できない', mat: 'wall', deco: 'pillars' },
+    hall: { name: '大広間', traps: 3, mon: true, counterUp: 0.2, desc: '罠を3つ置けるが、冒険者の反撃+20%', mat: 'wall', deco: 'banners' },
+    dark: { name: '闇の部屋', traps: 2, mon: true, evade: 0.3, desc: 'この部屋のモンスターは反撃を30%かわす', mat: 'dark', deco: 'dark' },
+    arena: { name: '闘技場', traps: 2, mon: true, monAtk: 0.4, advAtk: 0.15, desc: 'モンスターの攻撃+40%。ただし冒険者の反撃+15%', mat: 'sand', deco: 'banners' },
+    altar: { name: '魂の祭壇', traps: 2, mon: true, revive: true, desc: 'この部屋のモンスターは1度だけ倒れても起き上がる', mat: 'chapel', deco: 'candles' },
+    nest: { name: '魔物の巣', traps: 2, mon: true, regen: 0.15, desc: 'この部屋のモンスターは毎ターンHPが15%回復', mat: 'moss', deco: 'bones' },
+    workshop: { name: '仕掛け工房', traps: 3, mon: false, trapUp: 0.4, desc: 'モンスターは置けないが、罠のダメージ+40%', mat: 'wall', deco: 'gears' },
+    hexroom: { name: '呪詛の間', traps: 2, mon: true, weakAll: 0.2, desc: '入った冒険者の攻撃-20%（このあとずっと）', mat: 'chapel', deco: 'runes' },
+    seal: { name: '魔封じの間', traps: 2, mon: true, seal: 'mage', desc: '魔法使いはこの部屋で戦えない', mat: 'ice', deco: 'runes' },
+    heavy: { name: '重い扉の間', traps: 2, mon: true, heavy: true, desc: '戦士と勇者の反撃が半分', mat: 'wall', deco: 'chains' },
+    hoard: { name: '宝の山', traps: 2, mon: true, hoard: true, desc: '盗賊は宝に夢中で、罠を見破れず、この部屋で戦わない', mat: 'gold', deco: 'vault' },
+    gate: { name: '入口の門', traps: 3, mon: false, trapUp: 0.3, at: 'front', desc: 'ダンジョンの入口に作られる。罠のダメージ+30%', mat: 'wall', deco: 'gate' },
+    lastwall: { name: '最後の砦', traps: 2, mon: true, monBuff: 0.3, at: 'back', desc: 'いつも最深部の手前に作られる。モンスターのHP・攻撃+30%', mat: 'vault', deco: 'statues' },
+    abyss: { name: '奈落の間', traps: 2, mon: false, fall: 0.2, desc: '入った冒険者全員に最大HPの20%のダメージ（見破られない）。モンスターは置けない', mat: 'dark', deco: 'abyss' },
+    library: { name: '禁書庫', traps: 1, mon: true, lvUp: 3, desc: 'この部屋の罠とモンスターはLv+3として戦う', mat: 'chapel', deco: 'books' },
+    garden: { name: '眠りの花園', traps: 2, mon: true, sleepOne: true, desc: '入った瞬間、ランダムな1人を眠らせる（次の部屋まで）', mat: 'moss', deco: 'flowers' },
+    echo: { name: '反響の洞', traps: 2, mon: true, roar: 1, desc: 'モンスターと出会った瞬間、全員にモンスターの攻撃と同じダメージ', mat: 'dark', deco: 'crystals' },
+    barrier: { name: '結界の間', traps: 1, mon: true, guardDmg: 0.6, desc: 'この部屋のモンスターが受けるダメージ-60%', mat: 'ice', deco: 'runes' },
+  };
+  const roomType = room => ROOMS[room.type] || ROOMS.basic;
+  function drawCards(rng) {
+    const pool = Object.keys(ROOMS).filter(k => k !== 'basic');
+    const out = [];
+    while (out.length < 3) out.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
+    return out;
+  }
+  const newRoom = (type = 'basic') => { const R = ROOMS[type] || ROOMS.basic; return { traps: [], trapSlots: R.traps, mon: null, type, noMon: !R.mon }; };
 
   // ---- モンスターの特性（手に入れたときに抽選。同じ種類でも使い方が変わる） ----
   const TRAITS = {
@@ -633,7 +680,7 @@ const Engine = (() => {
       if (room.traps.length >= room.trapSlots) return false;
       room.traps.push(id);
     } else {
-      if (room.mon != null) return false;
+      if (room.mon != null || room.noMon) return false;
       room.mon = id;
     }
     return true;
@@ -774,11 +821,12 @@ const Engine = (() => {
 
     for (let r = 0; r < s.rooms.length; r++) {
       if (!alive().length) break;
-      const room = s.rooms[r], sp = room.special;
-      ev('enter', `部屋${r + 1}${sp ? '（' + SPECIALS[sp].name + '）' : ''}に進んだ`, r, null);
-      if (!room.traps.length && room.mon == null) emptyRooms.push(r);
+      const room = s.rooms[r], RR = roomType(room), rkey = 'room' + r, rnm = RR.name;
+      ev('enter', `部屋${r + 1}${room.type && room.type !== 'basic' ? '（' + RR.name + '）' : ''}に進んだ`, r, null);
+      if (!room.traps.length && room.mon == null && !RR.fall && !RR.poisonAll && !RR.sleepOne && !RR.weakAll) emptyRooms.push(r);
       let frozenRoom = false, stuckRoom = false;
       const sleepers = new Set(alive().filter(a => a.asleep > 0).map(a => a.id));
+      const jailed = RR.jail && room.mon != null ? alive()[0] : null;
       const poisoned = alive().filter(a => a.poison);
       if (poisoned.length) {
         const dead = [];
@@ -791,15 +839,27 @@ const Engine = (() => {
         ev('poison', `毒が回る！ ${poisoned.map(a => a.name).join('・')}がダメージを受けた${dead.length ? `。${dead.join('・')}は倒れた` : ''}`, r, null, { hits: poisoned.map(a => a.id) });
       }
       if (!alive().length) break;
-      if (r > 0) priestHeal(r, null, sp === 'chapel');
-      const reps = sp === 'vault' ? 2 : 1;
+      // 部屋そのものの仕掛け（入った瞬間）
+      if (RR.fall) {
+        const tg = alive(), dead = [];
+        for (const a of tg) { const real = Math.min(a.hp, Math.max(1, Math.ceil(a.maxhp * RR.fall))); a.hp -= real; credit(rkey, rnm, 'room', real, a.hp <= 0); if (a.hp <= 0) dead.push(a.name); }
+        ev('room', `床が抜けた！ 全員が奈落に落ちてダメージ${dead.length ? `。${dead.join('・')}は倒れた` : ''}`, r, null, { hits: tg.map(a => a.id), fx: 'pit' });
+        if (!alive().length) break;
+      }
+      if (RR.poisonAll) { const tg = alive(); tg.forEach(a => { a.poison = Math.max(a.poison || 0, Math.ceil(a.maxhp * 0.06)); a.poisonSrc = [rkey, rnm]; }); ev('room', '毒沼に足を取られた！ 全員が毒に冒された', r, null, { hits: tg.map(a => a.id), fx: 'poison' }); }
+      if (RR.weakAll) { alive().forEach(a => { a.weak = Math.min(a.weak || 1, 1 - RR.weakAll); }); ev('info', '呪詛の声が響く…冒険者の力が弱まった', r, null); }
+      if (RR.sleepOne) { const v = pick(rng, alive()); sleepers.add(v.id); v.asleep = 2; ev('info', `花の香りで${v.name}は眠ってしまった`, r, null); }
+      if (RR.freeze && room.mon != null) frozenRoom = true;
+      if (jailed) ev('info', `${jailed.name}は牢に閉じ込められた！`, r, null);
+      if (r > 0) priestHeal(r, null, !!RR.healHalf);
+      const reps = RR.trapTwice ? 2 : 1;
       for (let rep = 0; rep < reps; rep++) {
         if (rep === 1 && room.traps.length && alive().length) ev('info', '冒険者は偽の宝箱に気を取られている…', r, null);
         for (const tid of room.traps) {
           if (!alive().length) break;
           const it = getItem(s, tid), T = TRAPS[it.type], RT = traitOf(room.mon != null ? getItem(s, room.mon) : null);
           const key = 'i' + it.id, nm = `${T.name} Lv${it.lv}`;
-          if (!T.undetectable && sp !== 'fog' && !RT.stealth) {
+          if (!T.undetectable && !RR.undetect && !RR.hoard && !RT.stealth) {
             const thief = alive().find(a => a.detect > 0 && rng() < a.detect);
             if (thief) {
               detects++;
@@ -807,7 +867,7 @@ const Engine = (() => {
               continue;
             }
           }
-          const d = Math.round(trapDmg(it.type, it.lv) * (RT.trapper && !T.percent ? 1 + RT.trapper : 1));
+          const d = Math.round(trapDmg(it.type, it.lv + (RR.lvUp || 0)) * (RT.trapper && !T.percent ? 1 + RT.trapper : 1) * (T.percent ? 1 : 1 + (RR.trapUp || 0)));
           let targets;
           const al0 = alive();
           if (T.target === 'all') targets = al0;
@@ -857,8 +917,9 @@ const Engine = (() => {
         }
       }
       if (room.mon != null && alive().length) {
-        const it = getItem(s, room.mon), M = monDef(it), TT = M.T, st0 = itemStats(it);
-        const st = { hp: st0.hp, atk: Math.round(st0.atk * cheerBuff) };
+        const it = getItem(s, room.mon), M = monDef(it), TT = M.T, st0 = itemStats(RR.lvUp ? { ...it, lv: it.lv + RR.lvUp } : it);
+        const mb = 1 + (RR.monBuff || 0);
+        const st = { hp: Math.round(st0.hp * mb), atk: Math.round(st0.atk * cheerBuff * mb * (1 + (RR.monAtk || 0))) };
         cheerBuff = 1;
         const mon = { id: it.id, type: it.type, name: M.name, ch: M.ch, lv: it.lv, hp: st.hp, maxhp: st.hp };
         const key = 'i' + it.id, nm = `${M.name} Lv${it.lv}`;
@@ -891,10 +952,16 @@ const Engine = (() => {
         if (TT.intimidate) ev('trait', `${M.name}の威圧！ 冒険者はひるんでいる`, r, mon);
         if (TT.lullaby) { const v = pick(rng, alive()); sleepers.add(v.id); ev('trait', `${M.name}の子守唄！ ${v.name}は眠ってしまった`, r, mon); }
         if (TT.miasma) { alive().forEach(a => { a.poison = Math.max(a.poison || 0, Math.ceil(st.atk * 0.6)); a.poisonSrc = [key, nm]; }); ev('trait', `${M.name}の瘴気！ 全員が毒に冒された`, r, mon); }
+        if (RR.roar) {
+          const tg = alive(), dmg = Math.round(st.atk * RR.roar), { dead } = hitAll(tg, dmg);
+          ev('scream', `洞窟に${M.name}の咆哮が反響する！ 全員に${dmg}ダメージ${dead.length ? `。${dead.join('・')}は倒れた` : ''}`, r, mon, { hits: tg.map(a => a.id) });
+        }
         if (M.scream) {
           const tg = alive(), { dead } = hitAll(tg, st.atk * 2);
           ev('scream', `${M.name}の叫び声！ 全員に${st.atk * 2}ダメージ${dead.length ? `。${dead.join('・')}は倒れた` : ''}`, r, mon, { hits: tg.map(a => a.id) });
         }
+        let lives = (M.revive ? 1 : 0) + (RR.revive ? 1 : 0);
+        const evadeP = 1 - (1 - (M.evade || 0)) * (1 - (RR.evade || 0)), regenP = (M.regen || 0) + (RR.regen || 0);
         let frozen = frozenRoom || !!TT.stare, first = true, revived = false, firstCounter = true, gritUsed = false, mended = false;
         for (let round = 0; round < 40 && mon.hp > 0 && alive().length; round++) {
           if (M.slow && round % 2 === 1) {
@@ -931,18 +998,26 @@ const Engine = (() => {
             }
           }
           if (!alive().length) break;
+          if (RR.lava) {
+            const tg = alive(), dead = [];
+            for (const a of tg) { const real = Math.min(a.hp, Math.max(1, Math.ceil(a.maxhp * RR.lava))); a.hp -= real; credit(rkey, rnm, 'room', real, a.hp <= 0); if (a.hp <= 0) dead.push(a.name); }
+            ev('room', `溶岩の熱が冒険者を焼く${dead.length ? `。${dead.join('・')}は倒れた` : ''}`, r, mon, { hits: tg.map(a => a.id), fx: 'fire' });
+            if (!alive().length) break;
+          }
           if (frozen) {
             frozen = false;
             ev('frozen', TT.stare && !frozenRoom ? `${M.name}の金縛りの眼！ 冒険者は動けない！` : '冒険者は凍えて反撃できない！', r, mon, { hits: alive().map(a => a.id) });
             continue;
           }
-          const fighters = alive().filter(a => !sleepers.has(a.id));
+          let fighters = alive().filter(a => !sleepers.has(a.id) && a !== jailed && !(RR.seal && a.cls === RR.seal) && !(RR.hoard && a.cls === 'thief'));
+          if (RR.oneCounter) fighters = fighters.slice(0, 1);
           if (!fighters.length) {
-            ev('sleep', '冒険者は眠っていて反撃できない…', r, mon);
-          } else if (M.evade && rng() < M.evade) {
+            ev('sleep', '冒険者は反撃できない…', r, mon);
+          } else if (evadeP > 0 && rng() < evadeP) {
             ev('evade', `${M.name}は反撃をかわした！`, r, mon);
           } else {
-            let total = fighters.reduce((sum, a) => sum + Math.round(a.atk * (a.weak || 1)), 0);
+            let total = fighters.reduce((sum, a) => sum + Math.round(a.atk * (a.weak || 1) * (RR.heavy && (a.cls === 'warrior' || a.cls === 'hero') ? 0.5 : 1)), 0);
+            total = Math.round(total * (1 + (RR.counterUp || 0) + (RR.advAtk || 0)) * (1 - (RR.guardDmg || 0)));
             if (TT.intimidate) total = Math.round(total * (1 - TT.intimidate));
             if (M.armor) total = Math.max(1, Math.round(total * (1 - M.armor)));
             const guarded = TT.guard && firstCounter;
@@ -960,8 +1035,8 @@ const Engine = (() => {
             ev('patk', `冒険者の反撃！ ${M.name}に${total}ダメージ${note}`, r, mon, { monHit: true });
           }
           if (mon.hp <= 0) {
-            if (M.revive && !revived) {
-              revived = true;
+            if (lives > 0) {
+              lives--; revived = true;
               mon.hp = Math.round(mon.maxhp * 0.5);
               ev('revive', `${M.name}が起き上がった！`, r, mon);
               continue;
@@ -973,13 +1048,13 @@ const Engine = (() => {
             }
             break;
           }
-          if (M.regen) {
-            const heal = Math.min(mon.maxhp - mon.hp, Math.ceil(mon.maxhp * M.regen));
+          if (regenP) {
+            const heal = Math.min(mon.maxhp - mon.hp, Math.ceil(mon.maxhp * regenP));
             if (heal > 0) { mon.hp += heal; ev('regen', `${M.name}のHPが${heal}回復した`, r, mon); }
           }
-          priestHeal(r, mon, sp === 'chapel');
+          priestHeal(r, mon, !!RR.healHalf);
         }
-        participants.push({ id: it.id, kills });
+        participants.push({ id: it.id, kills, expx: RR.expx || 1 });
         if (cheerNext > 1) { cheerBuff = cheerNext; cheerNext = 1; }
       }
       alive().forEach(a => { if (a.asleep) a.asleep--; });
@@ -999,7 +1074,7 @@ const Engine = (() => {
     for (const p of res.participants) {
       const it = getItem(s, p.id);
       if (!it) continue;
-      const amt = Math.round((5 + 10 * p.kills) * (isBoss ? 2 : 1) * (1 + 0.25 * metaLv(s, 'exp')) * mentor * (1 + (traitOf(it).learn || 0)));
+      const amt = Math.round((5 + 10 * p.kills) * (p.expx || 1) * (isBoss ? 2 : 1) * (1 + 0.25 * metaLv(s, 'exp')) * mentor * (1 + (traitOf(it).learn || 0)));
       const ups = gainExp(it, amt);
       exp.push({ id: it.id, amt, ups, lv: it.lv });
     }
@@ -1008,6 +1083,8 @@ const Engine = (() => {
     else if (!res.breached) gold = res.defeated * raidReward(s.cycle);
     if (!res.breached) {
       if (ps.some(it => traitOf(it).collector)) gold = Math.round(gold * 1.2);
+      const gu = s.rooms.reduce((t, rm) => t + (roomType(rm).goldUp || 0), 0);
+      if (gu) gold = Math.round(gold * (1 + gu));
       for (const p of res.participants) { const it = getItem(s, p.id); if (it && traitOf(it).greedy) gold += p.kills * 5 * s.cycle; }
     }
     s.gold += gold;
@@ -1029,11 +1106,15 @@ const Engine = (() => {
     return hints;
   }
 
-  function nextSpecial(rng) { return pick(rng, Object.keys(SPECIALS)); }
+  function nextSpecial(rng) { return drawCards(rng); }
+  // 部屋を作る：入口の門は入口、最後の砦はいつも最深部の手前。それ以外は最後の砦の手前
   function expand(s, choice, arg) {
-    if (choice === 'add') s.rooms.push(newRoom());
-    else if (choice === 'widen') s.rooms[arg].trapSlots++;
-    else if (choice === 'special') s.rooms.push(newRoom(arg));
+    if (choice === 'widen') { s.rooms[arg].trapSlots++; return; }
+    const type = choice === 'room' ? arg : 'basic', R = ROOMS[type];
+    const room = newRoom(type);
+    if (R.at === 'front') { let i = 0; while (i < s.rooms.length && s.rooms[i].type === 'gate') i++; s.rooms.splice(i, 0, room); }
+    else if (R.at === 'back') s.rooms.push(room);
+    else { let i = s.rooms.length; while (i > 0 && s.rooms[i - 1].type === 'lastwall') i--; s.rooms.splice(i, 0, room); }
   }
   function startNextCycle(s, rng) {
     s.cycle++;
@@ -1042,11 +1123,11 @@ const Engine = (() => {
   }
 
   return {
-    TRAPS, MONSTERS, CLASSES, PLACES, SPECIALS,
+    TRAPS, MONSTERS, CLASSES, PLACES, SPECIALS: ROOMS,
     trapDmg, monStats, itemStats, monDef, TRAITS, rollTrait, traitOf, INNATE, expNeed, upgradeCost, raidReward, bossReward,
     newGame, makeDailyParty, place, unplace, explore, upgrade, battle, settle, analyze,
     nextSpecial, expand, startNextCycle, getItem, roomOf, inventory, makeAdv,
-    isOpen, makeShop, buy, SHOP_SPECIALS, exploreRoll, exploreTake, META, metaLv, totalDays, dpointOf, STORY_CYCLE,
+    ROOMS, roomType, drawCards, isOpen, makeShop, buy, SHOP_SPECIALS, exploreRoll, exploreTake, META, metaLv, totalDays, dpointOf, STORY_CYCLE,
   };
 })();
 // ENGINE END
@@ -1066,7 +1147,17 @@ let homeDirty = false;
 
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); } catch (e) {} }
 function load() {
-  try { const raw = localStorage.getItem(SAVE_KEY); if (raw) { const s = JSON.parse(raw); if (s && s.v === 1) return s; } } catch (e) {}
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (s && s.v === 1) {
+        // 旧セーブ：special → type
+        s.rooms.forEach(r => { if (!r.type) r.type = r.special || 'basic'; delete r.special; r.noMon = !(E.ROOMS[r.type] || E.ROOMS.basic).mon; });
+        return s;
+      }
+    }
+  } catch (e) {}
   return null;
 }
 const $ = sel => document.querySelector(sel);
@@ -1675,10 +1766,126 @@ const RAMP = {
   metal: ['#1a1c2c', '#333c57', '#566c86', '#94b0c2'],
   gold: ['#7a4420', '#b0603a', '#ef9d47', '#ffcd75', '#fff09a'],
   red: ['#3a1424', '#5d1e34', '#8e2a44', '#b13e53', '#d8635f'],
+  lavaW: ['#1c0a0c', '#2c0f10', '#3d1513', '#521c16', '#6b2619', '#87331c'],
+  iceW: ['#0a1426', '#0f1f38', '#16304f', '#1f4468', '#2a5b85', '#3a76a3'],
+  sandW: ['#1a120c', '#271b12', '#36261a', '#483323', '#5d432e', '#76573b'],
+  goldW: ['#1a1208', '#2a1c0c', '#3d2a10', '#543a15', '#6e4d1b', '#8c6424'],
+  mossW: ['#0b1a14', '#10261c', '#163426', '#1d4431', '#25573e', '#2f6e4d'],
+  darkW: ['#07070d', '#0c0c16', '#12121f', '#191a2a', '#222336', '#2c2e44'],
+  ice: ['#16304f', '#41a6f6', '#73eff7', '#d8fbff'],
+  green: ['#10261c', '#257179', '#38b764', '#a7f070'],
+  purple: ['#291340', '#5d275d', '#9b4fc0', '#d79cf2'],
 };
+const MATW = { wall: 'wall', vault: 'vault', fog: 'fog', chapel: 'chapel', lava: 'lavaW', ice: 'iceW', sand: 'sandW', gold: 'goldW', moss: 'mossW', dark: 'darkW' };
 const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
 const hash2 = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
 
+
+// 部屋の種類ごとの飾り（壁と床まわり。罠とモンスターの位置は避けて、両端と上の方に描く）
+function roomDeco(kind, r, y0, fy, P) {
+  const { set, rect, sh, dith, rand, lightAt } = P;
+  const L = 12, Rr = BW - 13;
+  const tri = (x, y, h, ramp, down = true) => { for (let i = 0; i < h; i++) for (let k = -(h - 1 - i); k <= h - 1 - i; k++) set(x + k, down ? y + i : y - i, sh(ramp, k < 0 ? 3 : k > 0 ? 1 : 2)); };
+  const disc = (cx, cy, rad, fn) => { for (let y = -rad; y <= rad; y++) for (let x = -rad; x <= rad; x++) { const d = Math.hypot(x, y); if (d <= rad + 0.3) fn(cx + x, cy + y, d); } };
+  if (kind === 'spikes') { for (let x = 10; x < BW - 10; x += 6) tri(x, y0 + 1, 3, 'metal'); for (let x = 13; x < BW - 10; x += 12) tri(x, fy - 1, 3, 'metal', false); }
+  if (kind === 'statues') for (const [sx, f] of [[32, 1], [BW - 33, -1]]) {
+    rect(sx - 6, fy - 5, 13, 5, sh('rock', 2)); rect(sx - 6, fy - 5, 13, 1, sh('rock', 4));
+    for (let y = 0; y < 18; y++) for (let x = -4; x <= 4; x++) {
+      const head = y < 6 && Math.hypot(x, y - 3) <= 3.2, body = y >= 5 && Math.abs(x) <= 4 - (y > 14 ? 0 : 0), wing = y >= 4 && y < 12 && Math.abs(x) >= 3;
+      if (!(head || body || wing)) continue;
+      set(sx + x, fy - 23 + y, sh('floor', x * f < -1 ? 4 : x * f > 1 ? 2 : 3));
+    }
+    set(sx - 1, fy - 21, '#ef7d57'); set(sx + 1, fy - 21, '#ef7d57'); tri(sx - 3, fy - 25, 2, 'floor', false); tri(sx + 3, fy - 25, 2, 'floor', false);
+  }
+  if (kind === 'lava') {
+    for (let x = 6; x < BW - 6; x++) { const w = 0.5 + 0.5 * Math.sin(x / 5); set(x, fy, w > 0.6 ? '#ffcd75' : '#ef7d57'); set(x, fy + 1, w > 0.75 ? '#ef7d57' : '#b13e53'); }
+    for (let k = 0; k < 9; k++) { const x = 10 + Math.floor(rand(20 + k) * (BW - 20)), h = 3 + Math.floor(rand(40 + k) * 8); for (let y = 0; y < h; y++) set(x + (y % 3 === 2 ? 1 : 0), fy - 1 - y, y < 2 ? '#ef7d57' : '#b13e53'); }
+    for (let x = 6; x < BW - 6; x++) for (let y = fy - 6; y < fy; y++) if (dith(x, y) < (y - (fy - 6)) / 14) set(x, y, '#6b2619');
+  }
+  if (kind === 'ice') {
+    for (let k = 0; k < 16; k++) { const x = 9 + Math.floor(rand(60 + k) * (BW - 18)), h = 2 + Math.floor(rand(80 + k) * 6); for (let y = 0; y < h; y++) set(x, y0 + 1 + y, sh('ice', y < h - 1 ? 2 : 3)); if (h > 3) set(x + 1, y0 + 1, sh('ice', 1)); }
+    for (let x = 6; x < BW - 6; x++) { set(x, fy, sh('ice', hash2(x, r) < 0.3 ? 3 : 2)); if (hash2(x, r + 9) < 0.18) set(x, fy - 1, sh('ice', 1)); }
+  }
+  if (kind === 'bars') {
+    const bx = dirOf(r) > 0 ? BW - 36 : 12;
+    rect(bx, y0 + 4, 24, fy - y0 - 4, '#0b0c14');
+    for (let x = 0; x < 24; x += 4) for (let y = y0 + 4; y < fy; y++) { set(bx + x + 1, y, RAMP.metal[2]); set(bx + x + 2, y, RAMP.metal[1]); }
+    for (const yy of [y0 + 4, y0 + 22, fy - 3]) { rect(bx, yy, 24, 2, RAMP.metal[2]); rect(bx, yy, 24, 1, RAMP.metal[3]); }
+  }
+  if (kind === 'dummies') for (const sx of [22, BW - 23]) {
+    rect(sx, fy - 20, 2, 20, sh('wood', 2)); rect(sx - 6, fy - 15, 14, 2, sh('wood', 3));
+    for (let y = 0; y < 9; y++) for (let x = -3; x <= 4; x++) if (Math.abs(x - 0.5) + Math.abs(y - 4) * 0.6 < 4.4) set(sx + x, fy - 19 + y, sh('gold', (x + y) % 3 === 0 ? 1 : x < 0 ? 3 : 2));
+    disc(sx + 1, fy - 22, 3, (x, y, d) => set(x, y, d > 2.4 ? sh('gold', 1) : sh('gold', 3)));
+    set(sx + 1, fy - 17, '#b13e53'); set(sx, fy - 16, '#b13e53'); set(sx + 2, fy - 16, '#b13e53');
+  }
+  if (kind === 'swamp') {
+    for (const [a, b] of [[8, 34], [70, 104], [146, 172]]) for (let x = a; x < b; x++) { set(x, fy, sh('green', 2)); set(x, fy + 1, sh('green', 1)); if (hash2(x, 3) < 0.25) set(x, fy, sh('green', 3)); }
+    for (let k = 0; k < 7; k++) { const x = 10 + Math.floor(rand(100 + k) * (BW - 20)), y = fy - 2 - Math.floor(rand(120 + k) * 7); set(x, y, sh('green', 3)); set(x + 1, y - 1, sh('green', 2)); }
+    for (let x = 6; x < BW - 6; x++) for (let y = fy - 10; y < fy; y++) if (dith(x, y) < (y - (fy - 10)) / 26) set(x, y, '#1d4431');
+  }
+  if (kind === 'pillars') for (const px of [28, BW - 29]) for (let y = y0 + 2; y < fy; y++) for (let x = -5; x <= 5; x++) {
+    const cap = y < y0 + 6 || y > fy - 4; if (!cap && Math.abs(x) > 4) continue;
+    set(px + x, y, sh('rock', Math.abs(x) >= 4 && !cap ? 1 : x < -1 ? 4 : x > 1 ? 2 : 3));
+  }
+  if (kind === 'banners') for (const [bx0, ramp] of [[24, 'gold'], [BW - 34, 'gold']]) {
+    rect(bx0 - 1, y0 + 6, 12, 1, sh('wood', 3));
+    for (let y = 0; y < 14; y++) for (let x = 0; x < 10; x++) { if (y > 10 && Math.abs(x - 4.5) < y - 10) continue; set(bx0 + x, y0 + 7 + y, sh(ramp, x === 0 ? 1 : x === 9 ? 0 : y === 0 ? 4 : 2)); }
+  }
+  if (kind === 'dark') {
+    for (let y = y0; y < fy; y++) for (let x = 6; x < BW - 6; x++) if (dith(x, y) < 0.6 - lightAt(x, y, r) * 0.5) set(x, y, '#07070d');
+    for (let k = 0; k < 4; k++) { const x = 16 + Math.floor(rand(140 + k) * (BW - 32)), y = y0 + 8 + Math.floor(rand(150 + k) * 20); set(x, y, '#c47ae0'); set(x + 3, y, '#c47ae0'); }
+  }
+  if (kind === 'candles') for (let k = 0; k < 10; k++) {
+    const x = k < 5 ? 10 + k * 4 : BW - 30 + (k - 5) * 4, h = 3 + (k * 7) % 4;
+    rect(x, fy - h, 2, h, k % 2 ? '#e8dcb8' : '#fffbe8'); set(x, fy - h - 1, '#ffcd75'); set(x + 1, fy - h - 2, '#ef7d57');
+  }
+  if (kind === 'bones') for (const sx of [20, BW - 26]) {
+    for (let y = 0; y < 5; y++) for (let x = -7 + y; x <= 7 - y; x++) if (hash2(sx + x, y) < 0.8) set(sx + x, fy - 1 - y, hash2(x, sx + y) < 0.5 ? '#e8dcb8' : '#b8a890');
+    disc(sx, fy - 8, 3, (x, y, d) => set(x, y, d > 2.4 ? '#b8a890' : '#fffbe8')); set(sx - 1, fy - 8, '#1a1c2c'); set(sx + 1, fy - 8, '#1a1c2c');
+  }
+  if (kind === 'gears') for (const [gx, gy, rad] of [[26, y0 + 15, 7], [BW - 27, y0 + 19, 5], [BW - 38, y0 + 10, 4]]) {
+    for (let a = 0; a < 360; a += 4) { const t = a * Math.PI / 180, tooth = Math.floor(a / 30) % 2 === 0 ? 1.5 : 0; for (let q = 0; q <= rad + tooth; q++) set(gx + Math.cos(t) * q, gy + Math.sin(t) * q, q > rad - 1 ? sh('metal', 2) : q < 2 ? sh('metal', 3) : sh('metal', 1)); }
+    set(gx, gy, '#1a1c2c');
+  }
+  if (kind === 'runes') {
+    const cx = BW / 2 + 1, cy = y0 + 16;
+    for (let a = 0; a < 360; a += 3) { const t = a * Math.PI / 180; set(cx + Math.cos(t) * 10, cy + Math.sin(t) * 10, '#73eff7'); set(cx + Math.cos(t) * 7, cy + Math.sin(t) * 7, '#41a6f6'); }
+    for (let k = 0; k < 6; k++) { const t = k * Math.PI / 3; set(cx + Math.cos(t) * 10, cy + Math.sin(t) * 10, '#f4f4f4'); for (let q = -2; q <= 2; q++) set(cx + Math.cos(t) * 4 + q * Math.cos(t + 1.6), cy + Math.sin(t) * 4 + q * Math.sin(t + 1.6), '#73eff7'); }
+  }
+  if (kind === 'chains') for (let k = 0; k < 6; k++) {
+    const x = [14, 22, 32, BW - 33, BW - 23, BW - 15][k], len = 8 + (k * 5) % 12;
+    for (let y = 0; y < len; y++) set(x, y0 + 2 + y, y % 3 === 1 ? RAMP.metal[1] : RAMP.metal[3]);
+    rect(x - 2, y0 + 2 + len, 5, 2, RAMP.metal[2]);
+  }
+  if (kind === 'gate') {
+    const cx = BW / 2, w = 18;
+    for (let y = y0 + 4; y < fy; y++) for (let x = -w - 3; x <= w + 3; x++) {
+      const top = y0 + 4 + Math.max(0, Math.round(10 - Math.sqrt(Math.max(0, w * w - x * x)) * 10 / w));
+      if (y < top) continue;
+      const frame = Math.abs(x) > w || y < top + 2;
+      set(cx + x, y, frame ? sh('rock', Math.abs(x) > w + 1 ? 2 : 4) : (x + 40) % 5 === 0 || (y - y0) % 6 === 0 ? RAMP.metal[2] : '#0b0c14');
+    }
+  }
+  if (kind === 'abyss') {
+    for (let x = 30; x < BW - 30; x++) { const d = Math.abs(x - BW / 2) / (BW / 2 - 30); if (d < 0.9) { set(x, fy, '#07070d'); set(x, fy + 1, '#07070d'); if (d < 0.7) set(x, fy + 2, '#07070d'); } else if (hash2(x, 5) < 0.5) set(x, fy, '#07070d'); }
+    for (let k = 0; k < 6; k++) { let x = 20 + Math.floor(rand(200 + k) * (BW - 40)), y = fy - 1; for (let q = 0; q < 8; q++) { set(x, y, '#0b0c14'); y--; x += hash2(k, q) < 0.5 ? 1 : -1; } }
+  }
+  if (kind === 'books') for (const sx of [10, BW - 30]) {
+    rect(sx, y0 + 6, 20, fy - y0 - 6, sh('wood', 1)); rect(sx, y0 + 6, 20, 1, sh('wood', 4));
+    for (let sh2 = 0; sh2 < 4; sh2++) {
+      const yb = y0 + 8 + sh2 * 11; rect(sx + 1, yb + 9, 18, 1, sh('wood', 3));
+      for (let x = 1; x < 19; x++) { const h = 6 + Math.floor(hash2(x + sx, sh2) * 3), c = ['#b13e53', '#3b5dc9', '#38b764', '#ffcd75', '#5d275d'][Math.floor(hash2(sx, x + sh2 * 3) * 5)]; for (let y = 0; y < h; y++) if (yb + 9 - h + y < fy) set(sx + x, yb + 9 - h + y, y === 1 ? '#f4f4f4' : c); }
+    }
+  }
+  if (kind === 'flowers') {
+    for (let x = 7; x < BW - 7; x++) if (hash2(x, r * 3) < 0.22) { const h = 1 + Math.floor(hash2(x, 2) * 3); for (let y = 1; y <= h; y++) set(x, fy - y, '#38b764'); set(x, fy - h - 1, ['#ffc0da', '#f27aaa', '#ffcd75', '#f4f4f4'][Math.floor(hash2(x, 4) * 4)]); }
+    for (let k = 0; k < 7; k++) { const x = 9 + Math.floor(rand(220 + k) * (BW - 18)), len = 4 + Math.floor(rand(230 + k) * 10); for (let y = 0; y < len; y++) set(x + (y % 4 === 3 ? 1 : 0), y0 + 1 + y, y % 5 === 4 ? '#ffc0da' : '#26603f'); }
+  }
+  if (kind === 'crystals') for (const [sx, up] of [[16, 1], [BW - 18, 1], [40, 0], [BW - 44, 0]]) {
+    const base = up ? fy - 1 : y0 + 1;
+    for (const [ox, h] of [[-2, 4], [0, 7], [2, 5]]) for (let y = 0; y < h; y++) { const yy = up ? base - y : base + y, c = y === h - 1 ? '#f4f4f4' : ox < 0 ? '#9b4fc0' : ox > 0 ? '#5d275d' : '#d79cf2'; set(sx + ox, yy, c); set(sx + ox + 1, yy, ox > 0 ? '#5d275d' : '#9b4fc0'); }
+  }
+}
 function drawWorld(sc, nRooms, specials, minH = 0) {
   const H = Math.max(TOP + (nRooms + 1) * PITCH + 8, minH);
   const t = sc.textures.createCanvas('world', BW, H);
@@ -1759,8 +1966,8 @@ function drawWorld(sc, nRooms, specials, minH = 0) {
 
   // 3. 部屋
   for (let r = 0; r <= nRooms; r++) {
-    const y0 = ceilY(r), fy = floorY(r), core = r === coreR, sp = specials[r];
-    const mat = core ? 'core' : sp === 'fog' ? 'fog' : sp === 'chapel' ? 'chapel' : sp === 'vault' ? 'vault' : 'wall';
+    const y0 = ceilY(r), fy = floorY(r), core = r === coreR, RD = core ? {} : (E.ROOMS[specials[r]] || E.ROOMS.basic), sp = RD.deco || null;
+    const mat = core ? 'core' : MATW[RD.mat] || 'wall';
     for (let y = y0; y < fy; y++) for (let x = 6; x < BW - 6; x++) {
       const ry = y - y0, row = Math.floor(ry / 5), off = (row % 2) * 5;
       const bx = (x + off) % 10, by = ry % 5, col = Math.floor((x + off) / 10);
@@ -1829,7 +2036,7 @@ function drawWorld(sc, nRooms, specials, minH = 0) {
       for (let y = 0; y < len; y++) set(x, y0 + 2 + y, y % 3 === 1 ? RAMP.metal[1] : RAMP.metal[2]);
       set(x - 1, y0 + 2 + len, RAMP.metal[2]); set(x + 1, y0 + 2 + len, RAMP.metal[2]); set(x, y0 + 3 + len, RAMP.metal[1]);
     }
-    if (!sp && !core && R(6) < 0.6) { // 旗
+    if ((!sp && !core && R(6) < 0.6) || sp === 'banners') { // 旗
       const bx0 = 85;
       rect(bx0 - 1, y0 + 6, 12, 1, sh('wood', 3));
       for (let y = 0; y < 16; y++) for (let x = 0; x < 10; x++) {
@@ -1846,6 +2053,7 @@ function drawWorld(sc, nRooms, specials, minH = 0) {
       for (const [ex, ey, c] of [[0, -1, '#e8dcb8'], [1, -1, '#fffbe8'], [2, -1, '#e8dcb8'], [3, -1, '#fffbe8'], [1, -2, '#e8dcb8'], [2, -2, '#e8dcb8'], [5, -1, '#b8a890'], [6, -1, '#e8dcb8'], [6, -2, '#fffbe8'], [5, -2, '#e8dcb8']]) set(x + ex, fy + ey, c);
     }
     // 特殊な部屋の飾り
+    if (sp) roomDeco(sp, r, y0, fy, { set, rect, sh, dith, rand: R, lightAt });
     if (sp === 'fog') {
       for (let y = fy - 12; y < fy; y++) for (let x = 6; x < BW - 6; x++) {
         const k = (y - (fy - 12)) / 12 * 0.75 + 0.12 * Math.sin(x / 9 + y / 3);
@@ -2089,6 +2297,17 @@ async function act(e, i) {
       sfx('monster');
       applySnap(e);
       await wait(650);
+      break;
+    }
+    case 'room': {
+      const targets = (e.hits || []).map(h => bt.actors[h]).filter(Boolean);
+      const col = { fire: [239, 125, 87], poison: [56, 183, 100], pit: [26, 28, 44] }[e.fx] || [148, 176, 194];
+      sfx(e.fx || 'pit');
+      fx(() => bt.sc.cameras.main.flash(D(140), ...col));
+      targets.forEach(t => puff(t.spr.x, t.spr.y - 5, e.fx === 'poison' ? 'wisp' : 'poof', 3));
+      applySnap(e);
+      shake(e.fx === 'pit' ? 0.02 : 0.008);
+      await wait(520);
       break;
     }
     case 'info': {
@@ -2481,7 +2700,7 @@ const advKey = cls => cls + '0';
 // ---------- HUD ----------
 function nextHint() {
   const inv = E.inventory(G);
-  const freeTrap = G.rooms.some(r => r.traps.length < r.trapSlots), freeMon = G.rooms.some(r => r.mon == null);
+  const freeTrap = G.rooms.some(r => r.traps.length < r.trapSlots), freeMon = G.rooms.some(r => r.mon == null && !r.noMon);
   if (inv.some(it => (it.kind === 'trap' && freeTrap) || (it.kind === 'mon' && freeMon))) return `手持ちが${inv.length}つある。部屋をタップして配置しよう`;
   const empty = G.rooms.findIndex(r => !r.traps.length && r.mon == null);
   if (empty >= 0) return `部屋${empty + 1}が空っぽ。探索で罠や卵を集めよう`;
@@ -2587,17 +2806,18 @@ function roomSheet(i) {
         ? itemRow(E.getItem(G, id), `<button class="pb" data-a="unplace" data-id="${id}">外す</button>`)
         : '<div class="row"><span class="slot-empty"></span><div class="row-main"><span>罠の空き枠</span></div></div>');
     }
+    const RT = E.roomType(r);
     const monRow = r.mon != null
       ? itemRow(E.getItem(G, r.mon), `<button class="pb" data-a="unplace" data-id="${r.mon}">外す</button>`)
       : '<div class="row"><span class="slot-empty" style="border-radius:50%"></span><div class="row-main"><span>モンスターの空き枠</span></div></div>';
     const inv = E.inventory(G).map(it => {
-      const full = it.kind === 'trap' ? r.traps.length >= r.trapSlots : r.mon != null;
+      const full = it.kind === 'trap' ? r.traps.length >= r.trapSlots : (r.mon != null || r.noMon);
       return itemRow(it, `<button class="pb gold" data-a="place" data-id="${it.id}" data-i="${i}" ${full ? 'disabled' : ''}>置く</button>`);
     }).join('');
-    return `<h2>部屋${i + 1}${r.special ? `<span class="tag">${E.SPECIALS[r.special].name}</span>` : ''}</h2>
-      ${r.special ? `<p class="sub">${E.SPECIALS[r.special].desc}</p>` : ''}
-      <h3>罠 ${r.traps.length}/${r.trapSlots}</h3><div class="list">${trapRows.join('')}</div>
-      <h3>モンスター ${r.mon != null ? 1 : 0}/1</h3><div class="list">${monRow}</div>
+    return `<h2>部屋${i + 1}<span class="tag">${RT.name}</span></h2>
+      <p class="sub">${RT.desc}</p>
+      ${r.trapSlots ? `<h3>罠 ${r.traps.length}/${r.trapSlots}</h3><div class="list">${trapRows.join('')}</div>` : '<p class="sub">この部屋には罠を置けない。</p>'}
+      ${r.noMon ? '<p class="sub">この部屋にはモンスターを置けない。</p>' : `<h3>モンスター ${r.mon != null ? 1 : 0}/1</h3><div class="list">${monRow}</div>`}
       <h3>手持ち</h3><div class="list">${inv || '<p class="sub">手持ちはありません。ほかの部屋から外すか、探索で手に入れよう。</p>'}</div>
       <button class="pb wide" data-a="close">閉じる</button>`;
   };
@@ -2707,7 +2927,7 @@ function shopSheet() {
   if (flow.toolsIdx != null) {
     return `<h2>${ico('i_tools', 'm')}どの部屋を広げる？</h2>
       <p class="sub">大工道具で、選んだ部屋の罠の枠が1つ増える。</p>
-      <div class="list">${G.rooms.map((r, i) => `<button class="pb place" data-a="toolsRoom" data-i="${i}"><span><b>部屋${i + 1}</b><span>罠の枠 ${r.trapSlots} → ${r.trapSlots + 1}</span></span></button>`).join('')}</div>
+      <div class="list">${G.rooms.map((r, i) => `<button class="pb place" data-a="toolsRoom" data-i="${i}" ${E.roomType(r).traps ? '' : 'disabled'}><span><b>部屋${i + 1}（${E.roomType(r).name}）</b><span>${E.roomType(r).traps ? `罠の枠 ${r.trapSlots} → ${r.trapSlots + 1}` : '罠を置けない部屋'}</span></span></button>`).join('')}</div>
       <button class="pb wide" data-a="toolsBack">戻る</button>`;
   }
   const rows = shopToday().map((w, i) => {
@@ -2759,19 +2979,20 @@ function resultSheet() {
     ${hints.map(h => `<div class="note">${esc(h)}</div>`).join('')}
     ${btn}`;
 }
+const ROOM_COL = { wall: '#94b0c2', vault: '#e06c78', fog: '#2c7470', chapel: '#9b4fc0', lava: '#ef7d57', ice: '#73eff7', sand: '#c99256', gold: '#ffcd75', moss: '#38b764', dark: '#c47ae0' };
+function roomCard(id, i) {
+  const R = E.ROOMS[id], col = ROOM_COL[R.mat] || '#414f86';
+  const slots = `${R.traps ? `${ico('i_spike', 's')}×${R.traps}` : '<span class="no">罠なし</span>'} ${R.mon ? `${ico('m_slime0', 's')}×1` : '<span class="no">モンスターなし</span>'}`;
+  const where = R.at === 'front' ? '入口に作る' : R.at === 'back' ? '最深部の手前に作る' : '最深部の手前に追加';
+  return `<button class="rcard" data-a="exCard" data-i="${i}" style="--rc:${col}">
+    <span class="rc-top"><b>${R.name}</b><span class="rc-slot">${slots}</span></span>
+    <span class="rc-desc">${R.desc}</span><span class="rc-where">${where}</span></button>`;
+}
 function expandSheet() {
-  if (flow.widen) {
-    return `<h2>どの部屋を広げる？</h2><p class="sub">選んだ部屋の罠の枠が1つ増える。</p>
-      <div class="list">${G.rooms.map((r, i) => `<button class="pb place" data-a="widen" data-i="${i}"><span><b>部屋${i + 1}</b><span>罠の枠 ${r.trapSlots} → ${r.trapSlots + 1}</span></span></button>`).join('')}</div>
-      <button class="pb wide" data-a="widenBack">戻る</button>`;
-  }
-  const sp = flow.special;
-  return `<h2>ダンジョンを拡張する</h2><p class="sub">報酬 <span class="lv num">${flow.set.gold}G</span> を手に入れた。拡張を1つ選ぼう。</p>
-    <div class="list">
-      <button class="pb place" data-a="exAdd"><span><b>部屋を増やす</b><span>最深部の手前に部屋を追加（罠2・モンスター1）</span></span></button>
-      <button class="pb place" data-a="exWiden"><span><b>部屋を広げる</b><span>今ある部屋の罠の枠を1つ増やす</span></span></button>
-      <button class="pb place green" data-a="exSpecial"><span><b>特殊な部屋「${E.SPECIALS[sp].name}」</b><span>${E.SPECIALS[sp].desc}</span></span></button>
-    </div>`;
+  const cards = G.cards || [];
+  return `<h2>ダンジョンを拡張する</h2><p class="sub">報酬 <span class="lv num">${flow.set ? flow.set.gold : 0}G</span> を手に入れた。部屋カードの山から3枚引いた。1枚選んで部屋を作ろう。</p>
+    <div class="cards">${cards.map(roomCard).join('')}</div>
+    <p class="sub">部屋の種類は全30種。毎回ランダムに3枚が出る。</p>`;
 }
 function heirPanel(m) {
   const n = heirMax(), chosen = m.heir || [];
@@ -2822,6 +3043,8 @@ function helpSheet() {
       <li><span style="color:var(--lime)">探索</span>：行き先を選ぶと3つの候補が見つかる。その中から1つ持ち帰る。</li>
       <li><span style="color:var(--gold)">商人</span>：毎日3つの品が並ぶ。罠・卵のほか、新しい探索先の地図などの特別な品も買える。</li>
     </ul>
+    <h3>本番に勝ったら部屋カード</h3>
+    <p>30種の部屋カードの山から3枚が出る。1枚選んで部屋を作る。罠向き・モンスター向き・冒険者の邪魔をする部屋など、作戦に合わせて選ぼう。</p>
     <h3>強化はいつでも</h3>
     <p>右上の↑ボタンから、お金で罠やモンスターのレベルを上げられる。日は進まない。</p>
     <h3>配置は無料</h3>
@@ -2897,7 +3120,7 @@ function dungeonScene() {
       for (const k in SPR16) { makeTex(sc, k, SPR16[k], null, SP_PAL); makeTex(sc, k + 'w', SPR16[k], '#f4f4f4', SP_PAL); }
       if (sc.textures.exists('world')) sc.textures.remove('world');
       const n = G.rooms.length;
-      const H = drawWorld(sc, n, G.rooms.map(r => r.special).concat([null]), Math.ceil(sc.scale.height / PX));
+      const H = drawWorld(sc, n, G.rooms.map(r => r.type || 'basic').concat([null]), Math.ceil(sc.scale.height / PX));
       bt.worldH = H;
       sc.add.image(0, 0, 'world').setOrigin(0, 0);
       bt.nRooms = n;
@@ -2938,7 +3161,7 @@ function dungeonScene() {
       bt.monList = [];
       G.rooms.forEach((room, r) => {
         const x = Math.round(monX(r));
-        if (room.mon == null) { if (home) dashRect(marks, x - 8, floorY(r) - 16, 16, 16); return; }
+        if (room.mon == null) { if (home && !room.noMon) dashRect(marks, x - 8, floorY(r) - 16, 16, 16); return; }
         const it = E.getItem(G, room.mon), st = E.itemStats(it);
         const y = floorY(r) + (E.MONSTERS[it.type].fly ? -3 : 0), mk = monTex(it.type);
         const spr = sc.add.image(x, y, mk + '0').setOrigin(0.5, 1).setDepth(20).setFlipX(dirOf(r) > 0);
@@ -3204,7 +3427,7 @@ const STORY = {
     ['worried', '勇者は罠のダメージを3割減らしてしまいます。モンスターの力も大事ですよ。'],
     ['happy', 'ここを守り抜けば、このダンジョンは本当に「絶対にクリア出来ないダンジョン」です。マスター、信じてます！'],
   ],
-  cycle2: [['happy', 'やりましたね、マスター！ はじめての本番、撃退です！'], ['normal', '広げた部屋にも、罠とモンスターを置いてくださいね。']],
+  cycle2: [['happy', 'やりましたね、マスター！ はじめての本番、撃退です！'], ['normal', '新しい部屋にも、罠とモンスターを置いてくださいね。'], ['normal', '部屋カードは全部で30種類。どれが出るかは毎回ちがいますよ！']],
   cycle6: [['happy', 'もう50日です！ 勇者パーティーまで、あと半分ですよ！']],
   cycleHero: [
     ['worried', 'マスター……ついに、次の本番は勇者パーティーです。'],
@@ -3396,7 +3619,7 @@ document.addEventListener('click', ev => {
       const set = E.settle(G, res, isBoss);
       flow = { res, set, isBoss };
       if (isBoss && !res.breached) {
-        G.bossesBeaten++; flow.special = E.nextSpecial(rng);
+        G.bossesBeaten++; G.cards = E.drawCards(rng);
         if (G.forecast.hero && !G.storyClear) {
           G.storyClear = true; flow.storyEnd = true;
           const m = loadMeta(); m.clears = (m.clears || 0) + 1; saveMeta(m);
@@ -3414,7 +3637,7 @@ document.addEventListener('click', ev => {
     case 'nextday': nextDay(); break;
     case 'expandOpen':
       if (flow.storyEnd) { flow.storyEnd = false; closeSheet(); talk(STORY.ending, () => { SFX.play('levelup'); openSheet(storyClearSheet); }); break; }
-      flow.widen = false; openSheet(expandSheet); break;
+      openSheet(expandSheet); break;
     case 'talkNext': SFX.play('click'); talkQ.shift(); renderTalk(); break;
     case 'tMeta': flow.titlePanel = 'meta'; showTitle(); break;
     case 'tStory': flow.titlePanel = 'story'; showTitle(); break;
@@ -3437,11 +3660,7 @@ document.addEventListener('click', ev => {
       SFX.play('levelup'); showTitle();
       break;
     }
-    case 'exAdd': E.expand(G, 'add'); finishCycle(); break;
-    case 'exWiden': flow.widen = true; renderSheet(); break;
-    case 'widenBack': flow.widen = false; renderSheet(); break;
-    case 'widen': E.expand(G, 'widen', +el.dataset.i); finishCycle(); break;
-    case 'exSpecial': E.expand(G, 'special', flow.special); finishCycle(); break;
+    case 'exCard': { const id = G.cards && G.cards[+el.dataset.i]; if (!id) break; E.expand(G, 'room', id); G.cards = null; SFX.play('levelup'); finishCycle(); setTimeout(() => toast(`「${E.ROOMS[id].name}」ができた！`), 300); break; }
     case 'gameover': {
       closeSheet();
       const days = E.totalDays(G), dp = E.dpointOf(G), clear = !!G.storyClear;
@@ -3449,7 +3668,7 @@ document.addEventListener('click', ev => {
       break;
     }
     case 'toTitle': closeSheet(); showTitle(); break;
-    case 'tContinue': hideTitle(); SFX.play('start'); if (G.pick && G.pick.key === `${G.cycle}-${G.day}`) openSheet(pickSheet); break;
+    case 'tContinue': hideTitle(); SFX.play('start'); if (G.cards && G.cards.length) { openSheet(expandSheet); break; } if (G.pick && G.pick.key === `${G.cycle}-${G.day}`) openSheet(pickSheet); break;
     case 'tNew': if (G && !G.over && (G.day > 1 || G.cycle > 1)) { flow.confirmNew = true; showTitle(); } else { hideTitle(); SFX.play('start'); restart(); } break;
     case 'tNewYes': hideTitle(); SFX.play('start'); restart(); break;
     case 'tNewNo': flow.confirmNew = false; showTitle(); break;

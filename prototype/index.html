@@ -79,6 +79,8 @@ img.ico.dim { opacity: .35; }
 .hero.clear { color: var(--gold); }
 .rk { color: var(--gold); letter-spacing: -1px; }
 .place .rk { display: inline; font-size: inherit; opacity: 1; }
+.trait { font-size: 11px; padding: 0 5px; color: #ffc0da; box-shadow: inset 0 0 0 2px #a02c50; white-space: nowrap; }
+.trait-d { color: #ffc0da; }
 .place.pick b .sub { display: inline; font-size: 12px; }
 .rk.r2 { color: #73eff7; }
 .rk.r3 { color: #ff8ad8; text-shadow: 0 0 6px rgba(255,138,216,.6); }
@@ -404,16 +406,16 @@ const Engine = (() => {
     hero: { name: '勇者', ch: '勇', hp: [40, 11], atk: [6, 2.4], heal: [2, 1], brave: true, desc: 'とても強い。罠のダメージを3割減らし、仲間も少し回復する' },
   };
   const PLACES = [
-    {"id": "forest", "name": "森", "desc": "木漏れ日の森。動物や植物の魔物が多い", "tier": 1, "unlock": 1, "table": [["trap", "thorn", 10], ["trap", "log", 10], ["trap", "beehive", 10], ["trap", "snare", 10], ["trap", "acorn", 10], ["trap", "sleepshroom", 3], ["trap", "fallentree", 3], ["trap", "whipvine", 3], ["trap", "oldroot", 1], ["mon", "slime", 10], ["mon", "goblin", 10], ["mon", "wolf", 10], ["mon", "bat", 10], ["mon", "kinoko", 10], ["mon", "mandrake", 3], ["mon", "grizzly", 3], ["mon", "hornet", 3], ["mon", "treant", 1]]},
-    {"id": "mine", "name": "廃坑", "desc": "掘り尽くされた鉱山。仕掛けの罠が眠っている", "tier": 1, "unlock": 1, "table": [["trap", "spike", 10], ["trap", "rock", 10], ["trap", "arrow", 10], ["trap", "minecart", 10], ["trap", "torchtrap", 10], ["trap", "pit", 3], ["trap", "saw", 3], ["trap", "barrel", 3], ["trap", "cavein", 1], ["mon", "rat", 10], ["mon", "mole", 10], ["mon", "kobold", 10], ["mon", "orecrab", 10], ["mon", "rockslime", 10], ["mon", "minerghost", 3], ["mon", "cartmimic", 3], ["mon", "rockworm", 3], ["mon", "crystalgolem", 1], ["gold", 40, 6]]},
-    {"id": "cave", "name": "洞窟", "desc": "暗く湿った洞窟。虫や地底の魔物がひそむ", "tier": 1, "unlock": 1, "table": [["trap", "icicle", 10], ["trap", "stalag", 10], ["trap", "batswarm", 10], ["trap", "cobweb", 10], ["trap", "moss", 10], ["trap", "blade", 3], ["trap", "spikewall", 3], ["trap", "darkness", 3], ["trap", "gpendulum", 1], ["mon", "spider", 10], ["mon", "slug", 10], ["mon", "lizardman", 10], ["mon", "glowmoth", 10], ["mon", "cavefrog", 10], ["mon", "orc", 3], ["mon", "eye", 3], ["mon", "troll", 3], ["mon", "basilisk", 1], ["gold", 30, 5]]},
-    {"id": "swamp", "name": "沼地", "desc": "霧の立ちこめる沼。毒と足止めの宝庫", "tier": 1, "unlock": 1, "table": [["trap", "glue", 10], ["trap", "quicksand", 10], ["trap", "swampgas", 10], ["trap", "blowdart", 10], ["trap", "leechpond", 10], ["trap", "flower", 3], ["trap", "vine", 3], ["trap", "acid", 3], ["trap", "toxicfog", 1], ["mon", "zombie", 10], ["mon", "leech", 10], ["mon", "mosquito", 10], ["mon", "mudman", 10], ["mon", "poisonslime", 10], ["mon", "croc", 3], ["mon", "wisp", 3], ["mon", "swampsnake", 3], ["mon", "hydra", 1]]},
-    {"id": "grave", "name": "墓地", "desc": "月夜の墓地。アンデッドと呪いの罠", "tier": 2, "unlock": 2, "table": [["trap", "curse", 10], ["trap", "poison", 10], ["trap", "gravehand", 10], ["trap", "coffin", 10], ["trap", "onibi", 10], ["trap", "mirror", 3], ["trap", "scythe", 3], ["trap", "bell", 3], ["trap", "hellgate", 1], ["mon", "skeleton", 10], ["mon", "ghost", 10], ["mon", "ghoul", 10], ["mon", "crow", 10], ["mon", "skelarcher", 10], ["mon", "vampire", 3], ["mon", "mummy", 3], ["mon", "banshee", 3], ["mon", "lich", 1]]},
-    {"id": "castle", "name": "古城", "desc": "主を失った古城。仕掛けと魔法生物", "tier": 2, "unlock": 2, "table": [["trap", "ice", 10], ["trap", "portcullis", 10], ["trap", "spearwall", 10], ["trap", "chandelier", 10], ["trap", "crossbow", 10], ["trap", "bolt", 3], ["trap", "tchest", 3], ["trap", "cannon", 3], ["trap", "guillotine", 1], ["mon", "livingarmor", 10], ["mon", "imp", 10], ["mon", "cursedoll", 10], ["mon", "candleghost", 10], ["mon", "jester", 10], ["mon", "mimic", 3], ["mon", "golem", 3], ["mon", "gargoyle", 3], ["mon", "darkknight", 1], ["gold", 80, 6]]},
-    {"id": "volcano", "name": "火山", "desc": "煮えたぎる火山。炎の魔物と罠", "tier": 3, "unlock": 3, "table": [["trap", "fire", 10], ["trap", "lavapool", 10], ["trap", "volcbomb", 10], ["trap", "steam", 10], ["trap", "hotfloor", 10], ["trap", "eruption", 3], ["trap", "firepillar", 3], ["trap", "magmarain", 3], ["trap", "furnace", 1], ["mon", "salamander", 10], ["mon", "magma", 10], ["mon", "hellhound", 10], ["mon", "ashbird", 10], ["mon", "lavaturtle", 10], ["mon", "ifrit", 3], ["mon", "lavagolem", 3], ["mon", "firedrake", 3], ["mon", "phoenix", 1], ["gold", 120, 6]]},
-    {"id": "witchwood", "name": "魔女の森", "desc": "魔女が住む森。眠りと呪いの魔法", "tier": 3, "unlock": 3, "table": [["trap", "magiccircle", 10], ["trap", "poisonapple", 10], ["trap", "lostfog", 10], ["trap", "pumpkinbomb", 10], ["trap", "stardust", 10], ["trap", "incense", 3], ["trap", "thundercloud", 3], ["trap", "shadowhand", 3], ["trap", "grandcurse", 1], ["mon", "blackcat", 10], ["mon", "pumpkin", 10], ["mon", "owl", 10], ["mon", "broom", 10], ["mon", "cauldron", 10], ["mon", "witch", 3], ["mon", "shadow", 3], ["mon", "dryad", 3], ["mon", "nightmare", 1]]},
-    {"id": "ruins", "name": "古代遺跡", "desc": "砂に埋もれた遺跡。古代の兵器が残る", "tier": 3, "unlock": 99, "table": [["trap", "stonearrow", 10], ["trap", "sandpit", 10], ["trap", "boulder", 10], ["trap", "tablet", 10], ["trap", "scarabnest", 10], ["trap", "laser", 3], ["trap", "bladecorridor", 3], ["trap", "crushceiling", 3], ["trap", "ancienteye", 1], ["mon", "stonesoldier", 10], ["mon", "scarab", 10], ["mon", "mummycat", 10], ["mon", "sandsnake", 10], ["mon", "guardianorb", 10], ["mon", "sphinx", 3], ["mon", "ancientweapon", 3], ["mon", "pharaoh", 3], ["mon", "titan", 1], ["gold", 100, 6]], "map": true},
-    {"id": "dragonnest", "name": "竜の巣", "desc": "竜が眠る山頂の巣。強力な竜族", "tier": 3, "unlock": 99, "table": [["trap", "scalefloor", 10], ["trap", "bonestake", 10], ["trap", "gempile", 10], ["trap", "breathvent", 10], ["trap", "scalearrow", 10], ["trap", "dragontail", 3], ["trap", "goldslide", 3], ["trap", "roar", 3], ["trap", "kingflame", 1], ["mon", "dragon", 10], ["mon", "dragonegg", 10], ["mon", "dragonfly", 10], ["mon", "dragonewt", 10], ["mon", "gemlizard", 10], ["mon", "wyvern", 3], ["mon", "earthdragon", 3], ["mon", "dragonzombie", 3], ["mon", "dragonking", 1], ["gold", 150, 6]], "map": true},
+    {"id": "forest", "name": "森", "desc": "木漏れ日の森。動物や植物の魔物が多い", "tier": 1, "unlock": 1, "table": [["trap", "thorn", 10], ["trap", "log", 10], ["trap", "beehive", 10], ["trap", "snare", 10], ["trap", "acorn", 10], ["trap", "sleepshroom", 3], ["trap", "fallentree", 3], ["trap", "whipvine", 3], ["trap", "oldroot", 0.4], ["mon", "slime", 10], ["mon", "goblin", 10], ["mon", "wolf", 10], ["mon", "bat", 10], ["mon", "kinoko", 10], ["mon", "mandrake", 3], ["mon", "grizzly", 3], ["mon", "hornet", 3], ["mon", "treant", 0.4]]},
+    {"id": "mine", "name": "廃坑", "desc": "掘り尽くされた鉱山。仕掛けの罠が眠っている", "tier": 1, "unlock": 1, "table": [["trap", "spike", 10], ["trap", "rock", 10], ["trap", "arrow", 10], ["trap", "minecart", 10], ["trap", "torchtrap", 10], ["trap", "pit", 3], ["trap", "saw", 3], ["trap", "barrel", 3], ["trap", "cavein", 0.4], ["mon", "rat", 10], ["mon", "mole", 10], ["mon", "kobold", 10], ["mon", "orecrab", 10], ["mon", "rockslime", 10], ["mon", "minerghost", 3], ["mon", "cartmimic", 3], ["mon", "rockworm", 3], ["mon", "crystalgolem", 0.4], ["gold", 40, 6]]},
+    {"id": "cave", "name": "洞窟", "desc": "暗く湿った洞窟。虫や地底の魔物がひそむ", "tier": 1, "unlock": 1, "table": [["trap", "icicle", 10], ["trap", "stalag", 10], ["trap", "batswarm", 10], ["trap", "cobweb", 10], ["trap", "moss", 10], ["trap", "blade", 3], ["trap", "spikewall", 3], ["trap", "darkness", 3], ["trap", "gpendulum", 0.4], ["mon", "spider", 10], ["mon", "slug", 10], ["mon", "lizardman", 10], ["mon", "glowmoth", 10], ["mon", "cavefrog", 10], ["mon", "orc", 3], ["mon", "eye", 3], ["mon", "troll", 3], ["mon", "basilisk", 0.4], ["gold", 30, 5]]},
+    {"id": "swamp", "name": "沼地", "desc": "霧の立ちこめる沼。毒と足止めの宝庫", "tier": 1, "unlock": 1, "table": [["trap", "glue", 10], ["trap", "quicksand", 10], ["trap", "swampgas", 10], ["trap", "blowdart", 10], ["trap", "leechpond", 10], ["trap", "flower", 3], ["trap", "vine", 3], ["trap", "acid", 3], ["trap", "toxicfog", 0.4], ["mon", "zombie", 10], ["mon", "leech", 10], ["mon", "mosquito", 10], ["mon", "mudman", 10], ["mon", "poisonslime", 10], ["mon", "croc", 3], ["mon", "wisp", 3], ["mon", "swampsnake", 3], ["mon", "hydra", 0.4]]},
+    {"id": "grave", "name": "墓地", "desc": "月夜の墓地。アンデッドと呪いの罠", "tier": 2, "unlock": 2, "table": [["trap", "curse", 10], ["trap", "poison", 10], ["trap", "gravehand", 10], ["trap", "coffin", 10], ["trap", "onibi", 10], ["trap", "mirror", 3], ["trap", "scythe", 3], ["trap", "bell", 3], ["trap", "hellgate", 0.4], ["mon", "skeleton", 10], ["mon", "ghost", 10], ["mon", "ghoul", 10], ["mon", "crow", 10], ["mon", "skelarcher", 10], ["mon", "vampire", 3], ["mon", "mummy", 3], ["mon", "banshee", 3], ["mon", "lich", 0.4]]},
+    {"id": "castle", "name": "古城", "desc": "主を失った古城。仕掛けと魔法生物", "tier": 2, "unlock": 2, "table": [["trap", "ice", 10], ["trap", "portcullis", 10], ["trap", "spearwall", 10], ["trap", "chandelier", 10], ["trap", "crossbow", 10], ["trap", "bolt", 3], ["trap", "tchest", 3], ["trap", "cannon", 3], ["trap", "guillotine", 0.4], ["mon", "livingarmor", 10], ["mon", "imp", 10], ["mon", "cursedoll", 10], ["mon", "candleghost", 10], ["mon", "jester", 10], ["mon", "mimic", 3], ["mon", "golem", 3], ["mon", "gargoyle", 3], ["mon", "darkknight", 0.4], ["gold", 80, 6]]},
+    {"id": "volcano", "name": "火山", "desc": "煮えたぎる火山。炎の魔物と罠", "tier": 3, "unlock": 3, "table": [["trap", "fire", 10], ["trap", "lavapool", 10], ["trap", "volcbomb", 10], ["trap", "steam", 10], ["trap", "hotfloor", 10], ["trap", "eruption", 3], ["trap", "firepillar", 3], ["trap", "magmarain", 3], ["trap", "furnace", 0.4], ["mon", "salamander", 10], ["mon", "magma", 10], ["mon", "hellhound", 10], ["mon", "ashbird", 10], ["mon", "lavaturtle", 10], ["mon", "ifrit", 3], ["mon", "lavagolem", 3], ["mon", "firedrake", 3], ["mon", "phoenix", 0.4], ["gold", 120, 6]]},
+    {"id": "witchwood", "name": "魔女の森", "desc": "魔女が住む森。眠りと呪いの魔法", "tier": 3, "unlock": 3, "table": [["trap", "magiccircle", 10], ["trap", "poisonapple", 10], ["trap", "lostfog", 10], ["trap", "pumpkinbomb", 10], ["trap", "stardust", 10], ["trap", "incense", 3], ["trap", "thundercloud", 3], ["trap", "shadowhand", 3], ["trap", "grandcurse", 0.4], ["mon", "blackcat", 10], ["mon", "pumpkin", 10], ["mon", "owl", 10], ["mon", "broom", 10], ["mon", "cauldron", 10], ["mon", "witch", 3], ["mon", "shadow", 3], ["mon", "dryad", 3], ["mon", "nightmare", 0.4]]},
+    {"id": "ruins", "name": "古代遺跡", "desc": "砂に埋もれた遺跡。古代の兵器が残る", "tier": 3, "unlock": 99, "table": [["trap", "stonearrow", 10], ["trap", "sandpit", 10], ["trap", "boulder", 10], ["trap", "tablet", 10], ["trap", "scarabnest", 10], ["trap", "laser", 3], ["trap", "bladecorridor", 3], ["trap", "crushceiling", 3], ["trap", "ancienteye", 0.4], ["mon", "stonesoldier", 10], ["mon", "scarab", 10], ["mon", "mummycat", 10], ["mon", "sandsnake", 10], ["mon", "guardianorb", 10], ["mon", "sphinx", 3], ["mon", "ancientweapon", 3], ["mon", "pharaoh", 3], ["mon", "titan", 0.4], ["gold", 100, 6]], "map": true},
+    {"id": "dragonnest", "name": "竜の巣", "desc": "竜が眠る山頂の巣。強力な竜族", "tier": 3, "unlock": 99, "table": [["trap", "scalefloor", 10], ["trap", "bonestake", 10], ["trap", "gempile", 10], ["trap", "breathvent", 10], ["trap", "scalearrow", 10], ["trap", "dragontail", 3], ["trap", "goldslide", 3], ["trap", "roar", 3], ["trap", "kingflame", 0.4], ["mon", "dragon", 10], ["mon", "dragonegg", 10], ["mon", "dragonfly", 10], ["mon", "dragonewt", 10], ["mon", "gemlizard", 10], ["mon", "wyvern", 3], ["mon", "earthdragon", 3], ["mon", "dragonzombie", 3], ["mon", "dragonking", 0.4], ["gold", 150, 6]], "map": true},
   ];
   const SPECIALS = {
     fog: { name: '霧の部屋', desc: 'この部屋の罠は盗賊に見破られない' },
@@ -445,9 +447,9 @@ const Engine = (() => {
   }
   // 本番の強さ：100日目（10周目）の勇者パーティーに向けてなだらかに強くなる。11周目からは終わりなき防衛
   function bossSpec(cycle) {
-    const table = [null, [2, 4], [3, 7], [3, 10], [3, 13], [4, 17], [4, 21], [4, 25], [5, 29], [5, 34], [5, 40]];
+    const table = [null, [2, 4], [3, 7], [3, 10], [3, 13], [4, 17], [4, 21], [4, 26], [5, 30], [5, 35], [5, 42]];
     if (cycle <= 10) return { n: table[cycle][0], lv: table[cycle][1] };
-    return { n: Math.min(6, 5 + Math.floor((cycle - 10) / 3)), lv: 40 + 6 * (cycle - 10) };
+    return { n: Math.min(6, 5 + Math.floor((cycle - 10) / 3)), lv: 42 + 6 * (cycle - 10) };
   }
   const classPool = cycle => cycle >= 3 ? ['warrior', 'thief', 'mage', 'priest'] : ['warrior', 'thief', 'mage'];
   const STORY_CYCLE = 10;   // 100日目に勇者パーティーがやってくる
@@ -477,8 +479,89 @@ const Engine = (() => {
   }
 
   const newRoom = (special = null) => ({ traps: [], trapSlots: 2, mon: null, special });
-  function addItem(s, kind, type) {
+
+  // ---- モンスターの特性（手に入れたときに抽選。同じ種類でも使い方が変わる） ----
+  const TRAITS = {
+    tough: { name: '頑丈', desc: 'HP+30%', hp: 0.3 },
+    strong: { name: '怪力', desc: '攻撃+30%', atk: 0.3 },
+    giant: { name: '巨体', desc: 'HP+50%・攻撃-10%', hp: 0.5, atk: -0.1 },
+    nimble: { name: '身軽', desc: '反撃を20%かわす・HP-10%', evade: 0.2, hp: -0.1 },
+    reckless: { name: '捨て身', desc: '攻撃+60%・HP-35%', atk: 0.6, hp: -0.35 },
+    iron: { name: '鉄壁', desc: '受けるダメージ-25%', armor: 0.25 },
+    learner: { name: '勉強家', desc: '得る経験値+50%', learn: 0.5 },
+    bigshot: { name: '大物', desc: 'HP・攻撃+40%。ただし2ターンに1回だけ攻撃', hp: 0.4, atk: 0.4, set: { slow: true } },
+    lucky: { name: '強運', desc: '反撃を10%かわす・10%で会心（ダメージ2倍）', evade: 0.1, crit: 0.1 },
+    hunter: { name: '狩人', desc: 'HPが一番低い相手を狙う', set: { ai: 'weakest' } },
+    thiefkiller: { name: '盗賊狩り', desc: '盗賊を狙い、盗賊へのダメージ1.5倍', set: { ai: 'thief' }, vs: 'thief' },
+    priestkiller: { name: '聖職者狩り', desc: '僧侶を狙い、僧侶へのダメージ1.5倍', set: { ai: 'priest' }, vs: 'priest' },
+    magekiller: { name: '魔導師狩り', desc: '魔法使いを狙い、魔法使いへのダメージ1.5倍', set: { ai: 'mage' }, vs: 'mage' },
+    warriorkiller: { name: '戦士狩り', desc: '戦士を狙い、戦士へのダメージ1.5倍', set: { ai: 'warrior' }, vs: 'warrior' },
+    backstab: { name: '背後狙い', desc: '最後尾を狙う・攻撃+10%', set: { ai: 'back' }, atk: 0.1 },
+    vanguard: { name: '先陣崩し', desc: '先頭を狙う・攻撃+20%', set: { ai: 'front' }, atk: 0.2 },
+    sweeping: { name: 'なぎ払い', desc: '全員を同時に攻撃・攻撃-40%', set: { ai: 'all' }, atk: -0.4 },
+    double: { name: '二回攻撃', desc: '攻撃回数+1・攻撃-30%', hits: 1, atk: -0.3 },
+    triple: { name: '乱れ撃ち', desc: '攻撃回数+2・攻撃-50%', hits: 2, atk: -0.5 },
+    ambush: { name: '待ち伏せ', desc: '最初の一撃が3倍', set: { surprise: true } },
+    warcry: { name: '雄叫び', desc: '出会った瞬間、全員にダメージ', set: { scream: true } },
+    intimidate: { name: '威圧', desc: 'この部屋の冒険者の攻撃-20%', intimidate: 0.2 },
+    stare: { name: '金縛りの眼', desc: '冒険者の最初の反撃を封じる', stare: true },
+    lullaby: { name: '子守唄', desc: '出会った瞬間、1人を眠らせる', lullaby: true },
+    miasma: { name: '瘴気', desc: '出会った瞬間、全員を毒にする', miasma: true },
+    venom: { name: '毒牙', desc: '攻撃で毒を与える', set: { poisonAtk: true } },
+    hex: { name: '呪いの爪', desc: '攻撃した相手の攻撃力を下げる', set: { weakAtk: true } },
+    vampiric: { name: '吸血', desc: '与えたダメージの半分を回復', set: { drain: true } },
+    firebreath: { name: '火の息', desc: '3ターンごとに全員へ炎の息', set: { breath: true } },
+    armorbreak: { name: '鎧砕き', desc: '攻撃した相手は以後モンスターから受けるダメージが増える', armorbreak: true },
+    regen: { name: '再生', desc: '毎ターンHPが10%回復', regen: 0.1 },
+    undying: { name: '不死身', desc: '倒されても1度だけ起き上がる', set: { revive: true } },
+    bomber: { name: '道連れ', desc: '倒されると爆発して全員にダメージ', set: { explode: true } },
+    dodgemaster: { name: '見切り', desc: '反撃を35%かわす・攻撃-15%', evade: 0.35, atk: -0.15 },
+    guard: { name: '守りの構え', desc: '最初の反撃のダメージ半分', guard: true },
+    thorns: { name: 'トゲの体', desc: '受けた反撃の30%を先頭の冒険者に返す', thorns: 0.3 },
+    grit: { name: '根性', desc: '倒れるダメージを1度だけHP1で耐える', grit: true },
+    mend: { name: '自己修復', desc: 'HPが半分を切ると1度だけ40%回復', mend: true },
+    berserk: { name: '背水の陣', desc: 'HPが半分を切ると攻撃1.6倍', berserk: true },
+    critical: { name: '会心', desc: '25%の確率でダメージ2倍', crit: 0.25 },
+    executioner: { name: '処刑人', desc: 'HPが25%以下になった相手にとどめを刺す', execute: 0.25 },
+    frenzy: { name: '狂乱', desc: 'ターンごとに攻撃+15%', frenzy: true },
+    opener: { name: '先手必勝', desc: '最初のターンの攻撃が2倍', opener: true },
+    trapper: { name: '罠使い', desc: 'この部屋の罠のダメージ+25%', trapper: 0.25 },
+    stealth: { name: '隠密', desc: 'この部屋の罠が盗賊に見破られない', stealth: true },
+    cheer: { name: '応援', desc: '次の部屋のモンスターの攻撃+25%', cheer: 0.25 },
+    sticky: { name: 'ねばねば', desc: 'この部屋の冒険者を足止め（最初の攻撃+1回）', sticky: true },
+    greedy: { name: '金運', desc: '戦いに勝つと、倒した数に応じてお金が増える', greedy: true },
+    collector: { name: '宝集め', desc: '参加した戦いの報酬+20%', collector: true },
+    mentor: { name: '師匠', desc: '一緒に戦ったモンスター全員の経験値+20%', mentor: true },
+  };
+  // 元から持っている能力と重なる特性は出さない
+  function rollTrait(type, rng) {
+    const M = MONSTERS[type];
+    const ok = Object.keys(TRAITS).filter(k => {
+      const t = TRAITS[k];
+      if (t.set) for (const f in t.set) { if (f === 'ai' ? M.ai === t.set.ai || M.ai === 'all' : M[f]) return false; }
+      return true;
+    });
+    return ok[Math.floor((rng || Math.random)() * ok.length)];
+  }
+  const traitOf = it => (it && TRAITS[it.trait]) || {};
+  // 特性を合わせた性能
+  function monDef(it) {
+    const M = MONSTERS[it.type], T = traitOf(it);
+    const d = { ...M, ...(T.set || {}) };
+    if (T.hits) d.hits = (M.hits || 1) + T.hits;
+    if (T.evade) d.evade = Math.min(0.7, (M.evade || 0) + T.evade);
+    if (T.armor) d.armor = Math.min(0.7, (M.armor || 0) + T.armor);
+    if (T.regen) d.regen = (M.regen || 0) + T.regen;
+    d.T = T;
+    return d;
+  }
+  function itemStats(it) {
+    const st = monStats(it.type, it.lv), T = traitOf(it);
+    return { hp: Math.max(1, Math.round(st.hp * (1 + (T.hp || 0)))), atk: Math.max(1, Math.round(st.atk * (1 + (T.atk || 0)))) };
+  }
+  function addItem(s, kind, type, rng) {
     const it = { id: s.nextId++, kind, type, lv: 1, exp: 0 };
+    if (kind === 'mon') it.trait = rollTrait(type, rng);
     s.items.push(it);
     return it;
   }
@@ -500,9 +583,10 @@ const Engine = (() => {
     slots: { name: '広い床', max: 1, cost: () => 100, desc: () => 'はじめから全部屋の罠の枠 +1' },
     eye: { name: '目利き', max: 1, cost: () => 150, desc: () => '探索の候補がいつも4つになる' },
     ward: { name: '宝玉の結界', max: 5, cost: l => 50 * (l + 1), desc: l => `本番の冒険者のHP -${6 * l}%` },
+    heir: { name: '継承の書', max: 3, cost: l => 60 * (l + 1), desc: l => `ゲームオーバー後に引き継げる数：モンスター${1 + l}体・罠${1 + l}個` },
   };
   const metaLv = (s, k) => (s.meta && s.meta[k]) || 0;
-  function newGame(rng, meta) {
+  function newGame(rng, meta, heirs) {
     meta = meta || {};
     const s = { v: 1, cycle: 1, day: 1, gold: 100 + 100 * (meta.gold || 0), nextId: 1, items: [], rooms: [newRoom(), newRoom()], bossesBeaten: 0, meta };
     for (let i = 0; i < (meta.rooms || 0); i++) s.rooms.push(newRoom());
@@ -512,6 +596,12 @@ const Engine = (() => {
     slime.lv = spike.lv = 1 + (meta.train || 0);
     s.rooms[0].mon = slime.id;
     s.rooms[0].traps.push(spike.id);
+    for (const h of heirs || []) {
+      if (!(h.kind === 'trap' ? TRAPS : MONSTERS)[h.type]) continue;
+      const it = addItem(s, h.kind, h.type, rng);
+      if (h.trait && TRAITS[h.trait]) it.trait = h.trait;
+      it.heir = true;
+    }
     if (meta.cache) {
       const pool = Object.keys(MONSTERS).filter(k => MONSTERS[k].rank === 2 && PLACES.find(p => p.id === MONSTERS[k].place).tier === 1);
       addItem(s, 'mon', pick(rng, pool));
@@ -587,7 +677,7 @@ const Engine = (() => {
         const d = defs[type], p = PLACES.find(x => x.id === d.place);
         // 行ける場所か、次の周で解放される場所の品だけ。★★★は少なめ
         if (!(isOpen(s, p) || (!p.map && p.unlock <= s.cycle + 1))) continue;
-        if (d.rank === 3 && rng() < 0.6) continue;
+        if (d.rank === 3 && rng() < 0.85) continue;
         const price = RANK_PRICE[d.rank] * (1 + 0.3 * (p.tier - 1));
         items.push({ kind, type, price: Math.round(price / 10 + (rng() - 0.5) * 3) * 10 });
       }
@@ -665,6 +755,7 @@ const Engine = (() => {
       }
     };
     const emptyRooms = [];
+    let cheerBuff = 1, cheerNext = 1;
     ev('start', `${party.length}人の冒険者がダンジョンに入ってきた`, -1, null);
 
     for (let r = 0; r < s.rooms.length; r++) {
@@ -692,9 +783,9 @@ const Engine = (() => {
         if (rep === 1 && room.traps.length && alive().length) ev('info', '冒険者は偽の宝箱に気を取られている…', r, null);
         for (const tid of room.traps) {
           if (!alive().length) break;
-          const it = getItem(s, tid), T = TRAPS[it.type];
+          const it = getItem(s, tid), T = TRAPS[it.type], RT = traitOf(room.mon != null ? getItem(s, room.mon) : null);
           const key = 'i' + it.id, nm = `${T.name} Lv${it.lv}`;
-          if (!T.undetectable && sp !== 'fog') {
+          if (!T.undetectable && sp !== 'fog' && !RT.stealth) {
             const thief = alive().find(a => a.detect > 0 && rng() < a.detect);
             if (thief) {
               detects++;
@@ -702,7 +793,7 @@ const Engine = (() => {
               continue;
             }
           }
-          const d = trapDmg(it.type, it.lv);
+          const d = Math.round(trapDmg(it.type, it.lv) * (RT.trapper && !T.percent ? 1 + RT.trapper : 1));
           let targets;
           const al0 = alive();
           if (T.target === 'all') targets = al0;
@@ -739,30 +830,44 @@ const Engine = (() => {
         }
       }
       if (room.mon != null && alive().length) {
-        const it = getItem(s, room.mon), M = MONSTERS[it.type], st = monStats(it.type, it.lv);
+        const it = getItem(s, room.mon), M = monDef(it), TT = M.T, st0 = itemStats(it);
+        const st = { hp: st0.hp, atk: Math.round(st0.atk * cheerBuff) };
+        cheerBuff = 1;
         const mon = { id: it.id, type: it.type, name: M.name, ch: M.ch, lv: it.lv, hp: st.hp, maxhp: st.hp };
         const key = 'i' + it.id, nm = `${M.name} Lv${it.lv}`;
         let kills = 0;
         ev('mon', `${M.name} Lv${it.lv}が立ちはだかる！`, r, mon);
-        const hitAll = (targets, dmgv) => {
+        let crits = 0, executed = 0;
+        const hitAll = (targets, dmgv, atk) => {
           const dead = [];
           let total = 0;
           for (const a of targets) {
             if (a.hp <= 0) continue;
-            const real = Math.min(a.hp, Math.round(dmgv * (a.vuln || 1)));
+            let dv = dmgv;
+            if (atk && TT.vs && a.cls === TT.vs) dv *= 1.5;
+            if (atk && TT.crit && rng() < TT.crit) { dv *= 2; crits++; }
+            const real = Math.min(a.hp, Math.round(dv * (a.vuln || 1)));
             a.hp -= real; total += real;
             credit(key, nm, 'mon', real, a.hp <= 0);
+            if (atk && TT.execute && a.hp > 0 && a.hp <= a.maxhp * TT.execute) { credit(key, nm, 'mon', a.hp, true); a.hp = 0; executed++; }
             if (a.hp <= 0) { dead.push(a.name); kills++; continue; }
+            if (atk && TT.armorbreak) a.vuln = Math.max(a.vuln || 1, 1.25);
             if (M.poisonAtk) { a.poison = Math.max(a.poison || 0, Math.ceil(st.atk * 0.6)); a.poisonSrc = [key, nm]; }
             if (M.weakAtk) a.weak = Math.min(a.weak || 1, 0.8);
           }
           return { dead, total };
         };
+        // 出会った瞬間の特性
+        if (TT.cheer) cheerNext = 1 + TT.cheer;
+        if (TT.sticky) { stuckRoom = true; ev('trait', `${M.name}のねばねば！ 冒険者の足が止まった`, r, mon); }
+        if (TT.intimidate) ev('trait', `${M.name}の威圧！ 冒険者はひるんでいる`, r, mon);
+        if (TT.lullaby) { const v = pick(rng, alive()); sleepers.add(v.id); ev('trait', `${M.name}の子守唄！ ${v.name}は眠ってしまった`, r, mon); }
+        if (TT.miasma) { alive().forEach(a => { a.poison = Math.max(a.poison || 0, Math.ceil(st.atk * 0.6)); a.poisonSrc = [key, nm]; }); ev('trait', `${M.name}の瘴気！ 全員が毒に冒された`, r, mon); }
         if (M.scream) {
           const tg = alive(), { dead } = hitAll(tg, st.atk * 2);
           ev('scream', `${M.name}の叫び声！ 全員に${st.atk * 2}ダメージ${dead.length ? `。${dead.join('・')}は倒れた` : ''}`, r, mon, { hits: tg.map(a => a.id) });
         }
-        let frozen = frozenRoom, first = true, revived = false;
+        let frozen = frozenRoom || !!TT.stare, first = true, revived = false, firstCounter = true, gritUsed = false, mended = false;
         for (let round = 0; round < 40 && mon.hp > 0 && alive().length; round++) {
           if (M.slow && round % 2 === 1) {
             ev('rest', `${M.name}は力をためている…`, r, mon);
@@ -777,23 +882,30 @@ const Engine = (() => {
               else if (M.ai === 'front') targets = [al[0]];
               else if (M.ai === 'thief') targets = [al.find(a => a.cls === 'thief') || pick(rng, al)];
               else if (M.ai === 'priest') targets = [al.find(a => a.cls === 'priest') || pick(rng, al)];
+              else if (M.ai === 'mage') targets = [al.find(a => a.cls === 'mage') || pick(rng, al)];
+              else if (M.ai === 'warrior') targets = [al.find(a => a.cls === 'warrior' || a.cls === 'hero') || pick(rng, al)];
               else if (M.ai === 'weakest') targets = [al.reduce((m, a) => a.hp < m.hp ? a : m)];
               else targets = [pick(rng, al)];
               const surprise = M.surprise && first;
-              const dmgv = breath ? Math.round(st.atk * 1.5) : st.atk * (surprise ? 3 : 1);
-              const { dead, total } = hitAll(targets, dmgv);
+              let gm = 1;
+              if (TT.berserk && mon.hp < mon.maxhp / 2) gm *= 1.6;
+              if (TT.frenzy) gm *= 1 + 0.15 * round;
+              if (TT.opener && round === 0) gm *= 2;
+              const dmgv = Math.round((breath ? st.atk * 1.5 : st.atk * (surprise ? 3 : 1)) * gm);
+              crits = 0; executed = 0;
+              const { dead, total } = hitAll(targets, dmgv, true);
               let heal = 0;
               if (M.drain && total > 0) { heal = Math.min(mon.maxhp - mon.hp, Math.floor(total / 2)); mon.hp += heal; }
               first = false;
               const verb = breath ? '炎の息' : surprise ? '不意打ち' : M.ai === 'all' ? '魔法' : '攻撃';
-              const extra = (M.poisonAtk ? '。毒に冒された' : '') + (M.weakAtk ? '。力が抜けた' : '');
+              const extra = (crits ? '。会心の一撃！' : '') + (M.poisonAtk ? '。毒に冒された' : '') + (M.weakAtk ? '。力が抜けた' : '') + (TT.armorbreak ? '。鎧が砕けた' : '') + (executed ? '。とどめを刺した' : '');
               ev('matk', `${M.name}の${verb}！ ${targets.map(a => a.name).join('・')}に${dmgv}ダメージ${heal ? `。${heal}吸収した` : ''}${extra}${dead.length ? `。${dead.join('・')}は倒れた` : ''}`, r, mon, { hits: targets.map(a => a.id), surprise, breath });
             }
           }
           if (!alive().length) break;
           if (frozen) {
             frozen = false;
-            ev('frozen', '冒険者は凍えて反撃できない！', r, mon, { hits: alive().map(a => a.id) });
+            ev('frozen', TT.stare && !frozenRoom ? `${M.name}の金縛りの眼！ 冒険者は動けない！` : '冒険者は凍えて反撃できない！', r, mon, { hits: alive().map(a => a.id) });
             continue;
           }
           const fighters = alive().filter(a => !sleepers.has(a.id));
@@ -803,9 +915,21 @@ const Engine = (() => {
             ev('evade', `${M.name}は反撃をかわした！`, r, mon);
           } else {
             let total = fighters.reduce((sum, a) => sum + Math.round(a.atk * (a.weak || 1)), 0);
+            if (TT.intimidate) total = Math.round(total * (1 - TT.intimidate));
             if (M.armor) total = Math.max(1, Math.round(total * (1 - M.armor)));
+            const guarded = TT.guard && firstCounter;
+            if (guarded) total = Math.max(1, Math.round(total / 2));
+            firstCounter = false;
             mon.hp = Math.max(0, mon.hp - total);
-            ev('patk', `冒険者の反撃！ ${M.name}に${total}ダメージ${M.armor ? '（ダメージ軽減）' : ''}`, r, mon, { monHit: true });
+            let note = M.armor ? '（ダメージ軽減）' : guarded ? '（守りの構えで半減）' : '';
+            if (TT.thorns) {
+              const f = fighters[0], rd = Math.min(f.hp, Math.max(1, Math.round(total * TT.thorns)));
+              f.hp -= rd; credit(key, nm, 'mon', rd, f.hp <= 0); if (f.hp <= 0) kills++;
+              note += `。トゲで${f.name}に${rd}ダメージ${f.hp <= 0 ? `。${f.name}は倒れた` : ''}`;
+            }
+            if (mon.hp <= 0 && TT.grit && !gritUsed) { gritUsed = true; mon.hp = 1; note += `。${M.name}は根性で踏みとどまった！`; }
+            if (TT.mend && !mended && mon.hp > 0 && mon.hp < mon.maxhp / 2) { mended = true; const hl = Math.round(mon.maxhp * 0.4); mon.hp = Math.min(mon.maxhp, mon.hp + hl); note += `。自己修復でHPが${hl}回復`; }
+            ev('patk', `冒険者の反撃！ ${M.name}に${total}ダメージ${note}`, r, mon, { monHit: true });
           }
           if (mon.hp <= 0) {
             if (M.revive && !revived) {
@@ -828,6 +952,7 @@ const Engine = (() => {
           priestHeal(r, mon, sp === 'chapel');
         }
         participants.push({ id: it.id, kills });
+        if (cheerNext > 1) { cheerBuff = cheerNext; cheerNext = 1; }
       }
     }
     const survivors = alive();
@@ -840,15 +965,22 @@ const Engine = (() => {
 
   function settle(s, res, isBoss) {
     const exp = [];
+    const ps = res.participants.map(p => getItem(s, p.id)).filter(Boolean);
+    const mentor = ps.some(it => traitOf(it).mentor) ? 1.2 : 1;
     for (const p of res.participants) {
       const it = getItem(s, p.id);
-      const amt = Math.round((5 + 10 * p.kills) * (isBoss ? 2 : 1) * (1 + 0.25 * metaLv(s, 'exp')));
+      if (!it) continue;
+      const amt = Math.round((5 + 10 * p.kills) * (isBoss ? 2 : 1) * (1 + 0.25 * metaLv(s, 'exp')) * mentor * (1 + (traitOf(it).learn || 0)));
       const ups = gainExp(it, amt);
       exp.push({ id: it.id, amt, ups, lv: it.lv });
     }
     let gold = 0;
     if (isBoss) { if (!res.breached) gold = bossReward(s.cycle); }
     else if (!res.breached) gold = res.defeated * raidReward(s.cycle);
+    if (!res.breached) {
+      if (ps.some(it => traitOf(it).collector)) gold = Math.round(gold * 1.2);
+      for (const p of res.participants) { const it = getItem(s, p.id); if (it && traitOf(it).greedy) gold += p.kills * 5 * s.cycle; }
+    }
     s.gold += gold;
     return { gold, exp };
   }
@@ -882,7 +1014,7 @@ const Engine = (() => {
 
   return {
     TRAPS, MONSTERS, CLASSES, PLACES, SPECIALS,
-    trapDmg, monStats, expNeed, upgradeCost, raidReward, bossReward,
+    trapDmg, monStats, itemStats, monDef, TRAITS, rollTrait, traitOf, expNeed, upgradeCost, raidReward, bossReward,
     newGame, makeDailyParty, place, unplace, explore, upgrade, battle, settle, analyze,
     nextSpecial, expand, startNextCycle, getItem, roomOf, inventory, makeAdv,
     isOpen, makeShop, buy, SHOP_SPECIALS, exploreRoll, exploreTake, META, metaLv, totalDays, dpointOf, STORY_CYCLE,
@@ -913,9 +1045,10 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 function itemDef(it) { return it.kind === 'trap' ? E.TRAPS[it.type] : E.MONSTERS[it.type]; }
 function itemStat(it) {
   if (it.kind === 'trap') return `${E.TRAPS[it.type].percent ? `最大HPの${E.trapDmg(it.type, it.lv)}%` : E.trapDmg(it.type, it.lv) + 'ダメージ'}・${itemDef(it).desc}`;
-  const st = E.monStats(it.type, it.lv);
-  return `HP${st.hp}・攻撃${st.atk}・${itemDef(it).desc}`;
+  const st = E.itemStats(it), T = E.traitOf(it);
+  return `HP${st.hp}・攻撃${st.atk}・${itemDef(it).desc}${T.name ? `<br><span class="trait-d">特性「${T.name}」：${T.desc}</span>` : ''}`;
 }
+const traitTag = it => (it.kind === 'mon' && E.traitOf(it).name ? ` <span class="trait">${E.traitOf(it).name}</span>` : '');
 
 // ---------- 効果音（ブラウザで合成。音声ファイルは使わない） ----------
 const SFX = (() => {
@@ -1922,6 +2055,13 @@ async function act(e, i) {
       await lineUp(startX(r) + dirOf(r) * 26);
       break;
     }
+    case 'trait': {
+      if (bt.curMon) { bubble(bt.curMon, 'b_ex'); fx(() => bt.sc.tweens.add({ targets: bt.curMon.spr, y: bt.curMon.spr.y - 3, duration: D(100), yoyo: true })); }
+      sfx('monster');
+      applySnap(e);
+      await wait(650);
+      break;
+    }
     case 'info': {
       alive().forEach(a => bubble(a, 'b_gold'));
       await wait(700);
@@ -2400,11 +2540,11 @@ function toast(msg) {
   clearTimeout(toast.t);
   toast.t = setTimeout(() => { $('#toast-root').innerHTML = ''; }, 2600);
 }
-const itemRow = (it, right, stat) => `<div class="row">${ico(itemKey(it))}<div class="row-main"><b>${stars(itemDef(it).rank)} ${itemDef(it).name} <span class="lv">Lv${it.lv}</span></b><span>${stat || itemStat(it)}</span></div>${right || ''}</div>`;
+const itemRow = (it, right, stat) => `<div class="row">${ico(itemKey(it))}<div class="row-main"><b>${stars(itemDef(it).rank)} ${itemDef(it).name} <span class="lv">Lv${it.lv}</span>${traitTag(it)}${it.heir ? ' <span class="tag">引き継ぎ</span>' : ''}</b><span>${stat || itemStat(it)}</span></div>${right || ''}</div>`;
 function upgradePreview(it) {
   const up = s => `<span style="color:var(--lime)">${s}</span>`;
   if (it.kind === 'trap') { const pc = E.TRAPS[it.type].percent ? '%' : ''; return `ダメージ ${E.trapDmg(it.type, it.lv)}${pc} → ${up(E.trapDmg(it.type, it.lv + 1) + pc)}`; }
-  const a = E.monStats(it.type, it.lv), b = E.monStats(it.type, it.lv + 1);
+  const a = E.itemStats(it), b = E.itemStats({ ...it, lv: it.lv + 1 });
   return `HP ${a.hp} → ${up(b.hp)}・攻撃 ${a.atk} → ${up(b.atk)}`;
 }
 
@@ -2482,6 +2622,7 @@ function exploreSheet() {
 function exploreResultSheet(place, results) {
   const fn = () => `<h2>${place.name}の探索結果</h2>
     <div class="gain">${results.map(r => `<div class="gain-item">${ico(itemKey(r), 'l')}<span>${stars(itemDef(r).rank)}<br>${itemDef(r).name}${r.kind === 'mon' ? '<br><span class="sub">卵から孵った</span>' : ''}</span></div>`).join('')}</div>
+    ${results.filter(r => r.kind === 'mon').map(r => `<div class="note good">特性「${E.traitOf(r).name}」：${E.traitOf(r).desc}</div>`).join('')}
     <p class="sub">部屋をタップして配置しよう。</p>
     <button class="pb gold wide" data-a="nextday">次の日へ</button>`;
   fn.locked = true;
@@ -2491,11 +2632,11 @@ function exploreResultSheet(place, results) {
 function pickSheet() {
   const pk = G.pick, place = E.PLACES.find(p => p.id === pk.place);
   const rows = pk.cands.map((c, i) => {
-    const it = { kind: c.kind, type: c.type, lv: 1, exp: 0 }, d = itemDef(it);
+    const it = { kind: c.kind, type: c.type, lv: 1, exp: 0, trait: null }, d = itemDef(it);
     return `<button class="pb place pick" data-a="take" data-i="${i}">${ico(itemKey(it))}<span><b>${stars(d.rank)} ${d.name}${c.kind === 'mon' ? '<span class="sub">（卵）</span>' : ''}</b><span>${itemStat(it)}</span></span></button>`;
   }).join('');
   return `<h2>${ico(PLACE_ICON[place.id], 'm')}${place.name}で見つけた</h2>
-    <p class="sub">${pk.cands.length}つの中から<span class="lv">1つだけ</span>持ち帰れる。</p>
+    <p class="sub">${pk.cands.length}つの中から<span class="lv">1つだけ</span>持ち帰れる。モンスターの特性は、持ち帰ったときに決まる。</p>
     ${pk.charm ? '<div class="note good">幸運のお守りの効果で、候補が1つ増えた！</div>' : ''}
     <div class="list">${rows}</div>`;
 }
@@ -2525,7 +2666,7 @@ function doBuy(i, arg) {
   flow.shopBought = (flow.shopBought || 0) + 1;
   const w = r.ware, f = wareInfo(w);
   SFX.play(r.item ? 'item' : 'coin');
-  if (r.item) toast(`${itemDef(r.item).name}を手に入れた。部屋をタップして配置しよう`);
+  if (r.item) toast(`${itemDef(r.item).name}を手に入れた${r.item.kind === 'mon' ? `（特性「${E.traitOf(r.item).name}」）` : ''}。部屋をタップして配置しよう`);
   else if (w.kind === 'map') toast(`${f.name}を手に入れた。探索先に加わった！`);
   else if (w.kind === 'letter') toast('本番の冒険者の正体がわかった！予告欄をタップしよう');
   else if (w.kind === 'tools') toast(`部屋${arg + 1}の罠の枠が1つ増えた`);
@@ -2603,6 +2744,20 @@ function expandSheet() {
       <button class="pb place green" data-a="exSpecial"><span><b>特殊な部屋「${E.SPECIALS[sp].name}」</b><span>${E.SPECIALS[sp].desc}</span></span></button>
     </div>`;
 }
+function heirPanel(m) {
+  const n = heirMax(), chosen = m.heir || [];
+  const pickedIds = new Set(chosen.map(h => h.id));
+  const list = kind => G.items.filter(it => it.kind === kind).sort((a, b) => itemDef(b).rank - itemDef(a).rank || b.lv - a.lv);
+  const cnt = kind => chosen.filter(h => h.kind === kind).length;
+  const row = it => {
+    const on = pickedIds.has(it.id), full = !on && cnt(it.kind) >= n;
+    return `<div class="row">${ico(itemKey(it))}<div class="row-main"><b>${stars(itemDef(it).rank)} ${itemDef(it).name}${traitTag(it)}</b><span>${it.kind === 'mon' ? `特性「${E.traitOf(it).name}」：${E.traitOf(it).desc}` : itemDef(it).desc}</span></div>
+      <button class="pb ${on ? 'gold' : ''}" data-a="heir" data-id="${it.id}" ${full ? 'disabled' : ''}>${on ? '選択中' : '選ぶ'}</button></div>`;
+  };
+  return `<h3>次のゲームに引き継ぐ（Lvは1に戻る。特性とランクはそのまま）</h3>
+    <p class="sub">モンスター ${cnt('mon')}/${n}体・罠 ${cnt('trap')}/${n}個（D・POINTの「継承の書」で増やせる）</p>
+    <div class="list">${list('mon').map(row).join('')}${list('trap').map(row).join('')}</div>`;
+}
 function gameOverSheet() {
   const dp = awardDP(), m = loadMeta(), days = E.totalDays(G);
   return `<div class="hero lose">ゲームオーバー</div>
@@ -2611,6 +2766,7 @@ function gameOverSheet() {
       ${G.storyClear ? '<dt>ストーリークリア</dt><dd class="num">+100</dd>' : ''}
       <dt>手に入れたD・POINT</dt><dd class="num" style="color:#ffc0da">${dp}</dd><dt>所持D・POINT</dt><dd class="num">${m.dp}</dd></dl>
     <p class="sub">最高記録：${m.bestDays}日目まで${m.clears ? `・ストーリークリア${m.clears}回` : ''}</p>
+    ${heirPanel(m)}
     <button class="pb gold wide" data-a="toMeta">D・POINTで強化する</button>
     <button class="pb wide" data-a="restart">そのまま最初から挑戦する</button>
     <button class="pb wide" data-a="toTitle">タイトルへ</button>`;
@@ -2754,7 +2910,7 @@ function dungeonScene() {
       G.rooms.forEach((room, r) => {
         const x = Math.round(monX(r));
         if (room.mon == null) { if (home) dashRect(marks, x - 8, floorY(r) - 16, 16, 16); return; }
-        const it = E.getItem(G, room.mon), st = E.monStats(it.type, it.lv);
+        const it = E.getItem(G, room.mon), st = E.itemStats(it);
         const y = floorY(r) + (E.MONSTERS[it.type].fly ? -3 : 0), mk = monTex(it.type);
         const spr = sc.add.image(x, y, mk + '0').setOrigin(0.5, 1).setDepth(20).setFlipX(dirOf(r) > 0);
         const m = { spr, key: mk, type: it.type, isMon: true, hp: st.hp, maxhp: st.hp, flashUntil: 0 };
@@ -3117,14 +3273,17 @@ function nextDay() {
     else toast('今日は本番の冒険者がやってくる。配置を確認しよう。');
   }
 }
+function heirMax() { return 1 + (loadMeta().lv.heir || 0); }
 function restart() {
   const m = loadMeta();
-  G = E.newGame(rng, Object.assign({}, m.lv));
+  const heirs = m.heir || [];
+  G = E.newGame(rng, Object.assign({}, m.lv), heirs);
+  m.heir = []; saveMeta(m);
   flow = {};
   homeScroll = -1e9;
   save();
   goHome();
-  if (m.runs) talk(STORY.introAgain(m));
+  if (m.runs) talk(STORY.introAgain(m).concat(heirs.length ? [['happy', `前のダンジョンから「${heirs.map(h => (h.kind === 'trap' ? E.TRAPS : E.MONSTERS)[h.type].name).join('」「')}」を連れてきました！ 手持ちに入っていますよ。`]] : []));
   else talk(STORY.introFirst, () => openSheet(helpSheet));
 }
 function finishCycle() {
@@ -3232,6 +3391,16 @@ document.addEventListener('click', ev => {
     case 'tStory': flow.titlePanel = 'story'; showTitle(); break;
     case 'tBack': flow.titlePanel = null; showTitle(); break;
     case 'toMeta': closeSheet(); flow.titlePanel = 'meta'; showTitle(); break;
+    case 'heir': {
+      const m = loadMeta(), it = E.getItem(G, +el.dataset.id);
+      if (!it) break;
+      m.heir = m.heir || [];
+      const i = m.heir.findIndex(h => h.id === it.id);
+      if (i >= 0) m.heir.splice(i, 1);
+      else if (m.heir.filter(h => h.kind === it.kind).length < heirMax()) m.heir.push({ id: it.id, kind: it.kind, type: it.type, trait: it.trait || null });
+      saveMeta(m); renderSheet();
+      break;
+    }
     case 'metaBuy': {
       const m = loadMeta(), k = el.dataset.k, d = E.META[k], lv = m.lv[k] || 0;
       if (lv >= d.max || m.dp < d.cost(lv)) break;
@@ -3260,6 +3429,7 @@ document.addEventListener('click', ev => {
 
 G = load();
 if (!G) { G = E.newGame(rng); save(); }
+G.items.forEach(it => { if (it.kind === 'mon' && !it.trait) it.trait = E.rollTrait(it.type, rng); });
 goHome();
 showTitle();
 </script>

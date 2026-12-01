@@ -1692,6 +1692,7 @@ const SFX = (() => {
     choose: c => notes(c, [784, 1047, 1319, 1568], 'square', 0.05, 0.055),
   };
   return {
+    audio: ctx,
     play(name) {
       if (!on || !P[name]) return;
       const now = performance.now();
@@ -2998,13 +2999,13 @@ async function act(e, i) {
       bt.slow = 1;
       await wait(400);
       showBanner('突破された…', 'lose');
-      sfx('lose');
+      if (!BGM.jingle('lose')) sfx('lose');
       break;
     }
     case 'win': {
       await wait(250);
       showBanner(bt.isBoss ? 'ダンジョン防衛成功！' : '撃退！', 'win');
-      sfx('win');
+      if (!BGM.jingle(bt.isBoss ? 'bigwin' : 'win')) sfx('win');
       if (bt.isBoss) fx(() => {
         const cam = sc.cameras.main, cx = cam.midPoint.x, cy = cam.midPoint.y;
         for (let k = 0; k < 24; k++) {
@@ -3219,6 +3220,7 @@ function render() {
   $('#bottom').innerHTML = battle ? battleBottom() : homeBottom();
   renderHint();
   if (!battle) { animateGold(); recordSeen(); }
+  syncBGM();
 }
 const revealDay = () => (E.metaLv(G, 'scout') ? 4 : 7);
 const revealed = () => G.day >= revealDay() || !!G.forecast.revealed;
@@ -3293,6 +3295,7 @@ function renderSheet() {
   const old = $('#sheet-root .sheet:not(.gone)'), top = old ? old.scrollTop : 0;
   const x = canDismiss() ? '<button class="pb xbtn" data-a="close" aria-label="閉じる">×</button>' : '';
   $('#sheet-root').innerHTML = `<div class="scrim ${sheetFresh ? 'enter' : ''}" data-a="scrim"><div class="win sheet" role="dialog" aria-modal="true">${x}${sheetFn()}</div></div>`;
+  syncBGM();
   if (sheetFresh) countUp($('#sheet-root .sheet'));
   sheetFresh = false;
   if (old) $('#sheet-root .sheet').scrollTop = top;
@@ -3305,6 +3308,7 @@ function closeSheet() {
     clearTimeout(renderSheet.t);
     renderSheet.t = setTimeout(() => { if (!sheetFn) $('#sheet-root').innerHTML = ''; }, 170);
   } else if (!sc) $('#sheet-root').innerHTML = '';
+  syncBGM();
   if (homeDirty && bt && bt.mode === 'home') { homeDirty = false; restartScene(); }
 }
 function toast(msg) {
@@ -3323,10 +3327,226 @@ function upgradePreview(it) {
 
 
 // ---------- 設定（この端末に保存） ----------
+// （BGMの設定もここ。BGMの本体は下の「BGM」）
 const OPT_KEY = 'impossible-dungeon-opt';
-const OPT = (() => { const d = { raidSkip: false, textSpeed: 'normal', vibrate: true }; try { return Object.assign(d, JSON.parse(localStorage.getItem(OPT_KEY)) || {}); } catch (e) { return d; } })();
+const OPT = (() => { const d = { raidSkip: false, textSpeed: 'normal', vibrate: true, bgm: true, bgmVol: 1 }; try { return Object.assign(d, JSON.parse(localStorage.getItem(OPT_KEY)) || {}); } catch (e) { return d; } })();
 function saveOpt() { try { localStorage.setItem(OPT_KEY, JSON.stringify(OPT)); } catch (e) {} }
 const buzz = pat => { if (OPT.vibrate && navigator.vibrate) try { navigator.vibrate(pat); } catch (e) {} };
+// ---------- BGM（場面ごとのオリジナル曲。ブラウザで合成するチップチューン） ----------
+// 書き方：メロディは「音名オクターブ/長さ(16分音符の数)」、r は休み。コードは1小節に1つ
+const SONGS = {
+  // タイトル：イ短調。少し暗いけれど勇ましい「挑戦」の曲
+  title: { bpm: 112, lead: 0.25, echo: true, bass: 'root8', arp: 'arp16', drums: 'rock',
+    chords: 'Am Am F G Am Am F E F G Em Am Dm Dm E E',
+    mel: 'A4/4 C5/2 E5/2 A5/6 G5/2 | E5/4 D5/2 C5/2 D5/4 E5/4 | F5/6 E5/2 D5/4 C5/4 | D5/8 B4/4 G4/4 | A4/4 C5/2 E5/2 A5/6 B5/2 | C6/4 B5/2 A5/2 G5/4 E5/4 | F5/4 A5/4 G5/2 F5/2 E5/4 | E5/8 G#5/4 B5/4 | A5/6 G5/2 F5/4 C5/4 | D5/6 E5/2 F5/4 G5/4 | E5/6 D5/2 B4/4 G4/4 | A4/12 r/4 | D5/4 F5/4 A5/4 G5/2 F5/2 | E5/4 F5/4 D5/8 | E5/4 G#5/4 B5/4 D6/4 | C6/2 B5/2 A5/2 G#5/2 B5/8' },
+  // ダンジョン（ふだんの日）：ヘ長調。夜の地下で準備をする、のんびりしたオルゴール風
+  home: { bpm: 92, lead: 0.125, echo: true, bass: 'half', arp: 'arp8', drums: 'soft',
+    chords: 'F C Dm Bb F C Bb C Dm Am Bb F Gm C F C',
+    mel: 'C5/4 A4/4 F5/6 E5/2 | D5/4 C5/4 G4/8 | A4/4 D5/4 F5/4 E5/2 D5/2 | D5/8 C5/4 Bb4/4 | A4/4 C5/4 F5/4 A5/4 | G5/6 F5/2 E5/4 C5/4 | D5/4 F5/4 Bb5/4 A5/2 G5/2 | G5/12 r/4 | F5/6 E5/2 D5/4 A4/4 | C5/6 D5/2 A4/4 E4/4 | F4/4 Bb4/4 D5/4 F5/4 | E5/6 F5/2 C5/8 | Bb4/4 D5/4 G5/6 F5/2 | E5/4 G5/4 C6/4 Bb5/4 | A5/8 F5/4 C5/4 | E5/4 D5/4 C5/4 G4/4' },
+  // 本番の日（10日目）：ニ短調。迫ってくる緊張感
+  tension: { bpm: 104, lead: 0.5, echo: false, bass: 'pulse8', arp: 'stab', drums: 'march',
+    chords: 'Dm Dm Bb A Dm Dm Gm A',
+    mel: 'D5/6 F5/2 A5/8 | G5/4 F5/4 E5/4 F5/4 | D5/12 r/4 | C#5/4 E5/4 A5/8 | D6/6 C6/2 A5/8 | Bb5/4 A5/4 G5/4 F5/4 | G5/4 Bb5/4 D6/4 C6/2 Bb5/2 | A5/8 C#5/8' },
+  // 商人：ト長調。はずむような買い物の曲
+  shop: { bpm: 120, lead: 0.25, echo: false, bass: 'bounce', arp: 'stab', drums: 'swing',
+    chords: 'G Em C D G Em Am D',
+    mel: 'B4/2 D5/2 G5/4 F#5/2 G5/2 A5/4 | B5/4 G5/4 E5/8 | E5/2 G5/2 C6/4 B5/2 A5/2 G5/4 | F#5/4 A5/4 D5/8 | B4/2 D5/2 G5/4 B5/2 A5/2 G5/4 | E5/4 G5/4 B5/4 D6/4 | C6/4 B5/2 A5/2 E5/4 F#5/4 | A5/8 D5/4 r/4' },
+  // 冒険者の襲来（毎日）：ホ短調。軽快な戦闘曲
+  raid: { bpm: 144, lead: 0.25, echo: false, bass: 'root8', arp: 'arp16', drums: 'rock',
+    chords: 'Em C D Em Em C D B',
+    mel: 'E5/2 E5/2 G5/2 B5/2 A5/4 G5/4 | E5/2 G5/2 C6/4 B5/4 G5/4 | F#5/2 A5/2 D6/4 C6/2 B5/2 A5/4 | B5/8 G5/4 E5/4 | E5/2 E5/2 G5/2 B5/2 E6/4 D6/4 | C6/2 B5/2 A5/2 G5/2 E5/4 G5/4 | F#5/4 A5/4 D6/4 F#6/4 | D#6/6 B5/2 F#5/4 D#5/4' },
+  // 本番の冒険者：ハ短調。激しいボス戦
+  boss: { bpm: 156, lead: 0.5, echo: false, bass: 'gallop', arp: 'arp16', drums: 'drive',
+    chords: 'Cm Cm Ab Bb Cm Cm Ab G Fm Fm Cm Cm Ab Bb G G',
+    mel: 'C5/2 C5/2 Eb5/2 G5/2 C6/4 Bb5/4 | G5/4 Eb5/4 F5/2 G5/2 Eb5/4 | Ab5/6 G5/2 F5/4 Eb5/4 | D5/4 F5/4 Bb5/8 | C6/2 C6/2 Bb5/2 G5/2 C6/4 D6/4 | Eb6/6 D6/2 C6/4 G5/4 | Ab5/4 C6/4 Eb6/4 D6/2 C6/2 | B5/8 D6/4 G6/4 | F5/4 Ab5/4 C6/6 Bb5/2 | Ab5/4 G5/4 F5/4 C5/4 | Eb5/4 G5/4 C6/6 D6/2 | Eb6/12 r/4 | C6/4 Ab5/4 Eb5/4 Ab5/4 | D6/4 Bb5/4 F5/4 Bb5/4 | B5/4 D6/4 F6/4 D6/4 | G6/2 F6/2 D6/2 B5/2 G5/8' },
+  // 勇者パーティー（100日目）：嬰ヘ短調。最終決戦
+  hero: { bpm: 164, lead: 0.5, echo: true, bass: 'gallop', arp: 'arp16', drums: 'drive',
+    chords: 'F#m D E F#m Bm C#m D C# F#m D E F#m Bm E F#m F#m',
+    mel: 'F#5/4 C#6/4 A5/2 B5/2 C#6/4 | D6/6 C#6/2 B5/4 A5/4 | G#5/2 B5/2 E6/4 D6/2 C#6/2 B5/4 | C#6/8 A5/4 F#5/4 | B5/4 D6/4 F#6/6 E6/2 | E6/4 C#6/4 G#5/4 C#6/4 | D6/4 F#6/4 A6/4 F#6/4 | F6/6 C#6/2 G#5/8 | F#6/2 F#6/2 E6/2 C#6/2 A5/4 C#6/4 | D6/4 F#6/4 D6/2 C#6/2 B5/4 | B5/4 E6/4 G#6/4 E6/4 | C#6/8 F#6/8 | D6/6 C#6/2 B5/4 F#5/4 | G#5/4 B5/4 E6/4 D6/4 | C#6/4 A5/4 F#5/4 A5/4 | F#5/12 r/4' },
+  // ゲームオーバー：イ短調。静かでさみしい
+  gameover: { bpm: 72, lead: 0.125, echo: true, bass: 'hold', arp: 'arp8', drums: null,
+    chords: 'Am F C E Am Dm E Am',
+    mel: 'E5/8 C5/4 A4/4 | F5/8 E5/4 C5/4 | E5/6 D5/2 C5/8 | B4/12 r/4 | A4/4 C5/4 E5/8 | F5/6 E5/2 D5/8 | E5/4 G#4/4 B4/8 | A4/16' },
+  // ストーリークリア：ハ長調。あたたかいエンディング
+  ending: { bpm: 100, lead: 0.25, echo: true, bass: 'half', arp: 'arp8', drums: 'soft',
+    chords: 'C G Am Em F C Dm G',
+    mel: 'E5/4 G5/4 C6/6 B5/2 | B5/4 A5/4 G5/8 | A5/4 C6/4 E6/6 D6/2 | B5/12 r/4 | A5/4 C6/4 F6/6 E6/2 | E6/4 D6/4 C6/8 | D6/4 F6/4 A5/4 C6/4 | B5/8 D6/8' },
+};
+// 1回だけ鳴らす曲（勝ち・負け）
+const JINGLES = {
+  win: { bpm: 150, lead: 0.25, chords: 'C C G C', bass: 'hold', arp: 'pad',
+    mel: 'C5/2 E5/2 G5/2 C6/2 r/2 G5/2 C6/4 | D6/2 C6/2 B5/2 A5/2 G5/8 | F5/2 A5/2 D6/2 F6/2 E6/2 D6/2 B5/4 | C6/12 r/4' },
+  bigwin: { bpm: 144, lead: 0.5, echo: true, chords: 'C C F G C', bass: 'hold', arp: 'pad', drums: 'roll',
+    mel: 'G4/2 C5/2 E5/2 G5/2 C6/4 G5/4 | E6/12 D6/2 C6/2 | A5/4 C6/4 F6/8 | F6/4 E6/4 D6/4 B5/4 | C6/16' },
+  lose: { bpm: 100, lead: 0.125, chords: 'Am Dm E Am', bass: 'hold', arp: 'pad',
+    mel: 'E5/4 D5/4 C5/4 B4/4 | A4/4 F4/4 D5/8 | G#4/4 B4/4 E4/8 | A3/16' },
+};
+const BGM = (() => {
+  let ac = null, master = null, cur = null, want = null, unlocked = false, timer = null;
+  const waves = {};
+  const N = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const Q = { '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11], dim: [0, 3, 6], sus4: [0, 5, 7] };
+  const midiOf = t => { const m = /^([A-G])([b#]?)(-?\d)$/.exec(t); return 12 * (+m[3] + 1) + N[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0); };
+  const chordOf = t => { const m = /^([A-G][b#]?)(m7|maj7|m|7|dim|sus4)?$/.exec(t); const r = midiOf(m[1] + '0') % 12; return { root: r, tones: Q[m[2] || ''].map(i => r + i) }; };
+  const DRUMS = {
+    rock: { k: 'x.......x.x.....', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
+    soft: { k: 'x...............', s: '................', h: '..x...x...x...x.' },
+    march: { k: 'x...x...x...x...', s: '............x.xx', h: '..x...x...x...x.' },
+    swing: { k: 'x.......x.......', s: '....x.......x...', h: 'x..xx..xx..xx..x' },
+    drive: { k: 'x.x.x.x.x.x.x.x.', s: '....x.......x...', h: 'xxxxxxxxxxxxxxxx' },
+    roll: { k: 'x...............', s: 'x.x.x.x.xxxxxxxx', h: '................' },
+  };
+  // 曲を音符の列にする
+  function compile(S) {
+    const chords = S.chords.split(/\s+/).map(chordOf), bars = chords.length, len = bars * 16;
+    const ev = Array.from({ length: len }, () => []);
+    let st = 0;
+    S.mel.replace(/\|/g, ' ').trim().split(/\s+/).forEach(tok => {
+      const [n, d] = tok.split('/'), dur = +d;
+      if (n !== 'r') { ev[st % len].push({ v: 'lead', m: midiOf(n), d: dur }); if (S.echo) ev[(st + 3) % len].push({ v: 'echo', m: midiOf(n), d: Math.min(dur, 4) }); }
+      st += dur;
+    });
+    chords.forEach((c, b) => {
+      const o = b * 16, R = 36 + c.root, F = R + 7;
+      const B = (i, m, d) => ev[o + i].push({ v: 'bass', m, d });
+      if (S.bass === 'root8') for (let i = 0; i < 16; i += 2) B(i, i % 4 ? R + 12 : R, 2);
+      else if (S.bass === 'pulse8') for (let i = 0; i < 16; i += 2) B(i, R, 1);
+      else if (S.bass === 'half') { B(0, R, 6); B(8, F, 6); }
+      else if (S.bass === 'hold') B(0, R, 16);
+      else if (S.bass === 'gallop') for (let i = 0; i < 16; i += 4) { B(i, R, 2); B(i + 2, R, 1); B(i + 3, i === 12 ? F : R, 1); }
+      else if (S.bass === 'bounce') { B(0, R, 2); B(4, F, 2); B(8, R + 12, 2); B(12, F, 2); }
+      const tones = c.tones.map(t => 60 + (t % 12)).sort((a, b2) => a - b2);
+      const A = (i, m, d) => ev[o + i].push({ v: 'arp', m, d });
+      if (S.arp === 'arp16') for (let i = 0; i < 16; i++) A(i, tones[i % tones.length] + (i % 8 >= tones.length * 2 ? 12 : 0), 1);
+      else if (S.arp === 'arp8') for (let i = 0; i < 16; i += 2) A(i, tones[(i / 2) % tones.length], 2);
+      else if (S.arp === 'stab') for (const i of [2, 6, 10, 14]) tones.forEach(m => A(i, m, 1));
+      else if (S.arp === 'pad') tones.forEach(m => A(0, m, 15));
+      const D = S.drums && DRUMS[S.drums];
+      if (D) for (let i = 0; i < 16; i++) {
+        const fill = b === bars - 1 && i >= 12 && S.drums !== 'soft';
+        if (D.k[i] === 'x') ev[o + i].push({ v: 'kick' });
+        if (D.s[i] === 'x' || (fill && i % 2 === 0)) ev[o + i].push({ v: 'snare' });
+        if (D.h[i] === 'x') ev[o + i].push({ v: 'hat' });
+      }
+    });
+    return { ev, len, step: 60 / S.bpm / 4, lead: S.lead };
+  }
+  const cache = {};
+  const get = (name, src) => cache[name] || (cache[name] = compile(src[name]));
+  function pulse(d) {
+    if (waves[d]) return waves[d];
+    const n = 24, re = new Float32Array(n), im = new Float32Array(n);
+    for (let k = 1; k < n; k++) re[k] = (2 / (k * Math.PI)) * Math.sin(k * Math.PI * d);
+    return (waves[d] = ac.createPeriodicWave(re, im));
+  }
+  let nbuf = null;
+  function noise(dest, t, { dur, vol, freq, type }) {
+    if (!nbuf) { nbuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const s2 = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s2.buffer = nbuf; f.type = type; f.frequency.value = freq;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s2.connect(f).connect(g).connect(dest); s2.start(t, Math.random() * 0.5); s2.stop(t + dur + 0.02);
+  }
+  function tone(dest, t, m, dur, { wave, vol, gate = 0.85, vib = false }) {
+    const o = ac.createOscillator(), g = ac.createGain(), f = 440 * Math.pow(2, (m - 69) / 12);
+    if (wave === 'tri') o.type = 'triangle'; else o.setPeriodicWave(pulse(wave));
+    o.frequency.setValueAtTime(f, t);
+    if (vib && dur > 0.35) { const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = 5.5; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.006, t + 0.25); l.connect(lg).connect(o.frequency); l.start(t); l.stop(t + dur + 0.1); }
+    const end = t + Math.max(0.04, dur * gate);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.006);
+    g.gain.setTargetAtTime(vol * 0.7, t + 0.01, 0.12); g.gain.setTargetAtTime(0.0001, end, 0.025);
+    o.connect(g).connect(dest); o.start(t); o.stop(end + 0.2);
+  }
+  function play(e, t, song, bus) {
+    const sd = song.step;
+    if (e.v === 'lead') tone(bus, t, e.m, e.d * sd, { wave: song.lead, vol: 0.075, vib: true });
+    else if (e.v === 'echo') tone(bus, t, e.m, e.d * sd, { wave: song.lead, vol: 0.025 });
+    else if (e.v === 'bass') tone(bus, t, e.m, e.d * sd, { wave: 'tri', vol: 0.16, gate: 0.9 });
+    else if (e.v === 'arp') tone(bus, t, e.m, e.d * sd, { wave: 0.25, vol: 0.022, gate: 0.7 });
+    else if (e.v === 'kick') { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.11); g.gain.setValueAtTime(0.32, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14); o.connect(g).connect(bus); o.start(t); o.stop(t + 0.16); }
+    else if (e.v === 'snare') { noise(bus, t, { dur: 0.11, vol: 0.12, freq: 1800, type: 'bandpass' }); tone(bus, t, 50, 0.05, { wave: 'tri', vol: 0.06, gate: 1 }); }
+    else if (e.v === 'hat') noise(bus, t, { dur: 0.028, vol: 0.045, freq: 7500, type: 'highpass' });
+  }
+  function tick() {
+    if (!cur || !ac) return;
+    const now = ac.currentTime;
+    if (cur.next < now - 0.1) cur.next = now + 0.03; // 裏に回っていた間は飛ばす
+    while (cur.next < now + 0.15) {
+      for (const e of cur.song.ev[cur.pos]) play(e, cur.next, cur.song, cur.bus);
+      cur.next += cur.song.step; cur.pos++;
+      if (cur.pos >= cur.song.len) {
+        if (cur.once) { const c = cur; cur = null; setTimeout(() => { try { c.bus.disconnect(); } catch (e) {} }, 3000); setTimeout(syncBGM, 500); return; }
+        cur.pos = 0;
+      }
+    }
+  }
+  const volume = () => (OPT.bgm === false ? 0 : [0.35, 0.6, 0.9][OPT.bgmVol == null ? 1 : OPT.bgmVol]);
+  function fadeOut(c, sec = 0.5) {
+    if (!c) return;
+    const t = ac.currentTime;
+    c.bus.gain.cancelScheduledValues(t); c.bus.gain.setValueAtTime(c.bus.gain.value, t); c.bus.gain.linearRampToValueAtTime(0, t + sec);
+    setTimeout(() => { try { c.bus.disconnect(); } catch (e) {} }, sec * 1000 + 300);
+  }
+  function start(name, once) {
+    const song = once ? get('j_' + name, Object.fromEntries(Object.entries(JINGLES).map(([k, v]) => ['j_' + k, v]))) : get(name, SONGS);
+    const bus = ac.createGain(), t = ac.currentTime;
+    bus.gain.setValueAtTime(0, t); bus.gain.linearRampToValueAtTime(1, t + (once ? 0.02 : 0.6));
+    bus.connect(master);
+    fadeOut(cur, once ? 0.15 : 0.6);
+    cur = { name, song, bus, pos: 0, next: t + 0.05, once };
+    tick();
+  }
+  function unlock() {
+    if (unlocked) return;
+    ac = SFX.audio();
+    if (!ac) return;
+    unlocked = true;
+    master = ac.createGain(); master.gain.value = volume(); master.connect(ac.destination);
+    timer = setInterval(tick, 30);
+    const w = want; want = undefined; set(w);
+  }
+  ['pointerdown', 'keydown'].forEach(t2 => document.addEventListener(t2, unlock, { capture: true }));
+  document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend(); else ac.resume(); });
+  // 流したい曲を伝える（同じ曲なら何もしない。null で止める）
+  function set(name) {
+    if (!unlocked) { want = name; return; }
+    if (name === undefined || (cur && !cur.once && cur.name === name) || (!cur && name === null)) return;
+    if (name === null || OPT.bgm === false) { fadeOut(cur); cur = null; return; }
+    start(name, false);
+  }
+  return {
+    set,
+    jingle(name) { if (!unlocked || OPT.bgm === false) return false; start(name, true); return true; },
+    get on() { return OPT.bgm !== false; },
+    refreshVolume() { if (master) master.gain.setTargetAtTime(volume(), ac.currentTime, 0.05); if (OPT.bgm === false && cur) { fadeOut(cur); cur = null; } },
+    get current() { return cur ? cur.name : null; },
+    get jingling() { return !!(cur && cur.once); },
+    songs: SONGS, compile,
+    // 確認用：曲を音声データに書き出す（画面には使わない）
+    async render(name, loops = 1) {
+      const S = SONGS[name] || JINGLES[name], song = compile(S), dur = song.len * song.step * loops + 1.2;
+      const oc = new OfflineAudioContext(1, Math.ceil(44100 * dur), 44100), keep = ac;
+      ac = oc; for (const k in waves) delete waves[k]; nbuf = null;
+      const bus = oc.createGain(); bus.gain.value = volume() || 0.6; bus.connect(oc.destination);
+      for (let l = 0; l < loops; l++) for (let i = 0; i < song.len; i++) for (const e of song.ev[i]) play(e, 0.05 + (l * song.len + i) * song.step, song, bus);
+      ac = keep; for (const k in waves) delete waves[k]; nbuf = null;
+      return oc.startRendering();
+    },
+  };
+})();
+// 今の場面に合う曲
+function sceneTrack() {
+  if ($('#title-root .title')) return 'title';
+  if (flow.endingTalk || sheetFn === storyClearSheet) return 'ending';
+  if (flow.bossBusy) return null;
+  if (sheetFn === resultSheet) return BGM.jingling ? undefined : G.over ? 'gameover' : 'home';
+  if (G && G.over) return 'gameover';
+  if (bt && bt.mode === 'battle') return bt.done ? undefined : bt.isBoss ? (G.forecast.hero ? 'hero' : 'boss') : 'raid';
+  if (sheetFn === shopSheet) return 'shop';
+  return G && G.day >= 10 ? 'tension' : 'home';
+}
+function syncBGM() { try { const t = sceneTrack(); if (t !== undefined) BGM.set(t); } catch (e) {} }
+
 
 // 部屋の位置へカメラを動かす（ホーム画面のみ）
 function focusRoom(i) {
@@ -3684,6 +3904,8 @@ function menuSheet() {
     </div>
     <h3>設定</h3>
     <div class="list">
+      ${tg('bgm', 'BGM', OPT.bgm !== false, '場面ごとの音楽')}
+      <button class="pb place" data-a="bgmVol"><span><b>BGMの音量</b><span>タップで切り替え</span></span><span class="sw on">${['小', '中', '大'][OPT.bgmVol == null ? 1 : OPT.bgmVol]}</span></button>
       ${tg('sfx', '効果音', SFX.on, 'ボタン・戦闘の音')}
       ${tg('optVib', '振動', OPT.vibrate, '本番の警告などでスマホが震える')}
       ${tg('optRaid', '襲来は結果だけ', OPT.raidSkip, '毎日の襲来の戦闘を飛ばして結果を表示')}
@@ -4113,6 +4335,7 @@ function showTitle() {
   const canContinue = G && !G.over && (G.day > 1 || G.cycle > 1 || G.items.length > 2);
   if (flow.titlePanel) {
     $('#title-root').innerHTML = `<div class="title" role="dialog" aria-label="タイトル">${flow.titlePanel === 'meta' ? metaPanel() : storyPanel()}</div>`;
+    syncBGM();
     return;
   }
   const left = ['hero0', 'warrior0', 'mage0'].map(k => ico(k, 'l')).join('');
@@ -4133,16 +4356,18 @@ function showTitle() {
     </div>
     <div class="title-foot">ver 1.3</div>
   </div>`;
+  syncBGM();
 }
 function hideTitle() {
   const t = $('#title-root .title');
   flow.confirmNew = false; flow.titlePanel = null;
-  if (!t || reduced()) { $('#title-root').innerHTML = ''; return; }
+  if (!t || reduced()) { $('#title-root').innerHTML = ''; syncBGM(); return; }
   const ghost = t.cloneNode(true);
   ghost.classList.add('title-out'); ghost.removeAttribute('role');
   $('#title-root').innerHTML = '';
   document.body.appendChild(ghost);
   setTimeout(() => ghost.remove(), 420);
+  syncBGM();
 }
 function dayBanner(text) {
   const boss = G && G.day >= 10, left = G ? 10 - G.day : 0;
@@ -4390,6 +4615,8 @@ document.addEventListener('click', ev => {
       $('#top').innerHTML = battleTop();
       break;
     }
+    case 'bgm': OPT.bgm = OPT.bgm === false; saveOpt(); BGM.refreshVolume(); renderSheet(); syncBGM(); break;
+    case 'bgmVol': OPT.bgmVol = ((OPT.bgmVol == null ? 1 : OPT.bgmVol) + 1) % 3; saveOpt(); BGM.refreshVolume(); renderSheet(); break;
     case 'optVib': OPT.vibrate = !OPT.vibrate; saveOpt(); buzz(20); renderSheet(); break;
     case 'optRaid': OPT.raidSkip = !OPT.raidSkip; saveOpt(); renderSheet(); break;
     case 'optText': OPT.textSpeed = { normal: 'fast', fast: 'instant', instant: 'normal' }[OPT.textSpeed]; saveOpt(); renderSheet(); break;
@@ -4498,7 +4725,7 @@ document.addEventListener('click', ev => {
       if (isBoss && res.breached) G.over = true;
       saveBest();
       save();
-      wipe(() => { goHome(); openSheet(resultSheet); });
+      wipe(() => { sheetFn = resultSheet; goHome(); openSheet(resultSheet); });
       if (set.exp.some(x => x.ups > 0)) setTimeout(() => SFX.play('levelup'), 250);
       else if (set.gold > 0) SFX.play('coin');
       break;
@@ -4506,7 +4733,7 @@ document.addEventListener('click', ev => {
     case 'nextday': nextDay(); break;
     case 'expandOpen':
       setTimeout(() => SFX.play('card'), 120); setTimeout(() => SFX.play('card'), 240); setTimeout(() => SFX.play('card'), 360);
-      if (flow.storyEnd) { flow.storyEnd = false; closeSheet(); talk(STORY.ending, () => { SFX.play('levelup'); openSheet(storyClearSheet); }); break; }
+      if (flow.storyEnd) { flow.storyEnd = false; flow.endingTalk = true; closeSheet(); syncBGM(); talk(STORY.ending, () => { flow.endingTalk = false; SFX.play('levelup'); openSheet(storyClearSheet); }); break; }
       openSheet(expandSheet); break;
     case 'talkNext': if (talkTimer) { renderTalk.finish(); break; } SFX.play('click'); talkQ.shift(); renderTalk(); break;
     case 'tMeta': flow.titlePanel = 'meta'; showTitle(); break;

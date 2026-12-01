@@ -572,6 +572,9 @@ body { background: radial-gradient(120% 80% at 50% 0%, #20243c 0%, #12131d 70%) 
 .zk-detail b { font-weight: 400; font-size: 16px; }
 textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: vertical; font: 11px/1.4 ui-monospace, monospace; color: var(--silver); background: #12131d; border: 0; padding: 8px; box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px #2f3858; word-break: break-all; }
 .place .loc, .place .newb, .place .tag { display: inline !important; opacity: 1 !important; font-size: 11px !important; }
+.heir-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.heir-head b { font-weight: 400; color: var(--gold); }
+.heir-btns { display: flex; gap: 4px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
   .talk-msg .tx span { opacity: 1; }
@@ -1012,7 +1015,8 @@ const Engine = (() => {
     slots: { name: '広い床', max: 1, cost: () => 100, desc: () => 'はじめから全部屋の罠の枠 +1' },
     eye: { name: '目利き', max: 1, cost: () => 150, desc: () => '探索の候補がいつも4つになる' },
     ward: { name: '宝玉の結界', max: 5, cost: l => 50 * (l + 1), desc: l => `本番の冒険者のHP -${6 * l}%` },
-    heir: { name: '継承の書', max: 3, cost: l => 60 * (l + 1), desc: l => `ゲームオーバー後に引き継げる数：モンスター${1 + l}体・罠${1 + l}個` },
+    heirMon: { name: '継承の書（モンスター）', max: 49, base: true, cost: l => 30 + 10 * l, desc: l => `ゲームオーバー後に引き継げるモンスター：${1 + l}体` },
+    heirTrap: { name: '継承の書（罠）', max: 49, base: true, cost: l => 30 + 10 * l, desc: l => `ゲームオーバー後に引き継げる罠：${1 + l}個` },
   };
   const metaLv = (s, k) => (s.meta && s.meta[k]) || 0;
   function newGame(rng, meta, heirs) {
@@ -3866,19 +3870,27 @@ function expandSheet() {
     <div class="cards">${cards.map(roomCard).join('')}</div>
     <p class="sub">部屋の種類は全30種。毎回ランダムに3枚が出る。</p>`;
 }
+// 引き継ぐ候補の並び：★が高い順、同じなら強い順
+const heirOrder = (a, b) => itemDef(b).rank - itemDef(a).rank || itemPower(b) - itemPower(a);
 function heirPanel(m) {
-  const n = heirMax(), chosen = m.heir || [];
+  const chosen = m.heir || [];
   const pickedIds = new Set(chosen.map(h => h.id));
-  const list = kind => G.items.filter(it => it.kind === kind).sort((a, b) => itemDef(b).rank - itemDef(a).rank || b.lv - a.lv);
   const cnt = kind => chosen.filter(h => h.kind === kind).length;
   const row = it => {
-    const on = pickedIds.has(it.id), full = !on && cnt(it.kind) >= n;
+    const on = pickedIds.has(it.id), full = !on && cnt(it.kind) >= heirMax(it.kind);
     return `<div class="row">${ico(itemKey(it))}<div class="row-main"><b>${stars(itemDef(it).rank)} ${itemDef(it).name}${traitTag(it)}</b><span>${it.kind === 'mon' ? `特性「${E.traitOf(it).name}」：${E.traitOf(it).desc}` : itemDef(it).desc}</span></div>
       <button class="pb ${on ? 'gold' : ''}" data-a="heir" data-id="${it.id}" ${full ? 'disabled' : ''}>${on ? '選択中' : '選ぶ'}</button></div>`;
   };
-  return `<h3>次のゲームに引き継ぐ（Lvは1に戻る。特性とランクはそのまま）</h3>
-    <p class="sub">モンスター ${cnt('mon')}/${n}体・罠 ${cnt('trap')}/${n}個（D・POINTの「継承の書」で増やせる）</p>
-    <div class="list">${list('mon').map(row).join('')}${list('trap').map(row).join('')}</div>`;
+  const block = (kind, label, unit) => {
+    const list = G.items.filter(it => it.kind === kind).sort(heirOrder), n = heirMax(kind);
+    if (!list.length) return '';
+    return `<div class="heir-head"><b>${label} <span class="num ${cnt(kind) >= n ? 'lv' : ''}">${cnt(kind)}/${n}${unit}</span></b>
+      <span class="heir-btns"><button class="chip" data-a="heirAuto" data-k="${kind}">強い順に選ぶ</button><button class="chip" data-a="heirClear" data-k="${kind}">解除</button></span></div>
+      <div class="list">${list.map(row).join('')}</div>`;
+  };
+  return `<h3>次のゲームに引き継ぐ</h3>
+    <p class="sub">Lvは1に戻る。特性とランクはそのまま。引き継げる数はD・POINTの「継承の書（モンスター）」「継承の書（罠）」でそれぞれ最大50まで増やせる。</p>
+    ${block('mon', 'モンスター', '体')}${block('trap', '罠', '個')}`;
 }
 function gameOverSheet() {
   const dp = awardDP(), m = loadMeta(), days = E.totalDays(G);
@@ -4384,7 +4396,11 @@ function dayBanner(text) {
 const META_KEY = 'impossible-dungeon-meta';
 function loadMeta() {
   const d = { dp: 0, lv: {}, runs: 0, bestDays: 0, clears: 0 };
-  try { return Object.assign(d, JSON.parse(localStorage.getItem(META_KEY)) || {}); } catch (e) { return d; }
+  let m;
+  try { m = Object.assign(d, JSON.parse(localStorage.getItem(META_KEY)) || {}); } catch (e) { m = d; }
+  // 旧「継承の書」（モンスター・罠共通）→ モンスター用・罠用の両方に同じ段数
+  if (m.lv && m.lv.heir) { const h = m.lv.heir; m.lv.heirMon = Math.max(m.lv.heirMon || 0, h); m.lv.heirTrap = Math.max(m.lv.heirTrap || 0, h); delete m.lv.heir; }
+  return m;
 }
 function saveMeta(m) { try { localStorage.setItem(META_KEY, JSON.stringify(m)); } catch (e) {} }
 // 大きい絵（顔）を整数倍で
@@ -4489,7 +4505,7 @@ function metaPanel() {
   const m = loadMeta();
   const rows = Object.entries(E.META).map(([k, d]) => {
     const lv = m.lv[k] || 0, max = lv >= d.max, cost = d.cost(lv);
-    return `<div class="row"><div class="row-main"><b>${d.name} <span class="lv">${lv}/${d.max}</span></b><span>${lv ? `いま：${d.desc(lv)}` : '未取得'}${max ? '' : `<br>次：${d.desc(lv + 1)}`}</span></div>
+    return `<div class="row"><div class="row-main"><b>${d.name} <span class="lv">${lv}/${d.max}</span></b><span>${lv || d.base ? `いま：${d.desc(lv)}` : '未取得'}${max ? '' : `<br>次：${d.desc(lv + 1)}`}</span></div>
       ${max ? '<span class="soldout" style="color:var(--gold)">最大</span>' : `<button class="pb gold" data-a="metaBuy" data-k="${k}" ${m.dp < cost ? 'disabled' : ''}><span class="num">${cost}</span><br><span style="font-size:11px">DP</span></button>`}</div>`;
   }).join('');
   return `<div class="win title-panel">
@@ -4546,7 +4562,7 @@ function nextDay() {
     else toast('今日は本番の冒険者がやってくる。配置を確認しよう。');
   }
 }
-function heirMax() { return 1 + (loadMeta().lv.heir || 0); }
+function heirMax(kind) { const lv = loadMeta().lv; return 1 + ((kind === 'trap' ? lv.heirTrap : lv.heirMon) || 0); }
 function restart() {
   const m = loadMeta();
   const heirs = m.heir || [];
@@ -4556,7 +4572,10 @@ function restart() {
   homeScroll = -1e9;
   save();
   goHome();
-  if (m.runs) talk(STORY.introAgain(m).concat(heirs.length ? [['happy', `前のダンジョンから「${heirs.map(h => (h.kind === 'trap' ? E.TRAPS : E.MONSTERS)[h.type].name).join('」「')}」を連れてきました！ 手持ちに入っていますよ。`]] : []));
+  const hName = h => (h.kind === 'trap' ? E.TRAPS : E.MONSTERS)[h.type].name;
+  const hm = heirs.filter(h => h.kind === 'mon').length, ht = heirs.length - hm;
+  const hText = heirs.length <= 3 ? `「${heirs.map(hName).join('」「')}」` : `「${heirs.slice(0, 2).map(hName).join('」「')}」など、${[hm ? `モンスター${hm}体` : '', ht ? `罠${ht}個` : ''].filter(Boolean).join('と')}`;
+  if (m.runs) talk(STORY.introAgain(m).concat(heirs.length ? [['happy', `前のダンジョンから${hText}を連れてきました！ 手持ちに入っていますよ。`]] : []));
   else talk(STORY.introFirst, () => openSheet(helpSheet));
 }
 function finishCycle() {
@@ -4746,7 +4765,14 @@ document.addEventListener('click', ev => {
       m.heir = m.heir || [];
       const i = m.heir.findIndex(h => h.id === it.id);
       if (i >= 0) m.heir.splice(i, 1);
-      else if (m.heir.filter(h => h.kind === it.kind).length < heirMax()) m.heir.push({ id: it.id, kind: it.kind, type: it.type, trait: it.trait || null });
+      else if (m.heir.filter(h => h.kind === it.kind).length < heirMax(it.kind)) m.heir.push({ id: it.id, kind: it.kind, type: it.type, trait: it.trait || null });
+      saveMeta(m); renderSheet();
+      break;
+    }
+    case 'heirAuto': case 'heirClear': {
+      const m = loadMeta(), kind = el.dataset.k;
+      m.heir = (m.heir || []).filter(h => h.kind !== kind);
+      if (a === 'heirAuto') G.items.filter(it => it.kind === kind).sort(heirOrder).slice(0, heirMax(kind)).forEach(it => m.heir.push({ id: it.id, kind: it.kind, type: it.type, trait: it.trait || null }));
       saveMeta(m); renderSheet();
       break;
     }

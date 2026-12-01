@@ -578,6 +578,26 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .pips { display: inline-flex; gap: 2px; vertical-align: middle; margin-left: 4px; }
 .pips i { width: 8px; height: 8px; background: #1a1c2c; box-shadow: 0 0 0 1px var(--rim), inset 0 0 0 1px #3d4a6b; }
 .pips i.on { background: var(--gold); box-shadow: 0 0 0 1px var(--rim); }
+
+/* チュートリアル */
+#tut-root { position: fixed; inset: 0; z-index: 75; pointer-events: none; }
+#tut-root > * { pointer-events: auto; }
+.tut-blk { position: fixed; background: rgba(8, 9, 16, .66); }
+.tut-hole { position: fixed; box-shadow: 0 0 0 3px var(--gold), 0 0 0 5px var(--rim), 0 0 18px 4px rgba(255,205,117,.45); animation: tutGlow 1s ease-in-out infinite; }
+.tut-hole.act { animation: tutGlow .7s ease-in-out infinite; }
+@keyframes tutGlow { 50% { box-shadow: 0 0 0 3px #fff09a, 0 0 0 5px var(--rim), 0 0 26px 8px rgba(255,205,117,.6); } }
+.tut-finger { position: fixed; width: 16px; text-align: center; color: var(--gold); font-size: 18px; text-shadow: 0 2px 0 var(--rim); pointer-events: none !important; animation: tutFinger .6s ease-in-out infinite alternate; }
+@keyframes tutFinger { to { transform: translateY(5px); } }
+.tut-bubble { position: fixed; left: 50%; transform: translateX(-50%); width: min(420px, calc(100% - 24px)); display: flex; align-items: flex-end; gap: 6px; }
+.tut-bubble.in { animation: tutIn .28s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes tutIn { from { opacity: 0; transform: translate(-50%, 10px); } }
+.tut-bubble.tip { pointer-events: auto; }
+.tut-face { flex: none; image-rendering: pixelated; filter: drop-shadow(0 2px 0 var(--rim)); }
+.tut-msg { flex: 1; padding: 12px 14px 14px; font-size: 14px; line-height: 1.6; }
+.tut-msg > * { position: relative; z-index: 2; }
+.tut-step { position: absolute !important; left: 10px; top: -12px; padding: 1px 8px 2px; font-size: 11px; color: var(--ink); background: var(--pink); box-shadow: 0 0 0 2px var(--rim); }
+.tut-next { display: block; text-align: right; color: var(--gold); font-size: 12px; margin-top: 4px; animation: blink 1s steps(2) infinite; }
+.tut-skip { position: absolute !important; right: 8px; top: -13px; font: inherit; font-size: 11px; color: var(--silver); background: #1a1c2c; border: 0; padding: 2px 8px 3px; box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 1px #3d4a6b; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
   .talk-msg .tx span { opacity: 1; }
@@ -594,6 +614,7 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 <div id="toast-root"></div>
 <div id="title-root"></div>
 <div id="talk-root"></div>
+<div id="tut-root"></div>
 
 <script>
 // ENGINE START
@@ -3935,6 +3956,7 @@ function menuSheet() {
   return `<h2>メニュー</h2>
     <div class="list">
       <button class="pb place" data-a="help"><span><b>遊び方</b><span>ルール・特性の一覧・操作のヒント</span></span></button>
+      <button class="pb place ${flow.tutAsk ? 'red' : ''}" data-a="tutAgain"><span><b>${flow.tutAsk ? '今のダンジョンを消してチュートリアルを始める' : 'チュートリアルをもう一度'}</b><span>${flow.tutAsk ? 'もう一度タップで始める' : '最初から操作を案内する（新しいダンジョンで始める）'}</span></span></button>
       <button class="pb place" data-a="zukan"><span><b>図鑑</b><span>これまでに手に入れた罠とモンスター（${zukanCount().seen}/${zukanCount().all}）</span></span></button>
       <button class="pb place" data-a="toTitle"><span><b>タイトルへ</b><span>進行は自動で保存されている</span></span></button>
     </div>
@@ -4596,7 +4618,8 @@ function nextDay() {
 }
 function heirMax(kind) { const lv = loadMeta().lv; return 1 + ((kind === 'trap' ? lv.heirTrap : lv.heirMon) || 0); }
 function restart() {
-  const m = loadMeta();
+  const m = loadMeta(), tutForce = !!flow.tutForce;
+  if (TUT.on) { TUT.on = false; clearInterval(TUT.timer); $('#tut-root').innerHTML = ''; }
   const heirs = m.heir || [];
   G = E.newGame(rng, Object.assign({}, m.lv), heirs);
   m.heir = []; saveMeta(m);
@@ -4607,8 +4630,10 @@ function restart() {
   const hName = h => (h.kind === 'trap' ? E.TRAPS : E.MONSTERS)[h.type].name;
   const hm = heirs.filter(h => h.kind === 'mon').length, ht = heirs.length - hm;
   const hText = heirs.length <= 3 ? `「${heirs.map(hName).join('」「')}」` : `「${heirs.slice(0, 2).map(hName).join('」「')}」など、${[hm ? `モンスター${hm}体` : '', ht ? `罠${ht}個` : ''].filter(Boolean).join('と')}`;
-  if (m.runs) talk(STORY.introAgain(m).concat(heirs.length ? [['happy', `前のダンジョンから${hText}を連れてきました！ 手持ちに入っていますよ。`]] : []));
-  else talk(STORY.introFirst, () => openSheet(helpSheet));
+  if (tutForce) talk([['happy', 'チュートリアルを始めますね！ わたしの案内どおりに操作してください。']], () => startTutorial());
+  else if (m.runs) talk(STORY.introAgain(m).concat(heirs.length ? [['happy', `前のダンジョンから${hText}を連れてきました！ 手持ちに入っていますよ。`]] : []));
+  else if (!m.tutorial) talk(STORY.introFirst, () => startTutorial());
+  else talk(STORY.introFirst);
 }
 function finishCycle() {
   E.startNextCycle(G, rng);
@@ -4695,6 +4720,9 @@ document.addEventListener('click', ev => {
       } catch (e) { flow.importAsk = false; renderSheet(); toast('読み込めなかった。文字列を確かめてください'); }
       break;
     }
+    case 'tutNext': if (TUT.on && TUT_STEPS[TUT.i].wait === 'tap' && performance.now() - TUT.shownAt > 250) nextTut(); break;
+    case 'tutSkip': endTutorial(true); break;
+    case 'tutAgain': if (!flow.tutAsk) { flow.tutAsk = true; renderSheet(); break; } flow.tutAsk = false; flow.tutForce = true; closeSheet(); restart(); break;
     case 'fKind': listFilter.kind = el.dataset.v; renderSheet(); break;
     case 'fSort': listFilter.sort = el.dataset.v; renderSheet(); break;
     case 'bagTab': flow.bagTab = el.dataset.v; flow.sellAsk = null; renderSheet(); break;
@@ -4837,7 +4865,8 @@ document.addEventListener('click', ev => {
       break;
     }
     case 'toTitle': closeSheet(); showTitle(); break;
-    case 'tContinue': hideTitle(); SFX.play('start'); if (G.cards && G.cards.length) { openSheet(expandSheet); break; } if (G.pick && G.pick.key === `${G.cycle}-${G.day}`) openSheet(pickSheet); break;
+    case 'tContinue': hideTitle(); SFX.play('start');
+      if (!loadMeta().tutorial && !TUT.on && G.cycle === 1 && G.day <= 3) setTimeout(() => startTutorial(G.day === 1 ? (G.pick ? 'take' : 'explore') : G.day === 2 ? 'room' : 'up'), 500); if (G.cards && G.cards.length) { openSheet(expandSheet); break; } if (G.pick && G.pick.key === `${G.cycle}-${G.day}`) openSheet(pickSheet); break;
     case 'tNew': if (G && !G.over && (G.day > 1 || G.cycle > 1)) { flow.confirmNew = true; showTitle(); } else { hideTitle(); SFX.play('start'); restart(); } break;
     case 'tNewYes': hideTitle(); SFX.play('start'); restart(); break;
     case 'tNewNo': flow.confirmNew = false; showTitle(); break;
@@ -4845,6 +4874,112 @@ document.addEventListener('click', ev => {
 });
 
 
+
+// ---------- チュートリアル（初めてのプレイで、実際に操作しながら1日の流れを覚える） ----------
+// 各段階：target＝光らせる場所、wait＝'tap'（タップで次へ）か done（その操作が済んだら次へ）、tip＝暗くしない
+const TUT_STEPS = [
+  { id: 'stage', target: () => $('#stage'), face: 'normal', wait: 'tap', text: 'ここがマスターのダンジョンです。冒険者は上から入ってきて、部屋を順に進み、いちばん奥の<span class="lv">宝玉</span>を狙います。' },
+  { id: 'fc', target: () => $('#info .fc'), face: 'worried', wait: 'tap', text: 'これは予告欄。<span class="lv">10日目</span>に強い「本番の冒険者」がやってきます。宝玉まで行かれたらゲームオーバーです！' },
+  { id: 'explore', target: () => $('[data-a=explore]'), face: 'happy', done: () => sheetFn === exploreSheet, text: 'まずは罠とモンスターを集めましょう。<span class="lv">「探索」</span>をタップしてください。' },
+  { id: 'go', target: () => $('#sheet-root .list'), done: () => sheetFn === pickSheet, text: '行き先を1つ選んでください。場所によって見つかるものが違います。' },
+  { id: 'take', target: () => $('#sheet-root .list'), done: () => !G.pick, text: '見つけた中から<span class="lv">1つだけ</span>持ち帰れます。★が多いほど強いですよ。' },
+  { id: 'next1', target: () => $('#sheet-root [data-a=nextday]'), face: 'happy', done: () => G.day >= 2, text: '手に入れました！ 1日に行動できるのは1回だけ。<span class="lv">「次の日へ」</span>で2日目に進みます。' },
+  { id: 'room', target: () => roomRect(1), face: 'normal', enter: () => { closeSheet(); focusRoom(1); }, done: () => sheetFn && sheetFn.room === 1, text: '手に入れたものを部屋に置きましょう。<span class="lv">部屋2</span>をタップしてください。' },
+  { id: 'place', target: () => $('#sheet-root [data-a=place]'), done: () => !E.inventory(G).some(it => it.isNew), text: '<span class="lv">「置く」</span>をタップ。罠は部屋に入った冒険者に、モンスターは冒険者と戦ってダメージを与えます。' },
+  { id: 'close', target: () => $('#sheet-root .pb.wide[data-a=close]'), done: () => !sheetFn, text: '配置は<span class="lv">無料</span>で、いつでも置き換えられます。閉じましょう。' },
+  { id: 'raid', target: () => $('[data-a=raid]'), face: 'surprised', done: () => bt && bt.mode === 'battle', text: '準備ができたら試してみましょう。<span class="lv">「襲来」</span>で冒険者を呼ぶと、勝てばお金とモンスターの経験値が手に入ります。' },
+  { id: 'watch', tip: true, done: () => bt && bt.mode === 'battle' && bt.done, text: '冒険者が部屋を進んでいきます。右上の<span class="lv">×2・×4</span>で早送り、「スキップ」で結果まで飛ばせます。' },
+  { id: 'result', target: () => $('[data-a=btResult]'), done: () => sheetFn === resultSheet, text: '戦いが終わりました。<span class="lv">「結果を見る」</span>をタップ。' },
+  { id: 'next2', target: () => $('#sheet-root [data-a=nextday]'), face: 'happy', done: () => G.day >= 3 && !sheetFn, text: 'お金と経験値が入りました。活躍した罠やモンスターもここでわかります。<span class="lv">「次の日へ」</span>。' },
+  { id: 'up', target: () => $('[data-a=upgrade]'), face: 'normal', wait: 'tap', text: '右上の↑は<span class="lv">強化</span>。お金で罠やモンスターのレベルを上げられます。<span class="lv">日は進まない</span>ので、いつでもどうぞ。' },
+  { id: 'bag', target: () => $('[data-a=bag]'), wait: 'tap', text: '袋は<span class="lv">編成</span>。部屋の一覧や、<span class="lv">おまかせ配置</span>が使えます。' },
+  { id: 'shop', target: () => $('[data-a=shop]'), wait: 'tap', text: '<span class="lv">商人</span>は毎日3つの品を売っています。新しい探索先の地図も買えますよ。' },
+  { id: 'fc2', target: () => $('#info .fc'), face: 'worried', wait: 'tap', text: '7日目に本番の冒険者の正体がわかります。予告欄をタップすると、今の配置での<span class="lv">勝率の予想</span>も見られます。' },
+  { id: 'end', target: () => null, face: 'happy', wait: 'tap', text: '本番に勝つと<span class="lv">部屋カード</span>でダンジョンを広げられます。目標は100日目の<span class="lv">勇者パーティー</span>の撃退！ 困ったらメニューの「遊び方」を見てくださいね。' },
+];
+const TUT = { on: false, i: 0, timer: null, shownAt: 0 };
+function roomRect(r) {
+  try {
+    const sc = game.scene.getScene('dungeon'), cam = sc.cameras.main, wv = cam.worldView, st = $('#stage').getBoundingClientRect();
+    const cv = $('#stage canvas').getBoundingClientRect(), z = cv.width / wv.width;
+    const y0 = cv.top + (ceilY(r) - wv.y) * z, y1 = cv.top + (floorY(r) + 4 - wv.y) * z;
+    const x0 = cv.left + (6 - wv.x) * z, x1 = cv.left + (BW - 6 - wv.x) * z;
+    return { left: x0, top: Math.max(st.top, y0), width: x1 - x0, height: Math.min(st.bottom, y1) - Math.max(st.top, y0) };
+  } catch (e) { return null; }
+}
+function tutDone() { const m = loadMeta(); m.tutorial = true; saveMeta(m); }
+function startTutorial(from = 'stage') {
+  TUT.on = true; TUT.i = Math.max(0, TUT_STEPS.findIndex(st => st.id === from));
+  enterTutStep();
+  clearInterval(TUT.timer);
+  TUT.timer = setInterval(tutTick, 120);
+}
+function endTutorial(skipped) {
+  TUT.on = false; clearInterval(TUT.timer); TUT.timer = null;
+  $('#tut-root').innerHTML = '';
+  tutDone();
+  if (skipped) toast('チュートリアルを終了した。遊び方はメニューからいつでも見られる');
+}
+function enterTutStep() {
+  const st = TUT_STEPS[TUT.i];
+  if (!st) { endTutorial(); return; }
+  TUT.shownAt = performance.now(); TUT.drawn = null;
+  if (st.enter) st.enter();
+  renderTut();
+}
+function nextTut() { SFX.play('click'); TUT.i++; enterTutStep(); }
+function tutRect(st) {
+  const t = st.target && st.target();
+  if (!t) return null;
+  if (t.getBoundingClientRect) {
+    if (!t.isConnected || t.offsetParent === null) return undefined;
+    const sh = t.closest('.sheet');
+    if (sh) { const r0 = t.getBoundingClientRect(), r1 = sh.getBoundingClientRect(); if (r0.top < r1.top + 40 || r0.bottom > r1.bottom) t.scrollIntoView({ block: 'center' }); }
+    const r = t.getBoundingClientRect();
+    return { left: r.left, top: r.top, width: r.width, height: r.height };
+  }
+  return t;
+}
+function renderTut() {
+  const st = TUT_STEPS[TUT.i], root = $('#tut-root');
+  if (!st || !TUT.on) return;
+  // 会話や画面の切り替え中は待つ
+  if ($('#talk-root .talk') || document.querySelector('.wipe') || document.querySelector('.cutin')) { root.innerHTML = ''; TUT.drawn = null; return; }
+  const r = tutRect(st);
+  if (r === undefined && !st.tip) { root.innerHTML = ''; TUT.drawn = null; return; }
+  const pad = 6, W = innerWidth, H = innerHeight;
+  const hole = r ? { l: Math.max(2, r.left - pad), t: Math.max(2, r.top - pad), w: Math.min(W - 4, r.width + pad * 2), h: r.height + pad * 2 } : null;
+  const key = TUT.i + ':' + (hole ? [hole.l, hole.t, hole.w, hole.h].map(Math.round).join(',') : 'x');
+  if (TUT.drawn === key) return;
+  const fresh = !TUT.drawn || !TUT.drawn.startsWith(TUT.i + ':');
+  TUT.drawn = key;
+  const face = bigImg('pico_' + (st.face || 'normal'), 1.5, 'tut-face');
+  const below = hole ? hole.t + hole.h / 2 < H * 0.5 : false;
+  const bubbleY = !hole ? `top:${Math.round(H * 0.34)}px` : below ? `top:${Math.round(Math.min(H - 170, hole.t + hole.h + 14))}px` : `bottom:${Math.round(Math.min(H - 170, H - hole.t + 14))}px`;
+  const tapTxt = st.wait === 'tap' ? `<span class="tut-next">${TUT.i === TUT_STEPS.length - 1 ? 'タップで始める' : 'タップで次へ'} ▼</span>` : '';
+  const bubble = `<div class="tut-bubble ${fresh ? 'in' : ''} ${st.tip ? 'tip' : ''}" ${st.wait === 'tap' ? 'data-a="tutNext"' : ''} style="${st.tip ? 'bottom:86px' : bubbleY}">${face}<div class="tut-msg win"><span class="tut-step num">${TUT.i + 1}/${TUT_STEPS.length}</span>${st.text}${tapTxt}<button class="tut-skip" data-a="tutSkip">スキップ</button></div></div>`;
+  if (st.tip) { root.innerHTML = bubble; return; }
+  const tapAll = st.wait === 'tap' ? 'data-a="tutNext"' : '';
+  const shade = hole
+    ? `<div class="tut-blk" ${tapAll} style="left:0;top:0;width:100%;height:${hole.t}px"></div>
+       <div class="tut-blk" ${tapAll} style="left:0;top:${hole.t + hole.h}px;width:100%;bottom:0"></div>
+       <div class="tut-blk" ${tapAll} style="left:0;top:${hole.t}px;width:${hole.l}px;height:${hole.h}px"></div>
+       <div class="tut-blk" ${tapAll} style="left:${hole.l + hole.w}px;top:${hole.t}px;right:0;height:${hole.h}px"></div>
+       <div class="tut-hole ${st.wait === 'tap' ? '' : 'act'}" ${tapAll} style="left:${hole.l}px;top:${hole.t}px;width:${hole.w}px;height:${hole.h}px;${st.wait === 'tap' ? '' : 'pointer-events:none'}"></div>
+       ${st.wait === 'tap' ? '' : `<div class="tut-finger" style="left:${hole.l + hole.w / 2 - 8}px;top:${below || hole.t < 60 ? hole.t + hole.h + 2 : hole.t - 26}px">${below || hole.t < 60 ? '▲' : '▼'}</div>`}`
+    : `<div class="tut-blk" ${tapAll} style="inset:0"></div>`;
+  root.innerHTML = shade + bubble;
+}
+function tutTick() {
+  if (!TUT.on) return;
+  const st = TUT_STEPS[TUT.i];
+  if (!st) { endTutorial(); return; }
+  if (st.done && performance.now() - TUT.shownAt > 150) {
+    let ok = false; try { ok = st.done(); } catch (e) {}
+    if (ok) { TUT.i++; enterTutStep(); return; }
+  }
+  renderTut();
+}
 // ---------- キーボード操作（パソコン） ----------
 document.addEventListener('keydown', ev => {
   if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
@@ -4853,6 +4988,7 @@ document.addEventListener('keydown', ev => {
   const vis = sel => [...document.querySelectorAll(sel)].find(e => !e.disabled && e.offsetParent !== null);
   const press = sel => { const e = vis(sel); if (e) { e.click(); ev.preventDefault(); return true; } return false; };
   const k = ev.key.toLowerCase();
+  if (TUT.on && !$('#talk-root .talk')) { if ((k === 'enter' || k === ' ') && TUT_STEPS[TUT.i].wait === 'tap') { nextTut(); ev.preventDefault(); } return; }
   if ($('#talk-root .talk')) { if (k === 'enter' || k === ' ') press('#talk-root [data-a=talkNext]'); return; }
   if ($('#title-root .title')) {
     if (k === 'escape') press('#title-root [data-a=tBack]');

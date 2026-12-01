@@ -575,6 +575,9 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .heir-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
 .heir-head b { font-weight: 400; color: var(--gold); }
 .heir-btns { display: flex; gap: 4px; }
+.pips { display: inline-flex; gap: 2px; vertical-align: middle; margin-left: 4px; }
+.pips i { width: 8px; height: 8px; background: #1a1c2c; box-shadow: 0 0 0 1px var(--rim), inset 0 0 0 1px #3d4a6b; }
+.pips i.on { background: var(--gold); box-shadow: 0 0 0 1px var(--rim); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
   .talk-msg .tx span { opacity: 1; }
@@ -810,7 +813,8 @@ const Engine = (() => {
     atk: Math.round(MONSTERS[type].atk * (1 + 0.3 * (lv - 1))),
   });
   const expNeed = lv => 20 * lv;
-  const upgradeCost = lv => lv * 50;
+  // 強化費用（D・POINTの「鍛冶の腕」で安くなる）
+  const upgradeCost = (lv, s) => Math.max(1, Math.round(lv * 50 * (1 - 0.03 * ((s && s.meta && s.meta.smith) || 0))));
   const raidReward = cycle => 20 + 10 * cycle;
   const bossReward = cycle => 100 * cycle;
 
@@ -891,10 +895,10 @@ const Engine = (() => {
     barrier: { name: '結界の間', traps: 1, mon: true, guardDmg: 0.6, desc: 'この部屋のモンスターが受けるダメージ-60%', mat: 'ice', deco: 'runes' },
   };
   const roomType = room => ROOMS[room.type] || ROOMS.basic;
-  function drawCards(rng) {
+  function drawCards(rng, n = 3) {
     const pool = Object.keys(ROOMS).filter(k => k !== 'basic');
     const out = [];
-    while (out.length < 3) out.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
+    while (out.length < n) out.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
     return out;
   }
   const newRoom = (type = 'basic') => { const R = ROOMS[type] || ROOMS.basic; return { traps: [], trapSlots: R.traps, mon: null, type, noMon: !R.mon }; };
@@ -1005,19 +1009,32 @@ const Engine = (() => {
 
   // 引き継ぎ強化（D・POINT）
   const META = {
-    gold: { name: '軍資金', max: 5, cost: l => 20 * (l + 1), desc: l => `最初のお金 +${100 * l}G` },
-    train: { name: '鍛錬の書', max: 3, cost: l => 30 * (l + 1), desc: l => `最初のスライムとトゲ床が Lv${1 + l}` },
-    shop: { name: '商人のよしみ', max: 3, cost: l => 25 * (l + 1), desc: l => `商人の値段 -${10 * l}%` },
-    exp: { name: '経験の泉', max: 3, cost: l => 30 * (l + 1), desc: l => `戦いで得る経験値 +${25 * l}%` },
-    scout: { name: '偵察網', max: 1, cost: () => 40, desc: () => '本番の冒険者の正体が4日目にわかる' },
-    cache: { name: '秘蔵の卵', max: 1, cost: () => 80, desc: () => 'はじめに★★のモンスターを1体もらえる' },
-    rooms: { name: '増築の設計図', max: 2, cost: l => 60 * (l + 1), desc: l => `はじめから部屋が${l}つ多い` },
-    slots: { name: '広い床', max: 1, cost: () => 100, desc: () => 'はじめから全部屋の罠の枠 +1' },
-    eye: { name: '目利き', max: 1, cost: () => 150, desc: () => '探索の候補がいつも4つになる' },
-    ward: { name: '宝玉の結界', max: 5, cost: l => 50 * (l + 1), desc: l => `本番の冒険者のHP -${6 * l}%` },
-    heirMon: { name: '継承の書（モンスター）', max: 49, base: true, cost: l => 30 + 10 * l, desc: l => `ゲームオーバー後に引き継げるモンスター：${1 + l}体` },
-    heirTrap: { name: '継承の書（罠）', max: 49, base: true, cost: l => 30 + 10 * l, desc: l => `ゲームオーバー後に引き継げる罠：${1 + l}個` },
+    gold: { cat: '資金', name: '軍資金', max: 5, cost: l => 20 * (l + 1), desc: l => `最初のお金 +${100 * l}G` },
+    raidGold: { cat: '資金', name: '取り立て上手', max: 5, cost: l => 25 * (l + 1), desc: l => `襲来で勝ったときの報酬 +${6 * l}%` },
+    bossGold: { cat: '資金', name: '戦利品の目録', max: 3, cost: l => 40 * (l + 1), desc: l => `本番に勝ったときの報酬 +${10 * l}%` },
+    smith: { cat: '資金', name: '鍛冶の腕', max: 5, cost: l => 35 * (l + 1), desc: l => `強化の費用 -${3 * l}%` },
+    dpBonus: { cat: '資金', name: 'D・POINTの心得', max: 5, cost: l => 40 * (l + 1), desc: l => `ゲームオーバーでもらえるD・POINT +${10 * l}%` },
+    train: { cat: '育成', name: '鍛錬の書', max: 3, cost: l => 30 * (l + 1), desc: l => `最初のスライムとトゲ床が Lv${1 + l}` },
+    exp: { cat: '育成', name: '経験の泉', max: 3, cost: l => 30 * (l + 1), desc: l => `戦いで得る経験値 +${25 * l}%` },
+    trapPow: { cat: '育成', name: '罠の研磨', max: 5, cost: l => 60 * (l + 1), desc: l => `戦闘で罠のダメージ +${2 * l}%` },
+    monPow: { cat: '育成', name: '魔物の血統', max: 5, cost: l => 60 * (l + 1), desc: l => `戦闘でモンスターのHP・攻撃 +${2 * l}%` },
+    cache: { cat: '育成', name: '秘蔵の卵', max: 1, cost: () => 80, desc: () => 'はじめに★★のモンスターを1体もらえる' },
+    shop: { cat: '探索と商人', name: '商人のよしみ', max: 3, cost: l => 25 * (l + 1), desc: l => `商人の値段 -${10 * l}%` },
+    wares: { cat: '探索と商人', name: '大きな荷車', max: 1, cost: () => 120, desc: () => '商人の品が毎日4つになる' },
+    eye: { cat: '探索と商人', name: '目利き', max: 1, cost: () => 150, desc: () => '探索の候補がいつも4つになる' },
+    luck: { cat: '探索と商人', name: '宝探しの勘', max: 5, cost: l => 45 * (l + 1), desc: l => `探索で★★が${8 * l}%・★★★が${10 * l}%見つかりやすい` },
+    rooms: { cat: 'ダンジョン', name: '増築の設計図', max: 2, cost: l => 60 * (l + 1), desc: l => `はじめから部屋が${l}つ多い` },
+    slots: { cat: 'ダンジョン', name: '広い床', max: 1, cost: () => 100, desc: () => 'はじめから全部屋の罠の枠 +1' },
+    planner: { cat: 'ダンジョン', name: '設計士の勘', max: 1, cost: () => 150, desc: () => '部屋カードが4枚出る（その中から1枚）' },
+    reroll: { cat: 'ダンジョン', name: '引き直しの砂時計', max: 2, cost: l => 80 * (l + 1), desc: l => `本番に勝つたび、部屋カードを${l}回引き直せる` },
+    scout: { cat: '本番', name: '偵察網', max: 1, cost: () => 40, desc: () => '本番の冒険者の正体が4日目にわかる' },
+    oracle: { cat: '本番', name: '千里眼', max: 1, cost: () => 120, need: 'scout', desc: () => '本番の冒険者の正体が1日目からわかる（偵察網が必要）' },
+    ward: { cat: '本番', name: '宝玉の結界', max: 5, cost: l => 50 * (l + 1), desc: l => `本番の冒険者のHP -${6 * l}%` },
+    heirMon: { cat: '引き継ぎ', name: '継承の書（モンスター）', max: 49, base: true, cost: l => 30 + 10 * l, desc: l => `ゲームオーバー後に引き継げるモンスター：${1 + l}体` },
+    heirTrap: { cat: '引き継ぎ', name: '継承の書（罠）', max: 49, base: true, cost: l => 30 + 10 * l, desc: l => `ゲームオーバー後に引き継げる罠：${1 + l}個` },
+    heirLv: { cat: '引き継ぎ', name: '継承の鍛錬', max: 5, cost: l => 40 * (l + 1), desc: l => `引き継いだ罠・モンスターが Lv${1 + l} から始まる` },
   };
+
   const metaLv = (s, k) => (s.meta && s.meta[k]) || 0;
   function newGame(rng, meta, heirs) {
     meta = meta || {};
@@ -1034,6 +1051,7 @@ const Engine = (() => {
       const it = addItem(s, h.kind, h.type, rng);
       if (h.trait && TRAITS[h.trait]) it.trait = h.trait;
       it.heir = true;
+      it.lv = 1 + (meta.heirLv || 0);
     }
     if (meta.cache) {
       const pool = Object.keys(MONSTERS).filter(k => MONSTERS[k].rank === 2 && PLACES.find(p => p.id === MONSTERS[k].place).tier === 1);
@@ -1044,7 +1062,7 @@ const Engine = (() => {
   }
   // 進んだ日数とD・POINT
   const totalDays = s => (s.cycle - 1) * 10 + s.day;
-  const dpointOf = s => 2 * totalDays(s) + 10 * s.bossesBeaten + (s.storyClear ? 100 : 0);
+  const dpointOf = s => Math.round((2 * totalDays(s) + 10 * s.bossesBeaten + (s.storyClear ? 100 : 0)) * (1 + 0.1 * metaLv(s, 'dpBonus')));
 
   function place(s, id, ri) {
     const it = getItem(s, id), room = s.rooms[ri];
@@ -1068,7 +1086,12 @@ const Engine = (() => {
   // 探索：選んだ場所で候補を引く（同じ種類は重ならない。お守りがあれば4つ）。1つだけ持ち帰る
   function exploreRoll(s, placeId, rng) {
     const p = PLACES.find(x => x.id === placeId);
-    const pool = p.table.filter(e => e[0] !== 'gold').map(e => e.slice());
+    const luck = metaLv(s, 'luck');
+    const pool = p.table.filter(e => e[0] !== 'gold').map(e => {
+      const x = e.slice(), rk = (x[0] === 'trap' ? TRAPS : MONSTERS)[x[1]].rank;
+      if (rk === 2) x[2] *= 1 + 0.08 * luck; else if (rk === 3) x[2] *= 1 + 0.1 * luck;
+      return x;
+    });
     const charm = !!s.charm;
     s.charm = 0;
     const n = 3 + (charm || metaLv(s, 'eye') ? 1 : 0) + (charm && metaLv(s, 'eye') ? 1 : 0), cands = [];
@@ -1129,7 +1152,7 @@ const Engine = (() => {
       return w;
     };
     const wares = [pickSpecial()]; // 1つは必ず特別な品
-    while (wares.length < 3) wares.push(specials.length && rng() < 0.3 ? pickSpecial() : pick(items));
+    while (wares.length < 3 + metaLv(s, 'wares')) wares.push(specials.length && rng() < 0.3 ? pickSpecial() : pick(items));
     const disc = 1 - 0.1 * metaLv(s, 'shop');
     return wares.map(w => ({ ...w, price: Math.max(10, Math.round(w.price * disc / 10) * 10), sold: false }));
   }
@@ -1149,7 +1172,7 @@ const Engine = (() => {
 
   function upgrade(s, id) {
     const it = getItem(s, id);
-    const cost = upgradeCost(it.lv);
+    const cost = upgradeCost(it.lv, s);
     if (s.gold < cost) return false;
     s.gold -= cost;
     it.lv++;
@@ -1240,7 +1263,7 @@ const Engine = (() => {
               continue;
             }
           }
-          const d = Math.round(trapDmg(it.type, it.lv + (RR.lvUp || 0)) * (RT.trapper && !T.percent ? 1 + RT.trapper : 1) * (T.percent ? 1 : 1 + (RR.trapUp || 0)));
+          const d = Math.round(trapDmg(it.type, it.lv + (RR.lvUp || 0)) * (RT.trapper && !T.percent ? 1 + RT.trapper : 1) * (T.percent ? 1 : 1 + (RR.trapUp || 0)) * (1 + 0.02 * metaLv(s, 'trapPow')));
           let targets;
           const al0 = alive();
           if (T.target === 'all') targets = al0;
@@ -1291,7 +1314,7 @@ const Engine = (() => {
       }
       if (room.mon != null && alive().length) {
         const it = getItem(s, room.mon), M = monDef(it), TT = M.T, st0 = itemStats(RR.lvUp ? { ...it, lv: it.lv + RR.lvUp } : it);
-        const mb = 1 + (RR.monBuff || 0);
+        const mb = (1 + (RR.monBuff || 0)) * (1 + 0.02 * metaLv(s, 'monPow'));
         const st = { hp: Math.round(st0.hp * mb), atk: Math.round(st0.atk * cheerBuff * mb * (1 + (RR.monAtk || 0))) };
         cheerBuff = 1;
         const mon = { id: it.id, type: it.type, name: M.name, ch: M.ch, lv: it.lv, hp: st.hp, maxhp: st.hp };
@@ -1452,8 +1475,8 @@ const Engine = (() => {
       exp.push({ id: it.id, amt, ups, lv: it.lv });
     }
     let gold = 0;
-    if (isBoss) { if (!res.breached) gold = bossReward(s.cycle); }
-    else if (!res.breached) gold = res.defeated * raidReward(s.cycle);
+    if (isBoss) { if (!res.breached) gold = Math.round(bossReward(s.cycle) * (1 + 0.1 * metaLv(s, 'bossGold'))); }
+    else if (!res.breached) gold = Math.round(res.defeated * raidReward(s.cycle) * (1 + 0.06 * metaLv(s, 'raidGold')));
     if (!res.breached) {
       if (ps.some(it => traitOf(it).collector)) gold = Math.round(gold * 1.2);
       const gu = s.rooms.reduce((t, rm) => t + (roomType(rm).goldUp || 0), 0);
@@ -3170,7 +3193,7 @@ function nextHint() {
   if (empty >= 0) return `部屋${empty + 1}が空っぽ。探索で罠や卵を集めよう`;
   if (G.day >= 10) return '本番の日。配置を確かめてから迎え撃とう';
   const placed = G.items.filter(i => E.roomOf(G, i.id) >= 0);
-  const cheapest = Math.min(...placed.map(i => E.upgradeCost(i.lv)));
+  const cheapest = Math.min(...placed.map(i => E.upgradeCost(i.lv, G)));
   if (placed.length && G.gold >= cheapest * 2) return 'お金が貯まった。右上の↑で強化しよう（日は進まない）';
   if (G.day >= revealDay() && G.day < 10) return '本番の冒険者の職業が判明。予告欄をタップして確かめよう';
   if (G.cycle === 1 && G.day <= 3) return '襲来で冒険者を倒すと、お金とモンスターの経験値が手に入る';
@@ -3226,7 +3249,7 @@ function render() {
   if (!battle) { animateGold(); recordSeen(); }
   syncBGM();
 }
-const revealDay = () => (E.metaLv(G, 'scout') ? 4 : 7);
+const revealDay = () => (E.metaLv(G, 'oracle') ? 1 : E.metaLv(G, 'scout') ? 4 : 7);
 const revealed = () => G.day >= revealDay() || !!G.forecast.revealed;
 function homeTop() {
   const inv = E.inventory(G).length;
@@ -3807,9 +3830,9 @@ function bulkPlan() {
   const lv = {}; G.items.forEach(it => { lv[it.id] = it.lv; });
   const placed = G.items.filter(it => E.roomOf(G, it.id) >= 0);
   for (;;) {
-    const c = placed.filter(it => E.upgradeCost(lv[it.id]) <= gold).sort((a, b) => lv[a.id] - lv[b.id])[0];
+    const c = placed.filter(it => E.upgradeCost(lv[it.id], G) <= gold).sort((a, b) => lv[a.id] - lv[b.id])[0];
     if (!c) break;
-    gold -= E.upgradeCost(lv[c.id]); lv[c.id]++; n++;
+    gold -= E.upgradeCost(lv[c.id], G); lv[c.id]++; n++;
   }
   return { n, spent: G.gold - gold };
 }
@@ -3817,12 +3840,12 @@ function upgradeSheet() {
   const placedFirst = (a, b) => (E.roomOf(G, a.id) < 0) - (E.roomOf(G, b.id) < 0);
   const items = sortItems([...G.items]).sort(placedFirst);
   const rows = items.map(it => {
-    const cost = E.upgradeCost(it.lv);
+    const cost = E.upgradeCost(it.lv, G);
     return itemRow(it, `<button class="pb gold" data-a="up" data-id="${it.id}" ${G.gold < cost ? 'disabled' : ''}>Lv${it.lv + 1}<br><span class="num">${cost}G</span></button>`, `${locTag(it)} ${upgradePreview(it)}`);
   }).join('');
   const bp = bulkPlan();
   return `<h2>${ico('i_up', 'm')}強化</h2>
-    <p class="sub">所持金 <span class="lv num">${G.gold}G</span>。強化は<span class="lv">日を使わない</span>。費用は「今のLv×50G」。配置中のものが上に並ぶ。</p>
+    <p class="sub">所持金 <span class="lv num">${G.gold}G</span>。強化は<span class="lv">日を使わない</span>。費用は「今のLv×50G」${E.metaLv(G, "smith") ? `（鍛冶の腕で-${3 * E.metaLv(G, "smith")}%）` : ""}。配置中のものが上に並ぶ。</p>
     <button class="pb green wide" data-a="upBulk" ${bp.n ? '' : 'disabled'}><span>まとめて強化（配置中を安い順に${bp.n}回・${bp.spent}G）</span></button>
     ${filterBar('up')}
     <div class="list">${rows}</div>
@@ -3866,9 +3889,10 @@ function roomCard(id, i) {
 }
 function expandSheet() {
   const cards = G.cards || [];
-  return `<h2>ダンジョンを拡張する</h2><p class="sub">報酬 <span class="lv num">${flow.set ? flow.set.gold : 0}G</span> を手に入れた。部屋カードの山から3枚引いた。1枚選んで部屋を作ろう。</p>
+  return `<h2>ダンジョンを拡張する</h2><p class="sub">報酬 <span class="lv num">${flow.set ? flow.set.gold : 0}G</span> を手に入れた。部屋カードの山から${cards.length}枚引いた。1枚選んで部屋を作ろう。</p>
     <div class="cards">${cards.map(roomCard).join('')}</div>
-    <p class="sub">部屋の種類は全30種。毎回ランダムに3枚が出る。</p>`;
+    ${G.cardRerolls ? `<button class="pb wide" data-a="cardReroll"><span>引き直す（残り${G.cardRerolls}回）</span></button>` : ''}
+    <p class="sub">部屋の種類は全30種。毎回ランダムに${cards.length}枚が出る。</p>`;
 }
 // 引き継ぐ候補の並び：★が高い順、同じなら強い順
 const heirOrder = (a, b) => itemDef(b).rank - itemDef(a).rank || itemPower(b) - itemPower(a);
@@ -3889,7 +3913,7 @@ function heirPanel(m) {
       <div class="list">${list.map(row).join('')}</div>`;
   };
   return `<h3>次のゲームに引き継ぐ</h3>
-    <p class="sub">Lvは1に戻る。特性とランクはそのまま。引き継げる数はD・POINTの「継承の書（モンスター）」「継承の書（罠）」でそれぞれ最大50まで増やせる。</p>
+    <p class="sub">Lvは${1 + (loadMeta().lv.heirLv || 0)}から（「継承の鍛錬」で上がる）。特性とランクはそのまま。引き継げる数はD・POINTの「継承の書（モンスター）」「継承の書（罠）」でそれぞれ最大50まで増やせる。</p>
     ${block('mon', 'モンスター', '体')}${block('trap', '罠', '個')}`;
 }
 function gameOverSheet() {
@@ -4503,15 +4527,23 @@ function awardDP() {
 }
 function metaPanel() {
   const m = loadMeta();
-  const rows = Object.entries(E.META).map(([k, d]) => {
-    const lv = m.lv[k] || 0, max = lv >= d.max, cost = d.cost(lv);
-    return `<div class="row"><div class="row-main"><b>${d.name} <span class="lv">${lv}/${d.max}</span></b><span>${lv || d.base ? `いま：${d.desc(lv)}` : '未取得'}${max ? '' : `<br>次：${d.desc(lv + 1)}`}</span></div>
-      ${max ? '<span class="soldout" style="color:var(--gold)">最大</span>' : `<button class="pb gold" data-a="metaBuy" data-k="${k}" ${m.dp < cost ? 'disabled' : ''}><span class="num">${cost}</span><br><span style="font-size:11px">DP</span></button>`}</div>`;
+  const cats = [...new Set(Object.values(E.META).map(d => d.cat))];
+  const tab = cats.includes(flow.metaCat) ? flow.metaCat : cats[0];
+  let done = 0, all = 0;
+  Object.entries(E.META).forEach(([k, d]) => { done += Math.min(d.max, m.lv[k] || 0); all += d.max; });
+  const rows = Object.entries(E.META).filter(([, d]) => d.cat === tab).map(([k, d]) => {
+    const lv = m.lv[k] || 0, max = lv >= d.max, cost = d.cost(lv), locked = d.need && !(m.lv[d.need] > 0);
+    const right = max ? '<span class="soldout" style="color:var(--gold)">最大</span>'
+      : locked ? `<span class="soldout" style="color:var(--slate)">${E.META[d.need].name}が必要</span>`
+        : `<button class="pb gold" data-a="metaBuy" data-k="${k}" ${m.dp < cost ? 'disabled' : ''}><span class="num">${cost}</span><br><span style="font-size:11px">DP</span></button>`;
+    const pips = d.max <= 5 ? `<span class="pips">${Array.from({ length: d.max }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</span>` : `<span class="lv">${lv}/${d.max}</span>`;
+    return `<div class="row"><div class="row-main"><b>${d.name} ${pips}</b><span>${lv || d.base ? `いま：${d.desc(lv)}` : '未取得'}${max ? '' : `<br>次：${d.desc(lv + 1)}`}</span></div>${right}</div>`;
   }).join('');
   return `<div class="win title-panel">
     <h2 style="margin:0">D・POINTで強化</h2>
-    <div class="meta-dp">所持<b class="num">${m.dp}</b>D・POINT</div>
+    <div class="meta-dp">所持<b class="num">${m.dp}</b>D・POINT <span class="sub" style="margin-left:8px">強化の進み具合 ${done}/${all}</span></div>
     <p class="sub" style="margin:0">ゲームオーバーになると、進んだ日数（と撃退した本番の数）に応じてD・POINTがもらえる。ここで買った強化は、次からのゲームにずっと引き継がれる。</p>
+    <div class="chips">${cats.map(c => `<button class="chip ${c === tab ? 'on' : ''}" data-a="metaCat" data-v="${c}">${c}</button>`).join('')}</div>
     <div class="list">${rows}</div>
     <button class="pb wide" data-a="tBack">もどる</button></div>`;
 }
@@ -4676,7 +4708,7 @@ document.addEventListener('click', ev => {
     case 'upBulk': {
       let n = 0;
       for (;;) {
-        const c = G.items.filter(it => E.roomOf(G, it.id) >= 0 && E.upgradeCost(it.lv) <= G.gold).sort((a2, b2) => a2.lv - b2.lv)[0];
+        const c = G.items.filter(it => E.roomOf(G, it.id) >= 0 && E.upgradeCost(it.lv, G) <= G.gold).sort((a2, b2) => a2.lv - b2.lv)[0];
         if (!c || !E.upgrade(G, c.id)) break;
         n++;
       }
@@ -4735,7 +4767,7 @@ document.addEventListener('click', ev => {
       const set = E.settle(G, res, isBoss);
       flow = { res, set, isBoss };
       if (isBoss && !res.breached) {
-        G.bossesBeaten++; G.cards = E.drawCards(rng);
+        G.bossesBeaten++; G.cards = E.drawCards(rng, 3 + E.metaLv(G, 'planner')); G.cardRerolls = E.metaLv(G, 'reroll');
         if (G.forecast.hero && !G.storyClear) {
           G.storyClear = true; flow.storyEnd = true;
           const m = loadMeta(); m.clears = (m.clears || 0) + 1; saveMeta(m);
@@ -4776,12 +4808,18 @@ document.addEventListener('click', ev => {
       saveMeta(m); renderSheet();
       break;
     }
+    case 'metaCat': flow.metaCat = el.dataset.v; showTitle(); break;
     case 'metaBuy': {
       const m = loadMeta(), k = el.dataset.k, d = E.META[k], lv = m.lv[k] || 0;
-      if (lv >= d.max || m.dp < d.cost(lv)) break;
+      if (lv >= d.max || m.dp < d.cost(lv) || (d.need && !(m.lv[d.need] > 0))) break;
       m.dp -= d.cost(lv); m.lv[k] = lv + 1; saveMeta(m);
       SFX.play('levelup'); showTitle();
       break;
+    }
+    case 'cardReroll': {
+      if (!G.cardRerolls || flow.cardBusy) break;
+      G.cardRerolls--; G.cards = E.drawCards(rng, G.cards.length); save();
+      SFX.play('card'); sheetFresh = true; renderSheet(); break;
     }
     case 'exCard': {
       const id = G.cards && G.cards[+el.dataset.i];

@@ -173,7 +173,7 @@ img.ico.dim { opacity: .35; }
 .gain { display: flex; flex-wrap: wrap; gap: 10px; }
 .gain-item { display: flex; align-items: center; gap: 8px; background: var(--dusk); box-shadow: inset 0 0 0 2px var(--ink); padding: 6px 12px 6px 6px; }
 .hero { font-size: 30px; line-height: 1.2; }
-.hero.win { color: var(--lime); }
+.hero.good { color: var(--lime); }
 .hero.lose { color: var(--red); }
 .party-res { display: flex; gap: 4px; flex-wrap: wrap; }
 .kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 0; }
@@ -207,6 +207,321 @@ img.ico.dim { opacity: .35; }
 @media (prefers-reduced-motion: reduce) { .banner.daybn { animation: none; opacity: 0; } }
 .toast { position: fixed; left: 50%; top: calc(150px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 40; max-width: calc(100% - 32px); padding: 10px 16px; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .banner { animation: none; } }
+
+/* =========================================================
+   UI v2：ウィンドウ・ボタン・演出（ドット絵の質感をそろえる）
+   ========================================================= */
+:root { --rim: #0b0c14; --panel: #1f2338; --panel2: #262b45; --hi: #3a4466; --pink: #ffc0da; }
+body { background: radial-gradient(120% 80% at 50% 0%, #20243c 0%, #12131d 70%) fixed; }
+#app { position: relative; }
+
+/* ウィンドウ：黒の縁＋明るい枠＋暗い内枠、四隅に金の鋲 */
+.win {
+  position: relative;
+  background: linear-gradient(180deg, #262b47 0%, #1b1e31 46%, #171927 100%);
+  box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px #c2d1e0, inset 0 0 0 4px #3d4a6b, inset 0 0 0 6px var(--rim), 0 6px 0 0 rgba(0,0,0,.35);
+}
+.win::before {
+  content: ""; position: absolute; inset: 2px; pointer-events: none; z-index: 1;
+  background:
+    linear-gradient(var(--gold), var(--gold)) 0 0 / 4px 4px no-repeat,
+    linear-gradient(var(--gold), var(--gold)) 100% 0 / 4px 4px no-repeat,
+    linear-gradient(var(--gold), var(--gold)) 0 100% / 4px 4px no-repeat,
+    linear-gradient(var(--gold), var(--gold)) 100% 100% / 4px 4px no-repeat;
+}
+
+/* ボタン：外枠・上のハイライト・下の影・押し込み */
+.pb {
+  --face: #39425f; --hi: #5a6a8c; --lo: #252b40; --tx: var(--white);
+  position: relative; overflow: hidden; isolation: isolate;
+  background: var(--face); color: var(--tx); margin: 2px 2px 6px;
+  box-shadow: 0 0 0 2px var(--rim), inset 0 2px 0 0 var(--hi), inset 0 -4px 0 0 var(--lo), 0 4px 0 2px var(--rim);
+  text-shadow: 0 1px 0 rgba(0,0,0,.45);
+  transition: transform .06s steps(1), filter .1s;
+}
+.pb::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,0) 45%); pointer-events: none; z-index: -1; }
+@media (hover: hover) { .pb:hover:not(:disabled) { filter: brightness(1.12); } }
+.pb:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 0 0 2px var(--rim), inset 0 2px 0 0 var(--lo), inset 0 -1px 0 0 var(--hi), 0 0 0 2px var(--rim); }
+.pb:disabled { filter: none; --face: #2a2f43; --hi: #343b55; --lo: #1e2232; --tx: #6c7896; text-shadow: none; cursor: not-allowed;
+  background-image: repeating-linear-gradient(135deg, rgba(0,0,0,.18) 0 4px, transparent 4px 8px); }
+.pb.red { --face: #b13e53; --hi: #ef7d57; --lo: #6e2236; background: var(--face); box-shadow: 0 0 0 2px var(--rim), inset 0 2px 0 0 var(--hi), inset 0 -4px 0 0 var(--lo), 0 4px 0 2px var(--rim); }
+.pb.green { --face: #257179; --hi: #38b764; --lo: #16424a; background: var(--face); box-shadow: 0 0 0 2px var(--rim), inset 0 2px 0 0 var(--hi), inset 0 -4px 0 0 var(--lo), 0 4px 0 2px var(--rim); }
+.pb.gold { --face: #ef9d47; --hi: #ffe39a; --lo: #b0603a; --tx: #2a1a12; background: var(--face); text-shadow: 0 1px 0 rgba(255,240,200,.45);
+  box-shadow: 0 0 0 2px var(--rim), inset 0 2px 0 0 var(--hi), inset 0 -4px 0 0 var(--lo), 0 4px 0 2px var(--rim); }
+.pb.on { --face: #29366f; --hi: #41a6f6; --lo: #1a2350; color: var(--gold); background: var(--face); box-shadow: 0 0 0 2px var(--rim), inset 0 2px 0 0 var(--hi), inset 0 -4px 0 0 var(--lo), 0 4px 0 2px var(--rim); }
+.pb.red:active:not(:disabled), .pb.green:active:not(:disabled), .pb.gold:active:not(:disabled), .pb.on:active:not(:disabled) {
+  box-shadow: 0 0 0 2px var(--rim), inset 0 2px 0 0 var(--lo), inset 0 -1px 0 0 var(--hi), 0 0 0 2px var(--rim); }
+.pb:disabled, .pb.gold:disabled, .pb.red:disabled, .pb.green:disabled { background: var(--face); background-image: repeating-linear-gradient(135deg, rgba(0,0,0,.18) 0 4px, transparent 4px 8px);
+  box-shadow: 0 0 0 2px var(--rim), inset 0 2px 0 0 var(--hi), inset 0 -4px 0 0 var(--lo), 0 4px 0 2px var(--rim); }
+.pb.wide { width: calc(100% - 4px); padding: 13px 12px 15px; font-size: 16px; letter-spacing: .04em; }
+.pb.sq { width: 40px; height: 40px; padding: 0 0 2px; }
+/* 光が走る（大事なボタン） */
+.pb.cta::before { content: ""; position: absolute; top: -20%; bottom: -20%; width: 28%; left: -40%; z-index: 0; pointer-events: none;
+  background: linear-gradient(100deg, transparent 0, rgba(255,255,255,.38) 45%, rgba(255,255,255,.12) 60%, transparent 100%); transform: skewX(-18deg);
+  animation: shine 2.8s steps(14) infinite; }
+.pb.cta > * { position: relative; z-index: 1; }
+@keyframes shine { 0% { left: -40%; } 45%, 100% { left: 130%; } }
+.pb.pulse { animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { filter: brightness(1.18) drop-shadow(0 0 6px rgba(239,125,87,.55)); } }
+
+/* HUD */
+.top { height: 60px; gap: 8px; }
+.day { align-items: center; gap: 6px; }
+.day .dplate { display: flex; align-items: baseline; gap: 3px; padding: 4px 10px 5px; background: linear-gradient(#2c3352, #1d2136); box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px #45507a, inset 0 2px 0 2px #5a6a8c; }
+.day b { font-size: 26px; color: var(--white); text-shadow: 0 2px 0 var(--rim); }
+.day small { color: var(--gold); }
+.gold { position: relative; padding: 4px 10px 5px 6px; background: linear-gradient(#2c3352, #1d2136); box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px #6b4b2a; }
+.gold .num { text-shadow: 0 2px 0 var(--rim); min-width: 2.2em; text-align: right; }
+.gold.bump { animation: bump .32s steps(4); }
+@keyframes bump { 30% { transform: scale(1.18); } }
+.gold-pop { position: absolute; right: 6px; top: -4px; color: var(--lime); font-size: 14px; text-shadow: 0 2px 0 var(--rim); pointer-events: none; animation: goldpop 1s steps(10) forwards; }
+.gold-pop.minus { color: var(--orange); }
+@keyframes goldpop { 0% { transform: translateY(6px); opacity: 0; } 20% { transform: none; opacity: 1; } 80% { opacity: 1; } 100% { transform: translateY(-14px); opacity: 0; } }
+.bag i { animation: badge 1.4s ease-in-out infinite; }
+@keyframes badge { 50% { transform: translateY(-2px); } }
+
+/* 予告 */
+.fc { padding: 10px 14px 12px; }
+.fc-t b { text-shadow: 0 2px 0 var(--rim); }
+.track { gap: 4px; max-width: 190px; }
+.track i { height: 9px; background: #2a2f47; box-shadow: 0 0 0 1px var(--rim), inset 0 -2px 0 rgba(0,0,0,.35); position: relative; }
+.track i.done { background: #566c86; }
+.track i.now { background: var(--gold); animation: now 1s steps(2) infinite; }
+.track i.boss { background: #5d275d; }
+.track i.boss::after { content: ""; position: absolute; inset: -4px -3px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath fill='%230b0c14' d='M1 0h5v1h1v3h-1v1h-1v2h-3v-2h-1v-1h-1v-3h1z'/%3E%3Cpath fill='%23f4f4f4' d='M2 1h3v1h1v2h-1v1h-3v-1h-1v-2h1z'/%3E%3Cpath fill='%23b13e53' d='M2 2h1v1h-1zM4 2h1v1h-1z'/%3E%3Cpath fill='%23f4f4f4' d='M2 5h3v1h-3z'/%3E%3C/svg%3E") center / 9px 9px no-repeat; image-rendering: pixelated; }
+.track i.boss.now { background: var(--red); }
+@keyframes now { 50% { background: #fff09a; } }
+
+/* 行動ボタン */
+.bottom { padding-block: 6px 10px; }
+.acts { gap: 6px; }
+.act { padding: 8px 4px 9px; gap: 1px; }
+.act img { transition: transform .1s; filter: drop-shadow(0 2px 0 rgba(0,0,0,.45)); }
+.act:active img { transform: translateY(1px) scale(.94); }
+.act b { font-size: 17px; text-shadow: 0 2px 0 rgba(0,0,0,.4); }
+.act span { font-size: 10.5px; opacity: .9; }
+.act.gold span { opacity: .8; }
+
+/* シート：下からせり上がる。見出しは帯 */
+.scrim { background: rgba(8, 9, 16, .62); }
+.scrim.enter { animation: scrimIn .18s ease-out both; }
+.scrim.enter .sheet { animation: sheetIn .26s cubic-bezier(.2, 1.3, .4, 1) both; }
+.scrim.leave { animation: scrimIn .16s ease-in reverse both; pointer-events: none; }
+.scrim.leave .sheet { animation: sheetOut .16s ease-in both; }
+@keyframes scrimIn { from { background: rgba(8, 9, 16, 0); } }
+@keyframes sheetIn { from { transform: translateY(70px); opacity: 0; } }
+@keyframes sheetOut { to { transform: translateY(60px); opacity: 0; } }
+.sheet { max-height: 88%; padding-top: 0; gap: 12px; background: linear-gradient(180deg, #232842 0%, #191c2d 30%, #161826 100%); }
+.sheet > h2:first-child, .sheet > .help > h2:first-child, .sheet .sh-head {
+  margin: 0 -18px 2px; padding: 16px 52px 12px 18px; position: sticky; top: 0; z-index: 3;
+  background: linear-gradient(180deg, #2d3557 0%, #222843 100%); box-shadow: inset 0 -2px 0 var(--rim), inset 0 -4px 0 #3d4a6b, 0 4px 6px rgba(0,0,0,.25);
+  text-shadow: 0 2px 0 var(--rim);
+}
+.sheet > .help > h2:first-child { margin: 0 -18px 2px; }
+.xbtn { position: absolute; right: 12px; top: 12px; z-index: 5; width: 32px; height: 32px; margin: 0; padding: 0 0 2px; font-size: 18px; line-height: 1; }
+.sheet h3 { display: flex; align-items: center; gap: 8px; color: var(--gold); opacity: .9; }
+.sheet h3::after { content: ""; flex: 1; height: 2px; background: linear-gradient(90deg, #3d4a6b, transparent); }
+.sub { line-height: 1.6; }
+.scrim.enter .list > *, .scrim.enter .cards > *, .scrim.enter .gain > * { animation: rowIn .3s cubic-bezier(.2, 1.2, .4, 1) both; }
+.scrim.enter .list > :nth-child(2), .scrim.enter .cards > :nth-child(2), .scrim.enter .gain > :nth-child(2) { animation-delay: .05s; }
+.scrim.enter .list > :nth-child(3), .scrim.enter .cards > :nth-child(3) { animation-delay: .1s; }
+.scrim.enter .list > :nth-child(4) { animation-delay: .15s; }
+.scrim.enter .list > :nth-child(5) { animation-delay: .2s; }
+.scrim.enter .list > :nth-child(n+6) { animation-delay: .24s; }
+@keyframes rowIn { from { transform: translateY(10px); opacity: 0; } }
+
+/* 行 */
+.row { background: linear-gradient(180deg, #2b3150, #242942); box-shadow: 0 0 0 2px var(--rim), inset 0 2px 0 #3a4466; padding: 7px 8px 7px 8px; margin: 2px; gap: 10px; }
+.row > img.ico { background: radial-gradient(circle, #3a4466 0, #20253b 70%); box-shadow: 0 0 0 2px var(--rim); padding: 2px; box-sizing: content-box; }
+.row.flash { animation: rowflash .5s steps(5); }
+@keyframes rowflash { 0%, 40% { background: #4b6b3a; box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px var(--lime); } }
+.row-main b { line-height: 1.35; }
+.row-main span { line-height: 1.45; }
+.place { gap: 12px; padding: 10px 12px 12px; }
+.place > img.ico { filter: drop-shadow(0 2px 0 rgba(0,0,0,.4)); }
+.slot-empty { border: 0; background: repeating-linear-gradient(45deg, #2a3048 0 4px, #222739 4px 8px); box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px #3d4a6b; }
+.lvup { position: absolute; right: 64px; top: 6px; color: var(--lime); font-size: 13px; text-shadow: 0 2px 0 var(--rim); pointer-events: none; animation: goldpop .9s steps(9) forwards; }
+.row { position: relative; }
+.tag { box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px var(--teal); background: #12303a; }
+.trait { box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px #a02c50; background: #3a1428; }
+.note { background: linear-gradient(90deg, #2e2a3a, #232741); box-shadow: 0 0 0 2px var(--rim), inset 4px 0 0 var(--orange); margin: 2px; }
+.note.good { background: linear-gradient(90deg, #233a33, #232741); box-shadow: 0 0 0 2px var(--rim), inset 4px 0 0 var(--green); }
+
+/* レア度の光 */
+.place.pick.r2 { box-shadow: 0 0 0 2px var(--rim), inset 0 2px 0 0 var(--hi), inset 0 -4px 0 0 var(--lo), 0 4px 0 2px var(--rim), 0 0 0 4px #41a6f6; }
+.place.pick.r3 { animation: rare3 1.2s linear infinite; }
+@keyframes rare3 { 0%, 100% { box-shadow: 0 0 0 2px var(--rim), inset 0 2px 0 0 var(--hi), inset 0 -4px 0 0 var(--lo), 0 4px 0 2px var(--rim), 0 0 0 4px #ff8ad8, 0 0 14px 4px rgba(255,138,216,.45); }
+  50% { box-shadow: 0 0 0 2px var(--rim), inset 0 2px 0 0 var(--hi), inset 0 -4px 0 0 var(--lo), 0 4px 0 2px var(--rim), 0 0 0 4px #ffcd75, 0 0 18px 6px rgba(255,205,117,.5); } }
+.scrim.enter .place.pick { animation: flipIn .45s cubic-bezier(.2, 1.2, .4, 1) both; }
+.scrim.enter .place.pick.r3 { animation: flipIn .45s cubic-bezier(.2, 1.2, .4, 1) both, rare3 1.2s linear .45s infinite; }
+@keyframes flipIn { from { transform: perspective(500px) rotateX(70deg) translateY(-10px); opacity: 0; } }
+
+/* カード */
+.rcard { margin: 2px 2px 6px; box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px var(--rc), inset 0 -4px 0 2px rgba(0,0,0,.25), 0 4px 0 2px var(--rim);
+  background: linear-gradient(180deg, #2e3555, #222741); transition: transform .08s; }
+.scrim.enter .rcard { animation: flipIn .5s cubic-bezier(.2, 1.2, .4, 1) both; }
+.scrim.enter .rcard:nth-child(2) { animation-delay: .12s; }
+.scrim.enter .rcard:nth-child(3) { animation-delay: .24s; }
+.rcard:active { transform: translateY(4px); }
+.cards.chosen .rcard { animation: cardOut .3s ease-in forwards; pointer-events: none; }
+.cards.chosen .rcard.sel { animation: cardSel .45s steps(6) forwards; }
+@keyframes cardOut { to { opacity: 0; transform: scale(.92); } }
+@keyframes cardSel { 30% { transform: scale(1.05); filter: brightness(1.5); } 100% { transform: scale(1.02); } }
+
+/* 戦闘の情報欄：字幕＋冒険者のHP */
+.bt-info { display: flex; flex-direction: column; gap: 6px; padding: 8px 12px 9px; }
+.bt-info .caption { flex: 1; font-size: 13.5px; line-height: 1.45; min-height: 2.9em; }
+.pty { display: flex; gap: 6px; }
+.pty .pc { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; }
+.pty .pc.dead { opacity: .35; filter: grayscale(1); }
+.pty .hpb { flex: 1; height: 6px; background: #12131d; box-shadow: 0 0 0 1px var(--rim); position: relative; overflow: hidden; }
+.pty .hpb i { position: absolute; inset: 0 auto 0 0; background: var(--green); transition: width .25s steps(4); }
+.pty .hpb i.mid { background: var(--gold); }
+.pty .hpb i.low { background: var(--red); animation: now .6s steps(2) infinite; }
+.pty .pc.hit { animation: shakeX .25s steps(4); }
+@keyframes shakeX { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+.info.bt { height: 92px; }
+.bt-title { display: flex; align-items: center; gap: 8px; }
+.bt-title small { font-size: 12px; color: var(--silver); padding: 2px 6px; box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px #3d4a6b; background: #1d2136; }
+
+/* 勝敗の大見出し */
+.banner { top: 34%; font-size: 44px; animation: stamp .5s cubic-bezier(.2, 1.6, .4, 1) both;
+  text-shadow: 3px 0 0 var(--rim), -3px 0 0 var(--rim), 0 3px 0 var(--rim), 0 -3px 0 var(--rim), 3px 3px 0 var(--rim), -3px 3px 0 var(--rim), 0 6px 0 var(--rim); }
+.banner::before { content: ""; position: absolute; left: 50%; top: 50%; width: 360px; height: 360px; margin: -180px 0 0 -180px; z-index: -1; opacity: .5;
+  background: repeating-conic-gradient(from 0deg, rgba(255,205,117,.35) 0 10deg, transparent 10deg 24deg); border-radius: 50%;
+  -webkit-mask: radial-gradient(circle, #000 20%, transparent 68%); mask: radial-gradient(circle, #000 20%, transparent 68%); animation: rays 6s linear infinite; }
+.banner.blose::before { background: repeating-conic-gradient(from 0deg, rgba(177,62,83,.4) 0 10deg, transparent 10deg 24deg); }
+.banner.daybn::before { display: none; }
+@keyframes stamp { 0% { transform: scale(3); opacity: 0; } 60% { transform: scale(.92); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes rays { to { transform: rotate(360deg); } }
+
+/* 日付の帯 */
+.daycard { position: absolute; left: 0; right: 0; top: 30%; z-index: 6; pointer-events: none; display: flex; justify-content: center; animation: dayIn 1.5s both; }
+.daycard > div { padding: 8px 36px 10px; text-align: center; background: linear-gradient(180deg, #2d3557, #1b1f33); box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px var(--gold), inset 0 0 0 4px var(--rim), 0 6px 0 rgba(0,0,0,.4); position: relative; }
+.daycard > div::before, .daycard > div::after { content: ""; position: absolute; top: 10px; bottom: 6px; width: 22px; background: var(--red); box-shadow: 0 0 0 2px var(--rim); z-index: -1; }
+.daycard > div::before { left: -18px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 8px 50%); }
+.daycard > div::after { right: -18px; clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 50%, 100% 100%, 0 100%); }
+.daycard small { display: block; font-size: 11px; color: var(--silver); letter-spacing: .3em; }
+.daycard b { display: block; font-weight: 400; font-size: 30px; color: var(--gold); text-shadow: 0 3px 0 var(--rim); line-height: 1.1; }
+.daycard.boss b { color: var(--orange); }
+@keyframes dayIn { 0% { opacity: 0; transform: translateY(-14px) scaleY(.2); } 12% { opacity: 1; transform: none; } 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(10px); } }
+
+/* 画面切り替え（ドットのワイプ） */
+.wipe { position: fixed; inset: 0; z-index: 90; display: grid; grid-template-columns: repeat(8, 1fr); pointer-events: all; }
+.wipe i { background: var(--rim); transform: scale(0); animation: wipeIn .22s steps(4) both; }
+.wipe.out i { transform: scale(1.02); animation: wipeOut .22s steps(4) both; }
+@keyframes wipeIn { to { transform: scale(1.02); } }
+@keyframes wipeOut { to { transform: scale(0); } }
+
+/* 本番前のカットイン */
+.cutin { position: fixed; inset: 0; z-index: 85; pointer-events: none; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 0; background: rgba(10, 4, 10, .55); animation: cutBg 1.9s both; }
+.cutin .stripe { width: 120%; height: 22px; background: repeating-linear-gradient(-45deg, #b13e53 0 14px, #1a1c2c 14px 28px); box-shadow: 0 0 0 2px var(--rim); }
+.cutin .stripe.a { animation: stripeL 1.9s linear both; }
+.cutin .stripe.b { animation: stripeR 1.9s linear both; }
+.cutin .band { width: 100%; padding: 12px 0 14px; text-align: center; background: linear-gradient(180deg, #3a1424, #1a0c16); box-shadow: inset 0 2px 0 var(--red), inset 0 -2px 0 var(--red); animation: bandIn 1.9s both; }
+.cutin .band small { display: block; color: var(--orange); letter-spacing: .5em; font-size: 13px; animation: blink .4s steps(2) 4; }
+.cutin .band b { display: block; font-weight: 400; color: var(--white); font-size: 30px; text-shadow: 3px 3px 0 var(--red), 0 3px 0 var(--rim); letter-spacing: .06em; }
+.cutin .mem { display: flex; justify-content: center; gap: 6px; margin-top: 6px; }
+.cutin .mem img { animation: memIn .3s steps(3) both; }
+@keyframes cutBg { 0% { opacity: 0; } 10%, 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes stripeL { from { transform: translateX(-60px); } to { transform: translateX(0); } }
+@keyframes stripeR { from { transform: translateX(0); } to { transform: translateX(-60px); } }
+@keyframes bandIn { 0% { transform: scaleY(0); } 10% { transform: scaleY(1.1); } 14%, 100% { transform: none; } }
+@keyframes memIn { from { transform: translateY(-12px); opacity: 0; } }
+
+/* トースト */
+.toast { display: flex; align-items: center; gap: 8px; animation: toastIn .3s cubic-bezier(.2, 1.4, .4, 1) both; padding: 10px 16px 12px; }
+.toast.out { animation: toastOut .2s ease-in both; }
+@keyframes toastIn { from { transform: translate(-50%, -24px); opacity: 0; } }
+@keyframes toastOut { to { transform: translate(-50%, -16px); opacity: 0; } }
+
+/* 会話 */
+.talk { background: linear-gradient(180deg, rgba(10, 10, 20, .1), rgba(10, 10, 20, .6)); animation: scrimIn .2s both; }
+.talk-face.pop { animation: facepop .28s steps(3); }
+@keyframes facepop { 40% { transform: translateY(-6px); } }
+.talk-msg { padding: 18px 14px 20px; }
+.talk-msg b { position: absolute; left: 10px; top: -13px; z-index: 2; padding: 2px 10px 3px; color: var(--ink); background: var(--pink); box-shadow: 0 0 0 2px var(--rim); font-size: 12px; margin: 0; }
+.talk-msg .tx { position: relative; z-index: 2; }
+.talk-msg .tx span { opacity: 0; }
+.talk-msg .tx span.on { opacity: 1; }
+
+/* 結果 */
+.res-head { margin: 0 -18px; padding: 20px 18px 16px; text-align: center; position: relative; overflow: hidden; background: linear-gradient(180deg, #2b3a2f, #1b2420); box-shadow: inset 0 -2px 0 var(--rim), inset 0 -4px 0 #2f5a3e; }
+.res-head.lose { background: linear-gradient(180deg, #3a1d28, #20141a); box-shadow: inset 0 -2px 0 var(--rim), inset 0 -4px 0 #6e2236; }
+.res-head.boss { background: linear-gradient(180deg, #45361c, #231c12); box-shadow: inset 0 -2px 0 var(--rim), inset 0 -4px 0 #8a6a26; }
+.res-head::before { content: ""; position: absolute; left: 50%; top: 50%; width: 420px; height: 420px; margin: -210px 0 0 -210px; opacity: .35;
+  background: repeating-conic-gradient(rgba(255,255,255,.25) 0 8deg, transparent 8deg 20deg); -webkit-mask: radial-gradient(circle, #000 15%, transparent 60%); mask: radial-gradient(circle, #000 15%, transparent 60%); animation: rays 10s linear infinite; }
+.res-head.lose::before { display: none; }
+.res-head .hero { position: relative; font-size: 30px; text-shadow: 0 3px 0 var(--rim); animation: stamp .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+.res-head .party-res { position: relative; justify-content: center; margin-top: 10px; }
+.res-head .party-res img { animation: memIn .3s steps(3) both; }
+.res-head .party-res img:nth-child(2) { animation-delay: .06s; } .res-head .party-res img:nth-child(3) { animation-delay: .12s; } .res-head .party-res img:nth-child(4) { animation-delay: .18s; } .res-head .party-res img:nth-child(5) { animation-delay: .24s; }
+.res-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.res-stats > div { background: linear-gradient(180deg, #2b3150, #222741); box-shadow: 0 0 0 2px var(--rim), inset 0 2px 0 #3a4466; padding: 8px 10px; margin: 2px; display: flex; flex-direction: column; }
+.res-stats small { color: var(--silver); font-size: 11px; }
+.res-stats b { font-weight: 400; font-size: 22px; text-shadow: 0 2px 0 var(--rim); }
+.dmg-bar { height: 10px; background: #12131d; box-shadow: 0 0 0 1px var(--rim); }
+.dmg-bar i { width: 0; animation: grow .7s cubic-bezier(.2, .9, .3, 1) .2s forwards; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25), inset 0 2px 0 rgba(255,255,255,.2); }
+@keyframes grow { to { width: var(--w); } }
+.dmg-row img { background: none !important; box-shadow: none !important; }
+
+/* ゲームオーバー */
+.go-head { margin: 0 -18px; padding: 26px 18px 18px; text-align: center; background: radial-gradient(120% 100% at 50% 0%, #4a1626 0%, #1a0c14 70%); box-shadow: inset 0 -2px 0 var(--rim), inset 0 -4px 0 #6e2236; }
+.go-head .hero { font-size: 36px; letter-spacing: .08em; text-shadow: 0 3px 0 var(--rim), 0 0 12px rgba(177,62,83,.7); animation: goIn 1s steps(8) both; }
+@keyframes goIn { 0% { opacity: 0; transform: translateY(-20px); letter-spacing: .6em; } 60% { opacity: 1; transform: none; } 70% { transform: translateX(-3px); } 80% { transform: translateX(3px); } 100% { letter-spacing: .08em; } }
+.go-head p { margin: 8px 0 0; color: var(--silver); font-size: 13px; }
+#app.dim .stage canvas { filter: grayscale(.85) brightness(.6); transition: filter .8s; }
+
+/* タイトル */
+.title { background: radial-gradient(90% 60% at 50% 30%, #2d3a7a 0, #1b1e3c 45%, #0e0f1a 100%); overflow: hidden; gap: 16px; }
+.title::before, .title::after { content: ""; position: absolute; inset: -50% 0 0; pointer-events: none;
+  background-image: radial-gradient(1px 1px at 20px 30px, #f4f4f4 99%, transparent), radial-gradient(1px 1px at 120px 80px, #94b0c2 99%, transparent), radial-gradient(2px 2px at 220px 150px, #f4f4f4 99%, transparent),
+    radial-gradient(1px 1px at 300px 40px, #94b0c2 99%, transparent), radial-gradient(1px 1px at 60px 200px, #f4f4f4 99%, transparent), radial-gradient(1px 1px at 180px 260px, #94b0c2 99%, transparent);
+  background-size: 340px 300px; animation: twinkle 3s steps(2) infinite; }
+.title::after { background-size: 260px 230px; animation-delay: 1.5s; opacity: .7; }
+@keyframes twinkle { 50% { opacity: .35; } }
+.title > * { position: relative; z-index: 1; }
+.title-ground { position: absolute !important; left: 0; right: 0; bottom: 0; height: 26%; z-index: 0 !important; pointer-events: none;
+  background: linear-gradient(180deg, transparent 0, transparent 12px, #102624 12px, #102624 20px, #1a3d33 20px, #1a3d33 26px, #241820 26px), linear-gradient(#26603f, #26603f) 0 12px / 100% 3px no-repeat; }
+.title-ground::before { content: ""; position: absolute; left: 0; right: 0; top: -40px; height: 52px; background: radial-gradient(60% 100% at 30% 100%, #0f2220 60%, transparent 61%), radial-gradient(50% 90% at 80% 100%, #0c1c1b 60%, transparent 61%); }
+.title-moon { position: absolute !important; right: 14%; top: 9%; width: 44px; height: 44px; border-radius: 50%; box-shadow: inset -10px 6px 0 0 #fff4d6; filter: drop-shadow(0 0 10px rgba(255,244,214,.4)); }
+.title-logo { animation: logoIn .8s cubic-bezier(.2, 1.5, .4, 1) both, float 4s ease-in-out .8s infinite; font-size: 36px;
+  text-shadow: 3px 0 0 var(--red), -3px 0 0 var(--rim), 0 3px 0 var(--rim), 0 -3px 0 var(--rim), 3px 3px 0 var(--rim), 3px 6px 0 var(--rim), 0 0 18px rgba(255,205,117,.35); }
+.title-logo small { color: #c2d1e0; }
+@keyframes logoIn { from { transform: translateY(-40px) scale(1.3); opacity: 0; } }
+@keyframes float { 50% { transform: translateY(-4px); } }
+.title-cast img { animation: bob 1.2s steps(2) infinite; }
+.title-cast img:nth-child(2n) { animation-delay: .3s; }
+.title-cast img:nth-child(3n) { animation-delay: .6s; }
+.title-cast .vs { animation: vs 1s steps(2) infinite; text-shadow: 0 2px 0 var(--rim); font-size: 22px; }
+@keyframes bob { 50% { transform: translateY(-3px); } }
+.title-cast img.flip { animation-name: bobf; }
+@keyframes bobf { 0%, 100% { transform: scaleX(-1); } 50% { transform: scaleX(-1) translateY(-3px); } }
+@keyframes vs { 50% { color: var(--orange); transform: scale(1.1); } }
+.title-btns > * { animation: rowIn .4s cubic-bezier(.2, 1.2, .4, 1) both; }
+.title-btns > :nth-child(1) { animation-delay: .35s; } .title-btns > :nth-child(2) { animation-delay: .43s; } .title-btns > :nth-child(3) { animation-delay: .51s; } .title-btns > :nth-child(4) { animation-delay: .59s; } .title-btns > :nth-child(5) { animation-delay: .67s; }
+.title-pico { padding: 6px 12px 6px 6px; background: rgba(26,28,44,.7); box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px #5d275d; }
+.title-pico img { animation: bob 1s steps(2) infinite; }
+.title-panel { animation: sheetIn .26s cubic-bezier(.2, 1.3, .4, 1) both; }
+
+.title-out { pointer-events: none; animation: titleOut .4s steps(6) forwards; }
+@keyframes titleOut { to { opacity: 0; transform: scale(1.06); filter: brightness(2); } }
+
+.pb.gold:disabled, .pb.red:disabled, .pb.green:disabled, .pb.on:disabled { --face: #2a2f43; --hi: #343b55; --lo: #1e2232; --tx: #6c7896; color: var(--tx); text-shadow: none; }
+.top .bt-title { font-size: 16px; white-space: nowrap; min-width: 0; }
+.bt-title small { font-size: 11px; white-space: nowrap; padding: 1px 5px; }
+.speed { gap: 4px; flex: none; }
+.speed .pb { padding: 5px 6px 7px; font-size: 12px; margin: 2px 1px 6px; }
+
+.hint { bottom: 10px; color: var(--white); background: linear-gradient(180deg, #2d3557, #1d2136); box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px var(--gold); padding: 5px 12px 6px 26px; animation: hintBob 2s ease-in-out infinite; }
+.hint::before { content: "!"; position: absolute; left: 7px; top: 50%; width: 13px; height: 13px; margin-top: -7px; background: var(--gold); color: var(--ink); font-size: 11px; line-height: 13px; text-align: center; box-shadow: 0 0 0 1px var(--rim); }
+@keyframes hintBob { 50% { transform: translate(-50%, -2px); } }
+.fc { padding-right: 26px; }
+.fc::after { content: ""; position: absolute; right: 12px; top: 50%; width: 6px; height: 10px; margin-top: -5px; background: var(--gold); clip-path: polygon(0 0, 100% 50%, 0 100%); opacity: .8; animation: blink 1.2s steps(2) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+  .talk-msg .tx span { opacity: 1; }
+}
 </style>
 
 <div id="app">
@@ -1234,6 +1549,12 @@ const SFX = (() => {
     start: c => notes(c, [392, 523, 659, 784], 'square', 0.05, 0.08),
     boom: c => { noise(c, { dur: 0.5, vol: 0.4, freq: 500 }); tone(c, { type: 'triangle', f: 110, f2: 35, dur: 0.45, vol: 0.22 }); },
     sleep: c => { tone(c, { type: 'sine', f: 660, f2: 330, dur: 0.5, vol: 0.06 }); tone(c, { type: 'sine', f: 495, f2: 247, dur: 0.5, vol: 0.05, at: 0.15 }); },
+    open: c => { tone(c, { type: 'square', f: 520, f2: 780, dur: 0.06, vol: 0.03 }); noise(c, { dur: 0.06, vol: 0.03, freq: 2500, type: 'highpass' }); },
+    whoosh: c => noise(c, { dur: 0.22, vol: 0.09, freq: 1400, type: 'bandpass', q: 0.7 }),
+    type: c => tone(c, { type: 'square', f: 1180 + Math.random() * 120, dur: 0.02, vol: 0.018 }),
+    warn: c => { [0, 0.28, 0.56].forEach(at => { tone(c, { type: 'square', f: 880, dur: 0.12, vol: 0.05, at }); tone(c, { type: 'square', f: 660, dur: 0.12, vol: 0.05, at: at + 0.13 }); }); },
+    card: c => { noise(c, { dur: 0.05, vol: 0.06, freq: 3000, type: 'highpass' }); tone(c, { type: 'triangle', f: 900, f2: 1300, dur: 0.06, vol: 0.04 }); },
+    choose: c => notes(c, [784, 1047, 1319, 1568], 'square', 0.05, 0.055),
   };
   return {
     play(name) {
@@ -2223,6 +2544,8 @@ async function descend(lx, toY, newDir) {
 
 function applySnap(e) {
   const sc = bt.sc;
+  const hitIdx = e.hp.map((hp, i) => (hp < bt.actors[i].hp ? i : -1)).filter(i => i >= 0);
+  setTimeout(() => renderParty(hitIdx), 0);
   e.hp.forEach((hp, i) => {
     const a = bt.actors[i], d = hp - a.hp;
     if (d === 0) return;
@@ -2289,6 +2612,7 @@ async function act(e, i) {
       if (r === 0) await descend(17, floorY(0), 1);
       else await descend(ladderX(r - 1), floorY(r), dirOf(r));
       bt.room = r;
+      { const t = document.querySelector('.bt-title small'); if (t) t.textContent = `部屋 ${r + 1}/${G.rooms.length}`; }
       await lineUp(startX(r) + dirOf(r) * 26);
       break;
     }
@@ -2629,7 +2953,7 @@ function showBanner(text, cls) {
   const b = document.createElement('div');
   b.className = `banner b${cls}`;
   b.textContent = text;
-  if (text.length > 5) b.style.fontSize = Math.max(22, Math.floor(300 / text.length)) + 'px';
+  if (text.length > 5) b.style.fontSize = Math.max(22, Math.min(40, Math.floor(290 / text.length))) + 'px';
   b.style.whiteSpace = 'nowrap';
   $('#stage').appendChild(b);
 }
@@ -2719,19 +3043,54 @@ function renderHint() {
   h.textContent = text;
   h.hidden = !text;
 }
+// お金の表示：増減を数え上げで見せる
+let shownGold = null;
+function animateGold() {
+  if (!G) return;
+  const el = $('#hud-gnum'), box = $('#hud-gold');
+  if (shownGold == null) shownGold = G.gold;
+  if (!el || shownGold === G.gold) { shownGold = G.gold; return; }
+  const from = shownGold, to = G.gold, diff = to - from, t0 = performance.now(), dur = Math.min(900, 300 + Math.abs(diff) * 2);
+  shownGold = to;
+  box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump');
+  const pop = document.createElement('span'); pop.className = 'gold-pop' + (diff < 0 ? ' minus' : ''); pop.textContent = (diff > 0 ? '+' : '') + diff;
+  box.appendChild(pop); setTimeout(() => pop.remove(), 1000);
+  if (diff > 0) SFX.play('coin');
+  const step = now => {
+    const k = Math.min(1, (now - t0) / dur), v = Math.round(from + diff * (1 - Math.pow(1 - k, 3)));
+    const e2 = $('#hud-gnum'); if (e2) e2.textContent = v;
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function partyHTML() {
+  if (!bt || !bt.actors) return '';
+  return `<div class="pty">${bt.actors.map((a, i) => {
+    const k = Math.max(0, a.hp) / a.maxhp, cls = k <= 0.3 ? 'low' : k <= 0.6 ? 'mid' : '';
+    return `<div class="pc ${a.dead ? 'dead' : ''}" id="pc${i}">${ico(advKey(a.cls), 's')}<span class="hpb"><i class="${cls}" style="width:${(k * 100).toFixed(0)}%"></i></span></div>`;
+  }).join('')}</div>`;
+}
+function renderParty(hitIdx) {
+  const box = $('#pty-box');
+  if (!box) return;
+  box.innerHTML = partyHTML();
+  (hitIdx || []).forEach(i => { const c = $('#pc' + i); if (c) c.classList.add('hit'); });
+}
 function render() {
   const battle = bt && bt.mode === 'battle';
   $('#top').innerHTML = battle ? battleTop() : homeTop();
-  $('#info').innerHTML = battle ? `<div class="win caption" id="caption" aria-live="polite">${esc(bt.caption || '')}</div>` : forecastHTML();
+  $('#info').className = 'info gut' + (battle ? ' bt' : '');
+  $('#info').innerHTML = battle ? `<div class="win bt-info"><div class="caption" id="caption" aria-live="polite">${esc(bt.caption || '')}</div><div id="pty-box">${partyHTML()}</div></div>` : forecastHTML();
   $('#bottom').innerHTML = battle ? battleBottom() : homeBottom();
   renderHint();
+  if (!battle) animateGold();
 }
 const revealDay = () => (E.metaLv(G, 'scout') ? 4 : 7);
 const revealed = () => G.day >= revealDay() || !!G.forecast.revealed;
 function homeTop() {
   const inv = E.inventory(G).length;
-  return `<div class="day"><b class="num">${E.totalDays(G)}</b><small>日目</small></div>
-    <div class="gold">${ico('i_gold', 'm')}<span class="num">${G.gold}</span><small>G</small></div>
+  return `<div class="day"><div class="dplate"><b class="num">${E.totalDays(G)}</b><small>日目</small></div></div>
+    <div class="gold" id="hud-gold">${ico('i_gold', 'm')}<span class="num" id="hud-gnum">${shownGold == null ? G.gold : shownGold}</span><small>G</small></div>
     <button class="pb sq up" data-a="upgrade" aria-label="強化">${ico('i_up', 'm')}</button>
     <button class="pb sq bag" data-a="bag" aria-label="手持ち">${ico('i_bag', 'm')}${inv ? `<i>${inv}</i>` : ''}</button>
     <button class="pb sq" data-a="menu" aria-label="メニュー">≡</button>`;
@@ -2748,7 +3107,7 @@ function forecastHTML() {
 }
 function homeBottom() {
   if (G.day >= 10) {
-    return `<button class="pb red wide" data-a="boss">本番の冒険者を迎え撃つ<br><span style="font-size:12px">突破されたらゲームオーバー</span></button>`;
+    return `<button class="pb red wide cta pulse" data-a="boss"><span>${G.forecast.hero ? '勇者パーティーを迎え撃つ' : '本番の冒険者を迎え撃つ'}<br><span style="font-size:12px;opacity:.85">突破されたらゲームオーバー</span></span></button>`;
   }
   return `<div class="acts">
     <button class="pb red act" data-a="raid">${ico('warrior0')}<b>襲来</b><span>お金と経験値</span></button>
@@ -2757,12 +3116,13 @@ function homeBottom() {
   </div>`;
 }
 function battleTop() {
-  return `<div class="bt-title ${bt.isBoss ? 'boss' : ''}">${bt.isBoss ? '本番の襲来' : '冒険者の襲来'}</div>
+  const nR = G.rooms.length, r = bt.room == null || bt.room < 0 ? 0 : Math.min(bt.room + 1, nR);
+  return `<div class="bt-title ${bt.isBoss ? 'boss' : ''}">${bt.isBoss ? '本番の襲来' : '冒険者の襲来'}<small class="num">部屋 ${r}/${nR}</small></div>
     <div class="speed">${SPEEDS.map((s, i) => `<button class="pb ${bt.speed === i ? 'on' : ''}" data-a="speed" data-i="${i}">×${s}</button>`).join('')}
     ${bt.done ? '' : '<button class="pb" data-a="skip">スキップ</button>'}</div>`;
 }
 function battleBottom() {
-  return bt.done ? '<button class="pb red wide" data-a="btResult">結果を見る</button>' : '<div class="watch">冒険者がダンジョンを進んでいる…</div>';
+  return bt.done ? '<button class="pb gold wide cta" data-a="btResult"><span>結果を見る</span></button>' : '<div class="watch">冒険者がダンジョンを進んでいる…</div>';
 }
 function setCaption(t) {
   bt.caption = t;
@@ -2771,24 +3131,54 @@ function setCaption(t) {
 }
 
 // ---------- シート ----------
-function openSheet(fn) { sheetFn = fn; $('#sheet-root').innerHTML = ''; renderSheet(); }
+let sheetFresh = false;
+function openSheet(fn) { const had = !!$('#sheet-root .scrim:not(.leave)'); sheetFn = fn; sheetFresh = !had; $('#sheet-root').innerHTML = ''; renderSheet(); if (!had) SFX.play('open'); }
+function countUp(root) {
+  const els = [...root.querySelectorAll('[data-count]')];
+  if (!els.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const t0 = performance.now() + 200, dur = 700;
+  els.forEach(e => { e.textContent = '0'; });
+  const step = now => {
+    const k = Math.max(0, Math.min(1, (now - t0) / dur)), q = 1 - Math.pow(1 - k, 3);
+    els.forEach(e => { if (e.isConnected) e.textContent = Math.round(+e.dataset.count * q); });
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+// 外側のタップや×で閉じてよいシートか
+function canDismiss() {
+  if (!sheetFn) return false;
+  if (sheetFn === pickSheet || sheetFn === resultSheet || sheetFn === expandSheet || sheetFn === gameOverSheet || sheetFn === storyClearSheet || sheetFn.locked) return false;
+  if (sheetFn === shopSheet && flow.shopBought) return false;
+  return true;
+}
 function renderSheet() {
+  clearTimeout(renderSheet.t);
   if (!sheetFn) { $('#sheet-root').innerHTML = ''; return; }
-  const old = $('#sheet-root .sheet'), top = old ? old.scrollTop : 0;
-  $('#sheet-root').innerHTML = `<div class="scrim" data-a="scrim"><div class="win sheet" role="dialog" aria-modal="true">${sheetFn()}</div></div>`;
+  const old = $('#sheet-root .sheet:not(.gone)'), top = old ? old.scrollTop : 0;
+  const x = canDismiss() ? '<button class="pb xbtn" data-a="close" aria-label="閉じる">×</button>' : '';
+  $('#sheet-root').innerHTML = `<div class="scrim ${sheetFresh ? 'enter' : ''}" data-a="scrim"><div class="win sheet" role="dialog" aria-modal="true">${x}${sheetFn()}</div></div>`;
+  if (sheetFresh) countUp($('#sheet-root .sheet'));
+  sheetFresh = false;
   if (old) $('#sheet-root .sheet').scrollTop = top;
 }
 function closeSheet() {
   sheetFn = null;
-  renderSheet();
+  const sc = $('#sheet-root .scrim');
+  if (sc && !sc.classList.contains('leave')) {
+    sc.classList.remove('enter'); sc.classList.add('leave'); sc.querySelector('.sheet').classList.add('gone');
+    clearTimeout(renderSheet.t);
+    renderSheet.t = setTimeout(() => { if (!sheetFn) $('#sheet-root').innerHTML = ''; }, 170);
+  } else if (!sc) $('#sheet-root').innerHTML = '';
   if (homeDirty && bt && bt.mode === 'home') { homeDirty = false; restartScene(); }
 }
 function toast(msg) {
   $('#toast-root').innerHTML = `<div class="win toast">${msg}</div>`;
-  clearTimeout(toast.t);
-  toast.t = setTimeout(() => { $('#toast-root').innerHTML = ''; }, 2600);
+  clearTimeout(toast.t); clearTimeout(toast.t2);
+  toast.t = setTimeout(() => { const t = $('#toast-root .toast'); if (t) t.classList.add('out'); }, 2500);
+  toast.t2 = setTimeout(() => { $('#toast-root').innerHTML = ''; }, 2720);
 }
-const itemRow = (it, right, stat) => `<div class="row">${ico(itemKey(it))}<div class="row-main"><b>${stars(itemDef(it).rank)} ${itemDef(it).name} <span class="lv">Lv${it.lv}</span>${traitTag(it)}${it.heir ? ' <span class="tag">引き継ぎ</span>' : ''}</b><span>${stat || itemStat(it)}</span></div>${right || ''}</div>`;
+const itemRow = (it, right, stat) => `<div class="row" data-row="${it.id}">${ico(itemKey(it))}<div class="row-main"><b>${stars(itemDef(it).rank)} ${itemDef(it).name} <span class="lv">Lv${it.lv}</span>${traitTag(it)}${it.heir ? ' <span class="tag">引き継ぎ</span>' : ''}</b><span>${stat || itemStat(it)}</span></div>${right || ''}</div>`;
 function upgradePreview(it) {
   const up = s => `<span style="color:var(--lime)">${s}</span>`;
   if (it.kind === 'trap') { const pc = E.TRAPS[it.type].percent ? '%' : ''; return `ダメージ ${E.trapDmg(it.type, it.lv)}${pc} → ${up(E.trapDmg(it.type, it.lv + 1) + pc)}`; }
@@ -2873,7 +3263,7 @@ function exploreResultSheet(place, results) {
     <div class="gain">${results.map(r => `<div class="gain-item">${ico(itemKey(r), 'l')}<span>${stars(itemDef(r).rank)}<br>${itemDef(r).name}${r.kind === 'mon' ? '<br><span class="sub">卵から孵った</span>' : ''}</span></div>`).join('')}</div>
     ${results.filter(r => r.kind === 'mon').map(r => `<div class="note good">特性「${E.traitOf(r).name}」：${E.traitOf(r).desc}</div>`).join('')}
     <p class="sub">部屋をタップして配置しよう。</p>
-    <button class="pb gold wide" data-a="nextday">次の日へ</button>`;
+    <button class="pb gold wide cta" data-a="nextday"><span>次の日へ</span></button>`;
   fn.locked = true;
   return fn;
 }
@@ -2882,7 +3272,7 @@ function pickSheet() {
   const pk = G.pick, place = E.PLACES.find(p => p.id === pk.place);
   const rows = pk.cands.map((c, i) => {
     const it = { kind: c.kind, type: c.type, lv: 1, exp: 0, trait: null }, d = itemDef(it);
-    return `<button class="pb place pick" data-a="take" data-i="${i}">${ico(itemKey(it))}<span><b>${stars(d.rank)} ${d.name}${c.kind === 'mon' ? '<span class="sub">（卵）</span>' : ''}</b><span>${itemStat(it)}</span></span></button>`;
+    return `<button class="pb place pick r${d.rank}" data-a="take" data-i="${i}">${ico(itemKey(it))}<span><b>${stars(d.rank)} ${d.name}${c.kind === 'mon' ? '<span class="sub">（卵）</span>' : ''}</b><span>${itemStat(it)}</span></span></button>`;
   }).join('');
   return `<h2>${ico(PLACE_ICON[place.id], 'm')}${place.name}で見つけた</h2>
     <p class="sub">${pk.cands.length}つの中から<span class="lv">1つだけ</span>持ち帰れる。モンスターの特性は、持ち帰ったときに決まる。</p>
@@ -2962,19 +3352,19 @@ function resultSheet() {
   const win = !res.breached;
   const title = win ? (isBoss ? '本番の冒険者を撃退！' : '撃退成功！') : (isBoss ? 'ダンジョンは攻略された…' : '突破された…');
   const btn = isBoss && !win ? '<button class="pb red wide" data-a="gameover">結果を見る</button>'
-    : isBoss ? '<button class="pb gold wide" data-a="expandOpen">ダンジョンを拡張する</button>'
-      : '<button class="pb gold wide" data-a="nextday">次の日へ</button>';
+    : isBoss ? '<button class="pb gold wide cta" data-a="expandOpen"><span>ダンジョンを拡張する</span></button>'
+      : '<button class="pb gold wide cta" data-a="nextday"><span>次の日へ</span></button>';
   const party = res.party.map(a => ico(advKey(a.cls), a.hp > 0 ? '' : 'dim')).join('');
-  return `<div class="hero ${win ? 'win' : 'lose'}">${title}</div>
+  return `<div class="res-head ${win ? (isBoss ? 'boss' : '') : 'lose'}"><div class="hero ${win ? (isBoss ? 'clear' : 'good') : 'lose'}" ${title.length > 8 ? 'style="font-size:24px"' : ''}>${title}</div>
+    <div class="party-res">${party}</div></div>
     ${!isBoss && !win ? '<p class="sub">無名の冒険者なので噂は広まらない。ペナルティはないが報酬もなし。</p>' : ''}
-    <div class="party-res">${party}</div>
-    <dl class="kv"><dt>倒した冒険者</dt><dd class="num">${res.defeated} / ${res.party.length}人</dd>
-      <dt>手に入れたお金</dt><dd class="num lv">${set.gold}G</dd></dl>
+    <div class="res-stats"><div><small>倒した冒険者</small><b class="num"><span data-count="${res.defeated}">${res.defeated}</span> / ${res.party.length}人</b></div>
+      <div><small>手に入れたお金</small><b class="num lv"><span data-count="${set.gold}">${set.gold}</span>G</b></div></div>
     ${ups.map(u => `<div class="note good">${u}</div>`).join('')}
     <h3>活躍した罠・モンスター</h3>
     <div class="dmg">${srcs.length ? srcs.map(([key, x]) => {
       const it = E.getItem(G, +key.slice(1));
-      return `<div class="dmg-row">${it ? ico(itemKey(it), 'm') : '<span></span>'}<span>${esc(x.name)}</span><span class="dmg-bar"><i class="${x.kind === 'mon' ? 'm' : ''}" style="width:${(x.dmg / max * 100).toFixed(0)}%"></i></span><span class="num">${x.dmg}</span></div>`;
+      return `<div class="dmg-row">${it ? ico(itemKey(it), 'm') : '<span></span>'}<span>${esc(x.name)}</span><span class="dmg-bar"><i class="${x.kind === 'mon' ? 'm' : ''}" style="--w:${(x.dmg / max * 100).toFixed(0)}%"></i></span><span class="num" data-count="${x.dmg}">${x.dmg}</span></div>`;
     }).join('') : '<p class="sub">ダメージを与えられなかった。</p>'}</div>
     ${hints.map(h => `<div class="note">${esc(h)}</div>`).join('')}
     ${btn}`;
@@ -3010,8 +3400,8 @@ function heirPanel(m) {
 }
 function gameOverSheet() {
   const dp = awardDP(), m = loadMeta(), days = E.totalDays(G);
-  return `<div class="hero lose">ゲームオーバー</div>
-    <p>${days}日目の本番で、ダンジョンは攻略されてしまった。</p>
+  $('#app').classList.add('dim');
+  return `<div class="go-head"><div class="hero lose">GAME OVER</div><p>${days}日目の本番で、ダンジョンは攻略されてしまった。</p></div>
     <dl class="kv"><dt>守り抜いた日数</dt><dd class="num">${days}日</dd><dt>撃退した本番</dt><dd class="num">${G.bossesBeaten}回</dd>
       ${G.storyClear ? '<dt>ストーリークリア</dt><dd class="num">+100</dd>' : ''}
       <dt>手に入れたD・POINT</dt><dd class="num" style="color:#ffc0da">${dp}</dd><dt>所持D・POINT</dt><dd class="num">${m.dp}</dd></dl>
@@ -3198,6 +3588,7 @@ function dungeonScene() {
           return { spr, key: p.cls, cls: p.cls, hp: p.maxhp, maxhp: p.maxhp, flashUntil: 0 };
         });
         cam.centerOn(BW / 2, 0);
+        renderParty();
         playAll();
       }
     },
@@ -3310,9 +3701,42 @@ function restartScene() {
 }
 function goHome() {
   homeDirty = false;
+  $('#app').classList.remove('dim');
   bt = newState('home');
   render();
   restartScene();
+}
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// ドットのワイプ：画面を覆ってから cb を呼び、開く
+function wipe(cb) {
+  if (reduced()) { cb(); return; }
+  const cols = 8, size = Math.ceil(innerWidth / cols), rows = Math.ceil(innerHeight / size);
+  const w = document.createElement('div');
+  w.className = 'wipe'; w.style.gridAutoRows = size + 'px';
+  let cells = '';
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) cells += `<i style="animation-delay:${((x + y) * 110 / (cols + rows)).toFixed(0)}ms"></i>`;
+  w.innerHTML = cells;
+  document.body.appendChild(w);
+  SFX.play('whoosh');
+  setTimeout(() => {
+    try { cb(); } finally {
+      w.classList.add('out');
+      setTimeout(() => w.remove(), 360);
+    }
+  }, 240);
+}
+// 本番前のカットイン
+function cutIn(spec, hero, cb) {
+  if (reduced()) { cb(); return; }
+  const c = document.createElement('div');
+  c.className = 'cutin';
+  c.innerHTML = `<div class="stripe a"></div><div class="band"><small>WARNING</small><b>${hero ? '勇者パーティー襲来！' : '本番の冒険者 襲来！'}</b>
+    <div class="mem">${spec.map((m, i) => ico(advKey(m.cls), 'l').replace('<img ', `<img style="animation-delay:${0.25 + i * 0.08}s" `)).join('')}</div></div><div class="stripe b"></div>`;
+  document.body.appendChild(c);
+  SFX.play('warn');
+  if (navigator.vibrate) try { navigator.vibrate([30, 60, 30]); } catch (e) {}
+  setTimeout(cb, 1500);
+  setTimeout(() => c.remove(), 1950);
 }
 function startBattle(spec, isBoss) {
   closeSheet();
@@ -3353,28 +3777,41 @@ function showTitle() {
   const left = ['hero0', 'warrior0', 'mage0'].map(k => ico(k, 'l')).join('');
   const right = ['m_mimic0', 'm_wolf0', 'm_goblin0'].map(k => ico(k, 'l flip')).join('');
   $('#title-root').innerHTML = `<div class="title" role="dialog" aria-label="タイトル">
+    <div class="title-moon"></div><div class="title-ground"></div>
     <div class="title-logo"><small>ダンジョン防衛シミュレーション</small>絶対に<br>クリア出来ない<br>ダンジョン</div>
     <div class="title-cast">${left}<span class="vs">VS</span>${right}</div>
     <div class="title-pico">${ico('pico0', 'l')}<span>${m.runs ? `D・POINT <b class="num">${m.dp}</b>` : 'マスター、ダンジョンを守ってください！'}</span></div>
     <div class="title-rec">${m.bestDays ? `最高記録：<b>${m.bestDays}日目</b>まで${m.clears ? `・<b>ストーリークリア</b>${m.clears}回` : ''}` : '100日目にやってくる勇者パーティーを撃退せよ'}</div>
     <div class="title-btns">
-      ${canContinue ? `<button class="pb gold wide" data-a="tContinue">つづきから（${E.totalDays(G)}日目）</button>` : ''}
+      ${canContinue ? `<button class="pb gold wide cta" data-a="tContinue"><span>つづきから（${E.totalDays(G)}日目）</span></button>` : ''}
       ${flow.confirmNew
         ? '<button class="pb red wide" data-a="tNewYes">今のダンジョンを消して はじめから</button><button class="pb wide" data-a="tNewNo">やめる</button>'
-        : `<button class="pb ${canContinue ? '' : 'gold'} wide" data-a="tNew">はじめから</button>`}
+        : `<button class="pb ${canContinue ? '' : 'gold cta'} wide" data-a="tNew"><span>はじめから</span></button>`}
       <button class="pb wide" data-a="tMeta">D・POINTで強化</button>
       <button class="pb wide" data-a="tStory">あらすじ</button>
     </div>
-    <div class="title-foot">プロトタイプ版</div>
+    <div class="title-foot">ver 1.3</div>
   </div>`;
 }
-function hideTitle() { $('#title-root').innerHTML = ''; flow.confirmNew = false; flow.titlePanel = null; }
+function hideTitle() {
+  const t = $('#title-root .title');
+  flow.confirmNew = false; flow.titlePanel = null;
+  if (!t || reduced()) { $('#title-root').innerHTML = ''; return; }
+  const ghost = t.cloneNode(true);
+  ghost.classList.add('title-out'); ghost.removeAttribute('role');
+  $('#title-root').innerHTML = '';
+  document.body.appendChild(ghost);
+  setTimeout(() => ghost.remove(), 420);
+}
 function dayBanner(text) {
+  const boss = G && G.day >= 10, left = G ? 10 - G.day : 0;
+  const sub = !G ? '' : boss ? (G.forecast.hero ? '勇者パーティー襲来' : '本番の冒険者がやってくる') : `本番まで あと${left}日`;
+  document.querySelectorAll('#stage .daycard').forEach(b => b.remove());
   const b = document.createElement('div');
-  b.className = 'banner daybn';
-  b.textContent = text;
+  b.className = 'daycard' + (boss ? ' boss' : '');
+  b.innerHTML = `<div><small>${boss ? 'WARNING' : `DAY ${E.totalDays(G)}`}</small><b>${esc(text)}</b><small style="letter-spacing:.08em;margin-top:2px">${sub}</small></div>`;
   $('#stage').appendChild(b);
-  setTimeout(() => b.remove(), 1200);
+  setTimeout(() => b.remove(), 1550);
 }
 
 // ---------- 案内役ピコの会話 ----------
@@ -3391,20 +3828,37 @@ function bigImg(key, k, cls = '') {
 }
 let talkQ = [], talkDone = null;
 function talk(lines, done) {
+  renderTalk.lastFace = null;
   talkQ = lines.slice(); talkDone = done || null;
   renderTalk();
 }
 function renderTalk() {
   const root = $('#talk-root');
   if (!talkQ.length) {
+    clearInterval(talkTimer); talkTimer = null;
     root.innerHTML = '';
     const d = talkDone; talkDone = null;
     if (d) d();
     return;
   }
   const [e, t] = talkQ[0];
-  root.innerHTML = `<div class="talk" data-a="talkNext" role="dialog" aria-label="ピコ"><div class="talk-box">${bigImg('pico_' + e, 3, 'talk-face')}<div class="win talk-msg"><b>ピコ</b>${t}<i>▼</i></div></div></div>`;
+  const chars = Array.from(t);
+  const pop = renderTalk.lastFace !== e || !root.firstChild;
+  renderTalk.lastFace = e;
+  root.innerHTML = `<div class="talk" data-a="talkNext" role="dialog" aria-label="ピコ"><div class="talk-box">${bigImg('pico_' + e, 3, 'talk-face' + (pop ? ' pop' : ''))}<div class="win talk-msg"><b>ピコ</b><span class="tx" aria-label="${esc(t)}">${chars.map(c => `<span>${esc(c)}</span>`).join('')}</span><i hidden>▼</i></div></div></div>`;
+  clearInterval(talkTimer);
+  const spans = root.querySelectorAll('.tx > span');
+  let k = 0;
+  const done = () => { clearInterval(talkTimer); talkTimer = null; spans.forEach(s2 => s2.classList.add('on')); const i = root.querySelector('.talk-msg i'); if (i) i.hidden = false; };
+  if (reduced()) { done(); return; }
+  talkTimer = setInterval(() => {
+    for (let n = 0; n < 2 && k < spans.length; n++) spans[k++].classList.add('on');
+    if (k % 4 === 0) SFX.play('type');
+    if (k >= spans.length) done();
+  }, 34);
+  renderTalk.finish = done;
 }
+let talkTimer = null;
 const STORY = {
   introFirst: [
     ['happy', 'はじめまして、マスター！ わたしは見習い小悪魔のピコ。今日からこのダンジョンのお世話係です！'],
@@ -3495,11 +3949,11 @@ function storyPanel() {
     <button class="pb wide" data-a="tBack">もどる</button></div>`;
 }
 function storyClearSheet() {
-  return `<div class="hero win clear">STORY CLEAR</div>
+  return `<div class="res-head boss"><div class="hero clear">STORY CLEAR</div><div class="party-res">${ico('pico_happy', 'l')}</div></div>
     <p>100日目、勇者パーティーを撃退した！ このダンジョンは本当に「絶対にクリア出来ないダンジョン」になった。</p>
     <dl class="kv"><dt>撃退した本番</dt><dd class="num">${G.bossesBeaten}回</dd><dt>守り抜いた日数</dt><dd class="num">100日</dd></dl>
     <div class="note good">ここからはエンドコンテンツ「終わりなき防衛」。勇者より強い冒険者が来る。ゲームオーバー時のD・POINTに +100 のボーナス。</div>
-    <button class="pb gold wide" data-a="expandOpen">ダンジョンを拡張して続ける</button>`;
+    <button class="pb gold wide cta" data-a="expandOpen"><span>ダンジョンを拡張して続ける</span></button>`;
 }
 
 // ---------- 進行 ----------
@@ -3558,9 +4012,7 @@ document.addEventListener('click', ev => {
   const a = el.dataset.a;
   if (el.tagName === 'BUTTON' && !['up', 'go', 'take', 'btResult', 'buy', 'toolsRoom'].includes(a)) SFX.play('click');
   if (a === 'scrim') {
-    if (ev.target !== el) return;
-    if (sheetFn === pickSheet || sheetFn === resultSheet || sheetFn === expandSheet || sheetFn === gameOverSheet || (sheetFn && sheetFn.locked)) return;
-    if (sheetFn === shopSheet && flow.shopBought) return;
+    if (ev.target !== el || !canDismiss()) return;
     closeSheet();
     return;
   }
@@ -3575,8 +4027,8 @@ document.addEventListener('click', ev => {
     case 'restart': closeSheet(); restart(); break;
     case 'place': E.place(G, +el.dataset.id, +el.dataset.i); refreshHome(); renderSheet(); break;
     case 'unplace': E.unplace(G, +el.dataset.id); refreshHome(); renderSheet(); break;
-    case 'raid': startBattle(E.makeDailyParty(G, rng), false); break;
-    case 'boss': startBattle(G.forecast.members, true); break;
+    case 'raid': { const sp = E.makeDailyParty(G, rng); closeSheet(); wipe(() => startBattle(sp, false)); break; }
+    case 'boss': { if (flow.bossBusy) break; flow.bossBusy = true; closeSheet(); cutIn(G.forecast.members, !!G.forecast.hero, () => wipe(() => { flow.bossBusy = false; startBattle(G.forecast.members, true); })); break; }
     case 'explore': openSheet(exploreSheet); break;
     case 'go': {
       const p = E.PLACES.find(x => x.id === el.dataset.p);
@@ -3611,7 +4063,11 @@ document.addEventListener('click', ev => {
     case 'toolsRoom': { const i = flow.toolsIdx; flow.toolsIdx = null; doBuy(i, +el.dataset.i); break; }
     case 'toolsBack': flow.toolsIdx = null; renderSheet(); break;
     case 'shopDone': nextDay(); break;
-    case 'up': if (E.upgrade(G, +el.dataset.id)) { SFX.play('levelup'); refreshHome(); renderSheet(); } break;
+    case 'up': if (E.upgrade(G, +el.dataset.id)) {
+      SFX.play('levelup'); refreshHome(); renderSheet();
+      const row = document.querySelector(`#sheet-root .row[data-row="${el.dataset.id}"]`);
+      if (row) { row.classList.add('flash'); const t = document.createElement('span'); t.className = 'lvup'; t.textContent = 'LEVEL UP!'; row.appendChild(t); setTimeout(() => t.remove(), 900); }
+    } break;
     case 'speed': setSpeed(+el.dataset.i); break;
     case 'skip': skipBattle(); break;
     case 'btResult': {
@@ -3628,17 +4084,17 @@ document.addEventListener('click', ev => {
       if (isBoss && res.breached) G.over = true;
       saveBest();
       save();
-      goHome();
-      openSheet(resultSheet);
+      wipe(() => { goHome(); openSheet(resultSheet); });
       if (set.exp.some(x => x.ups > 0)) setTimeout(() => SFX.play('levelup'), 250);
       else if (set.gold > 0) SFX.play('coin');
       break;
     }
     case 'nextday': nextDay(); break;
     case 'expandOpen':
+      setTimeout(() => SFX.play('card'), 120); setTimeout(() => SFX.play('card'), 240); setTimeout(() => SFX.play('card'), 360);
       if (flow.storyEnd) { flow.storyEnd = false; closeSheet(); talk(STORY.ending, () => { SFX.play('levelup'); openSheet(storyClearSheet); }); break; }
       openSheet(expandSheet); break;
-    case 'talkNext': SFX.play('click'); talkQ.shift(); renderTalk(); break;
+    case 'talkNext': if (talkTimer) { renderTalk.finish(); break; } SFX.play('click'); talkQ.shift(); renderTalk(); break;
     case 'tMeta': flow.titlePanel = 'meta'; showTitle(); break;
     case 'tStory': flow.titlePanel = 'story'; showTitle(); break;
     case 'tBack': flow.titlePanel = null; showTitle(); break;
@@ -3660,7 +4116,15 @@ document.addEventListener('click', ev => {
       SFX.play('levelup'); showTitle();
       break;
     }
-    case 'exCard': { const id = G.cards && G.cards[+el.dataset.i]; if (!id) break; E.expand(G, 'room', id); G.cards = null; SFX.play('levelup'); finishCycle(); setTimeout(() => toast(`「${E.ROOMS[id].name}」ができた！`), 300); break; }
+    case 'exCard': {
+      const id = G.cards && G.cards[+el.dataset.i];
+      if (!id || flow.cardBusy) break;
+      flow.cardBusy = true;
+      SFX.play('choose');
+      el.classList.add('sel'); el.parentElement.classList.add('chosen');
+      setTimeout(() => { E.expand(G, 'room', id); G.cards = null; finishCycle(); setTimeout(() => toast(`「${E.ROOMS[id].name}」ができた！`), 300); }, 480);
+      break;
+    }
     case 'gameover': {
       closeSheet();
       const days = E.totalDays(G), dp = E.dpointOf(G), clear = !!G.storyClear;

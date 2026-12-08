@@ -1,4 +1,4 @@
-// 演出の強化：転移・カードめくり・配置・部屋の建設・空の色・お金
+// 演出の強化：カードめくり・配置・部屋の建設・空の色・お金
 const { chromium } = require('playwright');
 const fs = require('fs');
 (async () => {
@@ -23,8 +23,7 @@ const fs = require('fs');
   // ★★★を含む候補になるよう、何回か試す代わりに exploreRoll を差し替え
   await p.evaluate(() => { const orig = E.exploreRoll; window._er = orig; E.exploreRoll = (s, pl, r) => { const pk = orig(s, pl, r); const D = E.MONSTERS; const r3 = Object.keys(D).find(k => D[k].rank === 3), r2 = Object.keys(D).find(k => D[k].rank === 2); pk.cands[1] = { kind: 'mon', type: r2 }; pk.cands[2] = { kind: 'mon', type: r3 }; return pk; }; });
   await p.click('#sheet-root .area >> nth=0');
-  for (const [t, n] of [[150, 'a'], [450, 'b'], [850, 'c'], [1250, 'd']]) { await p.waitForTimeout(t - (n === 'a' ? 0 : [150, 450, 850, 1250][['a', 'b', 'c', 'd'].indexOf(n) - 1])); await p.screenshot({ path: `tour/fx_warp_${n}.png` }); }
-  out.warpGone = await p.waitForFunction(() => !document.querySelector('.warp') && sheetFn === pickSheet, null, { timeout: 4000 }).then(() => true).catch(() => false);
+  out.noWarp = await p.evaluate(() => !document.querySelector('.warp') && sheetFn === pickSheet);
   for (const [t, n] of [[300, 'a'], [700, 'b'], [1300, 'c']]) { await p.waitForTimeout(t === 300 ? 300 : t === 700 ? 400 : 600); await p.screenshot({ path: `tour/fx_cards_${n}.png` }); }
   out.stones = await p.evaluate(() => E.stonesOf(G));
   // 2. 持ち帰って配置
@@ -69,7 +68,7 @@ const fs = require('fs');
   await p.waitForTimeout(2500);
   await p.click('[data-a=btResult]').catch(() => {});
   await p.waitForTimeout(1150); await p.screenshot({ path: 'tour/fx_coins.png' });
-  // reduced motion: 転移なしですぐ
+  // reduced motion: そのまま選べる
   await p.emulateMedia({ reducedMotion: 'reduce' });
   await p.evaluate(() => { closeSheet(); G.stones = 3; G.pick = null; });
   await p.waitForTimeout(400);
@@ -77,7 +76,7 @@ const fs = require('fs');
   await p.waitForTimeout(300);
   await p.click('#sheet-root .area >> nth=0', { force: true });
   await p.waitForTimeout(100);
-  out.reducedPick = await p.evaluate(() => sheetFn === pickSheet && !document.querySelector('.warp'));
+  out.reducedPick = await p.evaluate(() => sheetFn === pickSheet);
   console.log(JSON.stringify(out));
   console.log('errors:', JSON.stringify(errs));
   await b.close();

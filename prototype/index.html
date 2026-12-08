@@ -861,25 +861,6 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .scrim.enter .area-cell:nth-child(2) { animation-delay: .08s; } .scrim.enter .area-cell:nth-child(3) { animation-delay: .16s; } .scrim.enter .area-cell:nth-child(4) { animation-delay: .24s; }
 
 /* ---- 演出の強化 ---- */
-/* 転移（探索に出発） */
-.warp { position: fixed; inset: 0; z-index: 72; overflow: hidden; pointer-events: auto; background: #0b0c14; animation: warpIn .12s both; }
-.warp.out { animation: warpOut .35s both; }
-@keyframes warpIn { from { opacity: 0; } }
-@keyframes warpOut { to { opacity: 0; } }
-.warp::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 44%, rgba(65,166,246,.35), rgba(11,12,20,0) 60%); opacity: 0; animation: warpIn .4s ease .5s reverse both; animation-direction: normal; }
-.warp-bg { position: absolute; left: 50%; top: 44%; width: min(288px, 76vw); aspect-ratio: 1; background-size: cover; background-position: center; image-rendering: pixelated; box-shadow: 0 0 0 3px var(--rim), 0 0 0 6px #41a6f6, 0 0 0 9px var(--rim), 0 0 40px 10px rgba(115,239,247,.45); opacity: 0; animation: warpBg .7s cubic-bezier(.2, 1.3, .4, 1) .58s both; }
-@keyframes warpBg { from { opacity: 0; transform: translate(-50%, -50%) scale(.1) rotate(-20deg); filter: brightness(4) saturate(0); } 35% { opacity: 1; } to { opacity: 1; transform: translate(-50%, -50%); filter: none; } }
-.warp-col { position: absolute; left: 50%; top: 0; bottom: 0; width: 18px; margin-left: -9px; background: #fff; box-shadow: 0 0 30px 14px #73eff7; opacity: 0; animation: warpCol .5s ease-in .34s both; }
-@keyframes warpCol { 0% { opacity: 0; transform: scaleX(.1); } 25% { opacity: 1; transform: scaleX(1); } 70% { opacity: 1; transform: scaleX(30); } 100% { opacity: 0; transform: scaleX(40); } }
-.warp-stone { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); animation: warpStone .4s steps(8) both; }
-.warp-stone img { filter: drop-shadow(0 0 10px #73eff7); }
-@keyframes warpStone { 0% { transform: translate(-50%, -30%) scale(.6); opacity: 0; } 30% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 45% { transform: translate(calc(-50% - 3px), -50%); } 60% { transform: translate(calc(-50% + 3px), -50%); } 75% { transform: translate(calc(-50% - 2px), -50%) scale(1.1); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1.8); opacity: 0; } }
-.warp-shard { position: absolute; left: 50%; top: 44%; width: 6px; height: 6px; background: #73eff7; box-shadow: 0 0 0 1px #16304f; opacity: 0; animation: warpShard .5s ease-out .33s both; }
-.warp-shard:nth-child(2n) { background: #d8fbff; width: 4px; height: 4px; }
-@keyframes warpShard { 0% { opacity: 1; transform: translate(-50%, -50%) rotate(0); } 100% { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(240deg); } }
-.warp-name { position: absolute; left: 0; right: 0; top: calc(44% + min(144px, 38vw) + 18px); text-align: center; opacity: 0; animation: stamp .4s cubic-bezier(.2, 1.4, .4, 1) .82s both; }
-.warp-name small { display: block; font-size: 12px; letter-spacing: .4em; color: #73eff7; text-shadow: 0 2px 0 #0b0c14; }
-.warp-name b { display: inline-block; font-weight: 400; font-size: 34px; color: var(--white); padding: 2px 18px 6px; background: rgba(11,12,20,.72); box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px #41a6f6; text-shadow: 0 3px 0 #0b0c14; }
 /* 見つけたもの：裏向きで配られ、1枚ずつめくれる */
 .cd-back { display: none; }
 .scrim.enter .cd-cell { animation: cdDeal .3s cubic-bezier(.2, 1.2, .4, 1) calc(var(--i) * .07s) both; }
@@ -903,7 +884,7 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 @keyframes cdRare2 { 0% { filter: brightness(1.8); } 100% { filter: brightness(.5) saturate(.85); } }
 /* お金が飛ぶ */
 .coinfly { position: fixed; z-index: 90; pointer-events: none; image-rendering: pixelated; transition: transform .55s cubic-bezier(.5, -0.3, .7, 1), opacity .15s ease .5s; }
-@media (prefers-reduced-motion: reduce) { .warp, .coinfly { display: none; } .scrim.enter .cd, .scrim.enter .cd-cell, .scrim.enter .cd-back, .scrim.enter .cd-burst, .scrim.enter .cd-cell > span { animation: none !important; display: none; } .scrim.enter .cd, .scrim.enter .cd-cell { display: revert; } }
+@media (prefers-reduced-motion: reduce) { .coinfly { display: none; } .scrim.enter .cd, .scrim.enter .cd-cell, .scrim.enter .cd-back, .scrim.enter .cd-burst, .scrim.enter .cd-cell > span { animation: none !important; display: none; } .scrim.enter .cd, .scrim.enter .cd-cell { display: revert; } }
 /* 店：買ったときのはんこ */
 .row .bought-stamp { position: absolute; right: 10px; top: 50%; z-index: 3; transform: translateY(-50%) rotate(-12deg); font-size: 18px; color: var(--red); padding: 0 6px; box-shadow: 0 0 0 2px var(--red); background: rgba(26,28,44,.85); animation: stamp .35s cubic-bezier(.2, 1.4, .4, 1) both; pointer-events: none; }
 
@@ -2326,8 +2307,6 @@ const SFX = (() => {
     warn: c => { [0, 0.28, 0.56].forEach(at => { tone(c, { type: 'square', f: 880, dur: 0.12, vol: 0.05, at }); tone(c, { type: 'square', f: 660, dur: 0.12, vol: 0.05, at: at + 0.13 }); }); },
     card: c => { noise(c, { dur: 0.05, vol: 0.06, freq: 3000, type: 'highpass' }); tone(c, { type: 'triangle', f: 900, f2: 1300, dur: 0.06, vol: 0.04 }); },
     choose: c => notes(c, [784, 1047, 1319, 1568], 'square', 0.05, 0.055),
-    // 転移：石が割れて、光にのまれる
-    warp: c => { noise(c, { dur: 0.08, vol: 0.12, freq: 5000, type: 'highpass', at: 0.3 }); notes(c, [1568, 1319, 1760], 'triangle', 0.04, 0.035); tone(c, { type: 'sine', f: 220, f2: 1760, dur: 0.55, vol: 0.06, at: 0.32 }); noise(c, { dur: 0.6, vol: 0.06, freq: 2400, type: 'bandpass', q: 0.5, at: 0.35 }); },
     flip: c => { noise(c, { dur: 0.04, vol: 0.05, freq: 2600, type: 'bandpass' }); tone(c, { type: 'triangle', f: 660, f2: 990, dur: 0.05, vol: 0.03 }); },
     rare2: c => notes(c, [1047, 1319, 1568, 2093], 'triangle', 0.05, 0.05),
     rare3: c => { notes(c, [1047, 1319, 1568, 2093, 2637, 3136], 'square', 0.04, 0.05); tone(c, { type: 'sine', f: 523, f2: 1047, dur: 0.5, vol: 0.06 }); },
@@ -5545,18 +5524,6 @@ function goHome() {
 }
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // ---------- 演出の強化 ----------
-// 転移：転移石が割れ、光の柱にのまれて、探索先の景色が広がる
-function warpFx(place, cb) {
-  if (reduced()) { SFX.play('item'); cb(); return; }
-  const w = document.createElement('div');
-  w.className = 'warp';
-  const shards = [...Array(10)].map((_, k) => { const a = (Math.PI * 2 * k) / 10 + 0.3; return `<i class="warp-shard" style="--x:${Math.round(Math.cos(a) * 90)}px;--y:${Math.round(Math.sin(a) * 90)}px"></i>`; }).join('');
-  w.innerHTML = `<div class="warp-bg abg-${place.id}"></div>${shards}<div class="warp-stone">${ico('i_stone', 'xxl')}</div><div class="warp-col"></div><div class="warp-name"><small>WARP</small><b>${esc(place.name)}</b></div>`;
-  document.body.appendChild(w);
-  SFX.play('warp');
-  buzz(20);
-  setTimeout(() => { try { cb(); } finally { w.classList.add('out'); setTimeout(() => w.remove(), 360); } }, 1500);
-}
 // 見つけたカードがめくれる音（★★・★★★はきらめく）
 function revealSfx() {
   if (reduced() || !G.pick) return;
@@ -6143,7 +6110,7 @@ document.addEventListener('click', ev => {
       G.pick.key = `${G.cycle}-${G.day}`;
       save();
       closeSheet(); render();
-      warpFx(p, () => { if (G.pick) { openSheet(pickSheet); revealSfx(); } });
+      openSheet(pickSheet); revealSfx();
       break;
     }
     case 'take': {
@@ -6355,7 +6322,7 @@ function renderTut() {
   const st = TUT.steps[TUT.i], root = $('#tut-root');
   if (!st || !TUT.on) return;
   // 会話や画面の切り替え中は待つ
-  if ($('#talk-root .talk') || document.querySelector('.wipe') || document.querySelector('.cutin') || document.querySelector('.warp')) { root.innerHTML = ''; TUT.drawn = null; return; }
+  if ($('#talk-root .talk') || document.querySelector('.wipe') || document.querySelector('.cutin')) { root.innerHTML = ''; TUT.drawn = null; return; }
   const r = tutRect(st);
   if (r === undefined && !st.tip) { root.innerHTML = ''; TUT.drawn = null; return; }
   const pad = 6, W = innerWidth, H = innerHeight;
@@ -6431,7 +6398,7 @@ function startHint(tp) {
 }
 function checkTips() {
   if (!G || G.over || TUT.on || OPT.tips === false) return;
-  if (!bt || bt.mode !== 'home' || $('#title-root .title') || $('#talk-root .talk') || document.querySelector('.wipe') || document.querySelector('.cutin') || document.querySelector('.warp')) return;
+  if (!bt || bt.mode !== 'home' || $('#title-root .title') || $('#talk-root .talk') || document.querySelector('.wipe') || document.querySelector('.cutin')) return;
   const m = loadMeta();
   if (!m.tutorial) return;
   const tips = m.tips || {}, now = performance.now();

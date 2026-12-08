@@ -598,6 +598,12 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .tut-step { position: absolute !important; left: 10px; top: -12px; padding: 1px 8px 2px; font-size: 11px; color: var(--ink); background: var(--pink); box-shadow: 0 0 0 2px var(--rim); }
 .tut-next { display: block; text-align: right; color: var(--gold); font-size: 12px; margin-top: 4px; animation: blink 1s steps(2) infinite; }
 .tut-skip { position: absolute !important; right: 8px; top: -13px; font: inherit; font-size: 11px; color: var(--silver); background: #1a1c2c; border: 0; padding: 2px 8px 3px; box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 1px #3d4a6b; cursor: pointer; }
+.fc-tr { display: flex; gap: 3px; flex-wrap: wrap; justify-content: flex-end; max-width: 150px; }
+.fc-tr i, .cut-tr i { font-style: normal; font-size: 10px; padding: 0 4px; color: var(--orange); box-shadow: inset 0 0 0 1px var(--red); background: #2a1420; white-space: nowrap; }
+.cut-tr { display: flex; justify-content: center; gap: 6px; margin-top: 6px; }
+.cut-tr i { font-size: 12px; padding: 1px 6px; }
+.ptrait { align-items: flex-start; }
+.pt-badge { flex: none; min-width: 5.5em; text-align: center; font-size: 12px; padding: 3px 6px; color: var(--white); background: linear-gradient(#8e2a44, #5d1e34); box-shadow: 0 0 0 2px var(--rim); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
   .talk-msg .tx span { opacity: 1; }
@@ -811,7 +817,26 @@ const Engine = (() => {
     mage: { name: '魔法使い', ch: '魔', hp: [18, 5], atk: [6, 2.2], desc: '攻撃力が高い' },
     priest: { name: '僧侶', ch: '僧', hp: [24, 6], atk: [2, 0.8], heal: [5, 2], desc: '仲間を回復する' },
     hero: { name: '勇者', ch: '勇', hp: [40, 11], atk: [6, 2.4], heal: [2, 1], brave: true, desc: 'とても強い。罠のダメージを3割減らし、仲間も少し回復する' },
+    archer: { name: '弓使い', ch: '弓', hp: [20, 5], atk: [4, 1.7], first: 1.5, from: 2, desc: 'モンスターと出会うと、先に矢を射る（倒しきれない）。いつも列の後ろ' },
+    paladin: { name: '聖騎士', ch: '聖', hp: [38, 10], atk: [3, 1.2], cover: 0.7, from: 4, desc: '1人をねらう罠から仲間をかばう（受けるダメージ3割減）。いつも列の先頭' },
+    ninja: { name: '忍者', ch: '忍', hp: [20, 5], atk: [4, 1.6], dodge: 0.3, from: 5, desc: '罠とモンスターの攻撃を3割の確率でかわす' },
+    bard: { name: '吟遊詩人', ch: '詩', hp: [22, 6], atk: [2, 0.9], song: 0.2, from: 6, desc: '生きている間、仲間の反撃+20%。眠った仲間を次の部屋で起こす' },
   };
+  // 本番の冒険者の性質（3周目から1つ、7周目から2つ、11周目から3つ）
+  const PARTY_TRAITS = {
+    ironclad: { name: '鉄壁', desc: '罠のダメージ-20%', hint: 'モンスターの力で倒そう' },
+    keen: { name: '罠師の目', desc: '全員が罠を見破る（盗賊はさらに見破りやすい）', hint: '霧の部屋・宝の山・見破られない罠が効く' },
+    purify: { name: '浄化の護符', desc: '毒・弱体・もろさが効かない', hint: '直接ダメージの罠やモンスターで' },
+    awake: { name: '不眠の誓い', desc: '眠らない', hint: '眠りの罠や子守唄は効かない' },
+    swift: { name: '俊足', desc: '凍える・足止め・金縛りが効かない', hint: '足止めに頼らない配置に' },
+    fierce: { name: '猛者', desc: '反撃+20%', hint: 'HPの高いモンスターや結界の間が効く' },
+    sturdy: { name: '頑強', desc: 'HP+15%', hint: '最大HPの割合で削る罠が効く' },
+    devout: { name: '信仰', desc: '回復量+50%', hint: '僧侶をねらう罠・モンスター、呪われた礼拝堂が効く' },
+    fearless: { name: '怖いもの知らず', desc: '威圧が効かず、叫び・咆哮のダメージ半分', hint: '' },
+    revenge: { name: '執念', desc: '仲間が倒れるたび、残りの反撃+15%', hint: '一人ずつより、まとめて削ろう' },
+  };
+  const ADV_ORDER = ['paladin', 'hero', 'warrior', 'ninja', 'thief', 'mage', 'bard', 'archer', 'priest'];
+  const byOrder = (a, b) => ADV_ORDER.indexOf(a.cls) - ADV_ORDER.indexOf(b.cls);
   const PLACES = [
     {"id": "forest", "name": "森", "desc": "木漏れ日の森。動物や植物の魔物が多い", "tier": 1, "unlock": 1, "table": [["trap", "thorn", 10], ["trap", "log", 10], ["trap", "beehive", 10], ["trap", "snare", 10], ["trap", "acorn", 10], ["trap", "sleepshroom", 3], ["trap", "fallentree", 3], ["trap", "whipvine", 3], ["trap", "oldroot", 0.4], ["mon", "slime", 10], ["mon", "goblin", 10], ["mon", "wolf", 10], ["mon", "bat", 10], ["mon", "kinoko", 10], ["mon", "mandrake", 3], ["mon", "grizzly", 3], ["mon", "hornet", 3], ["mon", "treant", 0.4]]},
     {"id": "mine", "name": "廃坑", "desc": "掘り尽くされた鉱山。仕掛けの罠が眠っている", "tier": 1, "unlock": 1, "table": [["trap", "spike", 10], ["trap", "rock", 10], ["trap", "arrow", 10], ["trap", "minecart", 10], ["trap", "torchtrap", 10], ["trap", "pit", 3], ["trap", "saw", 3], ["trap", "barrel", 3], ["trap", "cavein", 0.4], ["mon", "rat", 10], ["mon", "mole", 10], ["mon", "kobold", 10], ["mon", "orecrab", 10], ["mon", "rockslime", 10], ["mon", "minerghost", 3], ["mon", "cartmimic", 3], ["mon", "rockworm", 3], ["mon", "crystalgolem", 0.4], ["gold", 40, 6]]},
@@ -846,6 +871,7 @@ const Engine = (() => {
       id, cls, lv, name: c.name, ch: c.ch, hp, maxhp: hp,
       atk: Math.round(c.atk[0] + c.atk[1] * lv), detect: c.detect || 0,
       heal: c.heal ? Math.round(c.heal[0] + c.heal[1] * lv) : 0, brave: !!c.brave,
+      first: c.first || 0, cover: c.cover || 0, dodge: c.dodge || 0, song: c.song || 0,
     };
   }
   // 本番の強さ：100日目（10周目）の勇者パーティーに向けてなだらかに強くなる。11周目からは終わりなき防衛
@@ -854,7 +880,8 @@ const Engine = (() => {
     if (cycle <= 10) return { n: table[cycle][0], lv: table[cycle][1] };
     return { n: Math.min(6, 5 + Math.floor((cycle - 10) / 3)), lv: 42 + 6 * (cycle - 10) };
   }
-  const classPool = cycle => cycle >= 3 ? ['warrior', 'thief', 'mage', 'priest'] : ['warrior', 'thief', 'mage'];
+  const classPool = cycle => (cycle >= 3 ? ['warrior', 'thief', 'mage', 'priest'] : ['warrior', 'thief', 'mage'])
+    .concat(Object.keys(CLASSES).filter(k => CLASSES[k].from && cycle >= CLASSES[k].from));
   const STORY_CYCLE = 10;   // 100日目に勇者パーティーがやってくる
   function makeForecast(cycle, rng) {
     const { n, lv } = bossSpec(cycle);
@@ -864,13 +891,14 @@ const Engine = (() => {
     }
     const classes = cycle >= 3 ? ['priest'] : [];
     while (classes.length < n) classes.push(pick(rng, classPool(cycle)));
-    const order = ['warrior', 'thief', 'mage', 'priest'];
-    classes.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    const nt = cycle >= 11 ? 3 : cycle >= 7 ? 2 : cycle >= 3 ? 1 : 0, tpool = Object.keys(PARTY_TRAITS), traits = [];
+    while (traits.length < nt) traits.push(tpool.splice(Math.floor(rng() * tpool.length), 1)[0]);
     return {
       cycle, n, lv,
       stars: Math.min(5, cycle + 1),
       name: cycle % 5 === 0 ? pick(rng, BOSS_NAMES) : null,
-      members: classes.map(c => ({ cls: c, lv: Math.max(1, lv + rnd(rng, -1, 1)) })),
+      members: classes.map(c => ({ cls: c, lv: Math.max(1, lv + rnd(rng, -1, 1)) })).sort(byOrder),
+      traits,
     };
   }
   function makeDailyParty(s, rng) {
@@ -878,7 +906,7 @@ const Engine = (() => {
     const n = rnd(rng, 1, 3);
     const out = [];
     for (let i = 0; i < n; i++) out.push({ cls: pick(rng, classPool(s.cycle)), lv: Math.max(1, base + rnd(rng, -1, 1)) });
-    return out;
+    return out.sort(byOrder);
   }
 
 
@@ -1206,8 +1234,15 @@ const Engine = (() => {
     return ups;
   }
 
-  function battle(s, spec, rng, isBoss) {
+  function battle(s, spec, rng, isBoss, opts = {}) {
+    const PT = new Set(opts.traits || []);
     const party = spec.map((m, i) => makeAdv(m.cls, m.lv, i));
+    party.forEach(a => {
+      if (PT.has('sturdy')) a.hp = a.maxhp = Math.round(a.maxhp * 1.15);
+      if (PT.has('keen')) a.detect = a.detect ? a.detect + 0.2 : 0.15;
+    });
+    const noDebuff = PT.has('purify'), noSleep = PT.has('awake'), noHold = PT.has('swift');
+    const bardOn = () => party.some(a => a.song && a.hp > 0);
     if (isBoss && metaLv(s, 'ward')) party.forEach(a => { a.hp = a.maxhp = Math.max(1, Math.round(a.maxhp * (1 - 0.06 * metaLv(s, 'ward')))); });
     const events = [];
     const src = {};
@@ -1225,7 +1260,7 @@ const Engine = (() => {
     const priestHeal = (room, mon, chapel) => {
       for (const p of alive().filter(a => a.heal)) {
         const tgt = alive().reduce((m, a) => (a.hp / a.maxhp) < (m.hp / m.maxhp) ? a : m);
-        const amt = Math.min(tgt.maxhp - tgt.hp, Math.round(p.heal * (chapel ? 0.5 : 1) * (healCut ? 0.6 : 1)));
+        const amt = Math.min(tgt.maxhp - tgt.hp, Math.round(p.heal * (chapel ? 0.5 : 1) * (healCut ? 0.6 : 1) * (PT.has('devout') ? 1.5 : 1)));
         if (amt > 0) {
           tgt.hp += amt; heals += amt;
           ev('heal', `${p.name}が${tgt.name}のHPを${amt}回復した`, room, mon, { who: p.id, healed: [tgt.id] });
@@ -1242,6 +1277,7 @@ const Engine = (() => {
       ev('enter', `部屋${r + 1}${room.type && room.type !== 'basic' ? '（' + RR.name + '）' : ''}に進んだ`, r, null);
       if (!room.traps.length && room.mon == null && !RR.fall && !RR.poisonAll && !RR.sleepOne && !RR.weakAll) emptyRooms.push(r);
       let frozenRoom = false, stuckRoom = false;
+      if (bardOn() && alive().some(a => a.asleep > 0)) { alive().forEach(a => { a.asleep = 0; }); ev('info', '吟遊詩人の歌で、眠っていた仲間が目を覚ました', r, null); }
       const sleepers = new Set(alive().filter(a => a.asleep > 0).map(a => a.id));
       const jailed = RR.jail && room.mon != null ? alive()[0] : null;
       const poisoned = alive().filter(a => a.poison);
@@ -1263,10 +1299,10 @@ const Engine = (() => {
         ev('room', `床が抜けた！ 全員が奈落に落ちてダメージ${dead.length ? `。${dead.join('・')}は倒れた` : ''}`, r, null, { hits: tg.map(a => a.id), fx: 'pit' });
         if (!alive().length) break;
       }
-      if (RR.poisonAll) { const tg = alive(); tg.forEach(a => { a.poison = Math.max(a.poison || 0, Math.ceil(a.maxhp * 0.06)); a.poisonSrc = [rkey, rnm]; }); ev('room', '毒沼に足を取られた！ 全員が毒に冒された', r, null, { hits: tg.map(a => a.id), fx: 'poison' }); }
-      if (RR.weakAll) { alive().forEach(a => { a.weak = Math.min(a.weak || 1, 1 - RR.weakAll); }); ev('info', '呪詛の声が響く…冒険者の力が弱まった', r, null); }
-      if (RR.sleepOne) { const v = pick(rng, alive()); sleepers.add(v.id); v.asleep = 2; ev('info', `花の香りで${v.name}は眠ってしまった`, r, null); }
-      if (RR.freeze && room.mon != null) frozenRoom = true;
+      if (RR.poisonAll && !noDebuff) { const tg = alive(); tg.forEach(a => { a.poison = Math.max(a.poison || 0, Math.ceil(a.maxhp * 0.06)); a.poisonSrc = [rkey, rnm]; }); ev('room', '毒沼に足を取られた！ 全員が毒に冒された', r, null, { hits: tg.map(a => a.id), fx: 'poison' }); }
+      if (RR.weakAll && !noDebuff) { alive().forEach(a => { a.weak = Math.min(a.weak || 1, 1 - RR.weakAll); }); ev('info', '呪詛の声が響く…冒険者の力が弱まった', r, null); }
+      if (RR.sleepOne && !noSleep) { const v = pick(rng, alive()); sleepers.add(v.id); v.asleep = 2; ev('info', `花の香りで${v.name}は眠ってしまった`, r, null); }
+      if (RR.freeze && room.mon != null && !noHold) frozenRoom = true;
       if (jailed) ev('info', `${jailed.name}は牢に閉じ込められた！`, r, null);
       if (r > 0) priestHeal(r, null, !!RR.healHalf);
       const reps = RR.trapTwice ? 2 : 1;
@@ -1296,16 +1332,25 @@ const Engine = (() => {
           else if (T.target === 'thief') targets = [al0.find(a => a.cls === 'thief') || pick(rng, al0)];
           else if (T.target === 'mage') targets = [al0.find(a => a.cls === 'mage') || pick(rng, al0)];
           else if (T.target === 'priest') targets = [al0.find(a => a.cls === 'priest') || pick(rng, al0)];
-          else if (T.target === 'warrior') targets = [al0.find(a => a.cls === 'warrior' || a.cls === 'hero') || pick(rng, al0)];
+          else if (T.target === 'warrior') targets = [al0.find(a => a.cls === 'warrior' || a.cls === 'hero' || a.cls === 'paladin') || pick(rng, al0)];
           else if (T.target === 'back2') targets = al0.slice(-2);
           else if (T.target === 'multi') { targets = []; for (let k = 0; k < T.shots; k++) targets.push(pick(rng, al0)); }
           else targets = [pick(rng, al0)];
-          const dead = [], fell = [];
+          // 聖騎士が1人ねらいの罠をかばう
+          let covered = null;
+          if (targets.length === 1 && !['all', 'multi', 'front2', 'back2'].includes(T.target)) {
+            const pal = al0.find(a => a.cover && a.hp > a.maxhp * 0.3);
+            if (pal && targets[0] !== pal) { targets = [pal]; covered = pal; }
+          }
+          const dead = [], fell = [], dodged = [];
           let slept = null;
           for (const a of targets) {
             if (a.hp <= 0) continue;
+            if (a.dodge && rng() < a.dodge) { dodged.push(a.name); continue; }
             let dd = T.percent ? Math.max(1, Math.ceil(a.maxhp * d / 100)) : d;
             let mul = 1;
+            if (covered === a) mul *= a.cover;
+            if (PT.has('ironclad')) mul *= 0.8;
             if (T.wounded && a.hp < a.maxhp / 2) mul *= 1.6;
             if (T.fresh && a.hp >= a.maxhp) mul *= 1.6;
             if (T.crowd) mul *= 0.6 + 0.2 * al0.length;
@@ -1318,18 +1363,18 @@ const Engine = (() => {
             credit(key, nm, 'trap', real, a.hp <= 0);
             if (T.execute && a.hp > 0 && a.hp <= a.maxhp * T.execute) { credit(key, nm, 'trap', a.hp, true); a.hp = 0; fell.push(a.name); continue; }
             if (a.hp <= 0) { dead.push(a.name); continue; }
-            if (T.poison) { a.poison = Math.max(a.poison || 0, d); a.poisonSrc = [key, nm]; }
-            if (T.weaken) a.weak = Math.min(a.weak || 1, 0.7);
-            if (T.vuln) a.vuln = Math.max(a.vuln || 1, 1.25);
-            if (T.sleep) { sleepers.add(a.id); a.asleep = 2; slept = a; }
+            if (T.poison && !noDebuff) { a.poison = Math.max(a.poison || 0, d); a.poisonSrc = [key, nm]; }
+            if (T.weaken && !noDebuff) a.weak = Math.min(a.weak || 1, 0.7);
+            if (T.vuln && !noDebuff) a.vuln = Math.max(a.vuln || 1, 1.25);
+            if (T.sleep && !noSleep) { sleepers.add(a.id); a.asleep = 2; slept = a; }
           }
-          if (T.freeze) frozenRoom = true;
-          if (T.stuck) stuckRoom = true;
+          if (T.freeze && !noHold) frozenRoom = true;
+          if (T.stuck && !noHold) stuckRoom = true;
           if (T.healcut) healCut = true;
           const who = [...new Set(targets.map(a => a.name))].join('・');
           const amount = T.percent ? `最大HPの${d}%の` : `${d}`;
           const head = T.target === 'multi' && T.shots > 1 ? `${T.name}が${T.shots}回襲いかかった！ ${targets.map(a => a.name).join('・')}に${d}ずつ` : `${T.name}が発動！ ${who}に${amount}ダメージ`;
-          const tail = (T.healcut ? '。祈りが届かなくなった' : '') + (T.poison ? '。毒に冒された' : '') + (T.freeze ? '。体が凍えた' : '') + (T.stuck ? '。足が床に貼りついた' : '') + (slept ? `。${slept.name}は眠ってしまった` : '') + (T.weaken ? '。力を吸い取られた' : '') + (T.vuln ? '。鎧が溶けた' : '') + (fell.length ? `。${fell.join('・')}はとどめを刺された` : '') + (dead.length ? `。${dead.join('・')}は倒れた` : '');
+          const tail = (covered ? `。${covered.name}が仲間をかばった` : '') + (dodged.length ? `。${dodged.join('・')}はひらりとかわした` : '') + (T.healcut ? '。祈りが届かなくなった' : '') + (T.poison && !noDebuff ? '。毒に冒された' : '') + (T.freeze && !noHold ? '。体が凍えた' : '') + (T.stuck && !noHold ? '。足が床に貼りついた' : '') + (slept ? `。${slept.name}は眠ってしまった` : '') + (T.weaken && !noDebuff ? '。力を吸い取られた' : '') + (T.vuln && !noDebuff ? '。鎧が溶けた' : '') + (fell.length ? `。${fell.join('・')}はとどめを刺された` : '') + (dead.length ? `。${dead.join('・')}は倒れた` : '');
           ev('trap', head + tail, r, null, { hits: targets.map(a => a.id), trapId: it.id, slept: slept ? slept.id : null });
         }
       }
@@ -1342,12 +1387,13 @@ const Engine = (() => {
         const key = 'i' + it.id, nm = `${M.name} Lv${it.lv}`;
         let kills = 0;
         ev('mon', `${M.name} Lv${it.lv}が立ちはだかる！`, r, mon);
-        let crits = 0, executed = 0;
+        let crits = 0, executed = 0, dodges = 0;
         const hitAll = (targets, dmgv, atk) => {
           const dead = [];
           let total = 0;
           for (const a of targets) {
             if (a.hp <= 0) continue;
+            if (atk && a.dodge && rng() < a.dodge) { dodges++; continue; }
             let dv = dmgv;
             if (atk && TT.vs && a.cls === TT.vs) dv *= 1.5;
             if (atk && TT.crit && rng() < TT.crit) { dv *= 2; crits++; }
@@ -1357,29 +1403,38 @@ const Engine = (() => {
             credit(key, nm, 'mon', real, a.hp <= 0);
             if (atk && TT.execute && a.hp > 0 && a.hp <= a.maxhp * TT.execute) { credit(key, nm, 'mon', a.hp, true); a.hp = 0; executed++; }
             if (a.hp <= 0) { dead.push(a.name); kills++; continue; }
-            if (atk && TT.armorbreak) a.vuln = Math.max(a.vuln || 1, 1.25);
-            if (M.poisonAtk) { a.poison = Math.max(a.poison || 0, Math.ceil(st.atk * 0.6)); a.poisonSrc = [key, nm]; }
-            if (M.weakAtk) a.weak = Math.min(a.weak || 1, 0.8);
+            if (atk && TT.armorbreak && !noDebuff) a.vuln = Math.max(a.vuln || 1, 1.25);
+            if (M.poisonAtk && !noDebuff) { a.poison = Math.max(a.poison || 0, Math.ceil(st.atk * 0.6)); a.poisonSrc = [key, nm]; }
+            if (M.weakAtk && !noDebuff) a.weak = Math.min(a.weak || 1, 0.8);
           }
           return { dead, total };
         };
         // 出会った瞬間の特性
         if (TT.cheer) cheerNext = 1 + TT.cheer;
-        if (TT.sticky) { stuckRoom = true; ev('trait', `${M.name}のねばねば！ 冒険者の足が止まった`, r, mon); }
-        if (TT.intimidate) ev('trait', `${M.name}の威圧！ 冒険者はひるんでいる`, r, mon);
-        if (TT.lullaby) { const v = pick(rng, alive()); sleepers.add(v.id); ev('trait', `${M.name}の子守唄！ ${v.name}は眠ってしまった`, r, mon); }
-        if (TT.miasma) { alive().forEach(a => { a.poison = Math.max(a.poison || 0, Math.ceil(st.atk * 0.6)); a.poisonSrc = [key, nm]; }); ev('trait', `${M.name}の瘴気！ 全員が毒に冒された`, r, mon); }
+        if (TT.sticky && !noHold) { stuckRoom = true; ev('trait', `${M.name}のねばねば！ 冒険者の足が止まった`, r, mon); }
+        if (TT.intimidate && !PT.has('fearless')) ev('trait', `${M.name}の威圧！ 冒険者はひるんでいる`, r, mon);
+        if (TT.lullaby && !noSleep) { const v = pick(rng, alive()); sleepers.add(v.id); ev('trait', `${M.name}の子守唄！ ${v.name}は眠ってしまった`, r, mon); }
+        if (TT.miasma && !noDebuff) { alive().forEach(a => { a.poison = Math.max(a.poison || 0, Math.ceil(st.atk * 0.6)); a.poisonSrc = [key, nm]; }); ev('trait', `${M.name}の瘴気！ 全員が毒に冒された`, r, mon); }
         if (RR.roar) {
-          const tg = alive(), dmg = Math.round(st.atk * RR.roar), { dead } = hitAll(tg, dmg);
+          const tg = alive(), dmg = Math.round(st.atk * RR.roar * (PT.has('fearless') ? 0.5 : 1)), { dead } = hitAll(tg, dmg);
           ev('scream', `洞窟に${M.name}の咆哮が反響する！ 全員に${dmg}ダメージ${dead.length ? `。${dead.join('・')}は倒れた` : ''}`, r, mon, { hits: tg.map(a => a.id) });
         }
         if (M.scream) {
-          const tg = alive(), { dead } = hitAll(tg, st.atk * 2);
-          ev('scream', `${M.name}の叫び声！ 全員に${st.atk * 2}ダメージ${dead.length ? `。${dead.join('・')}は倒れた` : ''}`, r, mon, { hits: tg.map(a => a.id) });
+          const sd = Math.round(st.atk * 2 * (PT.has('fearless') ? 0.5 : 1)), tg = alive(), { dead } = hitAll(tg, sd);
+          ev('scream', `${M.name}の叫び声！ 全員に${sd}ダメージ${dead.length ? `。${dead.join('・')}は倒れた` : ''}`, r, mon, { hits: tg.map(a => a.id) });
         }
         let lives = (M.revive ? 1 : 0) + (RR.revive ? 1 : 0);
         const evadeP = 1 - (1 - (M.evade || 0)) * (1 - (RR.evade || 0)), regenP = (M.regen || 0) + (RR.regen || 0);
-        let frozen = frozenRoom || !!TT.stare, first = true, revived = false, firstCounter = true, gritUsed = false, mended = false;
+        // 弓使いの先制射撃（倒しきれない）
+        for (const a of alive().filter(x => x.first && !sleepers.has(x.id))) {
+          let dmg = Math.round(a.atk * a.first * (a.weak || 1));
+          if (M.armor) dmg = Math.max(1, Math.round(dmg * (1 - M.armor)));
+          dmg = Math.min(dmg, mon.hp - 1);
+          if (dmg <= 0) continue;
+          mon.hp -= dmg;
+          ev('patk', `${a.name}の先制射撃！ ${M.name}に${dmg}ダメージ`, r, mon, { monHit: true, who: a.id });
+        }
+        let frozen = frozenRoom || (!!TT.stare && !noHold), first = true, revived = false, firstCounter = true, gritUsed = false, mended = false;
         for (let round = 0; round < 40 && mon.hp > 0 && alive().length; round++) {
           if (M.slow && round % 2 === 1) {
             ev('rest', `${M.name}は力をためている…`, r, mon);
@@ -1395,7 +1450,7 @@ const Engine = (() => {
               else if (M.ai === 'thief') targets = [al.find(a => a.cls === 'thief') || pick(rng, al)];
               else if (M.ai === 'priest') targets = [al.find(a => a.cls === 'priest') || pick(rng, al)];
               else if (M.ai === 'mage') targets = [al.find(a => a.cls === 'mage') || pick(rng, al)];
-              else if (M.ai === 'warrior') targets = [al.find(a => a.cls === 'warrior' || a.cls === 'hero') || pick(rng, al)];
+              else if (M.ai === 'warrior') targets = [al.find(a => a.cls === 'warrior' || a.cls === 'hero' || a.cls === 'paladin') || pick(rng, al)];
               else if (M.ai === 'weakest') targets = [al.reduce((m, a) => a.hp < m.hp ? a : m)];
               else targets = [pick(rng, al)];
               const surprise = M.surprise && first;
@@ -1404,13 +1459,13 @@ const Engine = (() => {
               if (TT.frenzy) gm *= 1 + 0.15 * round;
               if (TT.opener && round === 0) gm *= 2;
               const dmgv = Math.round((breath ? st.atk * 1.5 : st.atk * (surprise ? 3 : 1)) * gm);
-              crits = 0; executed = 0;
+              crits = 0; executed = 0; dodges = 0;
               const { dead, total } = hitAll(targets, dmgv, true);
               let heal = 0;
               if (M.drain && total > 0) { heal = Math.min(mon.maxhp - mon.hp, Math.floor(total / 2)); mon.hp += heal; }
               first = false;
               const verb = breath ? '炎の息' : surprise ? '不意打ち' : M.ai === 'all' ? '魔法' : '攻撃';
-              const extra = (crits ? '。会心の一撃！' : '') + (M.poisonAtk ? '。毒に冒された' : '') + (M.weakAtk ? '。力が抜けた' : '') + (TT.armorbreak ? '。鎧が砕けた' : '') + (executed ? '。とどめを刺した' : '');
+              const extra = (dodges ? '。ひらりとかわされた' : '') + (crits ? '。会心の一撃！' : '') + (M.poisonAtk ? '。毒に冒された' : '') + (M.weakAtk ? '。力が抜けた' : '') + (TT.armorbreak ? '。鎧が砕けた' : '') + (executed ? '。とどめを刺した' : '');
               ev('matk', `${M.name}の${verb}！ ${targets.map(a => a.name).join('・')}に${dmgv}ダメージ${heal ? `。${heal}吸収した` : ''}${extra}${dead.length ? `。${dead.join('・')}は倒れた` : ''}`, r, mon, { hits: targets.map(a => a.id), surprise, breath });
             }
           }
@@ -1433,9 +1488,10 @@ const Engine = (() => {
           } else if (evadeP > 0 && rng() < evadeP) {
             ev('evade', `${M.name}は反撃をかわした！`, r, mon);
           } else {
-            let total = fighters.reduce((sum, a) => sum + Math.round(a.atk * (a.weak || 1) * (RR.heavy && (a.cls === 'warrior' || a.cls === 'hero') ? 0.5 : 1)), 0);
+            let total = fighters.reduce((sum, a) => sum + Math.round(a.atk * (a.weak || 1) * (RR.heavy && (a.cls === 'warrior' || a.cls === 'hero' || a.cls === 'paladin') ? 0.5 : 1)), 0);
             total = Math.round(total * (1 + (RR.counterUp || 0) + (RR.advAtk || 0)) * (1 - (RR.guardDmg || 0)));
-            if (TT.intimidate) total = Math.round(total * (1 - TT.intimidate));
+            total = Math.round(total * (bardOn() ? 1.2 : 1) * (PT.has('fierce') ? 1.2 : 1) * (PT.has('revenge') ? 1 + 0.15 * party.filter(a => a.hp <= 0).length : 1));
+            if (TT.intimidate && !PT.has('fearless')) total = Math.round(total * (1 - TT.intimidate));
             if (M.armor) total = Math.max(1, Math.round(total * (1 - M.armor)));
             const guarded = TT.guard && firstCounter;
             if (guarded) total = Math.max(1, Math.round(total / 2));
@@ -1527,11 +1583,11 @@ const Engine = (() => {
   // ---- 便利機能：模擬戦・おまかせ配置・売却 ----
   function seeded(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   // 本番の予想：同じ冒険者と n 回戦った結果
-  function simulate(s, members, n = 200, seed = 7) {
+  function simulate(s, members, n = 200, seed = 7, traits = []) {
     const rng = seeded(seed);
     let wins = 0, dmg = 0, kills = 0;
     for (let i = 0; i < n; i++) {
-      const res = battle(s, members, rng, true);
+      const res = battle(s, members, rng, true, { traits });
       if (!res.breached) wins++;
       kills += res.defeated;
       let tot = 0, d = 0; res.party.forEach(a => { tot += a.maxhp; d += a.maxhp - Math.max(0, a.hp); });
@@ -1548,7 +1604,7 @@ const Engine = (() => {
   const monValue = it => { const st = itemStats(it); return st.hp * st.atk; };
   const trapValue = it => { const T = TRAPS[it.type], d = trapDmg(it.type, it.lv); return (T.percent ? d * 2.5 : d) * (T.target === 'all' ? 2.6 : T.target === 'multi' ? (T.shots || 1) * 0.9 : T.target === 'front2' || T.target === 'back2' ? 1.8 : 1); };
   // おまかせ配置：強い順に相性のよい部屋へ置き、模擬戦で入れ替えを試して良くなれば採用する
-  function autoPlace(s, members, budget = 60) {
+  function autoPlace(s, members, budget = 60, traits = []) {
     for (const r of s.rooms) { r.traps = []; r.mon = null; }
     const mons = s.items.filter(i => i.kind === 'mon').sort((a, b) => monValue(b) - monValue(a));
     const traps = s.items.filter(i => i.kind === 'trap').sort((a, b) => trapValue(b) - trapValue(a));
@@ -1562,7 +1618,7 @@ const Engine = (() => {
     slots.sort((a, b) => trapMul(s.rooms[b]) - trapMul(s.rooms[a]) || a - b);
     traps.slice(0, slots.length).forEach((it, k) => s.rooms[slots[k]].traps.push(it.id));
     if (!members || !members.length || budget <= 0) return;
-    const score = () => { const r = simulate(s, members, 24, 11); return r.win * 2 + r.dmg; };
+    const score = () => { const r = simulate(s, members, 24, 11, traits); return r.win * 2 + r.dmg; };
     let best = score();
     const snap = () => s.rooms.map(r => ({ t: r.traps.slice(), m: r.mon }));
     const restore = sn => s.rooms.forEach((r, i) => { r.traps = sn[i].t.slice(); r.mon = sn[i].m; });
@@ -1621,7 +1677,7 @@ const Engine = (() => {
   }
 
   return {
-    TRAPS, MONSTERS, CLASSES, PLACES, SPECIALS: ROOMS,
+    TRAPS, MONSTERS, CLASSES, PARTY_TRAITS, PLACES, SPECIALS: ROOMS,
     trapDmg, monStats, itemStats, monDef, TRAITS, rollTrait, traitOf, INNATE, expNeed, upgradeCost, raidReward, bossReward,
     newGame, makeDailyParty, place, unplace, explore, upgrade, battle, settle, analyze,
     nextSpecial, expand, startNextCycle, getItem, roomOf, inventory, makeAdv,
@@ -1800,6 +1856,14 @@ const SP_PAL = {
   '1': '#fff6b0', '2': '#ffc040', '3': '#f06830', '4': '#b02838',
 };
 const SPR16 = {
+  paladin0: ['................', '.......#........', '......#B#...#...', '....#####..#W#..', '...#WWWWw#.#W#..', '..#WWWwwwx##w#..', '..#xYxxxxX#yyy#.', '...#kSKSKs#.t#..', '####ksKSKs##t#..', '#bY#lsssss#sS#..', '#YYY#WWWw##ss#..', '#bY##wYYw#......', '#bYb#WWwx#......', '.##.#xxXX#......', '...####l#l#.....', '.....#######....'],
+  paladin1: ['................', '................', '.......#........', '......#B#...#...', '....#####..#W#..', '...#WWWWw#.#W#..', '..#WWWwwwx##w#..', '..#xYxxxxX#yyy#.', '...#kSKSKs#.t#..', '####ksKSKs##t#..', '#bY#lsssss#sS#..', '#YYY#WWWw##ss#..', '#bY##wYYw#......', '#bYb#WWwx#......', '.##.#xxXX#......', '...###########..'],
+  archer0: ['................', '................', '.............#..', '.....#####..#T#.', '....#dDDdz#.#N#T', '...#dDDDddz##N#t', '..#zddddddzz#N#t', '...#zSKSKsz#.N#t', '..##zsKSKsz##N#t', '.#t#lsssss#sSSTt', '.#Mt#dDDdz##N#t.', '.#Mt#yoyyz#.#T#.', '..#t#dDddz#..#..', '..##.zzZZz#.....', '....###l#l#.....', '.....#######....'],
+  archer1: ['................', '................', '................', '.............#..', '.....#####..#T#.', '....#dDDdz#.#N#T', '...#dDDDddz##N#t', '..#zddddddzz#N#t', '...#zSKSKsz#.N#t', '..##zsKSKsz##N#t', '.#t#lsssss#sSSTt', '.#Mt#dDDdz##N#t.', '.#Mt#yoyyz#.#T#.', '..#t#dDddz#..#..', '..##.zzZZz#.....', '...###########..'],
+  ninja0: ['................', '................', '................', '.....#####......', '....#vbbvV#.....', '...#vbbbbvV#....', '...#VVVVVVV#....', '...#vSKSKvV#.#..', '...#vvvvvvV##M#.', '..#rrrrrrrq#MnM#', '.#rq#vbbvV#s#M#.', '#rq.#vVVvV#..#..', '#q..#vbbvV#.....', '....#vvVVV#.....', '....##V#V##.....', '.....######.....'],
+  ninja1: ['................', '................', '................', '................', '.....#####......', '....#vbbvV#.....', '...#vbbbbvV#....', '...#VVVVVVV#....', '...#vSKSKvV#.#..', '...#vvvvvvV##M#.', '..#rrrrrrrq#MnM#', '.#rq#vbbvV#s#M#.', '#rq.#vVVvV#..#..', '#q..#vbbvV#.....', '....#vvVVV#.....', '...###########..'],
+  bard0: ['................', '...........#....', '..........#Y#...', '.....####.#Y#...', '....#rRRr##y#...', '...#rRRRRrq#....', '..#qqqqqqqqq#...', '...#ySKSKsy#..#.', '...#ysKSKsy#.#t#', '...##sssss#.#t#.', '..#gGGGgh##TTl#.', '..#gGyGgh#TlTTl#', '..#gGGGgh##TTl#.', '...#ghhgh#.###..', '...####l#l#.....', '.....#######....'],
+  bard1: ['................', '................', '...........#....', '..........#Y#...', '.....####.#Y#...', '....#rRRr##y#...', '...#rRRRRrq#....', '..#qqqqqqqqq#...', '...#ySKSKsy#..#.', '...#ysKSKsy#.#t#', '...##sssss#.#t#.', '..#gGGGgh##TTl#.', '..#gGyGgh#TlTTl#', '..#gGGGgh##TTl#.', '...#ghhgh#.###..', '...###########..'],
   warrior0: ['................', '............#...', '...........#M#..', '.....####..#M#..', '....#MMmm#.#M#..', '...#MMmmmn##m#..', '..#nnnnnnnn#m#..', '...#kSKSKs#yyy#.', '...#ksKSKs##t#..', '..###sssss#sS#..', '.#mtm#rRRr#ss#..', '.#tMt#yyyy##....', '.#mtm#rRrq#.....', '..#m##rrqq#.....', '...####l#l#.....', '.....#######....'],
   warrior1: ['................', '................', '............#...', '...........#M#..', '.....####..#M#..', '....#MMmm#.#M#..', '...#MMmmmn##m#..', '..#nnnnnnnn#m#..', '...#kSKSKs#yyy#.', '...#ksKSKs##t#..', '..###sssss#sS#..', '.#mtm#rRRr#ss#..', '.#tMt#yyyy##....', '.#mtm#rRrq#.....', '..#m##rrqq#.....', '...###########..'],
   thief0: ['................', '................', '................', '.....#####......', '....#tTTtl#.....', '.#.#rRRRrrq#....', '#q#rrrrrrrq#....', '.#q#lSKSKs#.....', '..##lsKSKs#.....', '...#lsssss#.###.', '..#hh#gGgg#sMMM#', '..#hh#gGgg######', '..#hh#oyyo#.....', '...##ggggh#.....', '....##L#L##.....', '.....######.....'],
@@ -3287,7 +3351,7 @@ function forecastHTML() {
   return `<button class="win fc" data-a="forecast">
     <div class="fc-l"><div class="fc-t">${left > 0 ? `本番の襲来まで あと<b class="num">${left}</b>日` : '<b>今日は本番の襲来</b>'}</div><div class="track">${track}</div>
       <div class="fc-hero">${G.storyClear ? '<span class="lv">勇者撃退済み</span>・終わりなき防衛' : G.forecast.hero && left <= 0 ? '<b>勇者パーティー襲来！</b>' : `勇者襲来まで あと<b class="num">${100 - E.totalDays(G)}</b>日`}</div></div>
-    <div class="fc-r"><div class="fc-mem">${mem}</div><small>${reveal ? (fc.name ? `「${fc.name}」` : '正体が判明') : `<span class="stars">${'★'.repeat(fc.stars)}</span> ${revealDay()}日目に判明`}</small></div>
+    <div class="fc-r"><div class="fc-mem">${mem}</div>${(fc.traits || []).length ? `<div class="fc-tr">${reveal ? fc.traits.map(k => `<i>${E.PARTY_TRAITS[k].name}</i>`).join('') : `<i>性質×${fc.traits.length}</i>`}</div>` : ''}<small>${reveal ? (fc.name ? `「${fc.name}」` : '正体が判明') : `<span class="stars">${'★'.repeat(fc.stars)}</span> ${revealDay()}日目に判明`}</small></div>
   </button>`;
 }
 function homeBottom() {
@@ -3624,7 +3688,7 @@ function predict() {
   if (predict.key === key) return predict.val;
   const members = revealed() ? fc.members : E.guessParty(G);
   const copy = JSON.parse(JSON.stringify(G));
-  predict.val = E.simulate(copy, members, 160, 21); predict.key = key;
+  predict.val = E.simulate(copy, members, 160, 21, revealed() ? (fc.traits || []) : []); predict.key = key;
   return predict.val;
 }
 function predictHTML() {
@@ -3640,7 +3704,7 @@ function placeable() {
 }
 function doAutoPlace() {
   const members = revealed() ? G.forecast.members : E.guessParty(G);
-  E.autoPlace(G, members);
+  E.autoPlace(G, members, 60, revealed() ? (G.forecast.traits || []) : []);
   G.items.forEach(it => { if (E.roomOf(G, it.id) >= 0) it.isNew = false; });
   SFX.play('choose'); buzz(15);
   refreshHome(); renderSheet();
@@ -3727,9 +3791,17 @@ function forecastSheet() {
   return `<h2>本番の冒険者${fc.name ? `「${fc.name}」` : ''}</h2>
     <p class="sub">${fc.n}人組・強さ <span class="stars">${'★'.repeat(fc.stars)}</span>。10日目にやってくる。突破されたらゲームオーバー。</p>
     <div class="list">${rows}</div>
+    ${traitBlock()}
     <h3>今の配置での予想</h3>${predictHTML()}
     <button class="pb green wide" data-a="autoPlaceF"><span>おまかせ配置で勝率を上げる</span></button>
     <button class="pb wide" data-a="close">閉じる</button>`;
+}
+// 本番の冒険者の性質
+function traitBlock() {
+  const tr = G.forecast.traits || [];
+  if (!tr.length) return '';
+  if (!revealed()) return `<h3>性質</h3><div class="note">この冒険者には<b class="lv">${tr.length}つ</b>の性質がある（${revealDay()}日目に判明する）</div>`;
+  return `<h3>性質</h3><div class="list">${tr.map(k => { const t = E.PARTY_TRAITS[k]; return `<div class="row ptrait"><span class="pt-badge">${t.name}</span><div class="row-main"><b>${t.desc}</b>${t.hint ? `<span>対策：${t.hint}</span>` : ''}</div></div>`; }).join('')}</div>`;
 }
 // 本番の前の確認（置き忘れ・空き部屋）
 function bossCheckSheet() {
@@ -4044,10 +4116,14 @@ function helpSheet() {
     <p>ダンジョンの部屋をタップすると、いつでも罠とモンスターを置き換えられる。画面を上下にドラッグすると深い部屋も見られる。</p>
     <h3>予告を見て対策する</h3>
     <ul>
-      <li>戦士はHPが高い。盗賊は罠を見破る。魔法使いは攻撃力が高い。僧侶は仲間を回復する（3周目から）。</li>
+      <li>戦士はHPが高い。盗賊は罠を見破る。魔法使いは攻撃力が高い。僧侶は仲間を回復する（3周目から）。弓使い・聖騎士・忍者・吟遊詩人は2〜6周目から（下の一覧）。</li>
       <li>7日目に本番の冒険者の職業が判明する（D・POINTの「偵察網」で4日目）。</li>
       <li>ゲームオーバーになるとD・POINTがもらえる。タイトルで次のゲームを強くできる。</li>
     </ul>
+    <h3>冒険者の職業</h3>
+    <div class="trait-list" style="margin:0">${Object.entries(E.CLASSES).map(([k, c]) => `<div style="display:flex;gap:8px;align-items:center">${ico(advKey(k), 'm')}<span><b class="lv" style="font-weight:400">${c.name}</b>${c.from ? `（${c.from}周目から）` : ''}：${c.desc}</span></div>`).join('')}</div>
+    <details class="fold"><summary>本番の冒険者の性質（${Object.keys(E.PARTY_TRAITS).length}種・3周目から）</summary>
+      <div class="trait-list">${Object.values(E.PARTY_TRAITS).map(t => `<div><span class="trait">${t.name}</span> ${t.desc}</div>`).join('')}</div></details>
     <h3>ランク</h3>
     <p>罠とモンスターには<span class="rk">★</span>〜<span class="rk r3">★★★</span>のランクがある。★が多いほど強いが、見つかりにくい。探索先ごとに、ほかでは手に入らない種類がいる。</p>
     <h3>便利な機能</h3>
@@ -4346,7 +4422,7 @@ function cutIn(spec, hero, cb) {
   const c = document.createElement('div');
   c.className = 'cutin';
   c.innerHTML = `<div class="stripe a"></div><div class="band"><small>WARNING</small><b>${hero ? '勇者パーティー襲来！' : '本番の冒険者 襲来！'}</b>
-    <div class="mem">${spec.map((m, i) => ico(advKey(m.cls), 'l').replace('<img ', `<img style="animation-delay:${0.25 + i * 0.08}s" `)).join('')}</div></div><div class="stripe b"></div>`;
+    <div class="mem">${spec.map((m, i) => ico(advKey(m.cls), 'l').replace('<img ', `<img style="animation-delay:${0.25 + i * 0.08}s" `)).join('')}</div>${(G.forecast.traits || []).length ? `<div class="cut-tr">${G.forecast.traits.map(k => `<i>${E.PARTY_TRAITS[k].name}</i>`).join('')}</div>` : ''}</div><div class="stripe b"></div>`;
   document.body.appendChild(c);
   SFX.play('warn');
   buzz([30, 60, 30]);
@@ -4360,7 +4436,7 @@ function goBoss() {
 }
 function startBattle(spec, isBoss) {
   closeSheet();
-  const res = E.battle(G, spec, rng, isBoss);
+  const res = E.battle(G, spec, rng, isBoss, { traits: isBoss ? (G.forecast.traits || []) : [] });
   bt = newState('battle', { res, isBoss, speed: speedPref[isBoss ? 'boss' : 'daily'] });
   render();
   restartScene();
@@ -4599,6 +4675,20 @@ function refreshHome() {
   render();
   if (bt && bt.mode === 'home') { if (sheetFn) homeDirty = true; else restartScene(); }
 }
+// 初めて見る職業・性質をピコが紹介する（正体が判明したとき）
+function newcomerLines() {
+  if (!revealed()) return [];
+  const m = loadMeta(); m.seenCls = m.seenCls || {}; m.seenPT = m.seenPT || {};
+  const lines = [];
+  for (const mb of G.forecast.members) {
+    const c = E.CLASSES[mb.cls];
+    if (c.from && !m.seenCls[mb.cls]) { m.seenCls[mb.cls] = 1; lines.push(['surprised', `見たことのない冒険者がいます……「${c.name}」です！ ${c.desc}。`]); }
+  }
+  const tr = G.forecast.traits || [];
+  if (tr.length && !m.seenPT.intro) { m.seenPT.intro = 1; lines.push(['worried', 'それに、今回の冒険者には「性質」があります。予告欄をタップすると、性質と対策が見られますよ。']); }
+  if (lines.length) saveMeta(m);
+  return lines;
+}
 function nextDay() {
   G.day++;
   save();
@@ -4607,7 +4697,8 @@ function nextDay() {
   dayBanner(G.day >= 10 ? '本番の日' : `${G.day}日目`);
   SFX.play('day');
   if (G.day === revealDay() && !G.forecast.revealed) {
-    if (G.cycle === 1 || G.forecast.hero) talk(STORY.reveal); else toast('本番の冒険者の職業が判明した！');
+    const nl = newcomerLines();
+    if (G.cycle === 1 || G.forecast.hero) talk(STORY.reveal.concat(nl)); else if (nl.length) talk(nl); else toast('本番の冒険者の職業が判明した！');
   }
   if (G.day === 10) {
     if (G.forecast.hero) talk(STORY.bossHero);
@@ -4645,7 +4736,8 @@ function finishCycle() {
   setTimeout(() => dayBanner(`${E.totalDays(G)}日目`), 150);
   SFX.play('start');
   const lines = G.cycle === 2 ? STORY.cycle2 : G.cycle === 6 ? STORY.cycle6 : G.forecast.hero ? STORY.cycleHero : G.cycle === E.STORY_CYCLE + 1 ? STORY.endless : null;
-  if (lines) setTimeout(() => talk(lines), 400);
+  const nl = revealDay() === 1 ? newcomerLines() : [];
+  if (lines || nl.length) setTimeout(() => talk((lines || []).concat(nl)), 400);
   else toast(`次の本番は${G.forecast.n}人組。`);
 }
 

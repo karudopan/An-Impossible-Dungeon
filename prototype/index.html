@@ -649,6 +649,126 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .pk-rooms small { color: var(--silver); font-size: 11px; margin-right: 2px; }
 .pk-rooms .pb { min-width: 34px; padding: 5px 6px 7px; font-size: 13px; }
 .tabs:has(> :nth-child(3)) { grid-template-columns: 1fr 1fr 1fr; }
+
+/* =========================================================
+   UI v3：ドット絵の9分割枠（角の欠け・ハイライト・厚い影）
+   ========================================================= */
+.pb { --fb: var(--f-btn); --fbp: var(--f-btn-p); border: 10px solid transparent; border-image: var(--fb) 5 fill / 10px stretch;
+  background: none !important; box-shadow: none !important; padding: 0 4px 1px; margin: 0; image-rendering: pixelated; }
+.pb.gold { --fb: var(--f-gold); --fbp: var(--f-gold-p); }
+.pb.red { --fb: var(--f-red); --fbp: var(--f-red-p); }
+.pb.green { --fb: var(--f-green); --fbp: var(--f-green-p); }
+.pb.on { --fb: var(--f-on); --fbp: var(--f-on-p); }
+.pb:active:not(:disabled) { border-image-source: var(--fbp); transform: translateY(2px); }
+.pb:disabled, .pb.gold:disabled, .pb.red:disabled, .pb.green:disabled, .pb.on:disabled { border-image-source: var(--f-dis); color: #6c7896; text-shadow: none; }
+.pb::after { inset: 0; background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,0) 55%); }
+.pb.wide { width: 100%; padding: 3px 8px 4px; }
+.pb.sq { width: 44px; height: 44px; padding: 0; }
+.xbtn { width: 38px; height: 38px; right: 10px; top: 9px; padding: 0 !important; display: grid; place-items: center; }
+.act { padding: 2px 2px 3px; }
+.act img.ico { animation: actBob 2.4s ease-in-out infinite; }
+.act:nth-child(2) img.ico { animation-delay: .3s; } .act:nth-child(3) img.ico { animation-delay: .6s; }
+@keyframes actBob { 0%, 70%, 100% { transform: none; } 80% { transform: translateY(-3px); } 90% { transform: translateY(0); } }
+.speed .pb { padding: 0 3px; font-size: 12px; min-width: 34px; height: 34px; display: grid; place-items: center; }
+.rnav .pb.sq { width: 34px; height: 34px; margin: 0 2px; }
+.rbtns { gap: 4px; }
+.rbtns .pb { padding: 0 6px 1px; font-size: 12px; display: flex; align-items: center; gap: 3px; justify-content: center; }
+.row > .pb, .row .pb.gold, .row .pb.green { padding: 0 6px 1px; display: flex; align-items: center; gap: 3px; }
+.pb .uic { image-rendering: pixelated; vertical-align: middle; flex: none; }
+.pb:not(.place):not(.wide) > span { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.pb.wide { white-space: normal; }
+.pb.wide > span { display: inline-block; }
+.pb.wide .uic, .place .uic { margin-right: 6px; vertical-align: -4px; }
+.roomrow .loc.warn { display: inline-block !important; margin-left: 6px; padding: 0 4px; font-size: 10px !important; line-height: 1.5; vertical-align: 2px; }
+/* 選択カーソル（ゲームのメニューのような▶） */
+.place { position: relative; padding: 2px 8px 4px 18px; }
+.place:not(.cta)::before { content: ""; position: absolute; left: 0; top: 50%; width: 14px; height: 22px; margin-top: -11px; background: var(--ui-cursor) center / 12px 18px no-repeat; image-rendering: pixelated; opacity: 0; z-index: 2; }
+@media (hover: hover) { .place:not(:disabled):hover::before { opacity: 1; animation: curBob .45s steps(2) infinite alternate; } }
+.place:focus-visible::before { opacity: 1; animation: curBob .45s steps(2) infinite alternate; }
+@keyframes curBob { to { transform: translateX(3px); } }
+.place:not(:disabled)::after { background: linear-gradient(90deg, rgba(255,205,117,0), rgba(255,205,117,0)); }
+/* 行（パネル） */
+.row { border: 10px solid transparent; border-image: var(--f-panel) 5 fill / 10px stretch; background: none; box-shadow: none; padding: 0 2px; margin: 0; image-rendering: pixelated; }
+.row > img.ico { background: radial-gradient(circle, #3e4a72 0, #1d2238 72%); box-shadow: 0 0 0 2px #0b0c14; }
+.row.flash { animation: rowflash2 .5s steps(5); }
+@keyframes rowflash2 { 0%, 40% { filter: brightness(1.6) saturate(1.4); } }
+.list { gap: 4px; }
+/* チップ */
+.chip { border: 6px solid transparent; border-image: var(--fs-panel) 3 fill / 6px stretch; background: none; box-shadow: none; padding: 0 5px 1px; margin: 0; color: #c2d1e0; image-rendering: pixelated; display: inline-flex; align-items: center; gap: 4px; }
+.chip:active { border-image-source: var(--fs-panel-p); transform: translateY(1px); }
+.chip.on { border-image-source: var(--fs-gold); color: #2a1a12; box-shadow: none; background: none; }
+.chip.on.rk2 { border-image-source: var(--fs-on); color: #c4f4ff; }
+.chip.on.rk3 { border-image-source: var(--fs-card3); color: #ffd6f2; }
+.chip.on:not(.nock)::before { content: ""; width: 11px; height: 9px; background: var(--ui-check) center / 11px 9px no-repeat; image-rendering: pixelated; }
+.chips { gap: 4px; }
+/* タブ（フォルダの見出し） */
+.tabs { box-shadow: none; gap: 3px; margin: 0; padding: 0 4px; border-bottom: 2px solid #ffcd75; align-items: end; }
+.tab { border: 6px solid transparent; border-bottom-width: 0; border-image: var(--f-tab) 3 fill / 6px 6px 0 6px stretch; background: none; box-shadow: none; padding: 1px 4px 5px; color: #8a97b8; image-rendering: pixelated; display: flex; align-items: center; justify-content: center; gap: 5px; }
+.tab.on { border-image-source: var(--f-tab-on); color: var(--gold); padding-top: 4px; text-shadow: 0 2px 0 #0b0c14; }
+.tab img.ico { flex: none; }
+/* 入力欄・選択 */
+.pk-search input { border: 10px solid transparent; border-image: var(--f-input) 5 fill / 10px stretch; box-shadow: none; background: var(--ui-search) 2px 50% / 20px 20px no-repeat; padding: 2px 4px 2px 28px; margin: 0; image-rendering: pixelated; }
+.pk-search input:focus { border-image-source: var(--f-cardsel); box-shadow: none; outline: none; }
+.pk-bar select { -webkit-appearance: none; appearance: none; border: 6px solid transparent; border-image: var(--fs-panel) 3 fill / 6px stretch; box-shadow: none; padding: 0 22px 1px 4px; margin: 0;
+  background: var(--ui-down) right 3px center / 14px 10px no-repeat; image-rendering: pixelated; color: #e4e6f0; }
+/* 選択画面のカード */
+.pk-grid { gap: 6px; }
+.pk-card { --fc: var(--f-card); border: 10px solid transparent; border-image: var(--fc) 5 fill / 10px stretch; background: none !important; box-shadow: none !important; padding: 0; gap: 0; image-rendering: pixelated; transition: transform .08s; }
+.pk-card.r2 { --fc: var(--f-card2); }
+.pk-card.r3 { --fc: var(--f-card3); }
+.pk-card.on { --fc: var(--f-cardsel); transform: translateY(-3px); }
+.pk-card.on::after { content: ""; position: absolute; left: 50%; top: -24px; width: 18px; height: 12px; margin-left: -9px; background: var(--ui-down) center / 18px 12px no-repeat; image-rendering: pixelated; animation: tutFinger .45s ease-in-out infinite alternate; z-index: 3; }
+.pk-card.placed .pk-port { filter: saturate(.75) brightness(.85); }
+.pk-top { padding: 0 1px; margin-top: -3px; }
+.pk-port { position: relative; display: grid; place-items: center; width: 100%; height: 40px; margin: 1px 0 1px; background: radial-gradient(circle at 50% 60%, rgba(255,255,255,.12) 0, rgba(255,255,255,0) 60%); }
+.pk-card.r2 .pk-port { background: radial-gradient(circle at 50% 60%, rgba(65,166,246,.35) 0, rgba(65,166,246,0) 62%); }
+.pk-card.r3 .pk-port { background: radial-gradient(circle at 50% 60%, rgba(255,138,216,.4) 0, rgba(255,138,216,0) 64%); }
+.pk-card.r3 .pk-port::before, .pk-card.r3 .pk-port::after { content: ""; position: absolute; width: 6px; height: 6px; background:
+  linear-gradient(#fff, #fff) 2px 0 / 2px 6px no-repeat, linear-gradient(#fff, #fff) 0 2px / 6px 2px no-repeat; animation: spark 1.6s steps(2) infinite; }
+.pk-card.r3 .pk-port::before { left: 6px; top: 4px; } .pk-card.r3 .pk-port::after { right: 6px; bottom: 6px; animation-delay: .8s; }
+@keyframes spark { 50% { opacity: 0; transform: scale(.5); } }
+.pk-port img.ico { filter: drop-shadow(0 2px 0 rgba(0,0,0,.5)); }
+.pk-card:hover .pk-port img.ico, .pk-card.on .pk-port img.ico { animation: bob 0.8s steps(2) infinite; }
+.pk-mini { display: flex; flex-direction: column; gap: 1px; width: 88%; margin: 2px 0 1px; }
+.pk-mini i { display: block; height: 3px; background: #0b0c14; position: relative; }
+.pk-mini i b { position: absolute; inset: 0 auto 0 0; }
+.pk-mini i.h b { background: #4fd07a; } .pk-mini i.a b { background: #ef9d47; } .pk-mini i.d b { background: #ef7d57; }
+.pk-room { left: -8px; top: 14px; display: inline-flex; align-items: center; gap: 2px; padding: 0 3px 0 2px; }
+.pk-new { right: -8px; top: 14px; }
+.pk-n { right: -8px; bottom: 18px; }
+/* 詳細パネル */
+.pk-detail { border: 10px solid transparent; border-image: var(--f-cardsel) 5 fill / 10px stretch; background: none; box-shadow: 0 -10px 18px rgba(0,0,0,.5); margin: 4px -8px -8px; padding: 0 2px 2px; image-rendering: pixelated; }
+.pk-detail.empty { border-image-source: var(--f-panel); box-shadow: none; padding: 2px; }
+.pk-portrait { flex: none; width: 64px; height: 64px; display: grid; place-items: center; position: relative; border: 6px solid transparent; border-image: var(--fs-card) 3 fill / 6px stretch; }
+.pk-portrait.r2 { border-image-source: var(--fs-card2); } .pk-portrait.r3 { border-image-source: var(--fs-card3); }
+.pk-portrait img.ico { animation: bob 0.8s steps(2) infinite; }
+.pk-bars { display: flex; flex-direction: column; gap: 3px; margin-top: 2px; }
+.pk-br { display: grid; grid-template-columns: 34px 1fr auto; gap: 6px; align-items: center; font-size: 11px; color: var(--silver); }
+.pk-br i { position: relative; display: block; height: 8px; background: #0b0c14; box-shadow: 0 0 0 1px #3d4a6b; }
+.pk-br i u { position: absolute; inset: 0 auto 0 0; background: rgba(255,255,255,.18); }
+.pk-br i b { position: absolute; inset: 0 auto 0 0; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25), inset 0 2px 0 rgba(255,255,255,.25); }
+.pk-br.h i b { background: #4fd07a; } .pk-br.a i b { background: #ef9d47; } .pk-br.p i b { background: #73eff7; }
+.pk-br .num { color: var(--white); font-size: 12px; min-width: 4.2em; text-align: right; }
+.pk-br em { font-style: normal; font-size: 10px; margin-left: 2px; }
+.pk-br em.up { color: var(--lime); } .pk-br em.down { color: var(--red); }
+.pk-cmd { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.pk-cmd .pb { padding: 0 4px 1px; font-size: 13px; }
+.pk-cmd .pb.wide { grid-column: 1 / -1; }
+.pk-rooms .pb { min-width: 36px; padding: 0 2px; }
+/* 部屋の画面などの空き枠 */
+.slot-empty { border: 0; box-shadow: 0 0 0 2px #0b0c14; background: repeating-linear-gradient(45deg, #2a3048 0 4px, #222739 4px 8px); animation: slotPulse 1.6s ease-in-out infinite; }
+@keyframes slotPulse { 50% { box-shadow: 0 0 0 2px #0b0c14, inset 0 0 0 2px #566c86; } }
+/* 珍しい候補の光（box-shadow をやめて filter に） */
+.place.pick.r2 { filter: drop-shadow(0 0 3px rgba(65,166,246,.8)); }
+@keyframes rare3 { 0%, 100% { filter: drop-shadow(0 0 4px rgba(255,138,216,.9)); } 50% { filter: drop-shadow(0 0 7px rgba(255,205,117,.95)); } }
+.pk-search { position: relative; }
+.pk-search::before { content: ""; position: absolute; left: 12px; top: 50%; width: 20px; height: 20px; margin-top: -10px; background: var(--ui-search) center / 20px 20px no-repeat; image-rendering: pixelated; z-index: 1; pointer-events: none; }
+.sel { position: relative; display: inline-block; max-width: 46%; }
+.sel::after { content: ""; position: absolute; right: 9px; top: 50%; width: 14px; height: 10px; margin-top: -5px; background: var(--ui-down) center / 14px 10px no-repeat; image-rendering: pixelated; pointer-events: none; }
+.pk-bar .sel select { max-width: 100%; width: 100%; }
+.pk-port { height: 52px; }
+.pk-port img.ico { max-height: 48px; width: auto !important; }
+.sheet > *, .help > * { flex-shrink: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
   .talk-msg .tx span { opacity: 1; }
@@ -3314,6 +3434,93 @@ const itemKey = it => typeKey(it.kind, it.type);
 const stars = rank => `<span class="rk r${rank}">${'★'.repeat(rank)}</span>`;
 const advKey = cls => cls + '0';
 
+
+// ---------- ドット絵のボタン枠（9分割）とUIアイコン ----------
+// 角が欠けた枠・上のハイライト・下の厚い影を、起動時に小さなSVGで作ってCSS変数に入れる
+function pixFrame({ face, hi, lo, ol = '#0b0c14', c = 5, pressed = false, glow = null, open = false }) {
+  const N = c * 2 + 2, px = [];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const corner = (x === 0 || x === N - 1) && (y === 0 || y === N - 1);
+    if (corner) continue;
+    const edge = x === 0 || y === 0 || x === N - 1 || (y === N - 1 && !open);
+    const diag = (x === 1 || x === N - 2) && (y === 1 || (y === N - 2 && !open));
+    let col;
+    if (edge || diag) col = ol;
+    else if (pressed) col = y <= 2 ? lo : (y === N - 2 && !open) ? hi : x === 1 ? lo : face;
+    else col = (y >= N - 3 && !open) ? lo : y === 1 || x === 1 ? hi : x === N - 2 ? lo : face;
+    if (glow && edge) col = glow;
+    px.push(`<rect x="${x}" y="${y}" width="1" height="1" fill="${col}"/>`);
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${N}" height="${N}" shape-rendering="crispEdges">${px.join('')}</svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+const FRAMES = {
+  btn: { face: '#39425f', hi: '#5f6f94', lo: '#232840' },
+  gold: { face: '#ef9d47', hi: '#ffe39a', lo: '#a8582e' },
+  red: { face: '#b13e53', hi: '#ef7d57', lo: '#6e2236' },
+  green: { face: '#257179', hi: '#4fd07a', lo: '#163f47' },
+  on: { face: '#29366f', hi: '#41a6f6', lo: '#18204a' },
+  dis: { face: '#2a2f43', hi: '#363d57', lo: '#1c2030' },
+  panel: { face: '#272d48', hi: '#3a4466', lo: '#1a1d2f' },
+  card: { face: '#262c47', hi: '#3d4870', lo: '#181b2c' },
+  card2: { face: '#1d3150', hi: '#41a6f6', lo: '#12223c' },
+  card3: { face: '#3a2348', hi: '#ff8ad8', lo: '#22122c' },
+  cardsel: { face: '#3a3a2c', hi: '#fff09a', lo: '#6a5020', ol: '#ffcd75' },
+  input: { face: '#12131d', hi: '#0b0c14', lo: '#3d4a6b', pressed: true },
+};
+(function installFrames() {
+  const root = document.documentElement.style;
+  for (const [k, f] of Object.entries(FRAMES)) {
+    root.setProperty(`--f-${k}`, pixFrame(f));
+    root.setProperty(`--f-${k}-p`, pixFrame({ ...f, pressed: !f.pressed }));
+    root.setProperty(`--fs-${k}`, pixFrame({ ...f, c: 3 }));
+    root.setProperty(`--fs-${k}-p`, pixFrame({ ...f, c: 3, pressed: !f.pressed }));
+  }
+  root.setProperty('--f-tab', pixFrame({ face: '#1b1f33', hi: '#2c3350', lo: '#14172a', c: 3, open: true }));
+  root.setProperty('--f-tab-on', pixFrame({ face: '#2d3557', hi: '#ffcd75', lo: '#2d3557', c: 3, open: true }));
+})();
+// UIアイコン（白い線に黒の縁取りを自動で付ける）
+const UI_ICONS = {
+  close: ['WW.....WW', 'WWW...WWW', '.WWW.WWW.', '..WWWWW..', '...WWW...', '..WWWWW..', '.WWW.WWW.', 'WWW...WWW', 'WW.....WW'],
+  check: ['.......WW', '......WWW', '.....WWW.', 'WW..WWW..', 'WWWWWW...', '.WWWW....', '..WW.....'],
+  back: ['....WW', '...WWW', '..WWW.', '.WWW..', 'WWW...', '.WWW..', '..WWW.', '...WWW', '....WW'],
+  next: ['WW....', 'WWW...', '.WWW..', '..WWW.', '...WWW', '..WWW.', '.WWW..', 'WWW...', 'WW....'],
+  up: ['...GG...', '..GGGG..', '.GGGGGG.', 'GGGGGGGG', '..GGGG..', '..GGGG..', '..GGGG..', '..GGGG..'],
+  place: ['..YY..', '..YY..', '..YY..', 'YYYYYY', '.YYYY.', '..YY..', '......', 'W....W', 'WWWWWW'],
+  swap: ['.....Y..', '.....YY.', 'YYYYYYYY', '.....YY.', '..C..Y..', '.CC.....', 'CCCCCCCC', '.CC.....', '..C.....'],
+  coin: ['..yyyy..', '.yYYYYy.', 'yYYooYYy', 'yYoYYoYy', 'yYoYYoYy', 'yYYooYYy', '.yYYYYy.', '..yyyy..'],
+  out: ['..WW..', '.WWWW.', 'WWWWWW', '..WW..', '..WW..', '......', 'WWWWWW'],
+  plus: ['..WW..', '..WW..', 'WWWWWW', 'WWWWWW', '..WW..', '..WW..'],
+  search: ['.WWWW...', 'WW..WW..', 'W....W..', 'W....W..', 'WW..WW..', '.WWWWWW.', '.....WWW', '......WW'],
+  sort: ['W..WWWWW', 'W.......', 'W..WWWW.', 'W.......', 'W..WWW..', 'W.......', 'WWWWW...', '.WWW....', '..W.....'],
+  group: ['..WWWWW', '..W...W', 'WWWWW.W', 'W...W.W', 'W...WWW', 'W...W..', 'WWWWW..'],
+  pause: ['WW.WW', 'WW.WW', 'WW.WW', 'WW.WW', 'WW.WW', 'WW.WW', 'WW.WW'],
+  play: ['W....', 'WW...', 'WWW..', 'WWWW.', 'WWW..', 'WW...', 'W....'],
+  skip: ['W...W....', 'WW..WW...', 'WWW.WWW..', 'WWWWWWWW.', 'WWW.WWW..', 'WW..WW...', 'W...W....'],
+  door: ['.TTTT.', 'TttttT', 'TtttyT', 'TttttT', 'TttttT', 'TttttT'],
+  down: ['WWWWWWW', '.WWWWW.', '..WWW..', '...W...'],
+  cursor: ['W.....', 'WW....', 'WYW...', 'WYYW..', 'WYYYW.', 'WYYW..', 'WYW...', 'WW....', 'W.....'],
+};
+const uiCache = {};
+function uiURL(name) {
+  if (uiCache[name]) return uiCache[name];
+  const src = UI_ICONS[name], h = src.length + 2, w = src[0].length + 2;
+  const g = Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => (src[y - 1] && src[y - 1][x - 1]) || '.'));
+  const out = g.map(r => r.slice());
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (g[y][x] === '.') {
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const v = g[y + dy] && g[y + dy][x + dx]; if (v && v !== '.') { out[y][x] = '#'; break; } }
+  }
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x2 = c.getContext('2d');
+  out.forEach((r, yy) => r.forEach((ch, xx) => { if (ch === '.') return; x2.fillStyle = SP_PAL[ch] || '#fff'; x2.fillRect(xx, yy, 1, 1); }));
+  return (uiCache[name] = c.toDataURL());
+}
+(function installIconVars() {
+  const root = document.documentElement.style;
+  for (const k of ['search', 'cursor', 'down', 'check']) root.setProperty(`--ui-${k}`, `url(${uiURL(k)})`);
+})();
+// ui('close') → 2倍（実ピクセル整数）で表示するアイコン
+const ui = (name, cls = '') => { const src = UI_ICONS[name], dpr = window.devicePixelRatio || 1, n = Math.max(1, Math.round(2 * dpr)); return `<img class="uic ${cls}" src="${uiURL(name)}" alt="" style="width:${((src[0].length + 2) * n) / dpr}px;height:${((src.length + 2) * n) / dpr}px">`; };
 // ---------- HUD ----------
 function nextHint() {
   const inv = E.inventory(G);
@@ -3413,7 +3620,7 @@ function battleTop() {
   const nR = G.rooms.length, r = bt.room == null || bt.room < 0 ? 0 : Math.min(bt.room + 1, nR);
   return `<div class="bt-title ${bt.isBoss ? 'boss' : ''}">${bt.isBoss ? '本番の襲来' : '冒険者の襲来'}<small class="num">部屋 ${r}/${nR}</small></div>
     <div class="speed">${SPEEDS.map((s, i) => `<button class="pb ${bt.speed === i ? 'on' : ''}" data-a="speed" data-i="${i}">×${s}</button>`).join('')}
-    ${bt.done ? '' : `<button class="pb ${bt.paused ? 'on' : ''}" data-a="pause" aria-label="一時停止">${bt.paused ? '▶' : '❚❚'}</button><button class="pb" data-a="skip">スキップ</button>`}</div>`;
+    ${bt.done ? '' : `<button class="pb ${bt.paused ? 'on' : ''}" data-a="pause" aria-label="一時停止">${ui(bt.paused ? 'play' : 'pause')}</button><button class="pb" data-a="skip" aria-label="スキップ">${ui('skip')}</button>`}</div>`;
 }
 function battleBottom() {
   return bt.done ? '<button class="pb gold wide cta" data-a="btResult"><span>結果を見る</span></button>' : '<div class="watch">冒険者がダンジョンを進んでいる…</div>';
@@ -3450,7 +3657,7 @@ function renderSheet() {
   clearTimeout(renderSheet.t);
   if (!sheetFn) { $('#sheet-root').innerHTML = ''; return; }
   const old = $('#sheet-root .sheet:not(.gone)'), top = old ? old.scrollTop : 0;
-  const x = canDismiss() ? '<button class="pb xbtn" data-a="close" aria-label="閉じる">×</button>' : '';
+  const x = canDismiss() ? `<button class="pb xbtn" data-a="close" aria-label="閉じる">${ui('close')}</button>` : '';
   $('#sheet-root').innerHTML = `<div class="scrim ${sheetFresh ? 'enter' : ''}" data-a="scrim"><div class="win sheet" role="dialog" aria-modal="true">${x}${sheetFn()}</div></div>`;
   syncBGM();
   if (sheetFresh) countUp($('#sheet-root .sheet'));
@@ -3764,12 +3971,12 @@ function roomSheet(i) {
     for (let k = 0; k < r.trapSlots; k++) {
       const id = r.traps[k];
       trapRows.push(id != null
-        ? itemRow(E.getItem(G, id), `<button class="pb" data-a="unplace" data-id="${id}">外す</button>`)
-        : `<div class="row"><span class="slot-empty"></span><div class="row-main"><span>罠の空き枠</span></div><button class="pb gold" data-a="pkOpen" data-k="trap" data-i="${i}">選ぶ</button></div>`);
+        ? itemRow(E.getItem(G, id), `<button class="pb" data-a="unplace" data-id="${id}">${ui('out')}外す</button>`)
+        : `<div class="row"><span class="slot-empty"></span><div class="row-main"><span>罠の空き枠</span></div><button class="pb gold" data-a="pkOpen" data-k="trap" data-i="${i}">${ui('plus')}選ぶ</button></div>`);
     }
     const monRow = r.mon != null
-      ? itemRow(E.getItem(G, r.mon), `<div class="rbtns"><button class="pb green" data-a="pkOpen" data-k="mon" data-i="${i}">入替</button><button class="pb" data-a="unplace" data-id="${r.mon}">外す</button></div>`)
-      : `<div class="row"><span class="slot-empty" style="border-radius:50%"></span><div class="row-main"><span>モンスターの空き枠</span></div><button class="pb gold" data-a="pkOpen" data-k="mon" data-i="${i}">選ぶ</button></div>`;
+      ? itemRow(E.getItem(G, r.mon), `<div class="rbtns"><button class="pb green" data-a="pkOpen" data-k="mon" data-i="${i}">${ui('swap')}入替</button><button class="pb" data-a="unplace" data-id="${r.mon}">${ui('out')}外す</button></div>`)
+      : `<div class="row"><span class="slot-empty" style="border-radius:50%"></span><div class="row-main"><span>モンスターの空き枠</span></div><button class="pb gold" data-a="pkOpen" data-k="mon" data-i="${i}">${ui('plus')}選ぶ</button></div>`;
     const fits = it => it.kind === 'trap' ? r.trapSlots > 0 : !r.noMon;
     const weakest = () => r.traps.map(id => E.getItem(G, id)).sort((a2, b2) => itemPower(a2) - itemPower(b2))[0];
     // 手持ちのうち、新しいもの・強いものを4つだけ。全部は選択画面で
@@ -3786,7 +3993,7 @@ function roomSheet(i) {
       ${r.trapSlots ? `<h3>罠 ${r.traps.length}/${r.trapSlots}</h3><div class="list">${trapRows.join('')}</div>` : '<p class="sub">この部屋には罠を置けない。</p>'}
       ${r.noMon ? '<p class="sub">この部屋にはモンスターを置けない。</p>' : `<h3>モンスター ${r.mon != null ? 1 : 0}/1</h3><div class="list">${monRow}</div>`}
       <h3>手持ちのおすすめ（${invAll.length}個中）</h3><div class="list">${inv || '<p class="sub">置ける手持ちがない。下のボタンから、ほかの部屋のものと入れ替えることもできる。</p>'}</div>
-      <div class="btns">${r.noMon ? '' : `<button class="pb" data-a="pkOpen" data-k="mon" data-i="${i}"><span>モンスターを選ぶ（${G.items.filter(x => x.kind === 'mon').length}）</span></button>`}${r.trapSlots ? `<button class="pb" data-a="pkOpen" data-k="trap" data-i="${i}"><span>罠を選ぶ（${G.items.filter(x => x.kind === 'trap').length}）</span></button>` : ''}</div>
+      <div class="btns">${r.noMon ? '' : `<button class="pb" data-a="pkOpen" data-k="mon" data-i="${i}"><span>${ico('m_slime0', 's')}モンスターを選ぶ（${G.items.filter(x => x.kind === 'mon').length}）</span></button>`}${r.trapSlots ? `<button class="pb" data-a="pkOpen" data-k="trap" data-i="${i}"><span>${ico('i_spike', 's')}罠を選ぶ（${G.items.filter(x => x.kind === 'trap').length}）</span></button>` : ''}</div>
       <button class="pb wide" data-a="close">閉じる</button>`;
   };
   fn.room = i;
@@ -3820,19 +4027,26 @@ function pkList() {
   }
   return list.map(it => ({ it, n: 1 }));
 }
+let pkMax = { hp: 1, atk: 1, dmg: 1 };
 function pkCard({ it, n }) {
   const d = itemDef(it), r = E.roomOf(G, it.id), P = flow.pk, T = it.kind === 'mon' ? E.traitOf(it) : null;
   const here = P.room != null && r === P.room;
+  const pc = (v, m) => Math.max(4, Math.round(v / m * 100));
+  const mini = it.kind === 'mon' ? (st => `<i class="h"><b style="width:${pc(st.hp, pkMax.hp)}%"></b></i><i class="a"><b style="width:${pc(st.atk, pkMax.atk)}%"></b></i>`)(E.itemStats(it))
+    : `<i class="d"><b style="width:${pc(trapScore(it), pkMax.dmg)}%"></b></i>`;
   return `<button class="pk-card r${d.rank} ${P.sel === it.id ? 'on' : ''} ${r >= 0 ? 'placed' : ''}" data-a="pkSel" data-id="${it.id}" aria-label="${d.name} Lv${it.lv}">
     <span class="pk-top"><span class="pk-rk">${'★'.repeat(d.rank)}</span><span class="pk-lv num">Lv${it.lv}</span></span>
-    ${ico(itemKey(it))}
+    <span class="pk-port">${ico(itemKey(it))}</span>
     <span class="pk-name">${d.name}</span>
+    <span class="pk-mini">${mini}</span>
     <span class="pk-sub">${T && T.name ? T.name : `戦力${pkPower(it)}`}</span>
     ${r >= 0 ? `<span class="pk-room ${here ? 'here' : ''}">${here ? 'ここ' : '部屋' + (r + 1)}</span>` : ''}${it.isNew ? '<span class="pk-new">NEW</span>' : ''}${n > 1 ? `<span class="pk-n">×${n}</span>` : ''}
   </button>`;
 }
 function pkGridHTML() {
   const list = pkList();
+  pkMax = { hp: 1, atk: 1, dmg: 1 };
+  for (const { it } of list) { if (it.kind === 'mon') { const st = E.itemStats(it); pkMax.hp = Math.max(pkMax.hp, st.hp); pkMax.atk = Math.max(pkMax.atk, st.atk); } else pkMax.dmg = Math.max(pkMax.dmg, trapScore(it)); }
   return list.length ? list.map(pkCard).join('') : '<p class="sub" style="grid-column:1/-1">条件に合うものがない。絞り込みをゆるめてみよう。</p>';
 }
 function pkCountText() { const all = G.items.filter(it => it.kind === flow.pk.kind).length; return `${pkList().reduce((a, g) => a + g.n, 0)} / ${all}${flow.pk.kind === 'mon' ? '体' : '個'}`; }
@@ -3844,44 +4058,47 @@ function pkDetail() {
   const d = itemDef(it), r = E.roomOf(G, it.id), room = P.room != null ? G.rooms[P.room] : null;
   const pl = E.PLACES.find(x => x.id === d.place);
   const diff = (a, b) => (a === b ? '' : `<em class="${a > b ? 'up' : 'down'}">${a > b ? '+' : ''}${a - b}</em>`);
-  let stats, cmpWith = null;
+  let cmpWith = null;
   if (room) cmpWith = it.kind === 'mon' ? (room.mon != null && room.mon !== it.id ? E.getItem(G, room.mon) : null)
     : (room.traps.length >= room.trapSlots && !room.traps.includes(it.id) ? room.traps.map(t => E.getItem(G, t)).sort((a, b) => pkPower(a) - pkPower(b))[0] : null);
+  // 棒グラフ：手持ち全体の最大を100%に。比べる相手はうすい棒
+  const mine = G.items.filter(x => x.kind === it.kind);
+  const bar = (cls, label, v, cv, max) => `<div class="pk-br ${cls}"><span>${label}</span><i>${cv != null ? `<u style="width:${Math.round(cv / max * 100)}%"></u>` : ''}<b style="width:${Math.max(3, Math.round(v / max * 100))}%"></b></i><span class="num">${v}${cv != null ? diff(v, cv) : ''}</span></div>`;
+  let bars;
   if (it.kind === 'mon') {
     const st = E.itemStats(it), c = cmpWith && E.itemStats(cmpWith);
-    stats = `<span>HP <b class="num">${st.hp}</b>${c ? diff(st.hp, c.hp) : ''}</span><span>攻撃 <b class="num">${st.atk}</b>${c ? diff(st.atk, c.atk) : ''}</span>`;
+    const mh = Math.max(...mine.map(x => E.itemStats(x).hp)), ma = Math.max(...mine.map(x => E.itemStats(x).atk));
+    bars = bar('h', 'HP', st.hp, c && c.hp, mh) + bar('a', '攻撃', st.atk, c && c.atk, ma);
   } else {
-    const dm = E.trapDmg(it.type, it.lv), pc = E.TRAPS[it.type].percent ? '%' : '';
-    stats = `<span>ダメージ <b class="num">${dm}${pc}</b>${cmpWith && !E.TRAPS[cmpWith.type].percent === !pc ? diff(dm, E.trapDmg(cmpWith.type, cmpWith.lv)) : ''}</span>`;
+    const dm = E.trapDmg(it.type, it.lv), md = Math.max(...mine.map(x => E.trapDmg(x.type, x.lv)));
+    bars = bar('a', 'ダメ', dm, cmpWith && !E.TRAPS[cmpWith.type].percent === !E.TRAPS[it.type].percent ? E.trapDmg(cmpWith.type, cmpWith.lv) : null, md);
   }
-  stats += `<span>戦力 <b class="num">${pkPower(it)}</b>${cmpWith ? diff(pkPower(it), pkPower(cmpWith)) : ''}</span>`;
+  bars += bar('p', '戦力', pkPower(it), cmpWith ? pkPower(cmpWith) : null, Math.max(...mine.map(pkPower)));
   const T = it.kind === 'mon' ? E.traitOf(it) : null;
   const cost = E.upgradeCost(it.lv, G);
-  // 置く・入れ替え・移動
   let main = '';
   if (room) {
     const fits = it.kind === 'mon' ? !room.noMon : room.trapSlots > 0;
     if (!fits) main = `<button class="pb wide" disabled><span>この部屋には置けない</span></button>`;
-    else if (r === P.room) main = `<button class="pb wide" data-a="pkUnplace"><span>この部屋から外す</span></button>`;
+    else if (r === P.room) main = `<button class="pb wide" data-a="pkUnplace"><span>${ui('out')}この部屋から外す</span></button>`;
     else {
       const full = it.kind === 'mon' ? room.mon != null : room.traps.length >= room.trapSlots;
       const label = !full ? (r >= 0 ? `部屋${r + 1}から移動して置く` : 'この部屋に置く') : `${itemDef(cmpWith).name}と入れ替える${r >= 0 ? `（部屋${r + 1}と交換）` : ''}`;
-      main = `<button class="pb gold wide cta" data-a="pkPlace"><span>${label}</span></button>`;
+      main = `<button class="pb gold wide cta" data-a="pkPlace"><span>${ui(full ? 'swap' : 'place')}${label}</span></button>`;
     }
   } else {
     const rooms = G.rooms.map((rm, k) => ({ rm, k })).filter(({ rm }) => it.kind === 'mon' ? !rm.noMon : rm.trapSlots > 0);
-    main = `<div class="pk-rooms"><small>置く部屋</small>${rooms.map(({ rm, k }) => `<button class="pb ${r === k ? 'on' : ''}" data-a="pkTo" data-i="${k}" title="${E.roomType(rm).name}">${k + 1}</button>`).join('')}${r >= 0 ? '<button class="pb" data-a="pkUnplace">外す</button>' : ''}</div>`;
+    main = `<div class="pk-rooms"><small>${ui('door')}置く部屋</small>${rooms.map(({ rm, k }) => `<button class="pb ${r === k ? 'on' : ''}" data-a="pkTo" data-i="${k}" title="${E.roomType(rm).name}">${k + 1}</button>`).join('')}${r >= 0 ? `<button class="pb" data-a="pkUnplace">${ui('out')}</button>` : ''}</div>`;
   }
-  const sell = P.sellAsk === it.id ? `<button class="pb red" data-a="pkSell">${E.sellValue(it)}Gで売る</button>` : `<button class="pb" data-a="pkSellAsk">売る</button>`;
+  const sell = P.sellAsk === it.id ? `<button class="pb red" data-a="pkSell"><span>${ui('coin')}${E.sellValue(it)}Gで売る</span></button>` : `<button class="pb" data-a="pkSellAsk"><span>${ui('coin')}売る</span></button>`;
   return `<div class="pk-detail">
-    <div class="pk-d-top">${ico(itemKey(it), 'l')}<div class="pk-d-main"><b>${stars(d.rank)} ${d.name} <span class="lv">Lv${it.lv}</span>${it.isNew ? ' <span class="newb">NEW</span>' : ''}</b>
-      <span class="pk-stats">${stats}</span>
-      <span class="sub">${r >= 0 ? `部屋${r + 1}（${E.roomType(G.rooms[r]).name}）に配置中` : '手持ち'}${pl ? `・${pl.name}で見つかる` : ''}${cmpWith ? `・比べる相手：${itemDef(cmpWith).name} Lv${cmpWith.lv}` : ''}</span></div>
-      <button class="pb sq pk-x" data-a="pkSel" data-id="${it.id}" aria-label="選択をやめる">×</button></div>
+    <div class="pk-d-top"><div class="pk-portrait r${d.rank}">${ico(itemKey(it), 'l')}</div><div class="pk-d-main"><b>${stars(d.rank)} ${d.name} <span class="lv">Lv${it.lv}</span>${it.isNew ? ' <span class="newb">NEW</span>' : ''}</b>
+      <div class="pk-bars">${bars}</div></div>
+      <button class="pb sq pk-x" data-a="pkSel" data-id="${it.id}" aria-label="選択をやめる">${ui('close')}</button></div>
+    <span class="sub">${r >= 0 ? `部屋${r + 1}（${E.roomType(G.rooms[r]).name}）に配置中` : '手持ち'}${pl ? `・${pl.name}で見つかる` : ''}${cmpWith ? `・うすい棒は今の${itemDef(cmpWith).name} Lv${cmpWith.lv}` : ''}</span>
     ${T && T.name ? `<div class="pk-trait"><span class="trait">${T.name}</span> ${T.desc}</div>` : ''}
     <div class="pk-desc">${d.desc}</div>
-    ${main}
-    <div class="pk-acts"><button class="pb gold" data-a="pkUp" ${G.gold < cost ? 'disabled' : ''}><span>強化 Lv${it.lv + 1}（${cost}G）</span></button>${sell}</div>
+    <div class="pk-cmd">${main.startsWith('<div') ? `<div style="grid-column:1/-1">${main}</div>` : main}<button class="pb gold" data-a="pkUp" ${G.gold < cost ? 'disabled' : ''}><span>${ui('up')}Lv${it.lv + 1}（${cost}G）</span></button>${sell}</div>
   </div>`;
 }
 function pickerSheet() {
@@ -3890,16 +4107,16 @@ function pickerSheet() {
   const places = [...new Set(G.items.filter(it => it.kind === P.kind).map(it => itemDef(it).place))].map(id => E.PLACES.find(x => x.id === id)).filter(Boolean);
   const title = room ? `部屋${P.room + 1}に置く${P.kind === 'mon' ? 'モンスター' : '罠'}` : 'モンスター・罠の一覧';
   return `<h2>${title}</h2>
-    <div class="tabs"><button class="tab ${P.kind === 'mon' ? 'on' : ''}" data-a="pkKind" data-v="mon">モンスター <span class="num">${G.items.filter(i => i.kind === 'mon').length}</span></button><button class="tab ${P.kind === 'trap' ? 'on' : ''}" data-a="pkKind" data-v="trap">罠 <span class="num">${G.items.filter(i => i.kind === 'trap').length}</span></button></div>
+    <div class="tabs"><button class="tab ${P.kind === 'mon' ? 'on' : ''}" data-a="pkKind" data-v="mon">${ico('m_slime0', 's')}モンスター <span class="num">${G.items.filter(i => i.kind === 'mon').length}</span></button><button class="tab ${P.kind === 'trap' ? 'on' : ''}" data-a="pkKind" data-v="trap">${ico('i_spike', 's')}罠 <span class="num">${G.items.filter(i => i.kind === 'trap').length}</span></button></div>
     <div class="pk-search"><input id="pk-q" type="search" placeholder="名前・特性・得意で探す（例：毒、先頭、盗賊）" value="${esc(P.q)}" autocomplete="off"></div>
     <div class="chips">${chip('pkStatus', 'all', 'すべて', P.status === 'all')}${chip('pkStatus', 'bag', '手持ち', P.status === 'bag')}${chip('pkStatus', 'placed', '配置中', P.status === 'placed')}
-      <span class="chip-sep"></span>${[1, 2, 3].map(k => chip('pkRank', k, '★'.repeat(k), P.ranks.includes(k))).join('')}</div>
-    <div class="pk-bar"><select id="pk-sort" aria-label="並べ替え">${Object.entries(PK_SORTS).filter(([k]) => P.kind === 'mon' || (k !== 'hp')).map(([k, v]) => `<option value="${k}" ${P.sort === k ? 'selected' : ''}>${k === 'atk' && P.kind === 'trap' ? 'ダメージ順' : v}</option>`).join('')}</select>
-      <select id="pk-place" aria-label="探索先"><option value="">すべての探索先</option>${places.map(pl => `<option value="${pl.id}" ${P.place === pl.id ? 'selected' : ''}>${pl.name}</option>`).join('')}</select>
-      ${chip('pkGroup', 1, '種類でまとめる', P.group)}<span class="pk-count num" id="pk-count">${pkCountText()}</span></div>
+      <span class="chip-sep"></span>${[1, 2, 3].map(k => chip('pkRank', k, '★'.repeat(k), P.ranks.includes(k)).replace('class="chip', `class="chip rk${k}`)).join('')}</div>
+    <div class="pk-bar"><span class="sel"><select id="pk-sort" aria-label="並べ替え">${Object.entries(PK_SORTS).filter(([k]) => P.kind === 'mon' || (k !== 'hp')).map(([k, v]) => `<option value="${k}" ${P.sort === k ? 'selected' : ''}>${k === 'atk' && P.kind === 'trap' ? 'ダメージ順' : v}</option>`).join('')}</select></span>
+      <span class="sel"><select id="pk-place" aria-label="探索先"><option value="">すべての探索先</option>${places.map(pl => `<option value="${pl.id}" ${P.place === pl.id ? 'selected' : ''}>${pl.name}</option>`).join('')}</select></span>
+      ${chip('pkGroup', 1, `${ui('group')}まとめる`, P.group).replace('class="chip', 'class="chip nock')}<span class="pk-count num" id="pk-count">${pkCountText()}</span></div>
     <div class="pk-grid" id="pk-grid">${pkGridHTML()}</div>
     ${pkDetail()}
-    <button class="pb wide" data-a="pkBack">${room ? `部屋${P.room + 1}に戻る` : '戻る'}</button>`;
+    <button class="pb wide" data-a="pkBack"><span>${ui('back')}${room ? `部屋${P.room + 1}に戻る` : '戻る'}</span></button>`;
 }
 function pkBack() {
   const P = flow.pk;

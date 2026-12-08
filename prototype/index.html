@@ -844,6 +844,20 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .stackb { font-size: 10px; padding: 0 4px; color: #2a1a12; background: var(--gold); box-shadow: 0 0 0 1px #0b0c14; white-space: nowrap; }
 .place .stackb { display: inline !important; opacity: 1 !important; font-size: 10px !important; }
 .num.full { color: var(--orange); }
+
+/* 探索先：正方形のボタン（探索先ごとの背景） */
+.areas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.area-cell { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.area { position: relative; width: 100%; aspect-ratio: 1; padding: 0; border: 8px solid transparent; border-image: var(--fm-btn) 4 fill / 8px stretch; background: none; cursor: pointer; overflow: hidden; image-rendering: pixelated; }
+.area:active { border-image-source: var(--fm-btn-p); transform: translateY(2px); }
+.area-bg { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.area-name { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 2px 4px; font-size: 14px; color: var(--white); text-align: center; background: linear-gradient(180deg, rgba(11,12,20,0), rgba(11,12,20,.85) 40%); text-shadow: 0 2px 0 #0b0c14; }
+.area-tag { position: absolute; left: 3px; top: 3px; font-size: 10px; padding: 0 4px; color: #2a1a12; background: var(--gold); box-shadow: 0 0 0 1px #0b0c14; }
+@media (hover: hover) { .area:hover { filter: brightness(1.15); } }
+.area::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 2px rgba(255,255,255,.08); pointer-events: none; }
+.area-rare { font-size: 10px; line-height: 1.35; color: var(--silver); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.scrim.enter .area-cell { animation: flipIn .45s cubic-bezier(.2, 1.2, .4, 1) both; }
+.scrim.enter .area-cell:nth-child(2) { animation-delay: .08s; } .scrim.enter .area-cell:nth-child(3) { animation-delay: .16s; } .scrim.enter .area-cell:nth-child(4) { animation-delay: .24s; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
   .talk-msg .tx span { opacity: 1; }
@@ -4557,6 +4571,141 @@ function exploreOffer() {
   return G.offer.ids.map(id => E.PLACES.find(p => p.id === id));
 }
 // その場所の★★★（罠・モンスター）
+
+// ---------- 探索先ごとの背景（48×48のドット絵をその場で描く） ----------
+const AREA_BG = {};
+function areaBG(id) {
+  if (AREA_BG[id]) return AREA_BG[id];
+  const N = 48, cv = document.createElement('canvas'); cv.width = cv.height = N;
+  const g = cv.getContext('2d');
+  const P = (x, y, c) => { if (x < 0 || y < 0 || x >= N || y >= N) return; g.fillStyle = c; g.fillRect(x | 0, y | 0, 1, 1); };
+  const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  const BY = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+  const d = (x, y) => BY[y & 3][x & 3] / 16;
+  const hash = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+  const sky = (cols, y0, y1) => { for (let y = y0; y < y1; y++) for (let x = 0; x < N; x++) { const t = (y - y0) / (y1 - y0) * (cols.length - 1) + d(x, y) * 0.9; P(x, y, cols[Math.min(cols.length - 1, Math.floor(t))]); } };
+  const ridge = (base, amp, f, ph, c, top) => { for (let x = 0; x < N; x++) { const h = Math.round(base - amp * Math.sin(x / f + ph) - amp * 0.5 * Math.sin(x / (f * 0.43) + ph * 2)); for (let y = h; y < N; y++) P(x, y, y === h && top ? top : c); } };
+  const ground = (y0, cols) => { for (let y = y0; y < N; y++) for (let x = 0; x < N; x++) P(x, y, cols[Math.min(cols.length - 1, Math.floor((y - y0) / 3 + d(x, y) * 0.9))]); };
+  const circ = (cx, cy, r, c) => { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + r * 0.4) P(cx + x, cy + y, c); };
+  const starsAt = (n, ymax, seed, cols = ['#f4f4f4', '#94b0c2', '#566c86']) => { for (let i = 0; i < n; i++) P(Math.floor(hash(i, seed) * N), Math.floor(hash(seed, i) * ymax), cols[i % cols.length]); };
+  const pine = (x, base, h, c1, c2) => { for (let y = 0; y < h; y++) { const w = Math.floor(y * 0.42); for (let k = -w; k <= w; k++) P(x + k, base - h + y, k < 0 ? c1 : c2); } P(x, base, '#3a2024'); P(x, base + 1, '#3a2024'); };
+  const deadTree = (x, base, h, c) => { for (let y = 0; y < h; y++) P(x, base - y, c); for (let k = 1; k < 5; k++) { P(x - k, base - h + 4 + k, c); P(x + k, base - h + 2 + k, c); } P(x - 2, base - h + 2, c); P(x + 3, base - h, c); };
+  switch (id) {
+    case 'forest': // 木漏れ日の森
+      sky(['#1d4431', '#26603f', '#38b764', '#73c070'], 0, 30);
+      for (let i = 0; i < 5; i++) for (let y = 0; y < 34; y++) if (d(i * 9 + y, y) < 0.35) P(8 + i * 9 + Math.floor(y / 3), y, '#a7f070');
+      ridge(26, 3, 6, 1, '#1a3d33');
+      for (const [x, h] of [[4, 18], [14, 22], [26, 16], [36, 24], [45, 18]]) pine(x, 38, h, '#26603f', '#163a30');
+      ground(38, ['#38b764', '#26603f', '#1a3d33']);
+      for (const [x, y] of [[10, 41], [30, 43], [40, 40]]) { P(x, y - 1, '#b13e53'); P(x + 1, y - 1, '#b13e53'); P(x - 1, y - 1, '#ef7d57'); P(x, y, '#fffbe8'); }
+      break;
+    case 'mine': // 廃坑
+      sky(['#241820', '#33222a', '#463036'], 0, 48);
+      for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) if (hash(x >> 2, y >> 2) < 0.18 && d(x, y) < 0.5) P(x, y, '#5a3228');
+      R(12, 10, 24, 30, '#0b0c14'); R(10, 8, 4, 34, '#7f4d2e'); R(34, 8, 4, 34, '#7f4d2e'); R(8, 6, 32, 4, '#a66c3c'); R(8, 9, 32, 1, '#5a3228');
+      R(11, 8, 1, 34, '#a66c3c'); R(35, 8, 1, 34, '#a66c3c');
+      for (let x = 0; x < 48; x++) { P(x, 42, '#94b0c2'); P(x, 45, '#94b0c2'); if (x % 4 === 0) R(x, 41, 2, 6, '#5a3228'); }
+      R(17, 32, 14, 7, '#566c86'); R(17, 32, 14, 1, '#94b0c2'); circ(19, 40, 1, '#333c57'); circ(29, 40, 1, '#333c57');
+      for (const [x, y] of [[20, 30], [24, 29], [27, 31]]) P(x, y, '#ffcd75');
+      circ(40, 20, 2, '#ffcd75'); P(40, 17, '#ef7d57');
+      break;
+    case 'cave': // 洞窟
+      sky(['#0b0c14', '#1a1f3a', '#29366f'], 0, 48);
+      for (let x = 0; x < 48; x += 5) { const h = 4 + Math.floor(hash(x, 3) * 12); for (let y = 0; y < h; y++) for (let k = 0; k < Math.max(1, 3 - y / 4); k++) P(x + k, y, y % 3 ? '#566c86' : '#94b0c2'); }
+      for (let x = 2; x < 48; x += 7) { const h = 3 + Math.floor(hash(x, 7) * 9); for (let y = 0; y < h; y++) P(x, 44 - y, '#333c57'); P(x + 1, 44, '#333c57'); }
+      ground(44, ['#1f2335', '#14172a']);
+      R(10, 38, 26, 5, '#29366f'); for (let x = 11; x < 35; x++) if (d(x, 39) < 0.5) P(x, 38, '#3b5dc9');
+      for (const [x, y, c] of [[6, 30, '#73eff7'], [7, 29, '#73eff7'], [8, 31, '#41a6f6'], [38, 26, '#c47ae0'], [39, 25, '#c47ae0'], [40, 27, '#9b4fc0'], [24, 34, '#73eff7']]) P(x, y, c);
+      break;
+    case 'swamp': // 沼地
+      sky(['#10261c', '#1d4431', '#2f6e4d', '#5a8a6a'], 0, 30);
+      ridge(28, 2, 8, 0, '#163426');
+      deadTree(8, 36, 20, '#0b1a14'); deadTree(38, 34, 16, '#0b1a14');
+      ground(34, ['#257179', '#16424a', '#0f2a30']);
+      for (let i = 0; i < 6; i++) { const x = Math.floor(hash(i, 5) * 44) + 2, y = 37 + Math.floor(hash(5, i) * 8); R(x, y, 4, 1, '#38b764'); P(x + 1, y - 1, '#a7f070'); }
+      for (let y = 22; y < 34; y++) for (let x = 0; x < 48; x++) if (d(x, y) < 0.18 + 0.1 * Math.sin(x / 5 + y)) P(x, y, '#7ab0a0');
+      break;
+    case 'grave': // 墓地
+      sky(['#0d0e17', '#1d1530', '#3a2452'], 0, 36);
+      starsAt(16, 20, 4); circ(36, 9, 5, '#fff4d6'); circ(38, 8, 4, '#1d1530');
+      deadTree(40, 36, 18, '#0b0c14');
+      ground(36, ['#26603f', '#1a3d33', '#102624']);
+      for (const [x, h] of [[6, 9], [16, 7], [26, 10]]) { R(x, 36 - h, 6, h, '#566c86'); R(x + 1, 36 - h - 1, 4, 1, '#566c86'); R(x + 1, 36 - h + 2, 4, 1, '#333c57'); P(x + 2, 36 - h + 4, '#333c57'); }
+      R(33, 26, 2, 10, '#94b0c2'); R(30, 29, 8, 2, '#94b0c2');
+      for (let y = 31; y < 40; y++) for (let x = 0; x < 48; x++) if (d(x, y) < 0.12) P(x, y, '#94b0c2');
+      break;
+    case 'castle': // 古城
+      sky(['#0d0e17', '#161a35', '#29366f'], 0, 40);
+      starsAt(14, 22, 6); circ(8, 8, 4, '#fff4d6'); circ(10, 7, 3, '#161a35');
+      R(12, 18, 24, 26, '#1a1c2c'); R(8, 12, 8, 32, '#1a1c2c'); R(32, 10, 8, 34, '#1a1c2c'); R(20, 8, 8, 12, '#1a1c2c');
+      for (const x of [8, 12, 32, 36, 20, 24]) R(x, x === 20 || x === 24 ? 6 : x < 20 ? 10 : 8, 3, 2, '#1a1c2c');
+      for (const [x, y] of [[11, 18], [35, 16], [23, 12], [16, 26], [28, 26], [22, 32]]) { P(x, y, '#ffcd75'); P(x, y + 1, '#ef7d57'); }
+      R(21, 36, 6, 8, '#0b0c14');
+      for (const [x, y] of [[6, 20], [42, 24], [26, 2]]) { P(x, y, '#333c57'); P(x - 1, y - 1, '#333c57'); P(x + 1, y - 1, '#333c57'); }
+      ground(44, ['#1a1c2c']);
+      break;
+    case 'volcano': // 火山
+      sky(['#3a1424', '#8e2a44', '#b13e53', '#ef7d57'], 0, 34);
+      for (let i = 0; i < 12; i++) P(Math.floor(hash(i, 9) * 48), Math.floor(hash(9, i) * 20), '#ffcd75');
+      for (let y = 10; y < 48; y++) { const w = Math.floor((y - 10) * 0.75) + 3; for (let x = 24 - w; x <= 24 + w; x++) P(x, y, x < 24 ? '#3a1424' : '#2a0e18'); }
+      for (let y = 10; y < 40; y++) { const xx = 24 + Math.round(Math.sin(y / 3) * 1.5); P(xx, y, y < 20 ? '#ffcd75' : '#ef7d57'); P(xx + 1, y, '#b13e53'); }
+      circ(24, 7, 3, '#ef7d57'); circ(24, 6, 2, '#ffcd75'); for (const [x, y] of [[18, 3], [30, 2], [21, 0], [28, 5]]) P(x, y, '#ffcd75');
+      ground(42, ['#b13e53', '#5d1e34']); for (let x = 0; x < 48; x++) if (d(x, 43) < 0.4) P(x, 43, '#ffcd75');
+      break;
+    case 'witchwood': // 魔女の森
+      sky(['#1a0c24', '#2a1440', '#5d275d'], 0, 34);
+      for (let i = 0; i < 10; i++) P(Math.floor(hash(i, 11) * 48), Math.floor(hash(11, i) * 30), i % 2 ? '#d79cf2' : '#73eff7');
+      for (const [x, h] of [[6, 26], [20, 30], [36, 24], [44, 20]]) { for (let y = 0; y < h; y++) { const xx = x + Math.round(Math.sin(y / 3 + x) * 1.5); P(xx, 40 - y, '#12081a'); P(xx + 1, 40 - y, '#12081a'); } for (let k = 0; k < 6; k++) { P(x - k, 40 - h + k, '#12081a'); P(x + k + 1, 40 - h + 2 + k, '#12081a'); } }
+      ground(40, ['#2a1440', '#1a0c24']);
+      for (const [x, y] of [[12, 39], [28, 40], [40, 38]]) { R(x - 2, y - 2, 5, 2, '#c47ae0'); P(x, y, '#e8dcb8'); P(x - 1, y - 2, '#f4f4f4'); }
+      R(26, 33, 8, 6, '#1a1c2c'); R(25, 32, 10, 1, '#333c57'); for (const [x, y] of [[28, 31], [30, 29], [31, 31]]) P(x, y, '#a7f070');
+      break;
+    case 'ruins': // 古代遺跡
+      sky(['#ef9d47', '#ffcd75', '#fff09a'], 0, 30);
+      circ(38, 10, 5, '#fffbe8');
+      for (let y = 14; y < 32; y++) { const w = (y - 14); for (let x = 12 - w; x <= 12 + w; x++) P(x, y, x < 12 ? '#c99256' : '#a66c3c'); }
+      ground(30, ['#e8c27a', '#c99256', '#a66c3c']);
+      for (const [x, h] of [[24, 16], [32, 10], [40, 14]]) { R(x, 36 - h, 4, h, '#e8dcb8'); R(x - 1, 36 - h - 1, 6, 2, '#fffbe8'); R(x + 3, 36 - h, 1, h, '#b8a890'); }
+      R(28, 34, 9, 3, '#b8a890'); for (let i = 0; i < 8; i++) P(Math.floor(hash(i, 13) * 48), 38 + Math.floor(hash(13, i) * 8), '#a66c3c');
+      break;
+    case 'dragonnest': // 竜の巣
+      sky(['#29366f', '#3b5dc9', '#94b0c2'], 0, 36);
+      for (const [x, y, w] of [[4, 10, 12], [30, 6, 14]]) { R(x, y, w, 2, '#f4f4f4'); R(x + 2, y - 1, w - 4, 1, '#f4f4f4'); }
+      for (let y = 14; y < 48; y++) { const w = Math.floor((y - 14) * 0.8) + 2; for (let x = 24 - w; x <= 24 + w; x++) P(x, y, x < 24 ? '#566c86' : '#333c57'); }
+      R(16, 22, 16, 4, '#7f4d2e'); for (let x = 14; x < 34; x += 2) { P(x, 21, '#a66c3c'); P(x + 1, 26, '#5a3228'); }
+      circ(24, 20, 3, '#e8dcb8'); P(23, 19, '#ffcd75'); P(25, 21, '#ffcd75');
+      for (const [x, y] of [[38, 18], [39, 17], [40, 18], [37, 17], [41, 17], [36, 18], [42, 18]]) P(x, y, '#1a1c2c');
+      break;
+    case 'abyssgate': // 魔界の門
+      sky(['#1a0610', '#3a1424', '#5d1e34'], 0, 48);
+      for (let i = 0; i < 14; i++) P(Math.floor(hash(i, 17) * 48), Math.floor(hash(17, i) * 40), '#ef7d57');
+      R(10, 10, 28, 34, '#1a1c2c'); R(14, 14, 20, 30, '#0b0c14');
+      for (let y = 14; y < 44; y++) for (let x = 15; x < 33; x++) { const r = Math.hypot(x - 24, y - 28) + Math.sin(Math.atan2(y - 28, x - 24) * 3) * 2; if (r < 12) P(x, y, r < 4 ? '#f4f4f4' : r < 7 ? '#d79cf2' : r % 3 < 1.5 ? '#9b4fc0' : '#5d275d'); }
+      for (const x of [10, 37]) for (let k = 0; k < 4; k++) { P(x, 9 - k, '#e8dcb8'); }
+      R(9, 8, 30, 2, '#333c57'); P(24, 7, '#b13e53'); P(23, 6, '#b13e53'); P(25, 6, '#b13e53');
+      ground(44, ['#3a1424']);
+      break;
+    case 'demoncastle': // 魔王城
+      sky(['#0b0c14', '#3a1424', '#8e2a44'], 0, 40);
+      for (let y = 0; y < 14; y++) P(34 + Math.round(Math.sin(y * 1.7) * 2), y, y % 2 ? '#fff09a' : '#f4f4f4');
+      R(10, 16, 28, 28, '#0b0c14'); R(6, 8, 7, 36, '#0b0c14'); R(35, 6, 7, 38, '#0b0c14'); R(20, 4, 8, 14, '#0b0c14');
+      for (const [x, y] of [[6, 6], [36, 4], [21, 2]]) for (let k = 0; k < 4; k++) R(x + k, y - k + 2, 7 - 2 * k, 1, '#0b0c14');
+      for (const [x, y] of [[9, 14], [38, 12], [24, 9], [16, 24], [31, 24], [23, 30]]) { P(x, y, '#b13e53'); P(x, y + 1, '#ef7d57'); }
+      R(20, 36, 8, 8, '#1a0610'); ground(44, ['#1a0610']);
+      break;
+    case 'skytemple': // 天空の神殿
+      sky(['#41a6f6', '#73eff7', '#d8fbff', '#f4f4f4'], 0, 48);
+      circ(10, 8, 4, '#fff09a'); circ(10, 8, 2, '#fffbe8');
+      for (const [x, y, w] of [[0, 34, 20], [16, 36, 24], [34, 33, 14]]) { R(x, y, w, 4, '#f4f4f4'); R(x + 2, y - 2, w - 6, 2, '#f4f4f4'); R(x, y + 4, w, 2, '#c4e6f4'); }
+      R(14, 30, 20, 3, '#f4f4f4'); R(12, 12, 24, 3, '#f4f4f4'); for (let k = 0; k < 6; k++) R(14 + k * 2, 12 - k, 20 - k * 4, 1, '#fffbe8');
+      for (const x of [15, 21, 27, 32]) { R(x, 15, 2, 15, '#fffbe8'); P(x + 1, 15, '#c4e6f4'); }
+      R(23, 5, 2, 2, '#ffcd75'); for (let i = 0; i < 4; i++) P(23 + i - 1, 4 - i % 2, '#fff09a');
+      break;
+    default:
+      sky(['#1a1c2c', '#333c57'], 0, 48);
+  }
+  return (AREA_BG[id] = cv.toDataURL());
+}
 const rareOf = p => p.table.filter(e => e[0] !== 'gold' && (e[0] === 'trap' ? E.TRAPS : E.MONSTERS)[e[1]].rank === 3).map(e => (e[0] === 'trap' ? E.TRAPS : E.MONSTERS)[e[1]].name).join('・');
 function exploreSheet() {
   const offer = exploreOffer();
@@ -4564,7 +4713,9 @@ function exploreSheet() {
   const next = E.PLACES.filter(p => !E.isOpen(G, p) && !p.map).sort((a, b) => a.unlock - b.unlock)[0];
   return `<h2>${ico('i_bag', 'm')}どこを探索する？</h2>
     <p class="sub">今日行けるのは${offer.length}か所。見つけた候補から<span class="lv">1つ</span>持ち帰れる。</p>
-    <div class="list">${offer.map(p => `<button class="pb place" data-a="go" data-p="${p.id}">${ico(PLACE_ICON[p.id])}<span><b>${p.name}</b><span>${p.desc}</span><span class="place-rare">${stars(3)} ${rareOf(p)}</span></span></button>`).join('')}</div>
+    <div class="areas">${offer.map(p => `<div class="area-cell"><button class="area" data-a="go" data-p="${p.id}" aria-label="${p.name}へ行く">
+      <img class="area-bg" src="${areaBG(p.id)}" alt=""><span class="area-name">${p.name}</span>${p.req ? '<span class="area-tag">地図</span>' : ''}</button>
+      <span class="area-rare">${stars(3)} ${rareOf(p)}</span></div>`).join('')}</div>
     ${G.charm ? '<div class="note good">幸運のお守り：今日の探索は4つの候補から選べる</div>' : ''}
     <p class="sub">${next ? `次の解放：${next.name}（${next.unlock}周目から）。` : ''}商人の地図があれば、新しい探索先にすぐ行ける。</p>
     <button class="pb wide" data-a="close">やめる</button>`;
@@ -5789,7 +5940,7 @@ const TUT_STEPS = [
   { id: 'stage', target: () => $('#stage'), face: 'normal', wait: 'tap', text: 'ここがマスターのダンジョンです。冒険者は上から入ってきて、部屋を順に進み、いちばん奥の<span class="lv">宝玉</span>を狙います。' },
   { id: 'fc', target: () => $('#info .fc'), face: 'worried', wait: 'tap', text: 'これは予告欄。<span class="lv">10日目</span>に強い「本番の冒険者」がやってきます。宝玉まで行かれたらゲームオーバーです！' },
   { id: 'explore', target: () => $('[data-a=explore]'), face: 'happy', done: () => sheetFn === exploreSheet, text: 'まずは罠とモンスターを集めましょう。<span class="lv">「探索」</span>をタップしてください。' },
-  { id: 'go', target: () => $('#sheet-root .list'), done: () => sheetFn === pickSheet, text: '行き先を1つ選んでください。場所によって見つかるものが違います。' },
+  { id: 'go', target: () => $('#sheet-root .areas'), done: () => sheetFn === pickSheet, text: '行き先を1つ選んでください。場所によって見つかるものが違います。' },
   { id: 'take', target: () => $('#sheet-root .list'), done: () => !G.pick, text: '見つけた中から<span class="lv">1つだけ</span>持ち帰れます。★が多いほど強いですよ。' },
   { id: 'next1', target: () => $('#sheet-root [data-a=nextday]'), face: 'happy', done: () => G.day >= 2, text: '手に入れました！ 1日に行動できるのは1回だけ。<span class="lv">「次の日へ」</span>で2日目に進みます。' },
   { id: 'room', target: () => roomRect(1), face: 'normal', enter: () => { closeSheet(); focusRoom(1); }, done: () => sheetFn && sheetFn.room === 1, text: '手に入れたものを部屋に置きましょう。<span class="lv">部屋2</span>をタップしてください。' },

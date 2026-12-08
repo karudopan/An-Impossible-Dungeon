@@ -595,6 +595,7 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .tut-face { flex: none; image-rendering: pixelated; filter: drop-shadow(0 2px 0 var(--rim)); }
 .tut-msg { flex: 1; padding: 12px 14px 14px; font-size: 14px; line-height: 1.6; }
 .tut-msg > * { position: relative; z-index: 2; }
+.tut-step.tut-tipl { background: var(--gold); }
 .tut-step { position: absolute !important; left: 10px; top: -12px; padding: 1px 8px 2px; font-size: 11px; color: var(--ink); background: var(--pink); box-shadow: 0 0 0 2px var(--rim); }
 .tut-next { display: block; text-align: right; color: var(--gold); font-size: 12px; margin-top: 4px; animation: blink 1s steps(2) infinite; }
 .tut-skip { position: absolute !important; right: 8px; top: -13px; font: inherit; font-size: 11px; color: var(--silver); background: #1a1c2c; border: 0; padding: 2px 8px 3px; box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 1px #3d4a6b; cursor: pointer; }
@@ -4455,6 +4456,10 @@ function syncBGM() { try { const t = sceneTrack(); if (t !== undefined) BGM.set(
 
 
 // 部屋の位置へカメラを動かす（ホーム画面のみ）
+// 地上（入口と商人）が見える位置までカメラを戻す
+function showSurface() {
+  try { const sc = game.scene.getScene('dungeon'), cam = sc.cameras.main; if (!bt || bt.mode !== 'home') return; cam.centerOn(BW / 2, SKY - 4 + cam.height / cam.zoom / 2); homeScroll = cam.scrollY; } catch (e) {}
+}
 function focusRoom(i) {
   homeScroll = ceilY(i) - 6;
   try { const sc = game && game.scene.getScene('dungeon'); if (sc && bt && bt.mode === 'home') sc.cameras.main.scrollY = homeScroll; } catch (e) {}
@@ -4863,8 +4868,9 @@ function merchantHere() {
   if (!G || G.day >= 10) return false;
   const key = `${G.cycle}-${G.day}`;
   if (!G.merchant || G.merchant.key !== key) {
-    const here = !!(G.shop && G.shop.key === key) || (!TUT.on && rng() < MERCHANT_RATE);
-    G.merchant = { key, here, type: E.MERCHANT_KINDS[Math.floor(rng() * 4)] }; save();
+    const tutVisit = TUT.on && !TUT.hint && G.cycle === 1 && G.day === 3; // チュートリアルの3日目は必ず探索者が来る
+    const here = !!(G.shop && G.shop.key === key) || tutVisit || (!TUT.on && rng() < MERCHANT_RATE);
+    G.merchant = { key, here, type: tutVisit ? 'explorer' : E.MERCHANT_KINDS[Math.floor(rng() * 4)] }; save();
     if (here) setTimeout(() => { if (G && G.merchant && G.merchant.key === key) { toast(`${merchantInfo().name}がやって来た！ 今日だけ店を開いている`); SFX.play('coin'); } }, 900);
   }
   if (G.merchant.here && !MERCH[G.merchant.type]) G.merchant.type = 'mon';
@@ -5054,6 +5060,7 @@ function menuSheet() {
       ${tg('optVib', '振動', OPT.vibrate, '本番の警告などでスマホが震える')}
       ${tg('optRaid', '襲来は結果だけ', OPT.raidSkip, '毎日の襲来の戦闘を飛ばして結果を表示')}
       ${tg('optMerge', '同じ種類は重ねる', OPT.merge !== false, '手持ちにある種類は、数を増やさずLv+1')}
+      ${tg('optTips', 'ピコのヒント', OPT.tips !== false, '新しいものに初めて出会ったとき、ピコが説明する')}
       <button class="pb place" data-a="optText"><span><b>会話の文字送り</b><span>タップで切り替え</span></span><span class="sw on">${sp}</span></button>
     </div>
     <h3>データ</h3>
@@ -5939,9 +5946,9 @@ document.addEventListener('click', ev => {
       } catch (e) { flow.importAsk = false; renderSheet(); toast('読み込めなかった。文字列を確かめてください'); }
       break;
     }
-    case 'tutNext': if (TUT.on && TUT_STEPS[TUT.i].wait === 'tap' && performance.now() - TUT.shownAt > 250) nextTut(); break;
+    case 'tutNext': if (TUT.on && TUT.steps[TUT.i] && TUT.steps[TUT.i].wait === 'tap' && performance.now() - TUT.shownAt > 250) nextTut(); break;
     case 'tutSkip': endTutorial(true); break;
-    case 'tutAgain': if (!flow.tutAsk) { flow.tutAsk = true; renderSheet(); break; } flow.tutAsk = false; flow.tutForce = true; closeSheet(); restart(); break;
+    case 'tutAgain': if (!flow.tutAsk) { flow.tutAsk = true; renderSheet(); break; } flow.tutAsk = false; flow.tutForce = true; { const m = loadMeta(); m.tips = {}; saveMeta(m); } closeSheet(); restart(); break;
     case 'pkOpen': { const ri = el.dataset.i != null ? +el.dataset.i : null; pkInit(el.dataset.k, ri); if (ri != null) focusRoom(ri); sheetFn = pickerSheet; renderSheet(); { const sh = $('#sheet-root .sheet'); if (sh) sh.scrollTop = 0; } break; }
     case 'pkKind': flow.pk.kind = el.dataset.v; flow.pk.sel = null; flow.pk.place = ''; renderSheet(); break;
     case 'pkStatus': flow.pk.status = el.dataset.v; renderSheet(); break;
@@ -5958,6 +5965,7 @@ document.addEventListener('click', ev => {
     case 'pickBag': flow.returnPick = true; flow.bagTab = 'bag'; openSheet(bagSheet); break;
     case 'backPick': flow.returnPick = false; openSheet(pickSheet); break;
     case 'optMerge': OPT.merge = OPT.merge === false; saveOpt(); renderSheet(); break;
+    case 'optTips': OPT.tips = OPT.tips === false; saveOpt(); renderSheet(); break;
     case 'fKind': listFilter.kind = el.dataset.v; renderSheet(); break;
     case 'fSort': listFilter.sort = el.dataset.v; renderSheet(); break;
     case 'bagTab': flow.bagTab = el.dataset.v; flow.sellAsk = null; renderSheet(); break;
@@ -6030,7 +6038,7 @@ document.addEventListener('click', ev => {
     case 'skip': skipBattle(); break;
     case 'btResult': {
       const { res, isBoss } = bt;
-      const set = E.settle(G, res, isBoss, rng);
+      const set = E.settle(G, res, isBoss, TUT.on && !TUT.hint && G.cycle === 1 && !isBoss ? () => 0 : rng); // チュートリアルの襲来では必ず転移石を落とす
       flow = { res, set, isBoss };
       if (isBoss && !res.breached) {
         G.bossesBeaten++; G.cards = E.drawCards(rng, 3 + E.metaLv(G, 'planner')); G.cardRerolls = E.metaLv(G, 'reroll');
@@ -6115,7 +6123,7 @@ document.addEventListener('click', ev => {
     }
     case 'toTitle': closeSheet(); showTitle(); break;
     case 'tContinue': hideTitle(); SFX.play('start');
-      if (!loadMeta().tutorial && !TUT.on && G.cycle === 1 && G.day <= 3) setTimeout(() => startTutorial(G.day === 1 ? (G.pick ? 'take' : 'explore') : G.day === 2 ? 'room' : 'up'), 500); if (G.cards && G.cards.length) { openSheet(expandSheet); break; } if (G.pick && G.pick.key === `${G.cycle}-${G.day}`) openSheet(pickSheet); break;
+      if (!loadMeta().tutorial && !TUT.on && G.cycle === 1 && G.day <= 3) setTimeout(() => startTutorial(G.day === 1 ? (G.pick ? 'take' : 'explore') : G.day === 2 ? 'room' : 'merchant'), 500); if (G.cards && G.cards.length) { openSheet(expandSheet); break; } if (G.pick && G.pick.key === `${G.cycle}-${G.day}`) openSheet(pickSheet); break;
     case 'tNew': if (G && !G.over && (G.day > 1 || G.cycle > 1)) { flow.confirmNew = true; showTitle(); } else { hideTitle(); SFX.play('start'); restart(); } break;
     case 'tNewYes': hideTitle(); SFX.play('start'); restart(); break;
     case 'tNewNo': flow.confirmNew = false; showTitle(); break;
@@ -6129,9 +6137,10 @@ document.addEventListener('click', ev => {
 const TUT_STEPS = [
   { id: 'stage', target: () => $('#stage'), face: 'normal', wait: 'tap', text: 'ここがマスターのダンジョンです。冒険者は上から入ってきて、部屋を順に進み、いちばん奥の<span class="lv">宝玉</span>を狙います。' },
   { id: 'fc', target: () => $('#info .fc'), face: 'worried', wait: 'tap', text: 'これは予告欄。<span class="lv">10日目</span>に強い「本番の冒険者」がやってきます。宝玉まで行かれたらゲームオーバーです！' },
-  { id: 'explore', target: () => $('[data-a=explore]'), face: 'happy', done: () => sheetFn === exploreSheet, text: 'まずは罠とモンスターを集めましょう。<span class="lv">「探索」</span>をタップしてください。探索には<span class="lv">転移石</span>を1つ使います（いまは3つ）。' },
-  { id: 'go', target: () => $('#sheet-root .areas'), done: () => sheetFn === pickSheet, text: '行き先を1つ選んでください。場所によって見つかるものが違います。' },
-  { id: 'take', target: () => $('#sheet-root .cards'), done: () => !G.pick, text: '見つけた中から<span class="lv">1つだけ</span>持ち帰れます。★が多いほど強いですよ。' },
+  { id: 'explore', target: () => $('[data-a=explore]'), face: 'happy', done: () => sheetFn === exploreSheet, text: 'まずは罠とモンスターを集めましょう。<span class="lv">「探索」</span>をタップしてください。ボタンの下の数字は<span class="lv">転移石</span>の数です。' },
+  { id: 'stone', target: () => $('#sheet-root .stone-use'), face: 'normal', wait: 'tap', text: '探索には<span class="lv">転移石</span>を1つ使います。持てるのは3つまで。なくなると探索に行けないので、大事に使ってくださいね。' },
+  { id: 'go', target: () => $('#sheet-root .areas'), done: () => sheetFn === pickSheet, text: '行き先を1つ選んでください。場所によって見つかるものが違います。右上に「地図」とある場所は、商人から地図を買って行けるようになった場所です。' },
+  { id: 'take', target: () => $('#sheet-root .cards'), done: () => !G.pick, text: '見つけた中から<span class="lv">1つだけ</span>持ち帰れます。★が多いほど強いですよ。<span class="lv">NEW</span>は初めて見る種類。図鑑に記録されます。' },
   { id: 'next1', target: () => $('#sheet-root [data-a=nextday]'), face: 'happy', done: () => G.day >= 2, text: '手に入れました！ 1日に行動できるのは1回だけ。<span class="lv">「次の日へ」</span>で2日目に進みます。' },
   { id: 'room', target: () => roomRect(1), face: 'normal', enter: () => { closeSheet(); focusRoom(1); }, done: () => sheetFn && sheetFn.room === 1, text: '手に入れたものを部屋に置きましょう。<span class="lv">部屋2</span>をタップしてください。' },
   { id: 'place', target: () => $('#sheet-root [data-a=place]'), done: () => !E.inventory(G).some(it => it.isNew), text: '<span class="lv">「置く」</span>をタップ。罠は部屋に入った冒険者に、モンスターは冒険者と戦ってダメージを与えます。' },
@@ -6139,14 +6148,19 @@ const TUT_STEPS = [
   { id: 'raid', target: () => $('[data-a=raid]'), face: 'surprised', done: () => bt && bt.mode === 'battle', text: '準備ができたら試してみましょう。<span class="lv">「襲来」</span>で冒険者を呼ぶと、勝てばお金とモンスターの経験値が手に入ります。' },
   { id: 'watch', tip: true, done: () => bt && bt.mode === 'battle' && bt.done, text: '冒険者が部屋を進んでいきます。右上の<span class="lv">×2・×4</span>で早送り、「スキップ」で結果まで飛ばせます。' },
   { id: 'result', target: () => $('[data-a=btResult]'), done: () => sheetFn === resultSheet, text: '戦いが終わりました。<span class="lv">「結果を見る」</span>をタップ。' },
+  { id: 'stoneGot', target: () => $('#sheet-root .stone-got'), skip: () => !$('#sheet-root .stone-got'), face: 'happy', wait: 'tap', text: '冒険者が<span class="lv">転移石</span>を落としていきました！ 襲来で撃退すると、ときどき（4割）拾えます。本番を撃退すれば2つです。' },
   { id: 'next2', target: () => $('#sheet-root [data-a=nextday]'), face: 'happy', done: () => G.day >= 3 && !sheetFn, text: 'お金と経験値が入りました。活躍した罠やモンスターもここでわかります。<span class="lv">「次の日へ」</span>。' },
+  { id: 'merchant', target: () => $('[data-a=shop]'), skip: () => !merchantHere(), enter: () => { closeSheet(); showSurface(); }, face: 'surprised', done: () => sheetFn === shopSheet, text: 'あっ、地上から<span class="lv">商人</span>が歩いてきました！ 商人は毎朝10%しか来ない、めずらしいお客さんです。<span class="lv">「商人」</span>をタップしてください。' },
+  { id: 'shopIn', target: () => $('#sheet-root .mc-talk'), skip: () => sheetFn !== shopSheet, enter: () => tipSeen('m_' + G.merchant.type), wait: 'tap', text: '商人は<span class="lv">4種類</span>。モンスター商人（卵）・罠商人（罠）・探索者（地図・転移石など）・魔具商人（大工道具・秘薬・呪符）。来る商人で品ぞろえが変わります。' },
+  { id: 'shopClose', target: () => $('#sheet-root .btns [data-a=close]'), skip: () => sheetFn !== shopSheet, done: () => !sheetFn, text: '品物は1日だけ。地図や転移石は商人でしか買えないので、来た日はお金と相談してくださいね。今日は<span class="lv">「やめる」</span>で閉じましょう。' },
+  { id: 'shop', target: () => $('[data-a=shop]'), skip: () => !!(G.merchant && G.merchant.here && G.merchant.key === `${G.cycle}-${G.day}`), wait: 'tap', text: '<span class="lv">商人</span>はたまにしか来ません（毎朝10%）。来るのは4種類のどれか。地図や転移石など、商人でしか買えない品もあります。見逃さないでくださいね。' },
   { id: 'up', target: () => $('[data-a=upgrade]'), face: 'normal', wait: 'tap', text: '右上の↑は<span class="lv">強化</span>。お金で罠やモンスターのレベルを上げられます。<span class="lv">日は進まない</span>ので、いつでもどうぞ。' },
   { id: 'bag', target: () => $('[data-a=bag]'), wait: 'tap', text: '袋は<span class="lv">編成</span>。部屋の一覧や、<span class="lv">おまかせ配置</span>が使えます。' },
-  { id: 'shop', target: () => $('[data-a=shop]'), wait: 'tap', text: '<span class="lv">商人</span>はたまにしか来ません（毎朝10%）。来た日は3つの品が並び、新しい探索先の地図も買えますよ。見逃さないでくださいね。' },
+  { id: 'zukan', target: () => $('[data-a=menu]'), face: 'happy', wait: 'tap', text: '≡の<span class="lv">メニュー</span>には<span class="lv">モンスター図鑑</span>と<span class="lv">罠図鑑</span>。手に入れたものが記録されて、1つの場所をコンプリートするとD・POINTのごほうびがもらえます。' },
   { id: 'fc2', target: () => $('#info .fc'), face: 'worried', wait: 'tap', text: '7日目に本番の冒険者の正体がわかります。予告欄をタップすると、今の配置での<span class="lv">勝率の予想</span>も見られます。' },
   { id: 'end', target: () => null, face: 'happy', wait: 'tap', text: '本番に勝つと<span class="lv">部屋カード</span>でダンジョンを広げられます。目標は100日目の<span class="lv">勇者パーティー</span>の撃退！ 困ったらメニューの「遊び方」を見てくださいね。' },
 ];
-const TUT = { on: false, i: 0, timer: null, shownAt: 0 };
+const TUT = { on: false, i: 0, timer: null, shownAt: 0, steps: TUT_STEPS, hint: null };
 function roomRect(r) {
   try {
     const sc = game.scene.getScene('dungeon'), cam = sc.cameras.main, wv = cam.worldView, st = $('#stage').getBoundingClientRect();
@@ -6158,6 +6172,7 @@ function roomRect(r) {
 }
 function tutDone() { const m = loadMeta(); m.tutorial = true; saveMeta(m); }
 function startTutorial(from = 'stage') {
+  TUT.steps = TUT_STEPS; TUT.hint = null;
   TUT.on = true; TUT.i = Math.max(0, TUT_STEPS.findIndex(st => st.id === from));
   enterTutStep();
   clearInterval(TUT.timer);
@@ -6166,11 +6181,13 @@ function startTutorial(from = 'stage') {
 function endTutorial(skipped) {
   TUT.on = false; clearInterval(TUT.timer); TUT.timer = null;
   $('#tut-root').innerHTML = '';
+  if (TUT.hint) { tipSeen(TUT.hint); TUT.hint = null; TUT.steps = TUT_STEPS; return; }
   tutDone();
   if (skipped) toast('チュートリアルを終了した。遊び方はメニューからいつでも見られる');
 }
 function enterTutStep() {
-  const st = TUT_STEPS[TUT.i];
+  let st = TUT.steps[TUT.i];
+  while (st && st.skip && (() => { try { return st.skip(); } catch (e) { return true; } })()) st = TUT.steps[++TUT.i];
   if (!st) { endTutorial(); return; }
   TUT.shownAt = performance.now(); TUT.drawn = null;
   if (st.enter) st.enter();
@@ -6190,7 +6207,7 @@ function tutRect(st) {
   return t;
 }
 function renderTut() {
-  const st = TUT_STEPS[TUT.i], root = $('#tut-root');
+  const st = TUT.steps[TUT.i], root = $('#tut-root');
   if (!st || !TUT.on) return;
   // 会話や画面の切り替え中は待つ
   if ($('#talk-root .talk') || document.querySelector('.wipe') || document.querySelector('.cutin')) { root.innerHTML = ''; TUT.drawn = null; return; }
@@ -6205,8 +6222,9 @@ function renderTut() {
   const face = bigImg('pico_' + (st.face || 'normal'), 1.5, 'tut-face');
   const below = hole ? hole.t + hole.h / 2 < H * 0.5 : false;
   const bubbleY = !hole ? `top:${Math.round(H * 0.34)}px` : below ? `top:${Math.round(Math.min(H - 170, hole.t + hole.h + 14))}px` : `bottom:${Math.round(Math.min(H - 170, H - hole.t + 14))}px`;
-  const tapTxt = st.wait === 'tap' ? `<span class="tut-next">${TUT.i === TUT_STEPS.length - 1 ? 'タップで始める' : 'タップで次へ'} ▼</span>` : '';
-  const bubble = `<div class="tut-bubble ${fresh ? 'in' : ''} ${st.tip ? 'tip' : ''}" ${st.wait === 'tap' ? 'data-a="tutNext"' : ''} style="${st.tip ? 'bottom:86px' : bubbleY}">${face}<div class="tut-msg win"><span class="tut-step num">${TUT.i + 1}/${TUT_STEPS.length}</span>${st.text}${tapTxt}<button class="tut-skip" data-a="tutSkip">スキップ</button></div></div>`;
+  const tapTxt = st.wait === 'tap' ? `<span class="tut-next">${TUT.hint ? 'タップで閉じる' : TUT.i === TUT.steps.length - 1 ? 'タップで始める' : 'タップで次へ'} ▼</span>` : '';
+  const label = TUT.hint ? '<span class="tut-step tut-tipl">ピコのヒント</span>' : `<span class="tut-step num">${TUT.i + 1}/${TUT.steps.length}</span>`;
+  const bubble = `<div class="tut-bubble ${fresh ? 'in' : ''} ${st.tip ? 'tip' : ''}" ${st.wait === 'tap' ? 'data-a="tutNext"' : ''} style="${st.tip ? 'bottom:86px' : bubbleY}">${face}<div class="tut-msg win">${label}${typeof st.text === 'function' ? st.text() : st.text}${tapTxt}${TUT.hint ? '' : '<button class="tut-skip" data-a="tutSkip">スキップ</button>'}</div></div>`;
   if (st.tip) { root.innerHTML = bubble; return; }
   const tapAll = st.wait === 'tap' ? 'data-a="tutNext"' : '';
   const shade = hole
@@ -6221,14 +6239,72 @@ function renderTut() {
 }
 function tutTick() {
   if (!TUT.on) return;
-  const st = TUT_STEPS[TUT.i];
+  const st = TUT.steps[TUT.i];
   if (!st) { endTutorial(); return; }
+  if (st.skip) { let sk = false; try { sk = st.skip(); } catch (e) { sk = true; } if (sk) { TUT.i++; enterTutStep(); return; } }
   if (st.done && performance.now() - TUT.shownAt > 150) {
     let ok = false; try { ok = st.done(); } catch (e) {}
     if (ok) { TUT.i++; enterTutStep(); return; }
   }
   renderTut();
 }
+// ---------- ピコのヒント（チュートリアルのあと、新しいものに初めて出会ったときに1回だけ説明する） ----------
+const tipSeen = id => { const m = loadMeta(); m.tips = m.tips || {}; if (!m.tips[id]) { m.tips[id] = 1; saveMeta(m); } };
+const merchantNow = type => !!(G.merchant && G.merchant.here && G.merchant.key === `${G.cycle}-${G.day}` && G.merchant.type === type && G.day < 10);
+const tipShop = () => $('[data-a=shop]');
+function zkClaimable() {
+  const m = zkMeta(); let n = 0;
+  for (const kind of ['mon', 'trap']) { const D = zkDefs(kind); for (const pl of E.PLACES) { const ids = Object.keys(D).filter(id => D[id].place === pl.id); if (ids.length && !m.zkr[kind + ':' + pl.id] && ids.every(id => m.seen[kind + ':' + id])) n++; } }
+  return n;
+}
+const TIPS = [
+  { id: 'noStone', when: () => E.stonesOf(G) <= 0 && G.day < 10, target: () => $('[data-a=explore]'), face: 'worried',
+    text: '転移石がなくなりました…。これでは探索に行けません。<span class="lv">襲来</span>で冒険者を撃退すると4割で落としていき、<span class="lv">本番</span>を撃退すると2つ。<span class="lv">探索者</span>の商人も売っています。' },
+  { id: 'm_mon', when: () => merchantNow('mon'), delay: 2600, target: tipShop, face: 'happy',
+    text: '<span class="lv">モンスター商人</span>が来ました！ 売っているのはモンスターの卵だけ。1つは必ず★★以上で、★★★も出やすいですよ。' },
+  { id: 'm_trap', when: () => merchantNow('trap'), delay: 2600, target: tipShop, face: 'happy',
+    text: '<span class="lv">罠商人</span>が来ました！ 売っているのは罠だけ。1つは必ず★★以上です。罠の枠が空いているなら狙い目ですよ。' },
+  { id: 'm_explorer', when: () => merchantNow('explorer'), delay: 2600, target: tipShop, face: 'happy',
+    text: '<span class="lv">探索者</span>が来ました！ 新しい探索先の<span class="lv">地図</span>・<span class="lv">転移石</span>・本番の正体がわかる<span class="lv">偵察の手紙</span>・幸運のお守りを売っています。' },
+  { id: 'm_magic', when: () => merchantNow('magic'), delay: 2600, target: tipShop, face: 'happy',
+    text: '<span class="lv">魔具商人</span>が来ました！ 罠の枠を増やす<span class="lv">大工道具</span>、配置中のみんなに経験値の<span class="lv">成長の秘薬</span>、本番の冒険者のHPを15%減らす<span class="lv">弱体の呪符</span>を売っています。' },
+  { id: 'bagFull', when: () => E.inventory(G).length >= E.bagCap(G), target: () => $('[data-a=bag]'), face: 'worried',
+    text: () => `手持ちがいっぱいです（${E.inventory(G).length}/${E.bagCap(G)}）。新しい種類は持ち帰れません（同じ種類なら重ねてLvアップ）。右上の袋の<span class="lv">編成</span>で、置くか売って空けましょう。` },
+  { id: 'cards', sheet: () => expandSheet, when: () => G.cards && G.cards.length, target: () => $('#sheet-root .cards'), face: 'happy',
+    text: '本番の撃退おめでとうございます！ ごほうびの<span class="lv">部屋カード</span>から1枚選ぶと、ダンジョンの奥に新しい部屋ができます。罠向き・モンスター向き・冒険者の邪魔をする部屋など、作戦に合わせて選んでくださいね。' },
+  { id: 'zkClaim', when: () => zkClaimable() > 0, target: () => $('[data-a=menu]'), face: 'happy',
+    text: '図鑑の1つの場所を<span class="lv">コンプリート</span>しました！ ≡メニューの図鑑から、ごほうびのD・POINTを受け取ってくださいね。' },
+];
+const tipArm = {};
+function startHint(tp) {
+  TUT.steps = [{ target: tp.target, face: tp.face, wait: 'tap', text: tp.text }]; TUT.hint = tp.id;
+  TUT.on = true; TUT.i = 0;
+  SFX.play('card');
+  enterTutStep();
+  clearInterval(TUT.timer);
+  TUT.timer = setInterval(tutTick, 120);
+}
+function checkTips() {
+  if (!G || G.over || TUT.on || OPT.tips === false) return;
+  if (!bt || bt.mode !== 'home' || $('#title-root .title') || $('#talk-root .talk') || document.querySelector('.wipe') || document.querySelector('.cutin')) return;
+  const m = loadMeta();
+  if (!m.tutorial) return;
+  const tips = m.tips || {}, now = performance.now();
+  for (const tp of TIPS) {
+    if (tips[tp.id]) continue;
+    const sheetOk = tp.sheet ? sheetFn === tp.sheet() : !sheetFn;
+    let ok = false; try { ok = sheetOk && !!tp.when(); } catch (e) {}
+    if (!ok) { delete tipArm[tp.id]; continue; }
+    if (!tipArm[tp.id]) tipArm[tp.id] = now;
+    if (now - tipArm[tp.id] < (tp.delay || 700)) continue;
+    const t = tp.target && tp.target();
+    if (t && t.getBoundingClientRect && (!t.isConnected || t.offsetParent === null)) continue;
+    delete tipArm[tp.id];
+    startHint(tp);
+    return;
+  }
+}
+setInterval(checkTips, 350);
 // 選択画面の検索・並べ替え（入力中は一覧だけを描き直す）
 document.addEventListener('input', ev => {
   if (ev.target.id === 'pk-q' && flow.pk) { flow.pk.q = ev.target.value; refreshPkGrid(); }
@@ -6246,7 +6322,7 @@ document.addEventListener('keydown', ev => {
   const vis = sel => [...document.querySelectorAll(sel)].find(e => !e.disabled && e.offsetParent !== null);
   const press = sel => { const e = vis(sel); if (e) { e.click(); ev.preventDefault(); return true; } return false; };
   const k = ev.key.toLowerCase();
-  if (TUT.on && !$('#talk-root .talk')) { if ((k === 'enter' || k === ' ') && TUT_STEPS[TUT.i].wait === 'tap') { nextTut(); ev.preventDefault(); } return; }
+  if (TUT.on && !$('#talk-root .talk')) { if ((k === 'enter' || k === ' ') && TUT.steps[TUT.i] && TUT.steps[TUT.i].wait === 'tap') { nextTut(); ev.preventDefault(); } return; }
   if ($('#talk-root .talk')) { if (k === 'enter' || k === ' ') press('#talk-root [data-a=talkNext]'); return; }
   if ($('#title-root .title')) {
     if (k === 'escape') press('#title-root [data-a=tBack]');

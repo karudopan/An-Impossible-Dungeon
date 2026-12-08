@@ -1,7 +1,7 @@
 // 300日までの自動プレイ：どこで負けるか
 const fs=require('fs');const html=fs.readFileSync(process.argv[2],'utf8');
 const E=new Function(html.split('// ENGINE START')[1].split('// ENGINE END')[0]+';return Engine;')();
-const META=JSON.parse(process.argv[3]||'{}'), N=+(process.env.N||300);
+const META=JSON.parse(process.argv[3]||'{}'), N=+(process.env.N||300), STONES=process.env.STONES!=='0';
 function mul(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 function power(it){ if(it.kind==='trap'){const d=E.trapDmg(it.type,it.lv);return E.TRAPS[it.type].target==='all'?d*2:d;} const st=E.itemStats(it); return st.hp*st.atk/10; }
 function arrange(s){ for(const it of s.items) E.unplace(s,it.id);
@@ -14,7 +14,7 @@ function play(seed){
   for(let guard=0; guard<400; guard++){
     arrange(s);
     if(s.day===10){
-      const res=E.battle(s,s.forecast.members,rng,true,{traits:s.forecast.traits||[]}); E.settle(s,res,true);
+      const res=E.battle(s,s.forecast.members,rng,true,{traits:s.forecast.traits||[]}); E.settle(s,res,true,rng);
       if(res.breached) return s.cycle;
       if(s.forecast.hero) s.storyClear=true; if(s.forecast.maou) s.clear200=true; if(s.forecast.ahero) { s.clear300=true; return 31; }
       s.bossesBeaten++;
@@ -26,14 +26,14 @@ function play(seed){
     const freeMon=s.rooms.some(r=>r.mon==null&&!r.noMon), freeTrap=s.rooms.some(r=>r.traps.length<r.trapSlots);
     const placed=s.items.filter(i=>E.roomOf(s,i.id)>=0);
     const cheapest=Math.min(...placed.map(i=>E.upgradeCost(i.lv,s)));
-    if(!inv.length && (freeMon||freeTrap)){
+    if(!inv.length && (freeMon||freeTrap) && (!STONES || E.useStone(s))){
       const opts=E.PLACES.filter(p=>E.isOpen(s,p));
       const p=opts[Math.floor(rng()*opts.length)]; const r=E.exploreRoll(s,p.id,rng);
       let best=0; r.cands.forEach((c,i)=>{ if((c.kind==='trap'?E.TRAPS:E.MONSTERS)[c.type].rank>(r.cands[best].kind==='trap'?E.TRAPS:E.MONSTERS)[r.cands[best].type].rank) best=i; });
       E.exploreTake(s,r,best);
     } else if(s.gold>=cheapest*2 || (s.day===9 && s.gold>=cheapest)){
       for(;;){ const c=placed.filter(i=>s.gold>=E.upgradeCost(i.lv,s)).sort((a,b)=>a.lv-b.lv)[0]; if(!c) break; E.upgrade(s,c.id);} 
-    } else { const res=E.battle(s,E.makeDailyParty(s,rng),rng); E.settle(s,res,false); }
+    } else { const res=E.battle(s,E.makeDailyParty(s,rng),rng); E.settle(s,res,false,rng); }
     s.day++;
   }
   return -1;

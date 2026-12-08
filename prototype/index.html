@@ -937,6 +937,15 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .mc-bub b { font-weight: 400; color: #8a48b8; font-size: 12px; }
 .mc-bub small { color: #566c86; font-size: 11px; }
 .act .mc-name { font-size: 13px; white-space: nowrap; letter-spacing: -.02em; }
+
+/* 転移石 */
+.act .stone-n { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.act .stone-n img.ico.s { width: 16px !important; height: 16px !important; }
+.stone-use { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: #1d2136; box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px #29366f; font-size: 13px; }
+.stone-use b { font-weight: 400; color: var(--cyan); }
+.stone-use .num { margin-left: auto; color: var(--silver); font-size: 12px; }
+.stone-got { display: flex; align-items: center; gap: 8px; }
+.stone-got small { display: block; font-size: 11px; color: var(--silver); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
   .talk-msg .tx span { opacity: 1; }
@@ -1473,6 +1482,7 @@ const Engine = (() => {
     monPow: { cat: '育成', name: '魔物の血統', max: 15, cost: l => 60 * (l + 1), desc: l => `戦闘でモンスターのHP・攻撃 +${2 * l}%` },
     cache: { cat: '育成', name: '秘蔵の卵', max: 1, cost: () => 80, desc: () => 'はじめに★★のモンスターを1体もらえる' },
     shop: { cat: '探索と商人', name: '商人のよしみ', max: 3, cost: l => 25 * (l + 1), desc: l => `商人の値段 -${10 * l}%` },
+    stones: { cat: '探索と商人', name: '転移石の袋', max: 3, cost: l => 40 * (l + 1), desc: l => `転移石を${3 + l}つまで持てる` },
     bag: { cat: '探索と商人', name: '大きな袋', max: 5, cost: l => 30 * (l + 1), desc: l => `手持ち（置いていない罠・モンスター）の上限 ${8 + 4 * l}` },
     wares: { cat: '探索と商人', name: '大きな荷車', max: 1, cost: () => 120, desc: () => '商人の品が4つになる' },
     eye: { cat: '探索と商人', name: '目利き', max: 1, cost: () => 150, desc: () => '探索の候補がいつも4つになる' },
@@ -1517,6 +1527,7 @@ const Engine = (() => {
       addItem(s, 'mon', pick(rng, pool));
     }
     s.forecast = makeForecast(1, rng);
+    s.stones = stoneCap(s);
     return s;
   }
   // 進んだ日数とD・POINT
@@ -1544,6 +1555,12 @@ const Engine = (() => {
     }
   }
 
+  // 転移石：探索に1つ使う。襲来で冒険者が落とす（4割）・本番を撃退すると2つ・探索者が売る
+  const STONE_DROP = 0.4;
+  const stoneCap = s => 3 + metaLv(s, 'stones');
+  const stonesOf = s => (s.stones == null ? stoneCap(s) : s.stones);
+  function useStone(s) { const n = stonesOf(s); if (n <= 0) return false; s.stones = n - 1; return true; }
+  function addStones(s, n) { const before = stonesOf(s), after = Math.min(stoneCap(s), before + n); s.stones = after; return { got: after - before, lost: n - (after - before), now: after }; }
   // 探索：選んだ場所で候補を引く（同じ種類は重ならない。お守りがあれば4つ）。1つだけ持ち帰る
   function exploreRoll(s, placeId, rng) {
     const p = PLACES.find(x => x.id === placeId);
@@ -1587,6 +1604,7 @@ const Engine = (() => {
     letter: { name: '偵察の手紙', desc: '本番の冒険者の職業とレベルが、今すぐわかる' },
     tools: { name: '大工道具', desc: '選んだ部屋の罠の枠を1つ増やす' },
     charm: { name: '幸運のお守り', desc: '次の探索で、選べる候補が1つ増える（4つから選べる）' },
+    stone: { name: '転移石（2つ）', desc: '探索に使う石。2つ増える（持てる数まで）' },
     elixir: { name: '成長の秘薬', desc: '配置中の罠とモンスター全部に経験値（次のLvまでの6割）' },
     curse: { name: '弱体の呪符', desc: '次の本番の冒険者の最大HPを15%下げる' },
   };
@@ -1631,8 +1649,9 @@ const Engine = (() => {
       while (wares.length < n && pool.length) wares.push(pick(pool));
     } else if (type === 'explorer' || type === 'magic') {
       // 探索者：地図・偵察の手紙・お守り／魔具商人：大工道具・成長の秘薬・弱体の呪符。足りない分は掘り出し物（★★以上）
+      if (type === 'explorer') specials.push({ kind: 'stone', price: 90 });
       if (type === 'magic') { specials.push({ kind: 'elixir', price: Math.min(600, 120 + 20 * s.cycle) }); if (!s.curse) specials.push({ kind: 'curse', price: 240 }); }
-      const mine = type === 'explorer' ? ['map', 'letter', 'charm'] : ['tools', 'elixir', 'curse'];
+      const mine = type === 'explorer' ? ['map', 'letter', 'charm', 'stone'] : ['tools', 'elixir', 'curse'];
       const sp = specials.filter(w => mine.includes(w.kind));
       wares = type === 'explorer' && fresh ? [fresh] : [];
       // 品の種類を等確率で選んでから、その中の1つ（地図ばかりにならないように）
@@ -1654,6 +1673,7 @@ const Engine = (() => {
     const w = s.shop && s.shop.wares[idx];
     if (!w || w.sold || s.gold < w.price) return null;
     if (w.kind === 'tools' && !s.rooms[arg]) return null;
+    if (w.kind === 'stone' && stonesOf(s) >= stoneCap(s)) return null;
     if ((w.kind === 'trap' || w.kind === 'mon') && !canTake(s, w.kind, w.type, merge)) return null;
     s.gold -= w.price;
     w.sold = true;
@@ -1663,6 +1683,7 @@ const Engine = (() => {
     if (w.kind === 'tools') s.rooms[arg].trapSlots++;
     if (w.kind === 'charm') s.charm = 1;
     if (w.kind === 'curse') s.curse = 1;
+    if (w.kind === 'stone') return { ware: w, stones: addStones(s, 2) };
     if (w.kind === 'elixir') {
       let ups = 0, n = 0;
       for (const it of s.items) if (roomOf(s, it.id) >= 0) { n++; ups += gainExp(it, Math.ceil(expNeed(it.lv) * 0.6)); }
@@ -1997,7 +2018,7 @@ const Engine = (() => {
     return { party, events, breached, survivors, defeated: party.length - survivors.length, src, detects, heals, participants, emptyRooms };
   }
 
-  function settle(s, res, isBoss) {
+  function settle(s, res, isBoss, rng) {
     const exp = [];
     const ps = res.participants.map(p => getItem(s, p.id)).filter(Boolean);
     const mentor = ps.some(it => traitOf(it).mentor) ? 1.2 : 1;
@@ -2019,7 +2040,9 @@ const Engine = (() => {
       for (const p of res.participants) { const it = getItem(s, p.id); if (it && traitOf(it).greedy) gold += p.kills * 5 * s.cycle; }
     }
     s.gold += gold;
-    return { gold, exp };
+    let stones = null;
+    if (!res.breached) { const n = isBoss ? 2 : (rng && res.defeated > 0 && rng() < STONE_DROP ? 1 : 0); if (n) stones = addStones(s, n); }
+    return { gold, exp, stones };
   }
 
   function analyze(s, res) {
@@ -2137,7 +2160,7 @@ const Engine = (() => {
 
   return {
     TRAPS, MONSTERS, CLASSES, PARTY_TRAITS, PLACES, SPECIALS: ROOMS,
-    bagCap, sameOf, canTake, acquire, MERCHANT_KINDS, trapDmg, monStats, itemStats, monDef, TRAITS, rollTrait, traitOf, INNATE, expNeed, upgradeCost, raidReward, bossReward,
+    bagCap, sameOf, canTake, acquire, MERCHANT_KINDS, stoneCap, stonesOf, useStone, addStones, STONE_DROP, trapDmg, monStats, itemStats, monDef, TRAITS, rollTrait, traitOf, INNATE, expNeed, upgradeCost, raidReward, bossReward,
     newGame, makeDailyParty, place, unplace, explore, upgrade, battle, settle, analyze,
     nextSpecial, expand, startNextCycle, getItem, roomOf, inventory, makeAdv,
     milestone, SPECIES_SKIN, ROOMS, roomType, drawCards, simulate, guessParty, autoPlace, sellValue, sell, isOpen, makeShop, buy, SHOP_SPECIALS, exploreRoll, exploreTake, META, metaLv, totalDays, dpointOf, STORY_CYCLE,
@@ -2317,6 +2340,7 @@ const SP_PAL = {
   '1': '#fff6b0', '2': '#ffc040', '3': '#f06830', '4': '#b02838',
 };
 const SPR16 = {
+  i_stone: ["................", ".......##.......", "......#Cc#......", ".....#CWcj#.....", "....#CWCccj#....", "...#cCPPPcjJ#...", "...#CPcCcPjJ#...", "..#cCPCWcPjJJ#..", "..#cCPcccPjJJ#..", "...#cCPPPjjJ#...", "...#jcccjjJJ#...", "....#jjjJJJ#....", ".....#jJJJ#.....", "......#JJ#......", ".......##.......", "................"],
   // 商人4種（歩き2コマ）と店先の品・吹き出し・魔具（docs/art/merchants.py）
   mm_mon0: ["................", "..####..........", ".#EeE0#.####....", "#E0eEE##gGGg#...", "#eEEeE#gGGGgg#..", "#tlttl#gSSSSh#..", "#ltltt#SKSSKs#..", "#tlttl#sSSSSs#..", "#ltltt##9sk9#...", ".#tltl#hgGGgh#..", ".#ltlt#hgGGgsS#.", "..####hhgyygh##.", "......#hgggg#...", "......#hhghh#...", ".......#L#L#....", ".......#####...."],
   mm_trap0: ["................", ".#.#.#..........", "#M#M#M#.####....", "#tTtTt##oyyo#...", "#ToyoT#yBnBy#...", "#tyYyt#oSSSo#...", "#ToyoT#SSSSs#...", "#tTtTt#oOoOo#...", "#tttTt#OoOoO#...", ".#####XnmmnX#...", "..#mx#XeeeeXnn#.", "..#xX#XefeeX#n#.", "...##.#nnnn#....", "......#XXXX#....", ".......#L#L#....", ".......#####...."],
@@ -4127,7 +4151,7 @@ function homeBottom() {
   }
   return `<div class="acts">
     <button class="pb red act" data-a="raid">${ico('warrior0')}<b>襲来</b><span>お金と経験値</span></button>
-    <button class="pb green act" data-a="explore">${ico('i_bag')}<b>探索</b><span>罠や卵を探す</span></button>
+    ${(() => { const n = E.stonesOf(G), cap = E.stoneCap(G); return `<button class="pb green act ${n ? '' : 'off'}" data-a="explore" ${n ? '' : 'aria-disabled="true"'}>${ico('i_bag')}<b>探索</b><span class="stone-n">${ico('i_stone', 's')}${n ? `転移石 ${n}/${cap}` : '転移石がない'}</span></button>`; })()}
     ${merchantHere()
     ? `<button class="pb gold act merchant-in" data-a="shop">${ico(merchantInfo().spr + '0')}<b class="mc-name">${merchantInfo().name}</b><span>来ている！今日だけ</span></button>`
     : `<button class="pb act off" data-a="shop" aria-disabled="true">${ico('i_shop')}<b>商人</b><span>今日は来ていない</span></button>`}
@@ -4765,6 +4789,7 @@ const areaBG = id => AREA_IMG[id] || AREA_IMG.cave;
 // 説明文を「効果」と「得意」に分ける
 const splitDesc = d => { const m = /^(.*?)（得意：(.+)）$/.exec(d); return m ? [m[1], m[2]] : [d, '']; };
 const trapPow = (type, lv) => (E.TRAPS[type].percent ? `最大HPの${E.trapDmg(type, lv)}%` : `${E.trapDmg(type, lv)}ダメージ`);
+const STONE_HOW = '転移石がない。襲来で冒険者が落とすことがある・本番を撃退すると2つ・探索者の商人も売っている';
 const rareOf = p => p.table.filter(e => e[0] !== 'gold' && (e[0] === 'trap' ? E.TRAPS : E.MONSTERS)[e[1]].rank === 3).map(e => (e[0] === 'trap' ? E.TRAPS : E.MONSTERS)[e[1]].name).join('・');
 function exploreSheet() {
   const offer = exploreOffer();
@@ -4772,6 +4797,7 @@ function exploreSheet() {
   const next = E.PLACES.filter(p => !E.isOpen(G, p) && !p.map).sort((a, b) => a.unlock - b.unlock)[0];
   return `<h2>${ico('i_bag', 'm')}どこを探索する？</h2>
     <p class="sub">今日行けるのは${offer.length}か所。見つけた候補から<span class="lv">1つ</span>持ち帰れる。</p>
+    <div class="stone-use">${ico('i_stone', 'm')}<span>転移石を<b>1つ</b>使って向かう</span><span class="num">残り ${E.stonesOf(G)} → ${E.stonesOf(G) - 1}</span></div>
     <div class="areas">${offer.map(p => `<div class="area-cell"><button class="area" data-a="go" data-p="${p.id}" aria-label="${p.name}へ行く">
       <img class="area-bg" src="${areaBG(p.id)}" alt=""><span class="area-name">${p.name}</span>${p.req ? '<span class="area-tag">地図</span>' : ''}</button>
       <span class="area-rare">${stars(3)} ${rareOf(p)}</span></div>`).join('')}</div>
@@ -4822,7 +4848,7 @@ function pickSheet() {
     <div class="cards">${rows}</div>`;
 }
 pickSheet.locked = true;
-const SHOP_ICON = { map: 'i_map', letter: 'i_letter', tools: 'i_tools', charm: 'i_charm', elixir: 'i_elixir', curse: 'i_curse' };
+const SHOP_ICON = { stone: 'i_stone', map: 'i_map', letter: 'i_letter', tools: 'i_tools', charm: 'i_charm', elixir: 'i_elixir', curse: 'i_curse' };
 // 今日の品（日が変わるまで固定）
 // 商人は毎朝 10% の確率でやって来る（その日のうちは変わらない。読み込み直しても同じ）
 const MERCHANT_RATE = 0.1;
@@ -4830,7 +4856,7 @@ const MERCHANT_RATE = 0.1;
 const MERCH = {
   mon: { name: 'モンスター商人', spr: 'mm_mon', say: '卵、いいのが入ってるよ！ ちゃんと孵るからね。', sells: 'モンスターの卵' },
   trap: { name: '罠商人', spr: 'mm_trap', say: '仕掛けのことなら任せな。どれも切れ味抜群だ！', sells: '罠' },
-  explorer: { name: '探索者', spr: 'mm_explorer', say: '旅の途中で、めずらしい場所の地図を見つけてね。', sells: '地図・偵察の手紙・お守り' },
+  explorer: { name: '探索者', spr: 'mm_explorer', say: '旅の途中で、めずらしい場所の地図を見つけてね。転移石も少しなら分けられるよ。', sells: '地図・転移石・偵察の手紙・お守り' },
   magic: { name: '魔具商人', spr: 'mm_magic', say: 'ヒヒ…不思議な品はいかが。効き目は保証するよ…', sells: '大工道具・秘薬・呪符' },
 };
 function merchantHere() {
@@ -4864,7 +4890,7 @@ function wareInfo(w) {
 }
 function doBuy(i, arg) {
   const r = E.buy(G, i, arg, mergeOn());
-  if (!r) { toast('手持ちがいっぱい。置くか売って空きを作ろう'); return; }
+  if (!r) { toast(shopToday()[i] && shopToday()[i].kind === 'stone' ? '転移石はもう持てない' : '手持ちがいっぱい。置くか売って空きを作ろう'); return; }
   flow.shopBought = (flow.shopBought || 0) + 1;
   const w = r.ware, f = wareInfo(w);
   if (r.item && !r.merged) r.item.isNew = true;
@@ -4875,6 +4901,7 @@ function doBuy(i, arg) {
   else if (w.kind === 'tools') toast(`部屋${arg + 1}の罠の枠が1つ増えた`);
   else if (w.kind === 'charm') toast('お守りを手に入れた。次の探索は4つの候補から選べる');
   else if (w.kind === 'elixir') toast(`配置中の${r.n}つに秘薬をふりかけた${r.ups ? `。合わせてLv+${r.ups}！` : '（経験値が増えた）'}`);
+  else if (w.kind === 'stone') toast(`転移石が${r.stones.got}つ増えた（${r.stones.now}/${E.stoneCap(G)}）`);
   else if (w.kind === 'curse') toast('弱体の呪符を手に入れた。次の本番の冒険者は最大HP-15%');
   refreshHome();
   renderSheet();
@@ -4889,7 +4916,7 @@ function shopSheet() {
   const rows = shopToday().map((w, i) => {
     const f = wareInfo(w);
     const isItem = w.kind === 'trap' || w.kind === 'mon', same = isItem && mergeOn() && E.sameOf(G, w.kind, w.type);
-    const blocked = isItem && !E.canTake(G, w.kind, w.type, mergeOn());
+    const blocked = isItem ? !E.canTake(G, w.kind, w.type, mergeOn()) : w.kind === 'stone' && E.stonesOf(G) >= E.stoneCap(G);
     const right = w.sold ? '<span class="soldout">売り切れ</span>'
       : `<button class="pb gold" data-a="buy" data-i="${i}" ${G.gold < w.price || blocked ? 'disabled' : ''}><span class="num">${blocked ? 'いっぱい' : w.price + 'G'}</span></button>`;
     return `<div class="row ${w.sold ? 'sold' : ''}">${ico(f.icon)}<div class="row-main"><b>${f.name}${f.special ? ' <span class="tag">特別</span>' : ''}${same ? ` <span class="stackb">手持ちに重ねる Lv${same.lv + 1}</span>` : ''}</b><span class="l1">${f.desc}</span></div>${right}</div>`;
@@ -4946,6 +4973,7 @@ function resultSheet() {
     ${!isBoss && !win ? '<p class="sub">無名の冒険者なので噂は広まらない。ペナルティはないが報酬もなし。</p>' : ''}
     <div class="res-stats"><div><small>倒した冒険者</small><b class="num"><span data-count="${res.defeated}">${res.defeated}</span> / ${res.party.length}人</b></div>
       <div><small>手に入れたお金</small><b class="num lv"><span data-count="${set.gold}">${set.gold}</span>G</b></div></div>
+    ${set.stones ? `<div class="note good stone-got">${ico('i_stone', 'm')}<span>${isBoss ? '本番の報酬で転移石を2つ手に入れた！' : '冒険者が転移石を落としていった！'}${set.stones.lost ? `（${set.stones.lost}つは持ちきれなかった）` : ''}<small>転移石 ${set.stones.now}/${E.stoneCap(G)}</small></span></div>` : ''}
     ${ups.map(u => `<div class="note good">${u}</div>`).join('')}
     <h3>活躍した罠・モンスター</h3>
     <div class="dmg">${srcs.length ? srcs.map(([key, x]) => {
@@ -5147,7 +5175,7 @@ function helpSheet() {
     <h3>1日に1つ、行動を選ぶ</h3>
     <ul>
       <li><span style="color:var(--orange)">襲来</span>：無名の冒険者を呼ぶ。撃退するとお金が入り、戦ったモンスターは経験値を得る。突破されても報酬がないだけ。</li>
-      <li><span style="color:var(--lime)">探索</span>：行き先を選ぶと3つの候補が見つかる。その中から1つ持ち帰る。</li>
+      <li><span style="color:var(--lime)">探索</span>：<span class="lv">転移石</span>を1つ使って行き先へ向かう。3つの候補が見つかり、その中から1つ持ち帰る。転移石は最初3つまで持てる（D・POINTで増やせる）。襲来で冒険者が落とすことがあり（4割）、本番を撃退すると2つ、探索者の商人も売っている。</li>
       <li><span style="color:var(--gold)">商人</span>：毎朝10%の確率でやって来て、その日だけ3つの品が並ぶ。来るのはモンスター商人（卵）・罠商人（罠）・探索者（地図・偵察の手紙・お守り）・魔具商人（大工道具・成長の秘薬・弱体の呪符）のどれか。地上の商人をタップしても店に入れる。罠・卵のほか、新しい探索先の地図などの特別な品も買える。</li>
     </ul>
     <h3>本番に勝ったら部屋カード</h3>
@@ -5732,7 +5760,7 @@ function storyPanel() {
     <p>占いによれば、<span class="lv">100日後</span>に伝説の<span class="lv">勇者パーティー</span>が攻略にやってくる。それまでにも10日ごとに、腕利きの冒険者たちが最深部の宝玉を狙ってくる。</p>
     <p>罠とモンスターを集めて育て、ダンジョンを守り抜こう。勇者パーティーを撃退すればストーリークリア。その先は、さらに強い冒険者との終わりなき防衛が待っている。</p>
     <h3>ゲームの流れ</h3>
-    <p>1日に1つ「襲来（お金と経験値）」「探索（3つから1つ持ち帰る）」「商人（たまに来る。その日だけ3つの品）」を選ぶ。強化と配置はいつでも無料・日を使わない。10日ごとの本番で突破されたらゲームオーバー。</p>
+    <p>1日に1つ「襲来（お金と経験値）」「探索（転移石を1つ使い、3つから1つ持ち帰る）」「商人（たまに来る。その日だけ3つの品）」を選ぶ。強化と配置はいつでも無料・日を使わない。10日ごとの本番で突破されたらゲームオーバー。</p>
     <h3>くり返して強くなる</h3>
     <p>ゲームオーバーになると、進んだ日数に応じて<span class="lv">D・POINT</span>が手に入る。タイトルの「D・POINTで強化」で、次のゲームに引き継がれる強化を買える。最初はなかなか100日目まで届かない。何度も挑んで、少しずつダンジョンを強くしよう。</p>
     <h3>案内役</h3>
@@ -5955,10 +5983,11 @@ document.addEventListener('click', ev => {
     case 'unplace': E.unplace(G, +el.dataset.id); refreshHome(); renderSheet(); break;
     case 'raid': { const sp = E.makeDailyParty(G, rng); closeSheet(); wipe(() => { startBattle(sp, false); if (OPT.raidSkip) setTimeout(() => { if (bt && bt.mode === 'battle' && !bt.done) skipBattle(); }, 60); }); break; }
     case 'boss': if (placeable().length || G.rooms.some(r => !r.traps.length && r.mon == null)) openSheet(bossCheckSheet); else goBoss(); break;
-    case 'explore': openSheet(exploreSheet); break;
+    case 'explore': if (E.stonesOf(G) <= 0) { toast(STONE_HOW); break; } openSheet(exploreSheet); break;
     case 'go': {
       const p = E.PLACES.find(x => x.id === el.dataset.p);
       if (!exploreOffer().includes(p)) break;
+      if (!E.useStone(G)) { toast(STONE_HOW); closeSheet(); break; }
       G.pick = E.exploreRoll(G, p.id, rng);
       G.pick.key = `${G.cycle}-${G.day}`;
       SFX.play('item');
@@ -6001,7 +6030,7 @@ document.addEventListener('click', ev => {
     case 'skip': skipBattle(); break;
     case 'btResult': {
       const { res, isBoss } = bt;
-      const set = E.settle(G, res, isBoss);
+      const set = E.settle(G, res, isBoss, rng);
       flow = { res, set, isBoss };
       if (isBoss && !res.breached) {
         G.bossesBeaten++; G.cards = E.drawCards(rng, 3 + E.metaLv(G, 'planner')); G.cardRerolls = E.metaLv(G, 'reroll');
@@ -6100,7 +6129,7 @@ document.addEventListener('click', ev => {
 const TUT_STEPS = [
   { id: 'stage', target: () => $('#stage'), face: 'normal', wait: 'tap', text: 'ここがマスターのダンジョンです。冒険者は上から入ってきて、部屋を順に進み、いちばん奥の<span class="lv">宝玉</span>を狙います。' },
   { id: 'fc', target: () => $('#info .fc'), face: 'worried', wait: 'tap', text: 'これは予告欄。<span class="lv">10日目</span>に強い「本番の冒険者」がやってきます。宝玉まで行かれたらゲームオーバーです！' },
-  { id: 'explore', target: () => $('[data-a=explore]'), face: 'happy', done: () => sheetFn === exploreSheet, text: 'まずは罠とモンスターを集めましょう。<span class="lv">「探索」</span>をタップしてください。' },
+  { id: 'explore', target: () => $('[data-a=explore]'), face: 'happy', done: () => sheetFn === exploreSheet, text: 'まずは罠とモンスターを集めましょう。<span class="lv">「探索」</span>をタップしてください。探索には<span class="lv">転移石</span>を1つ使います（いまは3つ）。' },
   { id: 'go', target: () => $('#sheet-root .areas'), done: () => sheetFn === pickSheet, text: '行き先を1つ選んでください。場所によって見つかるものが違います。' },
   { id: 'take', target: () => $('#sheet-root .cards'), done: () => !G.pick, text: '見つけた中から<span class="lv">1つだけ</span>持ち帰れます。★が多いほど強いですよ。' },
   { id: 'next1', target: () => $('#sheet-root [data-a=nextday]'), face: 'happy', done: () => G.day >= 2, text: '手に入れました！ 1日に行動できるのは1回だけ。<span class="lv">「次の日へ」</span>で2日目に進みます。' },

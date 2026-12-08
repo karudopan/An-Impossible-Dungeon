@@ -604,6 +604,51 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .cut-tr i { font-size: 12px; padding: 1px 6px; }
 .ptrait { align-items: flex-start; }
 .pt-badge { flex: none; min-width: 5.5em; text-align: center; font-size: 12px; padding: 3px 6px; color: var(--white); background: linear-gradient(#8e2a44, #5d1e34); box-shadow: 0 0 0 2px var(--rim); }
+
+/* モンスター・罠の選択画面 */
+.pk-search input { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; color: var(--white); background: #12131d; border: 0; padding: 9px 12px; box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px #3d4a6b; margin: 2px; }
+.pk-search input:focus { outline: none; box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px var(--gold); }
+.pk-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pk-bar select { font: inherit; font-size: 12px; color: var(--white); background: #1d2136; border: 0; padding: 5px 6px; box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px #3d4a6b; margin: 2px; max-width: 46%; }
+.pk-count { margin-left: auto; font-size: 12px; color: var(--silver); }
+.pk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; padding: 2px; }
+.pk-card { position: relative; font: inherit; color: var(--white); border: 0; padding: 6px 3px 6px; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0;
+  background: linear-gradient(180deg, #2b3150, #20253b); box-shadow: 0 0 0 2px var(--rim), inset 0 2px 0 #3a4466; cursor: pointer; }
+.pk-card.r2 { box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px #2f6aa8; }
+.pk-card.r3 { box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px #b05a98; background: linear-gradient(180deg, #3a2a4c, #22203b); }
+.pk-card.placed { background: linear-gradient(180deg, #24293f, #1a1d2e); }
+.pk-card.on { box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px var(--gold), 0 0 10px rgba(255,205,117,.6); transform: translateY(-2px); }
+.pk-card:active { transform: translateY(1px); }
+.pk-top { width: 100%; display: flex; justify-content: space-between; padding: 0 3px; font-size: 10px; line-height: 1.2; }
+.pk-rk { color: var(--gold); letter-spacing: -1px; }
+.pk-card.r2 .pk-rk { color: #73eff7; } .pk-card.r3 .pk-rk { color: #ff8ad8; }
+.pk-lv { color: var(--silver); }
+.pk-name { font-size: 11px; line-height: 1.25; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk-sub { font-size: 10px; color: #ffc0da; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk-room, .pk-new, .pk-n { position: absolute; font-size: 9px; padding: 0 3px; box-shadow: 0 0 0 1px var(--rim); }
+.pk-room { left: -2px; top: 16px; color: var(--ink); background: var(--cyan); }
+.pk-room.here { background: var(--gold); }
+.pk-new { right: -2px; top: 16px; color: var(--ink); background: var(--lime); }
+.pk-n { right: -2px; bottom: 26px; color: var(--white); background: var(--plum); }
+.pk-detail { position: sticky; bottom: -18px; z-index: 4; margin: 4px -6px -6px; padding: 10px 12px 14px; display: flex; flex-direction: column; gap: 6px;
+  background: linear-gradient(180deg, #2d3557, #1d2136); box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px var(--gold), 0 -8px 16px rgba(0,0,0,.45); }
+.pk-detail.empty { position: static; box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px #3d4a6b; color: var(--silver); font-size: 12px; text-align: center; margin: 4px 2px; }
+.scrim.enter .pk-detail, .pk-detail { animation: rowIn .2s ease-out both; }
+.pk-d-top { display: flex; gap: 10px; align-items: flex-start; }
+.pk-d-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pk-d-main b { font-weight: 400; font-size: 15px; }
+.pk-stats { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--silver); }
+.pk-stats b { font-weight: 400; color: var(--white); font-size: 14px; }
+.pk-stats em { font-style: normal; font-size: 11px; margin-left: 3px; }
+.pk-stats em.up { color: var(--lime); } .pk-stats em.down { color: var(--red); }
+.pk-x { width: 28px; height: 28px; font-size: 14px; flex: none; }
+.pk-trait, .pk-desc { font-size: 12px; color: var(--silver); line-height: 1.5; }
+.pk-acts { display: flex; gap: 6px; }
+.pk-acts .pb { flex: 1; padding: 7px 6px 9px; font-size: 13px; }
+.pk-rooms { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.pk-rooms small { color: var(--silver); font-size: 11px; margin-right: 2px; }
+.pk-rooms .pb { min-width: 34px; padding: 5px 6px 7px; font-size: 13px; }
+.tabs:has(> :nth-child(3)) { grid-template-columns: 1fr 1fr 1fr; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
   .talk-msg .tx span { opacity: 1; }
@@ -3720,14 +3765,16 @@ function roomSheet(i) {
       const id = r.traps[k];
       trapRows.push(id != null
         ? itemRow(E.getItem(G, id), `<button class="pb" data-a="unplace" data-id="${id}">外す</button>`)
-        : '<div class="row"><span class="slot-empty"></span><div class="row-main"><span>罠の空き枠</span></div></div>');
+        : `<div class="row"><span class="slot-empty"></span><div class="row-main"><span>罠の空き枠</span></div><button class="pb gold" data-a="pkOpen" data-k="trap" data-i="${i}">選ぶ</button></div>`);
     }
     const monRow = r.mon != null
-      ? itemRow(E.getItem(G, r.mon), `<button class="pb" data-a="unplace" data-id="${r.mon}">外す</button>`)
-      : '<div class="row"><span class="slot-empty" style="border-radius:50%"></span><div class="row-main"><span>モンスターの空き枠</span></div></div>';
+      ? itemRow(E.getItem(G, r.mon), `<div class="rbtns"><button class="pb green" data-a="pkOpen" data-k="mon" data-i="${i}">入替</button><button class="pb" data-a="unplace" data-id="${r.mon}">外す</button></div>`)
+      : `<div class="row"><span class="slot-empty" style="border-radius:50%"></span><div class="row-main"><span>モンスターの空き枠</span></div><button class="pb gold" data-a="pkOpen" data-k="mon" data-i="${i}">選ぶ</button></div>`;
     const fits = it => it.kind === 'trap' ? r.trapSlots > 0 : !r.noMon;
     const weakest = () => r.traps.map(id => E.getItem(G, id)).sort((a2, b2) => itemPower(a2) - itemPower(b2))[0];
-    const inv = sortItems(E.inventory(G)).filter(fits).map(it => {
+    // 手持ちのうち、新しいもの・強いものを4つだけ。全部は選択画面で
+    const invAll = E.inventory(G).filter(fits).sort((a2, b2) => (b2.isNew ? 1 : 0) - (a2.isNew ? 1 : 0) || pkPower(b2) - pkPower(a2));
+    const inv = invAll.slice(0, 4).map(it => {
       const full = it.kind === 'trap' ? r.traps.length >= r.trapSlots : r.mon != null;
       const btn = !full ? `<button class="pb gold" data-a="place" data-id="${it.id}" data-i="${i}">置く</button>`
         : `<button class="pb green" data-a="swap" data-id="${it.id}" data-i="${i}" title="${it.kind === 'trap' ? itemDef(weakest()).name : itemDef(E.getItem(G, r.mon)).name}と入れ替え">入替</button>`;
@@ -3738,16 +3785,147 @@ function roomSheet(i) {
       <p class="sub">${RT.desc}</p>
       ${r.trapSlots ? `<h3>罠 ${r.traps.length}/${r.trapSlots}</h3><div class="list">${trapRows.join('')}</div>` : '<p class="sub">この部屋には罠を置けない。</p>'}
       ${r.noMon ? '<p class="sub">この部屋にはモンスターを置けない。</p>' : `<h3>モンスター ${r.mon != null ? 1 : 0}/1</h3><div class="list">${monRow}</div>`}
-      <h3>手持ち（この部屋に置けるもの）</h3>${filterBar('room')}<div class="list">${inv || '<p class="sub">置けるものがない。ほかの部屋から外すか、探索で手に入れよう。「入替」で今あるものと交換できる。</p>'}</div>
+      <h3>手持ちのおすすめ（${invAll.length}個中）</h3><div class="list">${inv || '<p class="sub">置ける手持ちがない。下のボタンから、ほかの部屋のものと入れ替えることもできる。</p>'}</div>
+      <div class="btns">${r.noMon ? '' : `<button class="pb" data-a="pkOpen" data-k="mon" data-i="${i}"><span>モンスターを選ぶ（${G.items.filter(x => x.kind === 'mon').length}）</span></button>`}${r.trapSlots ? `<button class="pb" data-a="pkOpen" data-k="trap" data-i="${i}"><span>罠を選ぶ（${G.items.filter(x => x.kind === 'trap').length}）</span></button>` : ''}</div>
       <button class="pb wide" data-a="close">閉じる</button>`;
   };
   fn.room = i;
   return fn;
 }
+
+// ---------- モンスター・罠の選択画面（たくさん持っていても選びやすい） ----------
+// flow.pk = { kind, room, status, ranks, sort, q, place, group, sel }
+const PK_SORTS = { power: '強い順', lv: 'Lv順', rank: '★順', hp: 'HP順', atk: '攻撃順', new: '新しい順', name: '名前順' };
+function pkInit(kind, room) {
+  const old = flow.pk || {};
+  flow.pk = { kind, room, status: room != null ? 'bag' : 'all', ranks: old.ranks || [1, 2, 3], sort: old.sort || 'power', q: '', place: old.place || '', group: !!old.group, sel: null, sellAsk: null };
+}
+const trapScore = it => { const T = E.TRAPS[it.type], d = E.trapDmg(it.type, it.lv); return Math.round((T.percent ? d * 2.5 : d) * (T.target === 'all' ? 2.6 : T.target === 'multi' ? (T.shots || 1) * 0.9 : T.target === 'front2' || T.target === 'back2' ? 1.8 : 1)); };
+const pkPower = it => it.kind === 'trap' ? trapScore(it) : (st => Math.round(st.hp * st.atk / 10))(E.itemStats(it));
+function pkList() {
+  const P = flow.pk, q = P.q.trim().toLowerCase();
+  let list = G.items.filter(it => it.kind === P.kind);
+  if (P.status === 'bag') list = list.filter(it => E.roomOf(G, it.id) < 0);
+  else if (P.status === 'placed') list = list.filter(it => E.roomOf(G, it.id) >= 0);
+  list = list.filter(it => P.ranks.includes(itemDef(it).rank));
+  if (P.place) list = list.filter(it => itemDef(it).place === P.place);
+  if (q) list = list.filter(it => { const d = itemDef(it), T = it.kind === 'mon' ? E.traitOf(it) : {}; return [d.name, d.desc, T.name || '', T.desc || ''].join(' ').toLowerCase().includes(q); });
+  const st = it => (it.kind === 'mon' ? E.itemStats(it) : { hp: 0, atk: E.trapDmg(it.type, it.lv) });
+  const key = { power: it => -pkPower(it), lv: it => -it.lv, rank: it => -itemDef(it).rank * 1e6 - pkPower(it), hp: it => -st(it).hp, atk: it => -st(it).atk, new: it => -it.id, name: () => 0 }[P.sort];
+  list.sort((a, b) => P.sort === 'name' ? itemDef(a).name.localeCompare(itemDef(b).name, 'ja') || b.lv - a.lv : key(a) - key(b) || b.id - a.id);
+  if (P.group) {
+    const seen = new Map();
+    for (const it of list) { if (!seen.has(it.type)) seen.set(it.type, { it, n: 0 }); seen.get(it.type).n++; }
+    return [...seen.values()];
+  }
+  return list.map(it => ({ it, n: 1 }));
+}
+function pkCard({ it, n }) {
+  const d = itemDef(it), r = E.roomOf(G, it.id), P = flow.pk, T = it.kind === 'mon' ? E.traitOf(it) : null;
+  const here = P.room != null && r === P.room;
+  return `<button class="pk-card r${d.rank} ${P.sel === it.id ? 'on' : ''} ${r >= 0 ? 'placed' : ''}" data-a="pkSel" data-id="${it.id}" aria-label="${d.name} Lv${it.lv}">
+    <span class="pk-top"><span class="pk-rk">${'★'.repeat(d.rank)}</span><span class="pk-lv num">Lv${it.lv}</span></span>
+    ${ico(itemKey(it))}
+    <span class="pk-name">${d.name}</span>
+    <span class="pk-sub">${T && T.name ? T.name : `戦力${pkPower(it)}`}</span>
+    ${r >= 0 ? `<span class="pk-room ${here ? 'here' : ''}">${here ? 'ここ' : '部屋' + (r + 1)}</span>` : ''}${it.isNew ? '<span class="pk-new">NEW</span>' : ''}${n > 1 ? `<span class="pk-n">×${n}</span>` : ''}
+  </button>`;
+}
+function pkGridHTML() {
+  const list = pkList();
+  return list.length ? list.map(pkCard).join('') : '<p class="sub" style="grid-column:1/-1">条件に合うものがない。絞り込みをゆるめてみよう。</p>';
+}
+function pkCountText() { const all = G.items.filter(it => it.kind === flow.pk.kind).length; return `${pkList().reduce((a, g) => a + g.n, 0)} / ${all}${flow.pk.kind === 'mon' ? '体' : '個'}`; }
+function refreshPkGrid() { const g = $('#pk-grid'), c = $('#pk-count'); if (g) g.innerHTML = pkGridHTML(); if (c) c.textContent = pkCountText(); }
+// 選んだものの詳しい情報と操作
+function pkDetail() {
+  const P = flow.pk, it = P.sel != null && E.getItem(G, P.sel);
+  if (!it || it.kind !== P.kind) return `<div class="pk-detail empty">${P.kind === 'mon' ? 'モンスター' : '罠'}をタップすると、くわしい情報と操作が出る</div>`;
+  const d = itemDef(it), r = E.roomOf(G, it.id), room = P.room != null ? G.rooms[P.room] : null;
+  const pl = E.PLACES.find(x => x.id === d.place);
+  const diff = (a, b) => (a === b ? '' : `<em class="${a > b ? 'up' : 'down'}">${a > b ? '+' : ''}${a - b}</em>`);
+  let stats, cmpWith = null;
+  if (room) cmpWith = it.kind === 'mon' ? (room.mon != null && room.mon !== it.id ? E.getItem(G, room.mon) : null)
+    : (room.traps.length >= room.trapSlots && !room.traps.includes(it.id) ? room.traps.map(t => E.getItem(G, t)).sort((a, b) => pkPower(a) - pkPower(b))[0] : null);
+  if (it.kind === 'mon') {
+    const st = E.itemStats(it), c = cmpWith && E.itemStats(cmpWith);
+    stats = `<span>HP <b class="num">${st.hp}</b>${c ? diff(st.hp, c.hp) : ''}</span><span>攻撃 <b class="num">${st.atk}</b>${c ? diff(st.atk, c.atk) : ''}</span>`;
+  } else {
+    const dm = E.trapDmg(it.type, it.lv), pc = E.TRAPS[it.type].percent ? '%' : '';
+    stats = `<span>ダメージ <b class="num">${dm}${pc}</b>${cmpWith && !E.TRAPS[cmpWith.type].percent === !pc ? diff(dm, E.trapDmg(cmpWith.type, cmpWith.lv)) : ''}</span>`;
+  }
+  stats += `<span>戦力 <b class="num">${pkPower(it)}</b>${cmpWith ? diff(pkPower(it), pkPower(cmpWith)) : ''}</span>`;
+  const T = it.kind === 'mon' ? E.traitOf(it) : null;
+  const cost = E.upgradeCost(it.lv, G);
+  // 置く・入れ替え・移動
+  let main = '';
+  if (room) {
+    const fits = it.kind === 'mon' ? !room.noMon : room.trapSlots > 0;
+    if (!fits) main = `<button class="pb wide" disabled><span>この部屋には置けない</span></button>`;
+    else if (r === P.room) main = `<button class="pb wide" data-a="pkUnplace"><span>この部屋から外す</span></button>`;
+    else {
+      const full = it.kind === 'mon' ? room.mon != null : room.traps.length >= room.trapSlots;
+      const label = !full ? (r >= 0 ? `部屋${r + 1}から移動して置く` : 'この部屋に置く') : `${itemDef(cmpWith).name}と入れ替える${r >= 0 ? `（部屋${r + 1}と交換）` : ''}`;
+      main = `<button class="pb gold wide cta" data-a="pkPlace"><span>${label}</span></button>`;
+    }
+  } else {
+    const rooms = G.rooms.map((rm, k) => ({ rm, k })).filter(({ rm }) => it.kind === 'mon' ? !rm.noMon : rm.trapSlots > 0);
+    main = `<div class="pk-rooms"><small>置く部屋</small>${rooms.map(({ rm, k }) => `<button class="pb ${r === k ? 'on' : ''}" data-a="pkTo" data-i="${k}" title="${E.roomType(rm).name}">${k + 1}</button>`).join('')}${r >= 0 ? '<button class="pb" data-a="pkUnplace">外す</button>' : ''}</div>`;
+  }
+  const sell = P.sellAsk === it.id ? `<button class="pb red" data-a="pkSell">${E.sellValue(it)}Gで売る</button>` : `<button class="pb" data-a="pkSellAsk">売る</button>`;
+  return `<div class="pk-detail">
+    <div class="pk-d-top">${ico(itemKey(it), 'l')}<div class="pk-d-main"><b>${stars(d.rank)} ${d.name} <span class="lv">Lv${it.lv}</span>${it.isNew ? ' <span class="newb">NEW</span>' : ''}</b>
+      <span class="pk-stats">${stats}</span>
+      <span class="sub">${r >= 0 ? `部屋${r + 1}（${E.roomType(G.rooms[r]).name}）に配置中` : '手持ち'}${pl ? `・${pl.name}で見つかる` : ''}${cmpWith ? `・比べる相手：${itemDef(cmpWith).name} Lv${cmpWith.lv}` : ''}</span></div>
+      <button class="pb sq pk-x" data-a="pkSel" data-id="${it.id}" aria-label="選択をやめる">×</button></div>
+    ${T && T.name ? `<div class="pk-trait"><span class="trait">${T.name}</span> ${T.desc}</div>` : ''}
+    <div class="pk-desc">${d.desc}</div>
+    ${main}
+    <div class="pk-acts"><button class="pb gold" data-a="pkUp" ${G.gold < cost ? 'disabled' : ''}><span>強化 Lv${it.lv + 1}（${cost}G）</span></button>${sell}</div>
+  </div>`;
+}
+function pickerSheet() {
+  const P = flow.pk, room = P.room != null ? G.rooms[P.room] : null;
+  const chip = (a, v, label, on) => `<button class="chip ${on ? 'on' : ''}" data-a="${a}" data-v="${v}">${label}</button>`;
+  const places = [...new Set(G.items.filter(it => it.kind === P.kind).map(it => itemDef(it).place))].map(id => E.PLACES.find(x => x.id === id)).filter(Boolean);
+  const title = room ? `部屋${P.room + 1}に置く${P.kind === 'mon' ? 'モンスター' : '罠'}` : 'モンスター・罠の一覧';
+  return `<h2>${title}</h2>
+    <div class="tabs"><button class="tab ${P.kind === 'mon' ? 'on' : ''}" data-a="pkKind" data-v="mon">モンスター <span class="num">${G.items.filter(i => i.kind === 'mon').length}</span></button><button class="tab ${P.kind === 'trap' ? 'on' : ''}" data-a="pkKind" data-v="trap">罠 <span class="num">${G.items.filter(i => i.kind === 'trap').length}</span></button></div>
+    <div class="pk-search"><input id="pk-q" type="search" placeholder="名前・特性・得意で探す（例：毒、先頭、盗賊）" value="${esc(P.q)}" autocomplete="off"></div>
+    <div class="chips">${chip('pkStatus', 'all', 'すべて', P.status === 'all')}${chip('pkStatus', 'bag', '手持ち', P.status === 'bag')}${chip('pkStatus', 'placed', '配置中', P.status === 'placed')}
+      <span class="chip-sep"></span>${[1, 2, 3].map(k => chip('pkRank', k, '★'.repeat(k), P.ranks.includes(k))).join('')}</div>
+    <div class="pk-bar"><select id="pk-sort" aria-label="並べ替え">${Object.entries(PK_SORTS).filter(([k]) => P.kind === 'mon' || (k !== 'hp')).map(([k, v]) => `<option value="${k}" ${P.sort === k ? 'selected' : ''}>${k === 'atk' && P.kind === 'trap' ? 'ダメージ順' : v}</option>`).join('')}</select>
+      <select id="pk-place" aria-label="探索先"><option value="">すべての探索先</option>${places.map(pl => `<option value="${pl.id}" ${P.place === pl.id ? 'selected' : ''}>${pl.name}</option>`).join('')}</select>
+      ${chip('pkGroup', 1, '種類でまとめる', P.group)}<span class="pk-count num" id="pk-count">${pkCountText()}</span></div>
+    <div class="pk-grid" id="pk-grid">${pkGridHTML()}</div>
+    ${pkDetail()}
+    <button class="pb wide" data-a="pkBack">${room ? `部屋${P.room + 1}に戻る` : '戻る'}</button>`;
+}
+function pkBack() {
+  const P = flow.pk;
+  if (P.room != null) { sheetFn = roomSheet(P.room); renderSheet(); }
+  else { flow.bagTab = 'rooms'; openSheet(bagSheet); }
+}
+// 選んだものを部屋 ri に置く（いっぱいなら入れ替え。別の部屋にあったものは交換）
+function pkPlaceTo(id, ri) {
+  const it = E.getItem(G, id), room = G.rooms[ri];
+  if (!it || !room) return false;
+  const from = E.roomOf(G, id);
+  if (from === ri) return false;
+  let out = null;
+  if (it.kind === 'mon') { if (room.noMon) return false; if (room.mon != null) out = room.mon; }
+  else { if (!room.trapSlots) return false; if (room.traps.length >= room.trapSlots) out = room.traps.map(t => E.getItem(G, t)).sort((a, b) => pkPower(a) - pkPower(b))[0].id; }
+  E.unplace(G, id);
+  if (out != null) E.unplace(G, out);
+  const ok = E.place(G, id, ri);
+  if (out != null && from >= 0) E.place(G, out, from);
+  if (ok) it.isNew = false;
+  return ok;
+}
 // 編成：部屋一覧と手持ち
 function bagSheet() {
   const tab = flow.bagTab || (E.inventory(G).length ? 'bag' : 'rooms');
-  const tabs = `<div class="tabs"><button class="tab ${tab === 'rooms' ? 'on' : ''}" data-a="bagTab" data-v="rooms">部屋一覧</button><button class="tab ${tab === 'bag' ? 'on' : ''}" data-a="bagTab" data-v="bag">手持ち <span class="num">${E.inventory(G).length}</span></button></div>`;
+  const tabs = `<div class="tabs"><button class="tab ${tab === 'rooms' ? 'on' : ''}" data-a="bagTab" data-v="rooms">部屋一覧</button><button class="tab ${tab === 'bag' ? 'on' : ''}" data-a="bagTab" data-v="bag">手持ち <span class="num">${E.inventory(G).length}</span></button><button class="tab" data-a="pkOpen" data-k="mon">一覧 <span class="num">${G.items.length}</span></button></div>`;
   const auto = `<button class="pb green wide" data-a="autoPlace"><span>おまかせ配置<br><span style="font-size:11px;opacity:.85">模擬戦で${revealed() ? '本番の冒険者' : '本番と同じ人数・強さの冒険者'}に強い並びを探す</span></span></button>`;
   let body;
   if (tab === 'rooms') {
@@ -4815,6 +4993,19 @@ document.addEventListener('click', ev => {
     case 'tutNext': if (TUT.on && TUT_STEPS[TUT.i].wait === 'tap' && performance.now() - TUT.shownAt > 250) nextTut(); break;
     case 'tutSkip': endTutorial(true); break;
     case 'tutAgain': if (!flow.tutAsk) { flow.tutAsk = true; renderSheet(); break; } flow.tutAsk = false; flow.tutForce = true; closeSheet(); restart(); break;
+    case 'pkOpen': { const ri = el.dataset.i != null ? +el.dataset.i : null; pkInit(el.dataset.k, ri); if (ri != null) focusRoom(ri); sheetFn = pickerSheet; renderSheet(); { const sh = $('#sheet-root .sheet'); if (sh) sh.scrollTop = 0; } break; }
+    case 'pkKind': flow.pk.kind = el.dataset.v; flow.pk.sel = null; flow.pk.place = ''; renderSheet(); break;
+    case 'pkStatus': flow.pk.status = el.dataset.v; renderSheet(); break;
+    case 'pkRank': { const k = +el.dataset.v, R = flow.pk.ranks; flow.pk.ranks = R.includes(k) ? (R.length > 1 ? R.filter(x => x !== k) : R) : R.concat(k); renderSheet(); break; }
+    case 'pkGroup': flow.pk.group = !flow.pk.group; renderSheet(); break;
+    case 'pkSel': { const id = +el.dataset.id; flow.pk.sel = flow.pk.sel === id ? null : id; flow.pk.sellAsk = null; renderSheet(); if (flow.pk.sel != null) { const d = $('#sheet-root .pk-detail'); if (d && d.getBoundingClientRect().top > innerHeight - 120) d.scrollIntoView({ block: 'end' }); } break; }
+    case 'pkPlace': { const P = flow.pk; if (P.sel != null && pkPlaceTo(P.sel, P.room)) { SFX.play('item'); buzz(10); toast(`${itemDef(E.getItem(G, P.sel)).name}を部屋${P.room + 1}に置いた`); refreshHome(); pkBack(); } break; }
+    case 'pkTo': { const P = flow.pk, ri = +el.dataset.i; if (P.sel != null && pkPlaceTo(P.sel, ri)) { SFX.play('item'); toast(`部屋${ri + 1}に置いた`); refreshHome(); renderSheet(); } break; }
+    case 'pkUnplace': { const P = flow.pk; if (P.sel != null) { E.unplace(G, P.sel); refreshHome(); renderSheet(); } break; }
+    case 'pkUp': { const P = flow.pk; if (P.sel != null && E.upgrade(G, P.sel)) { SFX.play('levelup'); refreshHome(); renderSheet(); } break; }
+    case 'pkSellAsk': flow.pk.sellAsk = flow.pk.sel; renderSheet(); break;
+    case 'pkSell': { const P = flow.pk, it = P.sel != null && E.getItem(G, P.sel); if (!it) break; const nm = itemDef(it).name, g = E.sell(G, it.id); P.sel = null; P.sellAsk = null; toast(`${nm}を${g}Gで売った`); refreshHome(); renderSheet(); break; }
+    case 'pkBack': pkBack(); break;
     case 'fKind': listFilter.kind = el.dataset.v; renderSheet(); break;
     case 'fSort': listFilter.sort = el.dataset.v; renderSheet(); break;
     case 'bagTab': flow.bagTab = el.dataset.v; flow.sellAsk = null; renderSheet(); break;
@@ -5072,6 +5263,15 @@ function tutTick() {
   }
   renderTut();
 }
+// 選択画面の検索・並べ替え（入力中は一覧だけを描き直す）
+document.addEventListener('input', ev => {
+  if (ev.target.id === 'pk-q' && flow.pk) { flow.pk.q = ev.target.value; refreshPkGrid(); }
+});
+document.addEventListener('change', ev => {
+  if (!flow.pk) return;
+  if (ev.target.id === 'pk-sort') { flow.pk.sort = ev.target.value; refreshPkGrid(); }
+  if (ev.target.id === 'pk-place') { flow.pk.place = ev.target.value; refreshPkGrid(); }
+});
 // ---------- キーボード操作（パソコン） ----------
 document.addEventListener('keydown', ev => {
   if (ev.ctrlKey || ev.metaKey || ev.altKey) return;

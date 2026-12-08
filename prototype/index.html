@@ -1058,6 +1058,11 @@ const Engine = (() => {
     paladin: { name: '聖騎士', ch: '聖', hp: [38, 10], atk: [3, 1.2], cover: 0.7, from: 4, desc: '1人をねらう罠から仲間をかばう（受けるダメージ3割減）。いつも列の先頭' },
     ninja: { name: '忍者', ch: '忍', hp: [20, 5], atk: [4, 1.6], dodge: 0.3, from: 5, desc: '罠とモンスターの攻撃を3割の確率でかわす' },
     bard: { name: '吟遊詩人', ch: '詩', hp: [22, 6], atk: [2, 0.9], song: 0.2, from: 6, desc: '生きている間、仲間の反撃+20%。眠った仲間を次の部屋で起こす' },
+    // 200日目の魔王軍・300日目の覚醒勇者パーティー（本番だけに出る）
+    maou: { name: '魔王', ch: '魔', hp: [70, 18], atk: [10, 3.2], brave: true, terror: 0.25, selfheal: 0.08, boss: true, desc: '罠のダメージを3割減らす。生きている間、モンスターの攻撃-25%。部屋に入るたびHPが8%回復' },
+    blackknight: { name: '暗黒騎士', ch: '暗', hp: [44, 12], atk: [6, 2.4], brave: true, boss: true, desc: '魔王軍の騎士。罠のダメージを3割減らす' },
+    darkmage: { name: '闇の魔導士', ch: '闇', hp: [22, 6], atk: [8, 3], detect: 0.25, boss: true, desc: '攻撃力が高い。闇の魔法で罠を封じる（見破るのと同じ）' },
+    ahero: { name: '覚醒勇者', ch: '覚', hp: [60, 15], atk: [9, 3.2], heal: [4, 2], brave: true, aura: 0.15, boss: true, desc: '真の力に目覚めた勇者。罠のダメージを3割減らし、仲間を回復する。生きている間、仲間全員の罠のダメージ-15%' },
   };
   // 本番の冒険者の性質（3周目から1つ、7周目から2つ、11周目から3つ）
   const PARTY_TRAITS = {
@@ -1072,7 +1077,7 @@ const Engine = (() => {
     fearless: { name: '怖いもの知らず', desc: '威圧が効かず、叫び・咆哮のダメージ半分', hint: '' },
     revenge: { name: '執念', desc: '仲間が倒れるたび、残りの反撃+15%', hint: '一人ずつより、まとめて削ろう' },
   };
-  const ADV_ORDER = ['paladin', 'hero', 'warrior', 'ninja', 'thief', 'mage', 'bard', 'archer', 'priest'];
+  const ADV_ORDER = ['paladin', 'blackknight', 'ahero', 'hero', 'maou', 'warrior', 'ninja', 'thief', 'mage', 'darkmage', 'bard', 'archer', 'priest'];
   const byOrder = (a, b) => ADV_ORDER.indexOf(a.cls) - ADV_ORDER.indexOf(b.cls);
   const PLACES = [
     {"id": "forest", "name": "森", "desc": "木漏れ日の森。動物や植物の魔物が多い", "tier": 1, "unlock": 1, "table": [["trap", "thorn", 10], ["trap", "log", 10], ["trap", "beehive", 10], ["trap", "snare", 10], ["trap", "acorn", 10], ["trap", "sleepshroom", 3], ["trap", "fallentree", 3], ["trap", "whipvine", 3], ["trap", "oldroot", 0.4], ["mon", "slime", 10], ["mon", "goblin", 10], ["mon", "wolf", 10], ["mon", "bat", 10], ["mon", "kinoko", 10], ["mon", "mandrake", 3], ["mon", "grizzly", 3], ["mon", "hornet", 3], ["mon", "treant", 0.4]]},
@@ -1086,6 +1091,51 @@ const Engine = (() => {
     {"id": "ruins", "name": "古代遺跡", "desc": "砂に埋もれた遺跡。古代の兵器が残る", "tier": 3, "unlock": 99, "table": [["trap", "stonearrow", 10], ["trap", "sandpit", 10], ["trap", "boulder", 10], ["trap", "tablet", 10], ["trap", "scarabnest", 10], ["trap", "laser", 3], ["trap", "bladecorridor", 3], ["trap", "crushceiling", 3], ["trap", "ancienteye", 0.4], ["mon", "stonesoldier", 10], ["mon", "scarab", 10], ["mon", "mummycat", 10], ["mon", "sandsnake", 10], ["mon", "guardianorb", 10], ["mon", "sphinx", 3], ["mon", "ancientweapon", 3], ["mon", "pharaoh", 3], ["mon", "titan", 0.4], ["gold", 100, 6]], "map": true},
     {"id": "dragonnest", "name": "竜の巣", "desc": "竜が眠る山頂の巣。強力な竜族", "tier": 3, "unlock": 99, "table": [["trap", "scalefloor", 10], ["trap", "bonestake", 10], ["trap", "gempile", 10], ["trap", "breathvent", 10], ["trap", "scalearrow", 10], ["trap", "dragontail", 3], ["trap", "goldslide", 3], ["trap", "roar", 3], ["trap", "kingflame", 0.4], ["mon", "dragon", 10], ["mon", "dragonegg", 10], ["mon", "dragonfly", 10], ["mon", "dragonewt", 10], ["mon", "gemlizard", 10], ["mon", "wyvern", 3], ["mon", "earthdragon", 3], ["mon", "dragonzombie", 3], ["mon", "dragonking", 0.4], ["gold", 150, 6]], "map": true},
   ];
+
+  // ---- 節目（100・200・300日）を越えると地図が買える探索先。★★と★★★だけが見つかる ----
+  // 既存の種を元に、能力を1つ足した新しい種（絵は色を変えて使う）。足した分だけ元の値を少し下げる
+  const NEW_SPECIES = [
+    // place, kind, id, 元, 名前, 足す能力, 説明に足す文
+    ['abyssgate', 'trap', 'soulchain', 'vine', '魂の鎖', { weaken: true }, '力を吸い取る'],
+    ['abyssgate', 'trap', 'demonmaw', 'pit', '魔獣の顎', { vuln: true }, '鎧を溶かし、受けるダメージを増やす'],
+    ['abyssgate', 'trap', 'abyssrift', 'hellgate', '深淵の裂け目', { healcut: true }, '僧侶の回復を弱める'],
+    ['abyssgate', 'mon', 'abysshound', 'grizzly', '魔界の番犬', { berserk: true }, 'HPが半分を切ると攻撃1.6倍'],
+    ['abyssgate', 'mon', 'archimp', 'banshee', '上級悪魔', { thorns: 0.3 }, '反撃の3割を返す'],
+    ['abyssgate', 'mon', 'archdemon', 'lich', '大悪魔', { guard: true }, '最初の反撃を半分にする'],
+    ['demoncastle', 'trap', 'blackflame', 'acid', '黒炎の床', { poison: true }, '毒にする'],
+    ['demoncastle', 'trap', 'execblade', 'blade', '処刑台の刃', { execute: 0.12 }, '弱った相手にとどめを刺す'],
+    ['demoncastle', 'trap', 'doomclock', 'gpendulum', '終焉の時計', { sleep: true }, '当たった相手を眠らせる'],
+    ['demoncastle', 'mon', 'stonegargoyle', 'sphinx', '石像の魔物', { armor: 0.25 }, '受けるダメージを減らす'],
+    ['demoncastle', 'mon', 'shadowlord', 'mummy', '影の騎士', { crit: 0.25 }, 'ときどき会心の一撃'],
+    ['demoncastle', 'mon', 'demongeneral', 'titan', '魔将軍', { execute: 0.25 }, '弱った相手にとどめを刺す'],
+    ['skytemple', 'trap', 'holylight', 'laser', '聖なる光', { undetectable: true }, '盗賊に見破られない'],
+    ['skytemple', 'trap', 'angelfeather', 'dragontail', '天使の羽根', { sleep: true }, '当たった相手を眠らせる'],
+    ['skytemple', 'trap', 'judgment', 'kingflame', '天罰', { vuln: true }, '受けるダメージを増やす'],
+    ['skytemple', 'mon', 'valkyrie', 'wyvern', 'ワルキューレ', { opener: true }, '最初のターンの攻撃2倍'],
+    ['skytemple', 'mon', 'skygolem', 'earthdragon', '天空のゴーレム', { mend: true }, 'HPが半分を切ると1度だけ大きく回復'],
+    ['skytemple', 'mon', 'seraph', 'dragonking', 'セラフ', { revive: true }, '倒されても1度だけ起き上がる'],
+  ];
+  const SPECIES_SKIN = {}; // 新しい種 → 元の種（絵の色替え用）
+  for (const [place, kind, id, base, name, add, note] of NEW_SPECIES) {
+    const D = kind === 'trap' ? TRAPS : MONSTERS, b = D[base];
+    if (!b || D[id]) continue;
+    const n = { ...b, ...add, name, ch: name[0], place };
+    if (kind === 'trap') { n.base = +(b.base * 0.9).toFixed(1); n.grow = +(b.grow * 0.9).toFixed(1); }
+    else { n.hp = +(b.hp * 0.92).toFixed(1); n.atk = +(b.atk * 0.92).toFixed(1); }
+    n.desc = b.desc.replace(/（得意：/, `。${note}（得意：`);
+    if (n.desc === b.desc) n.desc = b.desc + '。' + note;
+    D[id] = n; SPECIES_SKIN[id] = { base, place };
+  }
+  const NEW_PLACES = [
+    { id: 'abyssgate', name: '魔界の門', desc: '勇者を退けたダンジョンにだけ開く、魔界への門', req: 100 },
+    { id: 'demoncastle', name: '魔王城', desc: '魔王を退けた者だけが入れる、主のいない城', req: 200 },
+    { id: 'skytemple', name: '天空の神殿', desc: '覚醒勇者を退けた先に現れる、雲の上の神殿', req: 300 },
+  ];
+  for (const np of NEW_PLACES) {
+    const table = NEW_SPECIES.filter(x => x[0] === np.id).map(([, kind, id]) => [kind, id, (kind === 'trap' ? TRAPS : MONSTERS)[id].rank === 3 ? 1.2 : 10]);
+    table.push(['gold', 120 + np.req, 5]);
+    PLACES.push({ ...np, tier: 4, unlock: 99, map: true, table });
+  }
   const BOSS_NAMES = ['紅の剣団', '白銀の翼', '暁の誓い', '鉄壁旅団', '星詠みの一行', '黄金の獅子'];
 
   const rnd = (rng, a, b) => a + Math.floor(rng() * (b - a + 1));
@@ -1109,6 +1159,7 @@ const Engine = (() => {
       atk: Math.round(c.atk[0] + c.atk[1] * lv), detect: c.detect || 0,
       heal: c.heal ? Math.round(c.heal[0] + c.heal[1] * lv) : 0, brave: !!c.brave,
       first: c.first || 0, cover: c.cover || 0, dodge: c.dodge || 0, song: c.song || 0,
+      terror: c.terror || 0, selfheal: c.selfheal || 0, aura: c.aura || 0,
     };
   }
   // 本番の強さ：100日目（10周目）の勇者パーティーに向けてなだらかに強くなる。11周目からは終わりなき防衛
@@ -1118,13 +1169,21 @@ const Engine = (() => {
     return { n: Math.min(6, 5 + Math.floor((cycle - 10) / 3)), lv: 42 + 6 * (cycle - 10) };
   }
   const classPool = cycle => (cycle >= 3 ? ['warrior', 'thief', 'mage', 'priest'] : ['warrior', 'thief', 'mage'])
-    .concat(Object.keys(CLASSES).filter(k => CLASSES[k].from && cycle >= CLASSES[k].from));
+    .concat(Object.keys(CLASSES).filter(k => CLASSES[k].from && !CLASSES[k].boss && cycle >= CLASSES[k].from));
   const STORY_CYCLE = 10;   // 100日目に勇者パーティーがやってくる
   function makeForecast(cycle, rng) {
     const { n, lv } = bossSpec(cycle);
     if (cycle === STORY_CYCLE) {
       const cls = ['hero', 'warrior', 'thief', 'mage', 'priest'];
       return { cycle, n: cls.length, lv, stars: 5, name: '勇者パーティー', hero: true, members: cls.map(c => ({ cls: c, lv: lv + (c === 'hero' ? 4 : 0) })) };
+    }
+    if (cycle === STORY_CYCLE * 2) {
+      const cls = ['blackknight', 'blackknight', 'maou', 'darkmage', 'darkmage'];
+      return { cycle, n: cls.length, lv, stars: 5, name: '魔王軍', maou: true, traits: ['fearless'], members: cls.map(c => ({ cls: c, lv: lv + (c === 'maou' ? 6 : 0) })).sort(byOrder) };
+    }
+    if (cycle === STORY_CYCLE * 3) {
+      const cls = ['paladin', 'ahero', 'warrior', 'mage', 'bard', 'priest'];
+      return { cycle, n: cls.length, lv, stars: 5, name: '覚醒勇者パーティー', ahero: true, traits: ['devout', 'swift'], members: cls.map(c => ({ cls: c, lv: lv + (c === 'ahero' ? 8 : 0) })).sort(byOrder) };
     }
     const classes = cycle >= 3 ? ['priest'] : [];
     while (classes.length < n) classes.push(pick(rng, classPool(cycle)));
@@ -1295,30 +1354,33 @@ const Engine = (() => {
 
   // 引き継ぎ強化（D・POINT）
   const META = {
-    gold: { cat: '資金', name: '軍資金', max: 5, cost: l => 20 * (l + 1), desc: l => `最初のお金 +${100 * l}G` },
+    gold: { cat: '資金', name: '軍資金', max: 10, cost: l => 20 * (l + 1), desc: l => `最初のお金 +${100 * l}G` },
     raidGold: { cat: '資金', name: '取り立て上手', max: 5, cost: l => 25 * (l + 1), desc: l => `襲来で勝ったときの報酬 +${6 * l}%` },
     bossGold: { cat: '資金', name: '戦利品の目録', max: 3, cost: l => 40 * (l + 1), desc: l => `本番に勝ったときの報酬 +${10 * l}%` },
-    smith: { cat: '資金', name: '鍛冶の腕', max: 5, cost: l => 35 * (l + 1), desc: l => `強化の費用 -${3 * l}%` },
-    dpBonus: { cat: '資金', name: 'D・POINTの心得', max: 5, cost: l => 40 * (l + 1), desc: l => `ゲームオーバーでもらえるD・POINT +${10 * l}%` },
+    smith: { cat: '資金', name: '鍛冶の腕', max: 10, cost: l => 35 * (l + 1), desc: l => `強化の費用 -${3 * l}%` },
+    dpBonus: { cat: '資金', name: 'D・POINTの心得', max: 10, cost: l => 40 * (l + 1), desc: l => `ゲームオーバーでもらえるD・POINT +${10 * l}%` },
     train: { cat: '育成', name: '鍛錬の書', max: 3, cost: l => 30 * (l + 1), desc: l => `最初のスライムとトゲ床が Lv${1 + l}` },
-    exp: { cat: '育成', name: '経験の泉', max: 3, cost: l => 30 * (l + 1), desc: l => `戦いで得る経験値 +${25 * l}%` },
-    trapPow: { cat: '育成', name: '罠の研磨', max: 5, cost: l => 60 * (l + 1), desc: l => `戦闘で罠のダメージ +${2 * l}%` },
-    monPow: { cat: '育成', name: '魔物の血統', max: 5, cost: l => 60 * (l + 1), desc: l => `戦闘でモンスターのHP・攻撃 +${2 * l}%` },
+    exp: { cat: '育成', name: '経験の泉', max: 6, cost: l => 30 * (l + 1), desc: l => `戦いで得る経験値 +${25 * l}%` },
+    trapPow: { cat: '育成', name: '罠の研磨', max: 15, cost: l => 60 * (l + 1), desc: l => `戦闘で罠のダメージ +${2 * l}%` },
+    monPow: { cat: '育成', name: '魔物の血統', max: 15, cost: l => 60 * (l + 1), desc: l => `戦闘でモンスターのHP・攻撃 +${2 * l}%` },
     cache: { cat: '育成', name: '秘蔵の卵', max: 1, cost: () => 80, desc: () => 'はじめに★★のモンスターを1体もらえる' },
     shop: { cat: '探索と商人', name: '商人のよしみ', max: 3, cost: l => 25 * (l + 1), desc: l => `商人の値段 -${10 * l}%` },
     wares: { cat: '探索と商人', name: '大きな荷車', max: 1, cost: () => 120, desc: () => '商人の品が毎日4つになる' },
     eye: { cat: '探索と商人', name: '目利き', max: 1, cost: () => 150, desc: () => '探索の候補がいつも4つになる' },
     luck: { cat: '探索と商人', name: '宝探しの勘', max: 5, cost: l => 45 * (l + 1), desc: l => `探索で★★が${8 * l}%・★★★が${10 * l}%見つかりやすい` },
-    rooms: { cat: 'ダンジョン', name: '増築の設計図', max: 2, cost: l => 60 * (l + 1), desc: l => `はじめから部屋が${l}つ多い` },
+    rooms: { cat: 'ダンジョン', name: '増築の設計図', max: 4, cost: l => 60 * (l + 1), desc: l => `はじめから部屋が${l}つ多い` },
     slots: { cat: 'ダンジョン', name: '広い床', max: 1, cost: () => 100, desc: () => 'はじめから全部屋の罠の枠 +1' },
     planner: { cat: 'ダンジョン', name: '設計士の勘', max: 1, cost: () => 150, desc: () => '部屋カードが4枚出る（その中から1枚）' },
     reroll: { cat: 'ダンジョン', name: '引き直しの砂時計', max: 2, cost: l => 80 * (l + 1), desc: l => `本番に勝つたび、部屋カードを${l}回引き直せる` },
     scout: { cat: '本番', name: '偵察網', max: 1, cost: () => 40, desc: () => '本番の冒険者の正体が4日目にわかる' },
     oracle: { cat: '本番', name: '千里眼', max: 1, cost: () => 120, need: 'scout', desc: () => '本番の冒険者の正体が1日目からわかる（偵察網が必要）' },
     ward: { cat: '本番', name: '宝玉の結界', max: 5, cost: l => 50 * (l + 1), desc: l => `本番の冒険者のHP -${6 * l}%` },
+    abyssLv: { cat: '100日の先へ', name: '深淵の書', max: 10, cost: l => 80 * (l + 1), desc: l => `本番の冒険者のレベル -${2 * l}` },
+    kingGold: { cat: '100日の先へ', name: '魔王の財宝', max: 5, cost: l => 60 * (l + 1), desc: l => `100日目より後の戦いの報酬 +${20 * l}%` },
+    twin: { cat: '100日の先へ', name: '双子の設計図', max: 1, cost: () => 500, desc: () => '本番に勝つと、部屋カードを2枚選んで部屋を2つ作れる' },
     heirMon: { cat: '引き継ぎ', name: '継承の書（モンスター）', max: 49, base: true, cost: l => 30 + 10 * l, desc: l => `ゲームオーバー後に引き継げるモンスター：${1 + l}体` },
     heirTrap: { cat: '引き継ぎ', name: '継承の書（罠）', max: 49, base: true, cost: l => 30 + 10 * l, desc: l => `ゲームオーバー後に引き継げる罠：${1 + l}個` },
-    heirLv: { cat: '引き継ぎ', name: '継承の鍛錬', max: 5, cost: l => 40 * (l + 1), desc: l => `引き継いだ罠・モンスターが Lv${1 + l} から始まる` },
+    heirLv: { cat: '引き継ぎ', name: '継承の鍛錬', max: 20, cost: l => 40 * (l + 1), desc: l => `引き継いだ罠・モンスターが Lv${1 + l} から始まる` },
   };
 
   const metaLv = (s, k) => (s.meta && s.meta[k]) || 0;
@@ -1348,7 +1410,9 @@ const Engine = (() => {
   }
   // 進んだ日数とD・POINT
   const totalDays = s => (s.cycle - 1) * 10 + s.day;
-  const dpointOf = s => Math.round((2 * totalDays(s) + 10 * s.bossesBeaten + (s.storyClear ? 100 : 0)) * (1 + 0.1 * metaLv(s, 'dpBonus')));
+  // 撃退した節目：100（勇者）・200（魔王）・300（覚醒勇者）
+  const milestone = s => (s.clear300 ? 300 : s.clear200 ? 200 : s.storyClear ? 100 : 0);
+  const dpointOf = s => Math.round((2 * totalDays(s) + 10 * s.bossesBeaten + (s.storyClear ? 100 : 0) + (s.clear200 ? 200 : 0) + (s.clear300 ? 300 : 0)) * (1 + 0.1 * metaLv(s, 'dpBonus')));
 
   function place(s, id, ri) {
     const it = getItem(s, id), room = s.rooms[ri];
@@ -1425,7 +1489,7 @@ const Engine = (() => {
       }
     }
     const specials = [];
-    for (const p of PLACES) if (!isOpen(s, p)) specials.push({ kind: 'map', place: p.id, price: p.map ? 200 : p.unlock >= 3 ? 260 : 160 });
+    for (const p of PLACES) if (!isOpen(s, p) && (!p.req || milestone(s) >= p.req)) specials.push({ kind: 'map', place: p.id, price: p.req ? 300 + p.req * 2 : p.map ? 200 : p.unlock >= 3 ? 260 : 160 });
     if (!s.forecast.revealed && s.day < 7) specials.push({ kind: 'letter', price: 60 });
     specials.push({ kind: 'tools', price: 260 });
     if (!s.charm) specials.push({ kind: 'charm', price: 70 });
@@ -1437,7 +1501,11 @@ const Engine = (() => {
       specials.splice(specials.indexOf(w), 1);
       return w;
     };
-    const wares = [pickSpecial()]; // 1つは必ず特別な品
+    // 節目を越えて買えるようになった地図は、必ず店に並ぶ
+    const reqOf = w => (PLACES.find(p => p.id === w.place) || {}).req || 0;
+    const fresh = specials.filter(w => w.kind === 'map' && reqOf(w)).sort((a, b) => reqOf(b) - reqOf(a))[0];
+    if (fresh) specials.splice(specials.indexOf(fresh), 1);
+    const wares = [fresh || pickSpecial()]; // 1つは必ず特別な品
     while (wares.length < 3 + metaLv(s, 'wares')) wares.push(specials.length && rng() < 0.3 ? pickSpecial() : pick(items));
     const disc = 1 - 0.1 * metaLv(s, 'shop');
     return wares.map(w => ({ ...w, price: Math.max(10, Math.round(w.price * disc / 10) * 10), sold: false }));
@@ -1473,7 +1541,8 @@ const Engine = (() => {
 
   function battle(s, spec, rng, isBoss, opts = {}) {
     const PT = new Set(opts.traits || []);
-    const party = spec.map((m, i) => makeAdv(m.cls, m.lv, i));
+    const lvCut = isBoss ? 2 * metaLv(s, 'abyssLv') : 0;
+    const party = spec.map((m, i) => makeAdv(m.cls, Math.max(1, m.lv - lvCut), i));
     party.forEach(a => {
       if (PT.has('sturdy')) a.hp = a.maxhp = Math.round(a.maxhp * 1.15);
       if (PT.has('keen')) a.detect = a.detect ? a.detect + 0.2 : 0.15;
@@ -1514,6 +1583,7 @@ const Engine = (() => {
       ev('enter', `部屋${r + 1}${room.type && room.type !== 'basic' ? '（' + RR.name + '）' : ''}に進んだ`, r, null);
       if (!room.traps.length && room.mon == null && !RR.fall && !RR.poisonAll && !RR.sleepOne && !RR.weakAll) emptyRooms.push(r);
       let frozenRoom = false, stuckRoom = false;
+      for (const a of alive().filter(x => x.selfheal && x.hp < x.maxhp)) { const hl = Math.min(a.maxhp - a.hp, Math.round(a.maxhp * a.selfheal)); a.hp += hl; heals += hl; ev('heal', `${a.name}の闇の力でHPが${hl}回復した`, r, null, { who: a.id, healed: [a.id] }); }
       if (bardOn() && alive().some(a => a.asleep > 0)) { alive().forEach(a => { a.asleep = 0; }); ev('info', '吟遊詩人の歌で、眠っていた仲間が目を覚ました', r, null); }
       const sleepers = new Set(alive().filter(a => a.asleep > 0).map(a => a.id));
       const jailed = RR.jail && room.mon != null ? alive()[0] : null;
@@ -1587,6 +1657,7 @@ const Engine = (() => {
             let dd = T.percent ? Math.max(1, Math.ceil(a.maxhp * d / 100)) : d;
             let mul = 1;
             if (covered === a) mul *= a.cover;
+            if (party.some(x => x.aura && x.hp > 0)) mul *= 1 - party.find(x => x.aura && x.hp > 0).aura;
             if (PT.has('ironclad')) mul *= 0.8;
             if (T.wounded && a.hp < a.maxhp / 2) mul *= 1.6;
             if (T.fresh && a.hp >= a.maxhp) mul *= 1.6;
@@ -1632,6 +1703,7 @@ const Engine = (() => {
             if (a.hp <= 0) continue;
             if (atk && a.dodge && rng() < a.dodge) { dodges++; continue; }
             let dv = dmgv;
+            if (party.some(x => x.terror && x.hp > 0)) dv *= 1 - party.find(x => x.terror && x.hp > 0).terror;
             if (atk && TT.vs && a.cls === TT.vs) dv *= 1.5;
             if (atk && TT.crit && rng() < TT.crit) { dv *= 2; crits++; }
             if (sleepers.has(a.id)) dv *= 1.3;
@@ -1792,6 +1864,7 @@ const Engine = (() => {
     if (isBoss) { if (!res.breached) gold = Math.round(bossReward(s.cycle) * (1 + 0.1 * metaLv(s, 'bossGold'))); }
     else if (!res.breached) gold = Math.round(res.defeated * raidReward(s.cycle) * (1 + 0.06 * metaLv(s, 'raidGold')));
     if (!res.breached) {
+      if (s.cycle > STORY_CYCLE) gold = Math.round(gold * (1 + 0.2 * metaLv(s, 'kingGold')));
       if (ps.some(it => traitOf(it).collector)) gold = Math.round(gold * 1.2);
       const gu = s.rooms.reduce((t, rm) => t + (roomType(rm).goldUp || 0), 0);
       if (gu) gold = Math.round(gold * (1 + gu));
@@ -1918,7 +1991,7 @@ const Engine = (() => {
     trapDmg, monStats, itemStats, monDef, TRAITS, rollTrait, traitOf, INNATE, expNeed, upgradeCost, raidReward, bossReward,
     newGame, makeDailyParty, place, unplace, explore, upgrade, battle, settle, analyze,
     nextSpecial, expand, startNextCycle, getItem, roomOf, inventory, makeAdv,
-    ROOMS, roomType, drawCards, simulate, guessParty, autoPlace, sellValue, sell, isOpen, makeShop, buy, SHOP_SPECIALS, exploreRoll, exploreTake, META, metaLv, totalDays, dpointOf, STORY_CYCLE,
+    milestone, SPECIES_SKIN, ROOMS, roomType, drawCards, simulate, guessParty, autoPlace, sellValue, sell, isOpen, makeShop, buy, SHOP_SPECIALS, exploreRoll, exploreTake, META, metaLv, totalDays, dpointOf, STORY_CYCLE,
   };
 })();
 // ENGINE END
@@ -2095,6 +2168,14 @@ const SP_PAL = {
   '1': '#fff6b0', '2': '#ffc040', '3': '#f06830', '4': '#b02838',
 };
 const SPR16 = {
+  ahero0: ['............C...', '...........c#c..', '...........#C#..', '....#####..#C#..', '...#yYYYy#.#C#..', '..#YyYYYyo##c#..', '..#yoyYyyo#yyy#.', '...#kSKSKs#.y#..', '..##ksKSKs##y#..', '.#W#osssss#sS#..', '.#W#yYYYy##ss#..', '.#WW#yYyy##.....', '.#Wx#yYYy#......', '..#x#yyoo#......', '...####o#o#.....', '.....#######....'],
+  ahero1: ['................', '............C...', '...........c#c..', '...........#C#..', '....#####..#C#..', '...#yYYYy#.#C#..', '..#YyYYYyo##c#..', '..#yoyYyyo#yyy#.', '...#kSKSKs#.y#..', '..##ksKSKs##y#..', '.#W#osssss#sS#..', '.#W#yYYYy##ss#..', '.#WW#yYyy##.....', '.#Wx#yYYy#......', '..#x#yyoo#......', '...###########..'],
+  maou0: ['................', '............#...', '..#.......##R#..', '..E######.E#R#..', '...#VNNNV#.#R#..', '..#NVrrrVU##r#..', '..#VUqpqVU#qqq#.', '...#XwRwRx#.V#..', '..##XxRwRx##V#..', '.#u#Uxxxxx#xw#..', '.#u#upppu##xx#..', '.#uu#qrqq##.....', '.#uU#uppu#......', '..#U#uuUU#......', '...####U#U#.....', '.....#######....'],
+  maou1: ['................', '................', '............#...', '..#.......##R#..', '..E######.E#R#..', '...#VNNNV#.#R#..', '..#NVrrrVU##r#..', '..#VUqpqVU#qqq#.', '...#XwRwRx#.V#..', '..##XxRwRx##V#..', '.#u#Uxxxxx#xw#..', '.#u#upppu##xx#..', '.#uu#qrqq##.....', '.#uU#uppu#......', '..#U#uuUU#......', '...###########..'],
+  blackknight0: ['................', '.......#........', '......#R#...#...', '....#####..#N#..', '...#NNNNV#.#N#..', '..#NNNVVVU##V#..', '..#UrUUUUU#qqq#.', '...#UVRVRU#.t#..', '####UURVRU##t#..', '#qr#lUUUUU#UV#..', '#rrr#NNNV##ss#..', '#qr##VrrV#......', '#qrq#NNVU#......', '.##.#UUUU#......', '...####l#l#.....', '.....#######....'],
+  blackknight1: ['................', '................', '.......#........', '......#R#...#...', '....#####..#N#..', '...#NNNNV#.#N#..', '..#NNNVVVU##V#..', '..#UrUUUUU#qqq#.', '...#UVRVRU#.t#..', '####UURVRU##t#..', '#qr#lUUUUU#UV#..', '#rrr#NNNV##ss#..', '#qr##VrrV#......', '#qrq#NNVU#......', '.##.#UUUU#......', '...###########..'],
+  darkmage0: ['................', '....#u#....###..', '....#uU#..#RrR#.', '...#uuUU#.#rRR#.', '...#uuUUV##RRR#.', '..#rrrrrrr##t#..', '.#uuuuUUUUV#t#..', '...#VwRwRx##t#..', '...#VxRwRx##t#..', '...#Vxxxxx#xw#..', '....#UuuV#.#t#..', '....#rqrr#.#t#..', '....#UuuV#.#t#..', '...#UuuUVV##t#..', '...#VVVVVV##t#..', '....######..#...'],
+  darkmage1: ['................', '................', '....#u#....###..', '....#uU#..#RrR#.', '...#uuUU#.#rRR#.', '...#uuUUV##RRR#.', '..#rrrrrrr##t#..', '.#uuuuUUUUV#t#..', '...#VwRwRx##t#..', '...#VxRwRx##t#..', '...#Vxxxxx#xw#..', '....#UuuV#.#t#..', '....#rqrr#.#t#..', '....#UuuV#.#t#..', '...#UuuUVV##t#..', '...###########..'],
   paladin0: ['................', '.......#........', '......#B#...#...', '....#####..#W#..', '...#WWWWw#.#W#..', '..#WWWwwwx##w#..', '..#xYxxxxX#yyy#.', '...#kSKSKs#.t#..', '####ksKSKs##t#..', '#bY#lsssss#sS#..', '#YYY#WWWw##ss#..', '#bY##wYYw#......', '#bYb#WWwx#......', '.##.#xxXX#......', '...####l#l#.....', '.....#######....'],
   paladin1: ['................', '................', '.......#........', '......#B#...#...', '....#####..#W#..', '...#WWWWw#.#W#..', '..#WWWwwwx##w#..', '..#xYxxxxX#yyy#.', '...#kSKSKs#.t#..', '####ksKSKs##t#..', '#bY#lsssss#sS#..', '#YYY#WWWw##ss#..', '#bY##wYYw#......', '#bYb#WWwx#......', '.##.#xxXX#......', '...###########..'],
   archer0: ['................', '................', '.............#..', '.....#####..#T#.', '....#dDDdz#.#N#T', '...#dDDDddz##N#t', '..#zddddddzz#N#t', '...#zSKSKsz#.N#t', '..##zsKSKsz##N#t', '.#t#lsssss#sSSTt', '.#Mt#dDDdz##N#t.', '.#Mt#yoyyz#.#T#.', '..#t#dDddz#..#..', '..##.zzZZz#.....', '....###l#l#.....', '.....#######....'],
@@ -3560,6 +3641,25 @@ const ICONS = {
   i_up: ['................', '.......##.......', '......#GG#......', '.....#GGgg#.....', '....#GGgggg#....', '...#GGgggggh#...', '..####Gggh####..', '.....#Gggh#.....',
     '.....#Gggh#.....', '.....#Gggh#.....', '.....#gghh#.....', '.....######.....', '................', '................', '................', '................'],
 };
+
+// 節目の探索先の新しい種：元の種の絵を、探索先ごとの色に塗り替えて使う
+const SKIN_MAPS = {
+  abyssgate: { G: 'P', g: 'p', h: 'u', H: 'U', B: 'R', b: 'r', v: 'q', V: 'Q', A: '9', a: '0', i: 'q', I: 'Q', D: 'P', d: 'p', z: 'u', Z: 'U', C: 'P', c: 'p', j: 'u', J: 'U', 5: '9', 6: '0', 7: 'q', 8: 'Q', T: 'p', t: 'u', l: 'U' },
+  demoncastle: { M: 'n', m: 'N', n: 'V', W: 'Y', w: 'y', x: 'o', X: 'O', P: 'R', p: 'r', u: 'q', U: 'Q', G: 'R', g: 'r', h: 'q', H: 'Q', A: '1', a: '2', i: '3', I: '4', E: 'n', e: 'N', f: 'V', T: 'N', t: 'V', l: 'U' },
+  skytemple: { R: 'Y', r: 'y', q: 'o', Q: 'O', P: 'C', p: 'c', u: 'j', U: 'J', G: 'C', g: 'c', h: 'j', H: 'J', D: 'W', d: 'w', z: 'x', Z: 'X', N: 'X', L: 'O', l: 'o', 4: 'O', 3: 'o', V: 'J', v: 'j' },
+};
+(function skinSpecies() {
+  for (const [id, { base, place }] of Object.entries(E.SPECIES_SKIN)) {
+    const mp = SKIN_MAPS[place] || {}, rc = rows => rows.map(r => [...r].map(c => mp[c] || c).join(''));
+    const isMon = !!E.MONSTERS[id];
+    if (isMon) { for (const f of ['0', '1']) if (SPR16['m_' + base + f]) SPR16['m_' + id + f] = rc(SPR16['m_' + base + f]); }
+    else {
+      for (const [pre, suf] of [['t_', ''], ['t_', '_on'], ['p_', ''], ['i_', '']]) if (SPR16[pre + base + suf]) SPR16[pre + id + suf] = rc(SPR16[pre + base + suf]);
+      const vis = 'i_' + E.TRAPS[base].vis;
+      if (!SPR16['i_' + id] && (ICONS['i_' + base] || ICONS[vis])) SPR16['i_' + id] = rc(ICONS['i_' + base] || ICONS[vis]);
+    }
+  }
+})();
 const urlCache = {};
 function pxURL(key, solid) {
   const ck = key + (solid || '');
@@ -3765,13 +3865,22 @@ function forecastHTML() {
   const mem = fc.members.map(m => ico(advKey(m.cls), 'm', reveal ? null : '#566c86')).join('');
   return `<button class="win fc" data-a="forecast">
     <div class="fc-l"><div class="fc-t">${left > 0 ? `本番の襲来まで あと<b class="num">${left}</b>日` : '<b>今日は本番の襲来</b>'}</div><div class="track">${track}</div>
-      <div class="fc-hero">${G.storyClear ? '<span class="lv">勇者撃退済み</span>・終わりなき防衛' : G.forecast.hero && left <= 0 ? '<b>勇者パーティー襲来！</b>' : `勇者襲来まで あと<b class="num">${100 - E.totalDays(G)}</b>日`}</div></div>
+      <div class="fc-hero">${milestoneLine(left)}</div></div>
     <div class="fc-r"><div class="fc-mem">${mem}</div>${(fc.traits || []).length ? `<div class="fc-tr">${reveal ? fc.traits.map(k => `<i>${E.PARTY_TRAITS[k].name}</i>`).join('') : `<i>性質×${fc.traits.length}</i>`}</div>` : ''}<small>${reveal ? (fc.name ? `「${fc.name}」` : '正体が判明') : `<span class="stars">${'★'.repeat(fc.stars)}</span> ${revealDay()}日目に判明`}</small></div>
   </button>`;
 }
+// 次の節目（100日：勇者パーティー／200日：魔王軍／300日：覚醒勇者パーティー）
+function milestoneLine(left) {
+  const fc = G.forecast;
+  if ((fc.hero || fc.maou || fc.ahero) && left <= 0) return `<b>${fc.name}襲来！</b>`;
+  const ms = E.milestone(G), days = E.totalDays(G);
+  const next = ms < 100 ? [100, '勇者'] : ms < 200 ? [200, '魔王'] : ms < 300 ? [300, '覚醒勇者'] : null;
+  if (!next) return '<span class="lv">すべての節目を撃退</span>・終わりなき防衛';
+  return `${next[1]}襲来まで あと<b class="num">${Math.max(0, next[0] - days)}</b>日`;
+}
 function homeBottom() {
   if (G.day >= 10) {
-    return `<button class="pb red wide cta pulse" data-a="boss"><span>${G.forecast.hero ? '勇者パーティーを迎え撃つ' : '本番の冒険者を迎え撃つ'}<br><span style="font-size:12px;opacity:.85">突破されたらゲームオーバー</span></span></button>`;
+    return `<button class="pb red wide cta pulse" data-a="boss"><span>${G.forecast.name && (G.forecast.hero || G.forecast.maou || G.forecast.ahero) ? `${G.forecast.name}を迎え撃つ` : '本番の冒険者を迎え撃つ'}<br><span style="font-size:12px;opacity:.85">突破されたらゲームオーバー</span></span></button>`;
   }
   return `<div class="acts">
     <button class="pb red act" data-a="raid">${ico('warrior0')}<b>襲来</b><span>お金と経験値</span></button>
@@ -4068,7 +4177,7 @@ function sceneTrack() {
   if (flow.bossBusy) return null;
   if (sheetFn === resultSheet) return BGM.jingling ? undefined : G.over ? 'gameover' : 'home';
   if (G && G.over) return 'gameover';
-  if (bt && bt.mode === 'battle') return bt.done ? undefined : bt.isBoss ? (G.forecast.hero ? 'hero' : 'boss') : 'raid';
+  if (bt && bt.mode === 'battle') return bt.done ? undefined : bt.isBoss ? (G.forecast.hero || G.forecast.maou || G.forecast.ahero ? 'hero' : 'boss') : 'raid';
   if (sheetFn === shopSheet) return 'shop';
   return G && G.day >= 10 ? 'tension' : 'home';
 }
@@ -4373,7 +4482,7 @@ function bossCheckSheet() {
     <button class="pb red wide" data-a="bossGo"><span>このまま迎え撃つ</span></button>
     <button class="pb wide" data-a="close">配置を見直す</button>`;
 }
-const PLACE_ICON = { ruins: 'm_golem0', dragonnest: 'm_dragon0', forest: 'm_goblin0', mine: 'i_spike', cave: 'm_spider0', swamp: 'm_zombie0', grave: 'm_skeleton0', castle: 'm_mimic0', volcano: 'i_fire', witchwood: 'm_witch0' };
+const PLACE_ICON = { abyssgate: 'm_archdemon0', demoncastle: 'm_demongeneral0', skytemple: 'm_seraph0', ruins: 'm_golem0', dragonnest: 'm_dragon0', forest: 'm_goblin0', mine: 'i_spike', cave: 'm_spider0', swamp: 'm_zombie0', grave: 'm_skeleton0', castle: 'm_mimic0', volcano: 'i_fire', witchwood: 'm_witch0' };
 // 今日行ける探索先（解放済みの中からランダムに3か所。日が変わるまで固定）
 function exploreOffer() {
   const key = `${G.cycle}-${G.day}`;
@@ -4573,7 +4682,7 @@ function gameOverSheet() {
   $('#app').classList.add('dim');
   return `<div class="go-head"><div class="hero lose">GAME OVER</div><p>${days}日目の本番で、ダンジョンは攻略されてしまった。</p></div>
     <dl class="kv"><dt>守り抜いた日数</dt><dd class="num">${days}日</dd><dt>撃退した本番</dt><dd class="num">${G.bossesBeaten}回</dd>
-      ${G.storyClear ? '<dt>ストーリークリア</dt><dd class="num">+100</dd>' : ''}
+      ${G.storyClear ? '<dt>勇者パーティー撃退</dt><dd class="num">+100</dd>' : ''}${G.clear200 ? '<dt>魔王撃退</dt><dd class="num">+200</dd>' : ''}${G.clear300 ? '<dt>覚醒勇者撃退</dt><dd class="num">+300</dd>' : ''}
       <dt>手に入れたD・POINT</dt><dd class="num" style="color:#ffc0da">${dp}</dd><dt>所持D・POINT</dt><dd class="num">${m.dp}</dd></dl>
     <p class="sub">最高記録：${m.bestDays}日目まで${m.clears ? `・ストーリークリア${m.clears}回` : ''}</p>
     ${heirPanel(m)}
@@ -4660,7 +4769,7 @@ function backupSheet() {
 function helpSheet() {
   return `<div class="help" style="display:flex;flex-direction:column;gap:12px">
     <h2>遊び方</h2>
-    <p>あなたはダンジョンの主。10日ごとにやってくる<span class="lv">本番の冒険者</span>に、最深部の宝玉までたどり着かれたらゲームオーバー。<span class="lv">100日目の勇者パーティー</span>を撃退すればストーリークリア。</p>
+    <p>あなたはダンジョンの主。10日ごとにやってくる<span class="lv">本番の冒険者</span>に、最深部の宝玉までたどり着かれたらゲームオーバー。<span class="lv">100日目の勇者パーティー</span>を撃退すればストーリークリア。その先は<span class="lv">200日目に魔王軍</span>、<span class="lv">300日目に覚醒勇者パーティー</span>がやってくる。節目を越えるたび、お店に新しい地図が並ぶ。</p>
     <h3>1日に1つ、行動を選ぶ</h3>
     <ul>
       <li><span style="color:var(--orange)">襲来</span>：無名の冒険者を呼ぶ。撃退するとお金が入り、戦ったモンスターは経験値を得る。突破されても報酬がないだけ。</li>
@@ -4984,7 +5093,7 @@ function cutIn(spec, hero, cb) {
   if (reduced()) { cb(); return; }
   const c = document.createElement('div');
   c.className = 'cutin';
-  c.innerHTML = `<div class="stripe a"></div><div class="band"><small>WARNING</small><b>${hero ? '勇者パーティー襲来！' : '本番の冒険者 襲来！'}</b>
+  c.innerHTML = `<div class="stripe a"></div><div class="band"><small>WARNING</small><b>${hero ? `${G.forecast.name} 襲来！` : '本番の冒険者 襲来！'}</b>
     <div class="mem">${spec.map((m, i) => ico(advKey(m.cls), 'l').replace('<img ', `<img style="animation-delay:${0.25 + i * 0.08}s" `)).join('')}</div>${(G.forecast.traits || []).length ? `<div class="cut-tr">${G.forecast.traits.map(k => `<i>${E.PARTY_TRAITS[k].name}</i>`).join('')}</div>` : ''}</div><div class="stripe b"></div>`;
   document.body.appendChild(c);
   SFX.play('warn');
@@ -4995,7 +5104,7 @@ function cutIn(spec, hero, cb) {
 function goBoss() {
   if (flow.bossBusy) return;
   flow.bossBusy = true; closeSheet();
-  cutIn(G.forecast.members, !!G.forecast.hero, () => wipe(() => { flow.bossBusy = false; startBattle(G.forecast.members, true); }));
+  cutIn(G.forecast.members, !!(G.forecast.hero || G.forecast.maou || G.forecast.ahero), () => wipe(() => { flow.bossBusy = false; startBattle(G.forecast.members, true); }));
 }
 function startBattle(spec, isBoss) {
   closeSheet();
@@ -5042,7 +5151,7 @@ function showTitle() {
     <div class="title-logo"><small>ダンジョン防衛シミュレーション</small>絶対に<br>クリア出来ない<br>ダンジョン</div>
     <div class="title-cast">${left}<span class="vs">VS</span>${right}</div>
     <div class="title-pico">${ico('pico0', 'l')}<span>${m.runs ? `D・POINT <b class="num">${m.dp}</b>` : 'マスター、ダンジョンを守ってください！'}</span></div>
-    <div class="title-rec">${m.bestDays ? `最高記録：<b>${m.bestDays}日目</b>まで${m.clears ? `・<b>ストーリークリア</b>${m.clears}回` : ''}` : '100日目にやってくる勇者パーティーを撃退せよ'}</div>
+    <div class="title-rec">${m.bestDays ? `最高記録：<b>${m.bestDays}日目</b>まで${m.clears300 ? '・<b>TRUE CLEAR</b>' : m.clears200 ? '・<b>魔王撃退</b>' : m.clears ? `・<b>ストーリークリア</b>${m.clears}回` : ''}` : '100日目にやってくる勇者パーティーを撃退せよ'}</div>
     <div class="title-btns">
       ${canContinue ? `<button class="pb gold wide cta" data-a="tContinue"><span>つづきから（${E.totalDays(G)}日目）</span></button>` : ''}
       ${flow.confirmNew
@@ -5164,8 +5273,40 @@ const STORY = {
   ],
   endless: [
     ['normal', 'ここから先は、勇者よりも強い冒険者たちが、うわさを聞いてやってきます。'],
-    ['happy', 'どこまで守り抜けるか……終わりなき防衛のはじまりです！'],
+    ['worried', 'それに……勇者が負けたと聞いて、魔界の「魔王」がこのダンジョンに興味を持ったみたいなんです。'],
+    ['surprised', '200日目、魔王軍が攻めてきます！ お店に「魔界の門」の地図が出ているので、強い仲間を集めましょう！'],
   ],
+  cycleMaou: [
+    ['worried', 'マスター……次の本番は、魔王軍です。'],
+    ['normal', '魔王がいると、モンスターの攻撃が弱まってしまいます。罠の力も大事ですよ。'],
+    ['happy', '魔王を退ければ、マスターこそが本物のダンジョンの主です！'],
+  ],
+  bossMaou: [
+    ['surprised', '空が暗く……魔王軍が来ました！'],
+    ['worried', '魔王は部屋に入るたび回復します。一気に削りましょう！'],
+  ],
+  endingMaou: [
+    ['surprised', '魔王が……ひざをついています！'],
+    ['happy', '魔王軍、撤退です！ マスターのダンジョンは魔王にも負けませんでした！'],
+    ['normal', '主のいなくなった「魔王城」への地図が、お店に並ぶはずです。'],
+    ['worried', '……でも、勇者たちが「女神の力」を手に入れたといううわさが。300日目、覚醒した勇者が来ます。'],
+  ],
+  cycleAwaken: [
+    ['worried', 'ついに……次の本番は、覚醒勇者パーティーです。'],
+    ['normal', '覚醒勇者がいると、仲間全員の罠のダメージが減ります。モンスターの力で押し返しましょう。'],
+    ['happy', 'これが最後の戦いです。マスター、いっしょに勝ちましょう！'],
+  ],
+  bossAwaken: [
+    ['surprised', 'まぶしい光……覚醒勇者パーティーです！'],
+    ['happy', 'マスターのダンジョンなら、絶対に負けません！'],
+  ],
+  endingAwaken: [
+    ['surprised', '……光が、消えていきます。覚醒勇者パーティー、撤退です！'],
+    ['happy', 'マスター……ついに、ついにやりました！ 勇者も、魔王も、覚醒勇者も、だれもクリア出来ませんでした！'],
+    ['happy', 'このダンジョンは、正真正銘の「絶対にクリア出来ないダンジョン」です！'],
+    ['normal', '雲の上の「天空の神殿」の地図がお店に出ています。ここから先は、マスターの伝説のつづきです！'],
+  ],
+  endless2: [['normal', 'ここから先は、終わりなき防衛です。どこまで記録をのばせるか、挑戦しましょう！']],
   gameOver: (days, dp, clear) => clear ? [
     ['worried', 'ダンジョンが……攻略されちゃいました……。'],
     ['happy', `でも、勇者を倒したうえで${days}日も守ったんです。すごいことですよ、マスター！`],
@@ -5225,10 +5366,14 @@ function storyPanel() {
     <button class="pb wide" data-a="tBack">もどる</button></div>`;
 }
 function storyClearSheet() {
-  return `<div class="res-head boss"><div class="hero clear">STORY CLEAR</div><div class="party-res">${ico('pico_happy', 'l')}</div></div>
-    <p>100日目、勇者パーティーを撃退した！ このダンジョンは本当に「絶対にクリア出来ないダンジョン」になった。</p>
-    <dl class="kv"><dt>撃退した本番</dt><dd class="num">${G.bossesBeaten}回</dd><dt>守り抜いた日数</dt><dd class="num">100日</dd></dl>
-    <div class="note good">ここからはエンドコンテンツ「終わりなき防衛」。勇者より強い冒険者が来る。ゲームオーバー時のD・POINTに +100 のボーナス。</div>
+  const lv = flow.clearLv || 100;
+  const T = { 100: ['STORY CLEAR', '100日目、勇者パーティーを撃退した！ このダンジョンは本当に「絶対にクリア出来ないダンジョン」になった。', '次の節目は200日目の魔王軍。お店に新しい地図「魔界の門」が並ぶ。'],
+    200: ['魔王撃退', '200日目、魔王軍を退けた！ 魔界にもこのダンジョンの名がとどろいた。', '最後の節目は300日目の覚醒勇者パーティー。お店に新しい地図「魔王城」が並ぶ。'],
+    300: ['TRUE CLEAR', '300日目、覚醒勇者パーティーを撃退した！ 勇者も魔王も、だれもクリア出来なかった。', 'ここから先は終わりなき防衛。お店に新しい地図「天空の神殿」が並ぶ。'] }[lv];
+  return `<div class="res-head boss"><div class="hero clear">${T[0]}</div><div class="party-res">${ico('pico_happy', 'l')}</div></div>
+    <p>${T[1]}</p>
+    <dl class="kv"><dt>撃退した本番</dt><dd class="num">${G.bossesBeaten}回</dd><dt>守り抜いた日数</dt><dd class="num">${E.totalDays(G)}日</dd></dl>
+    <div class="note good">${T[2]}ゲームオーバー時のD・POINTに +${lv} のボーナス。</div>
     <button class="pb gold wide cta" data-a="expandOpen"><span>ダンジョンを拡張して続ける</span></button>`;
 }
 
@@ -5265,6 +5410,8 @@ function nextDay() {
   }
   if (G.day === 10) {
     if (G.forecast.hero) talk(STORY.bossHero);
+    else if (G.forecast.maou) talk(STORY.bossMaou);
+    else if (G.forecast.ahero) talk(STORY.bossAwaken);
     else if (G.cycle === 1) talk(STORY.boss1);
     else if (G.cycle === 5) talk(STORY.boss5);
     else toast('今日は本番の冒険者がやってくる。配置を確認しよう。');
@@ -5298,7 +5445,8 @@ function finishCycle() {
   saveBest();
   setTimeout(() => dayBanner(`${E.totalDays(G)}日目`), 150);
   SFX.play('start');
-  const lines = G.cycle === 2 ? STORY.cycle2 : G.cycle === 6 ? STORY.cycle6 : G.forecast.hero ? STORY.cycleHero : G.cycle === E.STORY_CYCLE + 1 ? STORY.endless : null;
+  const lines = G.cycle === 2 ? STORY.cycle2 : G.cycle === 6 ? STORY.cycle6 : G.forecast.hero ? STORY.cycleHero : G.forecast.maou ? STORY.cycleMaou : G.forecast.ahero ? STORY.cycleAwaken
+    : G.cycle === E.STORY_CYCLE + 1 ? STORY.endless : G.cycle === E.STORY_CYCLE * 3 + 1 ? STORY.endless2 : null;
   const nl = revealDay() === 1 ? newcomerLines() : [];
   if (lines || nl.length) setTimeout(() => talk((lines || []).concat(nl)), 400);
   else toast(`次の本番は${G.forecast.n}人組。`);
@@ -5465,8 +5613,14 @@ document.addEventListener('click', ev => {
       if (isBoss && !res.breached) {
         G.bossesBeaten++; G.cards = E.drawCards(rng, 3 + E.metaLv(G, 'planner')); G.cardRerolls = E.metaLv(G, 'reroll');
         if (G.forecast.hero && !G.storyClear) {
-          G.storyClear = true; flow.storyEnd = true;
+          G.storyClear = true; flow.storyEnd = 100;
           const m = loadMeta(); m.clears = (m.clears || 0) + 1; saveMeta(m);
+        } else if (G.forecast.maou && !G.clear200) {
+          G.clear200 = true; flow.storyEnd = 200;
+          const m = loadMeta(); m.clears200 = (m.clears200 || 0) + 1; saveMeta(m);
+        } else if (G.forecast.ahero && !G.clear300) {
+          G.clear300 = true; flow.storyEnd = 300;
+          const m = loadMeta(); m.clears300 = (m.clears300 || 0) + 1; saveMeta(m);
         }
       }
       if (isBoss && res.breached) G.over = true;
@@ -5480,7 +5634,7 @@ document.addEventListener('click', ev => {
     case 'nextday': nextDay(); break;
     case 'expandOpen':
       setTimeout(() => SFX.play('card'), 120); setTimeout(() => SFX.play('card'), 240); setTimeout(() => SFX.play('card'), 360);
-      if (flow.storyEnd) { flow.storyEnd = false; flow.endingTalk = true; closeSheet(); syncBGM(); talk(STORY.ending, () => { flow.endingTalk = false; SFX.play('levelup'); openSheet(storyClearSheet); }); break; }
+      if (flow.storyEnd) { const lv = flow.storyEnd; flow.clearLv = lv; flow.storyEnd = false; flow.endingTalk = true; closeSheet(); syncBGM(); talk(lv === 300 ? STORY.endingAwaken : lv === 200 ? STORY.endingMaou : STORY.ending, () => { flow.endingTalk = false; SFX.play('levelup'); openSheet(storyClearSheet); }); break; }
       openSheet(expandSheet); break;
     case 'talkNext': if (talkTimer) { renderTalk.finish(); break; } SFX.play('click'); talkQ.shift(); renderTalk(); break;
     case 'tMeta': flow.titlePanel = 'meta'; showTitle(); break;
@@ -5523,7 +5677,12 @@ document.addEventListener('click', ev => {
       flow.cardBusy = true;
       SFX.play('choose');
       el.classList.add('sel'); el.parentElement.classList.add('chosen');
-      setTimeout(() => { E.expand(G, 'room', id); G.cards = null; finishCycle(); setTimeout(() => toast(`「${E.ROOMS[id].name}」ができた！`), 300); }, 480);
+      setTimeout(() => {
+        E.expand(G, 'room', id);
+        G.cardPicks = (G.cardPicks == null ? 1 + E.metaLv(G, 'twin') : G.cardPicks) - 1;
+        if (G.cardPicks > 0 && G.cards.length > 1) { G.cards = G.cards.filter(c => c !== id); flow.cardBusy = false; save(); toast(`「${E.ROOMS[id].name}」ができた！ もう1枚選べる`); sheetFresh = true; renderSheet(); return; }
+        G.cards = null; G.cardPicks = null; finishCycle(); setTimeout(() => toast(`「${E.ROOMS[id].name}」ができた！`), 300);
+      }, 480);
       break;
     }
     case 'gameover': {

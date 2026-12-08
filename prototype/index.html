@@ -858,6 +858,70 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .area-rare { font-size: 10px; line-height: 1.35; color: var(--silver); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .scrim.enter .area-cell { animation: flipIn .45s cubic-bezier(.2, 1.2, .4, 1) both; }
 .scrim.enter .area-cell:nth-child(2) { animation-delay: .08s; } .scrim.enter .area-cell:nth-child(3) { animation-delay: .16s; } .scrim.enter .area-cell:nth-child(4) { animation-delay: .24s; }
+
+/* 見つけたもの：正方形のカード */
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-items: start; }
+.cd-cell { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cd { position: relative; width: 100%; aspect-ratio: 1; padding: 0; border: 8px solid transparent; border-image: var(--fm-btn) 4 fill / 8px stretch; background: none; cursor: pointer; overflow: hidden; display: grid; place-items: center; }
+.cd:active:not(:disabled) { border-image-source: var(--fm-btn-p); transform: translateY(2px); }
+.cd-bg, .zk2-bg { position: absolute; inset: 0; background-size: cover; background-position: center; image-rendering: pixelated; filter: brightness(.5) saturate(.85); }
+.cd .cd-spr { position: relative; z-index: 1; margin-top: -12px; filter: drop-shadow(0 3px 0 rgba(0,0,0,.5)); }
+@media (hover: hover) { .cd:not(:disabled):hover .cd-bg { filter: brightness(.7); } .cd:not(:disabled):hover .cd-spr { animation: curBob .45s steps(2) infinite alternate; } }
+.cd-rk { position: absolute; left: 3px; top: 1px; z-index: 2; font-size: 11px; text-shadow: 0 1px 0 #0b0c14, 1px 0 0 #0b0c14; }
+.cd-badge { position: absolute; right: 2px; top: 2px; z-index: 2; font-size: 10px; line-height: 1.3; padding: 0 4px; box-shadow: 0 0 0 1px #0b0c14; }
+.cd-badge.new { background: var(--green); color: #0b0c14; } .cd-badge.stack { background: var(--gold); color: #2a1a12; } .cd-badge.own { background: var(--slate); color: var(--white); }
+.cd-name { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 3px 2px 3px; font-size: 13px; line-height: 1.15; text-align: center; color: var(--white); background: linear-gradient(180deg, rgba(11,12,20,0), rgba(11,12,20,.9) 45%); text-shadow: 0 2px 0 #0b0c14; }
+.cd-name small { font-size: 10px; opacity: .8; }
+.cd::after, .zk2::after, .zk-hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.cd.r2::after, .zk2.r2:not(.no)::after, .zk-hero.r2::after { box-shadow: inset 0 0 0 2px #41a6f6; }
+.cd.r3::after, .zk2.r3:not(.no)::after, .zk-hero.r3::after { box-shadow: inset 0 0 0 2px #ff8ad8, inset 0 0 14px rgba(255,138,216,.45); }
+.cd.r3::after { animation: cdGlow 1.2s ease-in-out infinite alternate; }
+@keyframes cdGlow { to { box-shadow: inset 0 0 0 2px #ffc0da, inset 0 0 20px rgba(255,138,216,.7); } }
+.cd.stack::after { box-shadow: inset 0 0 0 2px var(--gold), inset 0 0 14px rgba(255,205,117,.4); }
+.cd:disabled { cursor: default; } .cd:disabled > :not(.cd-full) { filter: grayscale(.85) brightness(.6); }
+.cd-full { position: absolute; z-index: 3; font-size: 12px; padding: 1px 6px; color: var(--white); background: rgba(177,62,83,.9); box-shadow: 0 0 0 1px #0b0c14; }
+.cd-stat { font-size: 11px; color: var(--gold); line-height: 1.3; }
+.cd-desc { font-size: 10px; line-height: 1.45; color: #c2d1e0; }
+.cd-good { font-size: 10px; line-height: 1.45; color: var(--lime); }
+.scrim.enter .cd-cell { animation: flipIn .45s cubic-bezier(.2, 1.2, .4, 1) both; }
+.scrim.enter .cd-cell:nth-child(2) { animation-delay: .08s; } .scrim.enter .cd-cell:nth-child(3) { animation-delay: .16s; } .scrim.enter .cd-cell:nth-child(4) { animation-delay: .24s; }
+/* 図鑑 */
+.zk-sec { display: flex; flex-direction: column; gap: 6px; }
+.zk-head { position: relative; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 8px 0 0; background: linear-gradient(90deg, #262b45, #1d2136); box-shadow: 0 0 0 2px var(--rim), inset 0 2px 0 #3a4466; }
+.zk-thumb { flex: none; width: 48px; height: 36px; background-size: 48px 48px; background-position: center 70%; image-rendering: pixelated; box-shadow: 2px 0 0 var(--rim); }
+.zk-head b { font-weight: 400; font-size: 15px; color: var(--white); text-shadow: 0 2px 0 #0b0c14; }
+.zk-head .num { font-size: 12px; color: var(--silver); }
+.zk-claim { margin-left: auto; font-size: 11px !important; padding: 2px 8px !important; min-height: 0 !important; }
+.zk-done { margin-left: auto; font-size: 11px; color: var(--gold); text-shadow: 0 1px 0 #0b0c14; }
+.zk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; }
+.zk2 { position: relative; aspect-ratio: 1; padding: 0; border: 0; background: #12141f; box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px #2a3047; overflow: hidden; display: grid; place-items: center; cursor: pointer; }
+.zk2.no .zk2-bg { filter: brightness(.18) saturate(0); }
+.zk2 .zk2-spr { position: relative; z-index: 1; margin-top: -10px; filter: drop-shadow(0 2px 0 rgba(0,0,0,.5)); }
+.zk2.no .zk2-spr { filter: drop-shadow(0 0 0 #2f3650) drop-shadow(1px 0 0 #2f3650) drop-shadow(-1px 0 0 #2f3650); }
+.zk2:active { transform: translateY(1px); }
+@media (hover: hover) { .zk2:hover .zk2-bg { filter: brightness(.75); } .zk2.no:hover .zk2-bg { filter: brightness(.3) saturate(0); } }
+.zk2-no { position: absolute; left: 3px; top: 1px; z-index: 2; font-size: 9px; color: var(--silver); text-shadow: 0 1px 0 #0b0c14; }
+.zk2-new, .zk-dot { font-size: 9px; padding: 0 3px; background: var(--green); color: #0b0c14; box-shadow: 0 0 0 1px #0b0c14; }
+.zk2-new { position: absolute; right: 2px; top: 2px; z-index: 2; }
+.zk2-name { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 1px 2px 2px; font-size: 10px; text-align: center; color: var(--white); background: rgba(11,12,20,.78); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zk2.no .zk2-name { color: var(--slate); }
+.zk-hero { position: relative; width: min(220px, 72%); aspect-ratio: 1; margin: 4px auto 0; display: grid; place-items: center; background-color: #12141f; background-size: cover; image-rendering: pixelated; box-shadow: 0 0 0 2px var(--rim), 0 0 0 4px #3a4466, 0 0 0 6px var(--rim); }
+.zk-hero.unk { background-image: none; }
+.zk-hero::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 34% 9% at 50% 80%, rgba(11,12,20,.6) 60%, transparent 62%), rgba(11,12,20,.22); }
+.zk-hero > img { grid-area: 1 / 1; position: relative; z-index: 1; margin-top: 18px; filter: drop-shadow(0 4px 0 rgba(0,0,0,.45)); }
+.zk-hero.anim > img:nth-of-type(2) { animation: zkF 1s steps(1) infinite; } .zk-hero.anim > img:nth-of-type(1) { animation: zkF 1s steps(1) infinite reverse; }
+@keyframes zkF { 0% { opacity: 0; } 50% { opacity: 1; } }
+.zk-no { position: absolute; left: 6px; top: 4px; z-index: 2; font-size: 12px; color: var(--white); text-shadow: 0 2px 0 #0b0c14; }
+.zk-title { display: flex; align-items: baseline; justify-content: center; gap: 8px; } .zk-title b { font-weight: 400; font-size: 20px; color: var(--white); }
+.zk-eff { margin: 0; font-size: 14px; line-height: 1.6; } .zk-good { margin: 0; font-size: 13px; color: var(--lime); }
+.zk-info { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+.zk-tb { border-collapse: collapse; font-size: 13px; background: #1d2136; box-shadow: 0 0 0 2px var(--rim); }
+.zk-tb th, .zk-tb td { padding: 3px 10px; text-align: right; } .zk-tb th { color: var(--silver); font-weight: 400; font-size: 11px; background: #262b45; } .zk-tb td:first-child { color: var(--gold); }
+.zk-dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; font-size: 13px; } .zk-dl dt { color: var(--silver); } .zk-dl dd { margin: 0; }
+.zk-nav { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 8px; }
+.zkp .tabs, .zkp .chips { flex-wrap: wrap; }
+.zkp { width: min(520px, 100%); }
+.zkp h2 { display: flex; align-items: center; gap: 8px; margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
   .talk-msg .tx span { opacity: 1; }
@@ -3747,7 +3811,7 @@ function pxURL(key, solid) {
   }));
   return (urlCache[ck] = c.toDataURL());
 }
-const ICO_SCALE = { '': [2, 2], m: [1.5, 1], l: [3, 2], s: [1, 1] };
+const ICO_SCALE = { '': [2, 2], m: [1.5, 1], l: [3, 2], s: [1, 1], xl: [4, 3], xxl: [6, 4] };
 const ico = (key, cls = '', solid) => {
   const rows = SPR16[key] || ICONS[key], w = rows[0].length, h = rows.length;
   const size = cls.split(' ').find(c => ICO_SCALE[c] !== undefined && c) || '';
@@ -4589,6 +4653,10 @@ const AREA_IMG = {
   skytemple: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAMAAABg3Am1AAAARVBMVEUaHCwpNm8soHw7XclKKihMapxftPhscJBz7/d0QCx6sNSoaDyosMywYDq07PTE9P/E/9jk5vDvnUfw////zXX/8Jr///9fVooWAAACBklEQVR42o2VgXbDIAhF2RKJa2dsauf/f+pAFLE13fCs0ubdPFGSwVJiX3YOmjlw6WFz/gai7/EXAU2fyvibgKaXUCKEEwIGfSNC+HkYBAdgx6LPFELgHh4lgkjpD+vMReOi+kYsSA53ckAdXjNAWZEC/BUxPO4Be/iegscXB0SXQzjclJg5OJeP7+M4nJsQzUGLTiTPAuSsBF9VBzS7SnpSHwLQVE3KrXIF0J4Dr6Yo748yMdKshSDAd4Iu1lvrRIi65+y5Bo+tl1w2yj51gkzAc9ROnQOb2y88yp57Afzu3wGiYcpXIDLhd8eSbSPlttXJAEVXAd5mnmmPNicfrufeG6IAss0DMOaGAN+3+R8AOWSzZ3kORP9BozlcTFsQokA0cCJ9lJqphovscjnri4rS4JBIWwfEFkwZUbJ5EXzQiAaI9LsRDXkjGEiWOANiV1mHeOpgiMHBzU96IMC4ybNZnjiOMsmTaggwbi4f0+dhqAI0B3DHNg8HYB0kh9vt5k6CLikB9QQifL4NXUl3eB9RdT37ulJMP1bQXmgHV4gT+XUF0z2GZWLGDPreGkKsr8w69udAU+XXdWTW1fYCqYCO37YfjMwKY3dy8/GDGZ+YrxpmOfIPRABCnm/zrNc3S4Z0Thh9f0+Avi/GYuBEr0ClLAG68HQGlKVpdX3hb4DUqxsW0uMXXGRv0zWndVwAAAAASUVORK5CYII='
 };
 const areaBG = id => AREA_IMG[id] || AREA_IMG.cave;
+(() => { const st = document.createElement('style'); st.textContent = Object.entries(AREA_IMG).map(([k, v]) => `.abg-${k}{background-image:url(${v})}`).join('\n'); document.head.appendChild(st); })();
+// 説明文を「効果」と「得意」に分ける
+const splitDesc = d => { const m = /^(.*?)（得意：(.+)）$/.exec(d); return m ? [m[1], m[2]] : [d, '']; };
+const trapPow = (type, lv) => (E.TRAPS[type].percent ? `最大HPの${E.trapDmg(type, lv)}%` : `${E.trapDmg(type, lv)}ダメージ`);
 const rareOf = p => p.table.filter(e => e[0] !== 'gold' && (e[0] === 'trap' ? E.TRAPS : E.MONSTERS)[e[1]].rank === 3).map(e => (e[0] === 'trap' ? E.TRAPS : E.MONSTERS)[e[1]].name).join('・');
 function exploreSheet() {
   const offer = exploreOffer();
@@ -4630,14 +4698,20 @@ function pickSheet() {
     const seen = (loadMeta().seen || {})[seenKey(it)], same = merge && E.sameOf(G, c.kind, c.type);
     const ok = E.canTake(G, c.kind, c.type, merge);
     const owned = G.items.filter(x => x.kind === c.kind && x.type === c.type).length;
-    const badge = same ? ` <span class="stackb">手持ちに重ねる Lv${same.lv}→${same.lv + 1}</span>` : !seen ? ' <span class="newb">NEW</span>' : owned ? ` <span class="loc">もう1体（${owned}体配置中）</span>` : '';
-    return `<button class="pb place pick r${d.rank} ${same ? 'stack' : ''}" data-a="take" data-i="${i}" ${ok ? '' : 'disabled'}>${ico(itemKey(it))}<span><b>${stars(d.rank)} ${d.name}${badge}${c.kind === 'mon' && !same ? '<span class="sub">（卵）</span>' : ''}</b><span>${ok ? itemStat(it, true) : '手持ちがいっぱいで持ち帰れない'}</span></span></button>`;
+    const badge = same ? `<span class="cd-badge stack">Lv${same.lv}→${same.lv + 1}</span>` : !seen ? '<span class="cd-badge new">NEW</span>' : owned ? '<span class="cd-badge own">+1体</span>' : '';
+    const [eff, good] = splitDesc(d.desc);
+    const stat = same ? `手持ちに重ねる（Lv${same.lv + 1}）` : owned && !merge ? `もう1体（${owned}体いる）` : c.kind === 'mon' ? (st => `HP${st.hp}・攻撃${st.atk}`)(E.itemStats(it)) : trapPow(c.type, 1);
+    return `<div class="cd-cell"><button class="cd r${d.rank} ${same ? 'stack' : ''}" data-a="take" data-i="${i}" ${ok ? '' : 'disabled'} aria-label="${d.name}を持ち帰る">
+      <span class="cd-bg abg-${pk.place}"></span>${ico(itemKey(it), 'xl cd-spr')}
+      <span class="cd-rk">${stars(d.rank)}</span>${badge}
+      <span class="cd-name">${d.name}${c.kind === 'mon' && !same ? '<small>の卵</small>' : ''}</span>${ok ? '' : '<span class="cd-full">いっぱい</span>'}</button>
+      <span class="cd-stat">${stat}</span><span class="cd-desc">${eff}</span>${good ? `<span class="cd-good">得意：${good}</span>` : ''}</div>`;
   }).join('');
   return `<h2>${ico(PLACE_ICON[place.id], 'm')}${place.name}で見つけた</h2>
     <p class="sub">${pk.cands.length}つの中から<span class="lv">1つだけ</span>持ち帰れる。${merge ? '手持ちにある種類は<span class="lv">重ねてLv+1</span>（数は増えない）。' : ''}</p>
     ${pk.charm ? '<div class="note good">幸運のお守りの効果で、候補が1つ増えた！</div>' : ''}
     ${full ? `<div class="note">手持ちがいっぱい（${bagCount()}/${cap}）。新しい種類を持ち帰るには、部屋に置くか売って空きを作ろう。</div><button class="pb wide" data-a="pickBag"><span>${ui('out')}手持ちを整理する</span></button>` : `<p class="sub">手持ち ${bagCount()}/${cap}</p>`}
-    <div class="list">${rows}</div>`;
+    <div class="cards">${rows}</div>`;
 }
 pickSheet.locked = true;
 const SHOP_ICON = { map: 'i_map', letter: 'i_letter', tools: 'i_tools', charm: 'i_charm' };
@@ -4807,7 +4881,8 @@ function menuSheet() {
     <div class="list">
       <button class="pb place" data-a="help"><span><b>遊び方</b><span>ルール・特性の一覧・操作のヒント</span></span></button>
       <button class="pb place ${flow.tutAsk ? 'red' : ''}" data-a="tutAgain"><span><b>${flow.tutAsk ? '今のダンジョンを消してチュートリアルを始める' : 'チュートリアルをもう一度'}</b><span>${flow.tutAsk ? 'もう一度タップで始める' : '最初から操作を案内する（新しいダンジョンで始める）'}</span></span></button>
-      <button class="pb place" data-a="zukan"><span><b>図鑑</b><span>これまでに手に入れた罠とモンスター（${zukanCount().seen}/${zukanCount().all}）</span></span></button>
+      ${(() => { const cm = zukanCount('mon'), ct = zukanCount('trap'); return `<button class="pb place" data-a="zukan" data-v="mon"><span><b>モンスター図鑑${cm.fresh ? ` <span class="newb">NEW ${cm.fresh}</span>` : ''}</b><span>これまでに手に入れたモンスター（${cm.seen}/${cm.all}）</span></span></button>
+      <button class="pb place" data-a="zukan" data-v="trap"><span><b>罠図鑑${ct.fresh ? ` <span class="newb">NEW ${ct.fresh}</span>` : ''}</b><span>これまでに手に入れた罠（${ct.seen}/${ct.all}）</span></span></button>`; })()}
       <button class="pb place" data-a="toTitle"><span><b>タイトルへ</b><span>進行は自動で保存されている</span></span></button>
     </div>
     <h3>設定</h3>
@@ -4833,35 +4908,90 @@ function menuSheet() {
 const seenKey = it => it.kind + ':' + it.type;
 function recordSeen() {
   if (!G) return;
-  const m = loadMeta(); m.seen = m.seen || {};
+  const m = loadMeta(); m.seen = m.seen || {}; m.zlv = m.zlv || {};
   let ch = false;
-  for (const it of G.items) if (!m.seen[seenKey(it)]) { m.seen[seenKey(it)] = 1; ch = true; }
+  for (const it of G.items) {
+    const k = seenKey(it);
+    if (!m.seen[k]) { m.seen[k] = 1; ch = true; }
+    if ((it.lv || 1) > (m.zlv[k] || 0)) { m.zlv[k] = it.lv || 1; ch = true; }
+  }
   if (ch) saveMeta(m);
 }
-function zukanCount() {
-  const seen = loadMeta().seen || {};
-  const all = Object.keys(E.TRAPS).length + Object.keys(E.MONSTERS).length;
-  return { seen: Object.keys(seen).length, all };
+const ZK_TGT = { all: '全員', front: '先頭の1人', back: '最後尾の1人', front2: '前の2人', back2: '後ろの2人', one: 'だれか1人', multi: 'ランダムに何回か', strongest: 'いちばんHPが多い人', weakest: 'いちばんHPが少ない人', warrior: '戦士', mage: '魔法使い', priest: '僧侶', thief: '盗賊' };
+const zkDefs = kind => (kind === 'trap' ? E.TRAPS : E.MONSTERS);
+// 図鑑の並び：探索先の順 → ★の少ない順
+function zkList(kind) {
+  const D = zkDefs(kind), ord = id => { const i = E.PLACES.findIndex(p => p.id === D[id].place); return i < 0 ? 99 : i; };
+  return Object.keys(D).map((id, i) => [id, i]).sort((x, y) => ord(x[0]) - ord(y[0]) || D[x[0]].rank - D[y[0]].rank || x[1] - y[1]).map(x => x[0]);
+}
+function zkMeta() {
+  const m = loadMeta(); m.seen = m.seen || {}; m.zlv = m.zlv || {}; m.zkr = m.zkr || {};
+  if (!m.zkv) { m.zkv = Object.assign({}, m.seen); saveMeta(m); } // 以前から持っているものは「見た」扱い
+  return m;
+}
+const zkReward = pl => (pl.req ? 30 : 10);
+const zkWhere = (kind, id) => E.PLACES.filter(p => p.table.some(e => e[0] === kind && e[1] === id));
+function zukanCount(kind) {
+  const m = zkMeta(), kinds = kind ? [kind] : ['mon', 'trap'];
+  let seen = 0, all = 0, fresh = 0;
+  for (const k of kinds) for (const id of Object.keys(zkDefs(k))) { all++; if (m.seen[k + ':' + id]) { seen++; if (!m.zkv[k + ':' + id]) fresh++; } }
+  return { seen, all, fresh };
+}
+const zkScroller = () => (flow.titlePanel === 'zk' ? $('#title-root .title-panel') : $('#sheet-root .sheet'));
+function zkRefresh(top) {
+  if (flow.titlePanel === 'zk') { const old = zkScroller(), t = old ? old.scrollTop : 0; showTitle(); const n = zkScroller(); if (n) n.scrollTop = top == null ? t : top; }
+  else { renderSheet(); const n = zkScroller(); if (n && top != null) n.scrollTop = top; }
+}
+function zkTile(m, kind, id, no) {
+  const D = zkDefs(kind), d = D[id], k = kind + ':' + id, ok = m.seen[k];
+  return `<button class="zk2 r${d.rank} ${ok ? '' : 'no'}" data-a="zkSel" data-v="${id}" aria-label="${ok ? d.name : '未発見'}">
+    <span class="zk2-bg abg-${d.place}"></span>${ico(typeKey(kind, id), 'l zk2-spr', ok ? null : '#0b0c14')}
+    <span class="zk2-no num">${String(no).padStart(3, '0')}</span>${ok && !m.zkv[k] ? '<span class="zk2-new">NEW</span>' : ''}
+    <span class="zk2-name">${ok ? d.name : '？？？'}</span></button>`;
 }
 function zukanSheet() {
-  const seen = loadMeta().seen || {}, kind = flow.zkKind || 'mon', D = kind === 'trap' ? E.TRAPS : E.MONSTERS;
-  const ids = Object.keys(D), got = ids.filter(id => seen[kind + ':' + id]).length;
-  const sel = flow.zkSel && D[flow.zkSel] && seen[kind + ':' + flow.zkSel] ? flow.zkSel : null;
-  const detail = sel ? (() => { const d = D[sel], pl = E.PLACES.find(p2 => p2.id === d.place); return `<div class="zk-detail">${ico(typeKey(kind, sel), 'l')}<div><b>${stars(d.rank)} ${d.name}</b><span class="sub">${pl ? pl.name + 'で見つかる' : ''}</span><span>${d.desc}</span></div></div>`; })()
-    : '<p class="sub">見つけたものをタップすると説明が出る。見つけていないものは影だけ。</p>';
-  const groups = E.PLACES.map(pl => {
-    const list = ids.filter(id => D[id].place === pl.id).sort((x, y) => D[x].rank - D[y].rank);
+  const m = zkMeta(), kind = flow.zkKind || 'mon', D = zkDefs(kind), ids = zkList(kind);
+  if (flow.zkSel && D[flow.zkSel]) return zkDetail(m, kind, D, ids);
+  const got = ids.filter(id => m.seen[kind + ':' + id]).length, rk = flow.zkRank || 0, cnt = { mon: zukanCount('mon'), trap: zukanCount('trap') };
+  const secs = [...E.PLACES.map(p => p.id), null].map(pid => {
+    const pl = pid && E.PLACES.find(p => p.id === pid);
+    const list = ids.filter(id => (pid ? D[id].place === pid : !E.PLACES.some(p => p.id === D[id].place)));
     if (!list.length) return '';
-    return `<h3>${pl.name}</h3><div class="zk-grid">${list.map(id => {
-      const ok = seen[kind + ':' + id];
-      return `<button class="zk ${ok ? '' : 'no'} ${sel === id ? 'on' : ''} r${D[id].rank}" data-a="zkSel" data-v="${id}" ${ok ? '' : 'disabled'} aria-label="${ok ? D[id].name : '未発見'}">${ico(typeKey(kind, id), 'm', ok ? null : '#2f3650')}</button>`;
-    }).join('')}</div>`;
+    const shown = rk ? list.filter(id => D[id].rank === rk) : list;
+    if (!shown.length) return '';
+    const g = list.filter(id => m.seen[kind + ':' + id]).length, done = g === list.length, claimed = pl && m.zkr[kind + ':' + pid];
+    const right = !pl || !done ? '' : claimed ? '<span class="zk-done">★ コンプリート</span>' : `<button class="pb gold zk-claim" data-a="zkClaim" data-v="${pid}">ごほうび +${zkReward(pl)} D・POINT</button>`;
+    return `<section class="zk-sec"><div class="zk-head">${pl ? `<span class="zk-thumb abg-${pid}"></span>` : ''}<b>${pl ? pl.name : 'そのほか'}</b><span class="num">${g} / ${list.length}</span>${right}</div>
+      <div class="zk-grid">${shown.map(id => zkTile(m, kind, id, ids.indexOf(id) + 1)).join('')}</div></section>`;
   }).join('');
-  return `<h2>図鑑</h2>
-    <div class="tabs"><button class="tab ${kind === 'mon' ? 'on' : ''}" data-a="zkKind" data-v="mon">モンスター</button><button class="tab ${kind === 'trap' ? 'on' : ''}" data-a="zkKind" data-v="trap">罠</button></div>
+  const tab = (k, label) => `<button class="tab ${kind === k ? 'on' : ''}" data-a="zkKind" data-v="${k}">${label}${cnt[k].fresh ? ` <span class="zk-dot">${cnt[k].fresh}</span>` : ''}</button>`;
+  return `<h2>${ico(kind === 'mon' ? 'm_slime0' : 'i_spike', 'm')}${kind === 'mon' ? 'モンスター図鑑' : '罠図鑑'}</h2>
+    <div class="tabs">${tab('mon', 'モンスター図鑑')}${tab('trap', '罠図鑑')}</div>
     <div class="pred"><div class="pred-l"><small>発見</small><b class="num">${got} / ${ids.length}</b></div><div class="pred-bar"><i style="width:${(got / ids.length * 100).toFixed(0)}%;background:var(--gold)"></i></div></div>
-    ${detail}${groups}
-    <button class="pb wide" data-a="menuBack">戻る</button>`;
+    <div class="chips">${[0, 1, 2, 3].map(r => `<button class="chip ${rk === r ? 'on' : ''}" data-a="zkRank" data-v="${r}">${r ? '★'.repeat(r) : 'すべて'}</button>`).join('')}</div>
+    <p class="sub">マスをタップすると、くわしい説明が見られる。まだ見つけていないものは影だけ。探索先ごとに全部そろえると<span class="lv">ごほうび</span>。</p>
+    ${secs}
+    <button class="pb wide" data-a="zkBack">戻る</button>`;
+}
+function zkDetail(m, kind, D, ids) {
+  const id = flow.zkSel, d = D[id], k = kind + ':' + id, ok = !!m.seen[k], i = ids.indexOf(id);
+  if (ok && !m.zkv[k]) { m.zkv[k] = 1; saveMeta(m); }
+  const prev = ids[(i - 1 + ids.length) % ids.length], next = ids[(i + 1) % ids.length];
+  const where = zkWhere(kind, id).map(p => p.name).join('・') || '（探索では見つからない）';
+  const hero = kind === 'mon' && ok ? ico(monTex(id) + '0', 'xxl') + ico(monTex(id) + '1', 'xxl') : ico(typeKey(kind, id), 'xxl', ok ? null : '#0b0c14');
+  const [eff, good] = splitDesc(d.desc), LV = [1, 10, 20];
+  const table = kind === 'mon'
+    ? `<tr><th>Lv</th><th>HP</th><th>攻撃</th></tr>${LV.map(lv => { const st = E.itemStats({ kind, type: id, lv, exp: 0, trait: null }); return `<tr><td>${lv}</td><td class="num">${st.hp}</td><td class="num">${st.atk}</td></tr>`; }).join('')}`
+    : `<tr><th>Lv</th><th>威力</th></tr>${LV.map(lv => `<tr><td>${lv}</td><td class="num">${trapPow(id, lv)}</td></tr>`).join('')}`;
+  return `<h2>${ico(kind === 'mon' ? 'm_slime0' : 'i_spike', 'm')}${kind === 'mon' ? 'モンスター図鑑' : '罠図鑑'}</h2>
+    <div class="zk-hero ${ok ? 'abg-' + d.place : 'unk'} r${d.rank} ${kind === 'mon' && ok ? 'anim' : ''}">${hero}<span class="zk-no num">No.${String(i + 1).padStart(3, '0')}</span></div>
+    <div class="zk-title"><b>${ok ? d.name : '？？？'}</b>${stars(d.rank)}</div>
+    ${ok ? `<p class="zk-eff">${eff}</p>${good ? `<p class="zk-good">得意：${good}</p>` : ''}
+    <div class="zk-info"><table class="zk-tb">${table}</table>
+      <dl class="zk-dl">${kind === 'trap' ? `<dt>ねらい</dt><dd>${ZK_TGT[d.target] || '—'}</dd>` : ''}<dt>これまでの最高</dt><dd>Lv${m.zlv[k] || 1}</dd><dt>すみか</dt><dd>${(E.PLACES.find(p => p.id === d.place) || {}).name || '—'}</dd></dl></div>`
+    : '<p class="sub">まだ見つけていない。探索で見つけて持ち帰ると、くわしいことがわかる。</p>'}
+    <p class="sub">見つかる場所：${where}</p>
+    <div class="zk-nav"><button class="pb" data-a="zkSel" data-v="${prev}" aria-label="前へ">◀</button><button class="pb" data-a="zkList">一覧へ</button><button class="pb" data-a="zkSel" data-v="${next}" aria-label="次へ">▶</button></div>`;
 }
 // ---------- データの書き出し・読み込み ----------
 const encodeSave = () => btoa(unescape(encodeURIComponent(JSON.stringify({ app: 'impossible-dungeon', v: 1, save: G, meta: loadMeta(), opt: OPT }))));
@@ -5251,7 +5381,7 @@ function showTitle() {
   const m = loadMeta();
   const canContinue = G && !G.over && (G.day > 1 || G.cycle > 1 || G.items.length > 2);
   if (flow.titlePanel) {
-    $('#title-root').innerHTML = `<div class="title" role="dialog" aria-label="タイトル">${flow.titlePanel === 'meta' ? metaPanel() : storyPanel()}</div>`;
+    $('#title-root').innerHTML = `<div class="title" role="dialog" aria-label="タイトル">${flow.titlePanel === 'meta' ? metaPanel() : flow.titlePanel === 'zk' ? `<div class="win title-panel zkp">${zukanSheet()}</div>` : storyPanel()}</div>`;
     syncBGM();
     return;
   }
@@ -5269,6 +5399,7 @@ function showTitle() {
         ? '<button class="pb red wide" data-a="tNewYes">今のダンジョンを消して はじめから</button><button class="pb wide" data-a="tNewNo">やめる</button>'
         : `<button class="pb ${canContinue ? '' : 'gold cta'} wide" data-a="tNew"><span>はじめから</span></button>`}
       <button class="pb wide" data-a="tMeta">D・POINTで強化</button>
+      <button class="pb wide" data-a="tZukan">図鑑${zukanCount().fresh ? ' <span class="newb">NEW</span>' : ''}</button>
       <button class="pb wide" data-a="tStory">あらすじ</button>
     </div>
     <div class="title-foot">ver 1.3</div>
@@ -5610,9 +5741,20 @@ document.addEventListener('click', ev => {
     case 'optVib': OPT.vibrate = !OPT.vibrate; saveOpt(); buzz(20); renderSheet(); break;
     case 'optRaid': OPT.raidSkip = !OPT.raidSkip; saveOpt(); renderSheet(); break;
     case 'optText': OPT.textSpeed = { normal: 'fast', fast: 'instant', instant: 'normal' }[OPT.textSpeed]; saveOpt(); renderSheet(); break;
-    case 'zukan': flow.zkSel = null; openSheet(zukanSheet); break;
-    case 'zkKind': flow.zkKind = el.dataset.v; flow.zkSel = null; renderSheet(); break;
-    case 'zkSel': flow.zkSel = el.dataset.v; renderSheet(); break;
+    case 'zukan': flow.zkKind = el.dataset.v || 'mon'; flow.zkSel = null; flow.zkRank = 0; openSheet(zukanSheet); break;
+    case 'tZukan': flow.titlePanel = 'zk'; flow.zkKind = flow.zkKind || 'mon'; flow.zkSel = null; flow.zkRank = 0; showTitle(); break;
+    case 'zkKind': flow.zkKind = el.dataset.v; flow.zkSel = null; zkRefresh(0); break;
+    case 'zkRank': flow.zkRank = +el.dataset.v; zkRefresh(); break;
+    case 'zkSel': if (!flow.zkSel) flow.zkScroll = zkScroller() ? zkScroller().scrollTop : 0; flow.zkSel = el.dataset.v; zkRefresh(0); break;
+    case 'zkList': flow.zkSel = null; zkRefresh(flow.zkScroll || 0); break;
+    case 'zkBack': flow.zkSel = null; if (flow.titlePanel === 'zk') { flow.titlePanel = null; showTitle(); } else openSheet(menuSheet); break;
+    case 'zkClaim': {
+      const pl = E.PLACES.find(p => p.id === el.dataset.v), kind = flow.zkKind || 'mon', m = zkMeta(), D = zkDefs(kind);
+      if (!pl || m.zkr[kind + ':' + pl.id] || !Object.keys(D).filter(id => D[id].place === pl.id).every(id => m.seen[kind + ':' + id])) break;
+      m.zkr[kind + ':' + pl.id] = 1; m.dp = (m.dp || 0) + zkReward(pl); saveMeta(m);
+      SFX.play('levelup'); toast(`${pl.name}の${kind === 'mon' ? 'モンスター' : '罠'}をコンプリート！ D・POINT +${zkReward(pl)}`); zkRefresh();
+      break;
+    }
     case 'menuBack': flow.importAsk = false; openSheet(menuSheet); break;
     case 'backup': flow.importAsk = false; openSheet(backupSheet); break;
     case 'bkCopy': {
@@ -5824,7 +5966,7 @@ const TUT_STEPS = [
   { id: 'fc', target: () => $('#info .fc'), face: 'worried', wait: 'tap', text: 'これは予告欄。<span class="lv">10日目</span>に強い「本番の冒険者」がやってきます。宝玉まで行かれたらゲームオーバーです！' },
   { id: 'explore', target: () => $('[data-a=explore]'), face: 'happy', done: () => sheetFn === exploreSheet, text: 'まずは罠とモンスターを集めましょう。<span class="lv">「探索」</span>をタップしてください。' },
   { id: 'go', target: () => $('#sheet-root .areas'), done: () => sheetFn === pickSheet, text: '行き先を1つ選んでください。場所によって見つかるものが違います。' },
-  { id: 'take', target: () => $('#sheet-root .list'), done: () => !G.pick, text: '見つけた中から<span class="lv">1つだけ</span>持ち帰れます。★が多いほど強いですよ。' },
+  { id: 'take', target: () => $('#sheet-root .cards'), done: () => !G.pick, text: '見つけた中から<span class="lv">1つだけ</span>持ち帰れます。★が多いほど強いですよ。' },
   { id: 'next1', target: () => $('#sheet-root [data-a=nextday]'), face: 'happy', done: () => G.day >= 2, text: '手に入れました！ 1日に行動できるのは1回だけ。<span class="lv">「次の日へ」</span>で2日目に進みます。' },
   { id: 'room', target: () => roomRect(1), face: 'normal', enter: () => { closeSheet(); focusRoom(1); }, done: () => sheetFn && sheetFn.room === 1, text: '手に入れたものを部屋に置きましょう。<span class="lv">部屋2</span>をタップしてください。' },
   { id: 'place', target: () => $('#sheet-root [data-a=place]'), done: () => !E.inventory(G).some(it => it.isNew), text: '<span class="lv">「置く」</span>をタップ。罠は部屋に入った冒険者に、モンスターは冒険者と戦ってダメージを与えます。' },

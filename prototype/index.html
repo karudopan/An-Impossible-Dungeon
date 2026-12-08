@@ -767,8 +767,80 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .sel::after { content: ""; position: absolute; right: 9px; top: 50%; width: 14px; height: 10px; margin-top: -5px; background: var(--ui-down) center / 14px 10px no-repeat; image-rendering: pixelated; pointer-events: none; }
 .pk-bar .sel select { max-width: 100%; width: 100%; }
 .pk-port { height: 52px; }
-.pk-port img.ico { max-height: 48px; width: auto !important; }
 .sheet > *, .help > * { flex-shrink: 0; }
+
+/* =========================================================
+   圧迫感を減らす：枠を細く・やわらかく、余白を広く、文字を1行に
+   ========================================================= */
+/* 画面上部をコンパクトにしてダンジョンを広く */
+.top { height: 50px; }
+.pb.sq { width: 40px; height: 40px; }
+.day .dplate { padding: 2px 8px 3px; }
+.day b { font-size: 22px; }
+.gold { padding: 2px 8px 3px 4px; font-size: 16px; }
+.info { height: 66px; padding-block: 0 6px; }
+.info.bt { height: 82px; }
+.fc { padding: 6px 26px 7px 12px; gap: 8px; }
+.fc-l { gap: 3px; }
+.fc-t { font-size: 13px; } .fc-t b { font-size: 16px; }
+.track i { height: 7px; }
+.fc-hero { margin-top: 1px; font-size: 10px; }
+.bottom { padding-block: 4px 8px; }
+.act { padding: 0 2px 1px; }
+.act b { font-size: 15px; }
+.act img.ico { width: 24px !important; height: 24px !important; }
+/* ボタンの枠を細く（10px → 8px）、情報欄は平らでやわらかい枠（6px） */
+.pb { border-width: 8px; border-image-slice: 4 fill; border-image-width: 8px; --fb: var(--fm-btn); --fbp: var(--fm-btn-p); }
+.pb.gold { --fb: var(--fm-gold); --fbp: var(--fm-gold-p); }
+.pb.red { --fb: var(--fm-red); --fbp: var(--fm-red-p); }
+.pb.green { --fb: var(--fm-green); --fbp: var(--fm-green-p); }
+.pb.on { --fb: var(--fm-on); --fbp: var(--fm-on-p); }
+.pb:disabled, .pb.gold:disabled, .pb.red:disabled, .pb.green:disabled, .pb.on:disabled { border-image-source: var(--fm-dis); }
+.row { border-width: 6px; border-image: var(--fs-soft) 3 fill / 6px stretch; padding: 3px 4px; gap: 10px; }
+.row > img.ico { box-shadow: none; background: radial-gradient(circle, #36406a 0, rgba(29,34,56,0) 70%); }
+.list { gap: 8px; }
+.row-main b { font-size: 14px; }
+.row-main span { font-size: 11.5px; color: #8f9cbc; }
+.row-main .l1 { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-main .trait-d { color: #d9a3bf; }
+/* シート：低く・明るく・余白多め。後ろのダンジョンが見える */
+.scrim { background: rgba(8, 9, 16, .42); }
+.sheet { max-height: 80%; gap: 14px; background: linear-gradient(180deg, #262c49 0%, #1e2237 40%, #1b1e31 100%);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.sheet > h2:first-child, .sheet > .help > h2:first-child { padding: 12px 50px 10px 16px; margin: 0 -16px 0; font-size: 18px;
+  background: linear-gradient(180deg, rgba(45,53,87,.96), rgba(34,40,67,.96)); box-shadow: inset 0 -2px 0 #3d4a6b, 0 3px 8px rgba(0,0,0,.2); }
+.sheet h3 { font-size: 12px; margin-top: 2px; }
+.sub { font-size: 12px; color: #8f9cbc; }
+.xbtn { width: 34px; height: 34px; top: 7px; right: 8px; }
+.note { box-shadow: inset 3px 0 0 var(--orange); background: rgba(46,42,58,.6); }
+.note.good { box-shadow: inset 3px 0 0 var(--green); background: rgba(35,58,51,.6); }
+.tag, .trait { box-shadow: inset 0 0 0 1px currentColor; }
+/* 選択画面：チップは横に流す（折り返さない）、カードの枠も細く */
+.pk-chips, .pk-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.pk-chips::-webkit-scrollbar, .pk-bar::-webkit-scrollbar { display: none; }
+.pk-chips .chip, .pk-bar > * { flex: none; }
+.pk-bar .sel { max-width: none; }
+.pk-card { border-width: 8px; border-image-slice: 4 fill; border-image-width: 8px; --fc: var(--fm-card); }
+.pk-card.r2 { --fc: var(--fm-card2); } .pk-card.r3 { --fc: var(--fm-card3); } .pk-card.on { --fc: var(--fm-cardsel); }
+.pk-grid { gap: 8px; }
+.pk-search input { border-width: 8px; border-image-slice: 4 fill; border-image-width: 8px; border-image-source: var(--fm-input); }
+.pk-search input:focus { border-image-source: var(--fm-cardsel); }
+.pk-detail { border-width: 8px; border-image-slice: 4 fill; border-image-width: 8px; border-image-source: var(--fm-cardsel); gap: 4px; margin: 4px -6px -8px; }
+.pk-detail.empty { border-image-source: var(--fs-soft); border-width: 6px; border-image-slice: 3 fill; border-image-width: 6px; }
+.pk-portrait { width: 52px; height: 52px; }
+.pk-d-main b { font-size: 14px; }
+.pk-desc, .pk-trait { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 11.5px; }
+.pk-detail > .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
+.pk-x { width: 30px !important; height: 30px !important; }
+.pk-cmd .pb { font-size: 12.5px; }
+/* カード（部屋カード）やチップも少し軽く */
+.chip { color: #b4c0d8; }
+.rcard { box-shadow: 0 0 0 2px #161a2b, inset 0 0 0 2px var(--rc), 0 3px 0 1px #161a2b; }
+.pk-portrait { width: 60px; height: 60px; }
+.pk-port { height: 56px; }
+.pk-count { margin: -6px 2px 0 auto; text-align: right; }
+.pk-chips, .pk-bar { -webkit-mask: linear-gradient(90deg, #000 0, #000 calc(100% - 24px), transparent); mask: linear-gradient(90deg, #000 0, #000 calc(100% - 24px), transparent); padding-right: 20px; }
+.xbtn .uic, .pk-x .uic { display: block; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
   .talk-msg .tx span { opacity: 1; }
@@ -1882,10 +1954,12 @@ function load() {
 const $ = sel => document.querySelector(sel);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function itemDef(it) { return it.kind === 'trap' ? E.TRAPS[it.type] : E.MONSTERS[it.type]; }
-function itemStat(it) {
-  if (it.kind === 'trap') return `${E.TRAPS[it.type].percent ? `最大HPの${E.trapDmg(it.type, it.lv)}%` : E.trapDmg(it.type, it.lv) + 'ダメージ'}・${itemDef(it).desc}`;
+// full=false なら1行ずつに省略（くわしくは選択画面で）
+function itemStat(it, full = false) {
+  const L = full ? '' : ' class="l1"';
+  if (it.kind === 'trap') return `<span${L}>${E.TRAPS[it.type].percent ? `最大HPの${E.trapDmg(it.type, it.lv)}%` : E.trapDmg(it.type, it.lv) + 'ダメージ'}・${itemDef(it).desc}</span>`;
   const st = E.itemStats(it), T = E.traitOf(it);
-  return `HP${st.hp}・攻撃${st.atk}・${itemDef(it).desc}${T.name ? `<br><span class="trait-d">特性「${T.name}」：${T.desc}</span>` : ''}`;
+  return `<span${L}>HP${st.hp}・攻撃${st.atk}・${itemDef(it).desc}</span>${T.name ? `<span class="trait-d${full ? '' : ' l1'}">特性「${T.name}」：${T.desc}</span>` : ''}`;
 }
 const traitTag = it => (it.kind === 'mon' && E.traitOf(it).name ? ` <span class="trait">${E.traitOf(it).name}</span>` : '');
 
@@ -3437,7 +3511,7 @@ const advKey = cls => cls + '0';
 
 // ---------- ドット絵のボタン枠（9分割）とUIアイコン ----------
 // 角が欠けた枠・上のハイライト・下の厚い影を、起動時に小さなSVGで作ってCSS変数に入れる
-function pixFrame({ face, hi, lo, ol = '#0b0c14', c = 5, pressed = false, glow = null, open = false }) {
+function pixFrame({ face, hi, lo, ol = '#0b0c14', c = 5, pressed = false, glow = null, open = false, sh = 2 }) {
   const N = c * 2 + 2, px = [];
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const corner = (x === 0 || x === N - 1) && (y === 0 || y === N - 1);
@@ -3447,7 +3521,7 @@ function pixFrame({ face, hi, lo, ol = '#0b0c14', c = 5, pressed = false, glow =
     let col;
     if (edge || diag) col = ol;
     else if (pressed) col = y <= 2 ? lo : (y === N - 2 && !open) ? hi : x === 1 ? lo : face;
-    else col = (y >= N - 3 && !open) ? lo : y === 1 || x === 1 ? hi : x === N - 2 ? lo : face;
+    else col = (y >= N - 1 - sh && !open) ? lo : y === 1 || x === 1 ? hi : x === N - 2 ? lo : face;
     if (glow && edge) col = glow;
     px.push(`<rect x="${x}" y="${y}" width="1" height="1" fill="${col}"/>`);
   }
@@ -3467,6 +3541,10 @@ const FRAMES = {
   card3: { face: '#3a2348', hi: '#ff8ad8', lo: '#22122c' },
   cardsel: { face: '#3a3a2c', hi: '#fff09a', lo: '#6a5020', ol: '#ffcd75' },
   input: { face: '#12131d', hi: '#0b0c14', lo: '#3d4a6b', pressed: true },
+  // 情報だけの欄は、ボタンと違って平らでやわらかい枠
+  soft: { face: '#262c47', hi: '#323a5c', lo: '#22283f', ol: '#161a2b', sh: 1 },
+  soft2: { face: '#1f3352', hi: '#2f5a8c', lo: '#1b2d48', ol: '#141c2e', sh: 1 },
+  soft3: { face: '#33233f', hi: '#6a3a66', lo: '#2c1e38', ol: '#1a1222', sh: 1 },
 };
 (function installFrames() {
   const root = document.documentElement.style;
@@ -3475,6 +3553,8 @@ const FRAMES = {
     root.setProperty(`--f-${k}-p`, pixFrame({ ...f, pressed: !f.pressed }));
     root.setProperty(`--fs-${k}`, pixFrame({ ...f, c: 3 }));
     root.setProperty(`--fs-${k}-p`, pixFrame({ ...f, c: 3, pressed: !f.pressed }));
+    root.setProperty(`--fm-${k}`, pixFrame({ ...f, c: 4 }));
+    root.setProperty(`--fm-${k}-p`, pixFrame({ ...f, c: 4, pressed: !f.pressed }));
   }
   root.setProperty('--f-tab', pixFrame({ face: '#1b1f33', hi: '#2c3350', lo: '#14172a', c: 3, open: true }));
   root.setProperty('--f-tab-on', pixFrame({ face: '#2d3557', hi: '#ffcd75', lo: '#2d3557', c: 3, open: true }));
@@ -3520,7 +3600,7 @@ function uiURL(name) {
   for (const k of ['search', 'cursor', 'down', 'check']) root.setProperty(`--ui-${k}`, `url(${uiURL(k)})`);
 })();
 // ui('close') → 2倍（実ピクセル整数）で表示するアイコン
-const ui = (name, cls = '') => { const src = UI_ICONS[name], dpr = window.devicePixelRatio || 1, n = Math.max(1, Math.round(2 * dpr)); return `<img class="uic ${cls}" src="${uiURL(name)}" alt="" style="width:${((src[0].length + 2) * n) / dpr}px;height:${((src.length + 2) * n) / dpr}px">`; };
+const ui = (name, cls = '', k = 2) => { const src = UI_ICONS[name], dpr = window.devicePixelRatio || 1, n = Math.max(1, Math.round(k * dpr)); return `<img class="uic ${cls}" src="${uiURL(name)}" alt="" style="width:${((src[0].length + 2) * n) / dpr}px;height:${((src.length + 2) * n) / dpr}px">`; };
 // ---------- HUD ----------
 function nextHint() {
   const inv = E.inventory(G);
@@ -3657,7 +3737,7 @@ function renderSheet() {
   clearTimeout(renderSheet.t);
   if (!sheetFn) { $('#sheet-root').innerHTML = ''; return; }
   const old = $('#sheet-root .sheet:not(.gone)'), top = old ? old.scrollTop : 0;
-  const x = canDismiss() ? `<button class="pb xbtn" data-a="close" aria-label="閉じる">${ui('close')}</button>` : '';
+  const x = canDismiss() ? `<button class="pb xbtn" data-a="close" aria-label="閉じる">${ui('close', '', 1.5)}</button>` : '';
   $('#sheet-root').innerHTML = `<div class="scrim ${sheetFresh ? 'enter' : ''}" data-a="scrim"><div class="win sheet" role="dialog" aria-modal="true">${x}${sheetFn()}</div></div>`;
   syncBGM();
   if (sheetFresh) countUp($('#sheet-root .sheet'));
@@ -4094,7 +4174,7 @@ function pkDetail() {
   return `<div class="pk-detail">
     <div class="pk-d-top"><div class="pk-portrait r${d.rank}">${ico(itemKey(it), 'l')}</div><div class="pk-d-main"><b>${stars(d.rank)} ${d.name} <span class="lv">Lv${it.lv}</span>${it.isNew ? ' <span class="newb">NEW</span>' : ''}</b>
       <div class="pk-bars">${bars}</div></div>
-      <button class="pb sq pk-x" data-a="pkSel" data-id="${it.id}" aria-label="選択をやめる">${ui('close')}</button></div>
+      <button class="pb sq pk-x" data-a="pkSel" data-id="${it.id}" aria-label="選択をやめる">${ui('close', '', 1)}</button></div>
     <span class="sub">${r >= 0 ? `部屋${r + 1}（${E.roomType(G.rooms[r]).name}）に配置中` : '手持ち'}${pl ? `・${pl.name}で見つかる` : ''}${cmpWith ? `・うすい棒は今の${itemDef(cmpWith).name} Lv${cmpWith.lv}` : ''}</span>
     ${T && T.name ? `<div class="pk-trait"><span class="trait">${T.name}</span> ${T.desc}</div>` : ''}
     <div class="pk-desc">${d.desc}</div>
@@ -4108,12 +4188,13 @@ function pickerSheet() {
   const title = room ? `部屋${P.room + 1}に置く${P.kind === 'mon' ? 'モンスター' : '罠'}` : 'モンスター・罠の一覧';
   return `<h2>${title}</h2>
     <div class="tabs"><button class="tab ${P.kind === 'mon' ? 'on' : ''}" data-a="pkKind" data-v="mon">${ico('m_slime0', 's')}モンスター <span class="num">${G.items.filter(i => i.kind === 'mon').length}</span></button><button class="tab ${P.kind === 'trap' ? 'on' : ''}" data-a="pkKind" data-v="trap">${ico('i_spike', 's')}罠 <span class="num">${G.items.filter(i => i.kind === 'trap').length}</span></button></div>
-    <div class="pk-search"><input id="pk-q" type="search" placeholder="名前・特性・得意で探す（例：毒、先頭、盗賊）" value="${esc(P.q)}" autocomplete="off"></div>
-    <div class="chips">${chip('pkStatus', 'all', 'すべて', P.status === 'all')}${chip('pkStatus', 'bag', '手持ち', P.status === 'bag')}${chip('pkStatus', 'placed', '配置中', P.status === 'placed')}
+    <div class="pk-search"><input id="pk-q" type="search" placeholder="名前・特性で探す（例：毒、先頭）" value="${esc(P.q)}" autocomplete="off"></div>
+    <div class="chips pk-chips">${chip('pkStatus', 'all', 'すべて', P.status === 'all')}${chip('pkStatus', 'bag', '手持ち', P.status === 'bag')}${chip('pkStatus', 'placed', '配置中', P.status === 'placed')}
       <span class="chip-sep"></span>${[1, 2, 3].map(k => chip('pkRank', k, '★'.repeat(k), P.ranks.includes(k)).replace('class="chip', `class="chip rk${k}`)).join('')}</div>
     <div class="pk-bar"><span class="sel"><select id="pk-sort" aria-label="並べ替え">${Object.entries(PK_SORTS).filter(([k]) => P.kind === 'mon' || (k !== 'hp')).map(([k, v]) => `<option value="${k}" ${P.sort === k ? 'selected' : ''}>${k === 'atk' && P.kind === 'trap' ? 'ダメージ順' : v}</option>`).join('')}</select></span>
       <span class="sel"><select id="pk-place" aria-label="探索先"><option value="">すべての探索先</option>${places.map(pl => `<option value="${pl.id}" ${P.place === pl.id ? 'selected' : ''}>${pl.name}</option>`).join('')}</select></span>
-      ${chip('pkGroup', 1, `${ui('group')}まとめる`, P.group).replace('class="chip', 'class="chip nock')}<span class="pk-count num" id="pk-count">${pkCountText()}</span></div>
+      ${chip('pkGroup', 1, `${ui('group')}まとめる`, P.group).replace('class="chip', 'class="chip nock')}</div>
+    <div class="pk-count num" id="pk-count">${pkCountText()}</div>
     <div class="pk-grid" id="pk-grid">${pkGridHTML()}</div>
     ${pkDetail()}
     <button class="pb wide" data-a="pkBack"><span>${ui('back')}${room ? `部屋${P.room + 1}に戻る` : '戻る'}</span></button>`;
@@ -4229,7 +4310,7 @@ function exploreSheet() {
   const open = E.PLACES.filter(p => E.isOpen(G, p)).length;
   const next = E.PLACES.filter(p => !E.isOpen(G, p) && !p.map).sort((a, b) => a.unlock - b.unlock)[0];
   return `<h2>${ico('i_bag', 'm')}どこを探索する？</h2>
-    <p class="sub">今日行けるのはこの${offer.length}か所（解放済み${open}か所からランダム。明日には変わる）。行った先で3つの候補が見つかり、その中から1つだけ持ち帰れる。卵はすぐに孵る。★が多いほど強く、見つかりにくい。</p>
+    <p class="sub">今日行けるのは${offer.length}か所。見つけた候補から<span class="lv">1つ</span>持ち帰れる。</p>
     <div class="list">${offer.map(p => `<button class="pb place" data-a="go" data-p="${p.id}">${ico(PLACE_ICON[p.id])}<span><b>${p.name}</b><span>${p.desc}</span><span class="place-rare">${stars(3)} ${rareOf(p)}</span></span></button>`).join('')}</div>
     ${G.charm ? '<div class="note good">幸運のお守り：今日の探索は4つの候補から選べる</div>' : ''}
     <p class="sub">${next ? `次の解放：${next.name}（${next.unlock}周目から）。` : ''}商人の地図があれば、新しい探索先にすぐ行ける。</p>
@@ -4251,10 +4332,10 @@ function pickSheet() {
     const it = { kind: c.kind, type: c.type, lv: 1, exp: 0, trait: null }, d = itemDef(it);
     const seen = (loadMeta().seen || {})[seenKey(it)], own = G.items.filter(x => x.kind === c.kind && x.type === c.type).length;
     const badge = !seen ? ' <span class="newb">NEW</span>' : own ? ` <span class="loc">所持${own}</span>` : '';
-    return `<button class="pb place pick r${d.rank}" data-a="take" data-i="${i}">${ico(itemKey(it))}<span><b>${stars(d.rank)} ${d.name}${badge}${c.kind === 'mon' ? '<span class="sub">（卵）</span>' : ''}</b><span>${itemStat(it)}</span></span></button>`;
+    return `<button class="pb place pick r${d.rank}" data-a="take" data-i="${i}">${ico(itemKey(it))}<span><b>${stars(d.rank)} ${d.name}${badge}${c.kind === 'mon' ? '<span class="sub">（卵）</span>' : ''}</b><span>${itemStat(it, true)}</span></span></button>`;
   }).join('');
   return `<h2>${ico(PLACE_ICON[place.id], 'm')}${place.name}で見つけた</h2>
-    <p class="sub">${pk.cands.length}つの中から<span class="lv">1つだけ</span>持ち帰れる。モンスターの特性は、持ち帰ったときに決まる。</p>
+    <p class="sub">${pk.cands.length}つの中から<span class="lv">1つだけ</span>持ち帰れる。</p>
     ${pk.charm ? '<div class="note good">幸運のお守りの効果で、候補が1つ増えた！</div>' : ''}
     <div class="list">${rows}</div>`;
 }
@@ -4307,7 +4388,7 @@ function shopSheet() {
     return `<div class="row ${w.sold ? 'sold' : ''}">${ico(f.icon)}<div class="row-main"><b>${f.name}${f.special ? ' <span class="tag">特別</span>' : ''}</b><span>${f.desc}</span></div>${right}</div>`;
   }).join('');
   return `<h2>${ico('i_shop', 'm')}商人</h2>
-    <p class="sub">所持金 <span class="lv num">${G.gold}G</span>。今日の品は3つ（明日には入れ替わる）。お金があればいくつでも買える。何か買うとこの日は終わり。</p>
+    <p class="sub">所持金 <span class="lv num">${G.gold}G</span>・いくつでも買える（買うとこの日は終わり）</p>
     <div class="list">${rows}</div>
     <div class="btns">${flow.shopBought ? '' : '<button class="pb" data-a="close">やめる</button>'}
       <button class="pb gold" data-a="shopDone" ${flow.shopBought ? '' : 'disabled'}>店を出て次の日へ</button></div>`;
@@ -4333,7 +4414,7 @@ function upgradeSheet() {
   }).join('');
   const bp = bulkPlan();
   return `<h2>${ico('i_up', 'm')}強化</h2>
-    <p class="sub">所持金 <span class="lv num">${G.gold}G</span>。強化は<span class="lv">日を使わない</span>。費用は「今のLv×50G」${E.metaLv(G, "smith") ? `（鍛冶の腕で-${3 * E.metaLv(G, "smith")}%）` : ""}。配置中のものが上に並ぶ。</p>
+    <p class="sub">所持金 <span class="lv num">${G.gold}G</span>・<span class="lv">日を使わない</span>・配置中が上</p>
     <button class="pb green wide" data-a="upBulk" ${bp.n ? '' : 'disabled'}><span>まとめて強化（配置中を安い順に${bp.n}回・${bp.spent}G）</span></button>
     ${filterBar('up')}
     <div class="list">${rows}</div>

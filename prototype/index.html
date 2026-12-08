@@ -841,6 +841,9 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .pk-count { margin: -6px 2px 0 auto; text-align: right; }
 .pk-chips, .pk-bar { -webkit-mask: linear-gradient(90deg, #000 0, #000 calc(100% - 24px), transparent); mask: linear-gradient(90deg, #000 0, #000 calc(100% - 24px), transparent); padding-right: 20px; }
 .xbtn .uic, .pk-x .uic { display: block; }
+.stackb { font-size: 10px; padding: 0 4px; color: #2a1a12; background: var(--gold); box-shadow: 0 0 0 1px #0b0c14; white-space: nowrap; }
+.place .stackb { display: inline !important; opacity: 1 !important; font-size: 10px !important; }
+.num.full { color: var(--orange); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
   .talk-msg .tx span { opacity: 1; }
@@ -1347,6 +1350,18 @@ const Engine = (() => {
     return it;
   }
   const getItem = (s, id) => s.items.find(i => i.id === id);
+  // ---- 手に入れ方：同じ種類は「重ねて」Lv+1。手持ち（置いていないもの）には上限がある ----
+  const bagCap = s => 8 + 4 * metaLv(s, 'bag');
+  // 重ねる相手は「手持ち（置いていない）」の同じ種類だけ。全部配置中なら、新しい1体として手に入る
+  const sameOf = (s, kind, type) => s.items.filter(i => i.kind === kind && i.type === type && roomOf(s, i.id) < 0)
+    .sort((a, b) => b.lv - a.lv)[0] || null;
+  const canTake = (s, kind, type, merge = true) => !!(merge && sameOf(s, kind, type)) || s.items.filter(i => roomOf(s, i.id) < 0).length < bagCap(s);
+  function acquire(s, kind, type, rng, merge = true) {
+    const same = merge ? sameOf(s, kind, type) : null;
+    if (same) { const from = same.lv; same.lv++; same.stack = (same.stack || 1) + 1; return { item: same, merged: true, from }; }
+    if (!canTake(s, kind, type, false)) return null;
+    return { item: addItem(s, kind, type, rng), merged: false };
+  }
   function roomOf(s, id) {
     return s.rooms.findIndex(r => r.mon === id || r.traps.includes(id));
   }
@@ -1365,6 +1380,7 @@ const Engine = (() => {
     monPow: { cat: '育成', name: '魔物の血統', max: 15, cost: l => 60 * (l + 1), desc: l => `戦闘でモンスターのHP・攻撃 +${2 * l}%` },
     cache: { cat: '育成', name: '秘蔵の卵', max: 1, cost: () => 80, desc: () => 'はじめに★★のモンスターを1体もらえる' },
     shop: { cat: '探索と商人', name: '商人のよしみ', max: 3, cost: l => 25 * (l + 1), desc: l => `商人の値段 -${10 * l}%` },
+    bag: { cat: '探索と商人', name: '大きな袋', max: 5, cost: l => 30 * (l + 1), desc: l => `手持ち（置いていない罠・モンスター）の上限 ${8 + 4 * l}` },
     wares: { cat: '探索と商人', name: '大きな荷車', max: 1, cost: () => 120, desc: () => '商人の品が毎日4つになる' },
     eye: { cat: '探索と商人', name: '目利き', max: 1, cost: () => 150, desc: () => '探索の候補がいつも4つになる' },
     luck: { cat: '探索と商人', name: '宝探しの勘', max: 5, cost: l => 45 * (l + 1), desc: l => `探索で★★が${8 * l}%・★★★が${10 * l}%見つかりやすい` },
@@ -1396,6 +1412,8 @@ const Engine = (() => {
     s.rooms[0].traps.push(spike.id);
     for (const h of heirs || []) {
       if (!(h.kind === 'trap' ? TRAPS : MONSTERS)[h.type]) continue;
+      const dup = s.items.find(i => i.heir && i.kind === h.kind && i.type === h.type);
+      if (dup) { dup.lv++; dup.stack = (dup.stack || 1) + 1; continue; }   // 同じ種類は重ねる
       const it = addItem(s, h.kind, h.type, rng);
       if (h.trait && TRAITS[h.trait]) it.trait = h.trait;
       it.heir = true;
@@ -1454,9 +1472,10 @@ const Engine = (() => {
     }
     return { place: placeId, cands, charm };
   }
-  function exploreTake(s, pick, i) {
+  // 戻り値：{ item, merged, from }（手持ちがいっぱいで取れないときは null）
+  function exploreTake(s, pick, i, merge = true) {
     const c = pick && pick.cands[i];
-    return c ? addItem(s, c.kind, c.type) : null;
+    return c ? acquire(s, c.kind, c.type, null, merge) : null;
   }
   // シミュレーション用：候補のうち一番ランクの高いものを取る
   function explore(s, placeId, rng) {
@@ -1510,13 +1529,14 @@ const Engine = (() => {
     const disc = 1 - 0.1 * metaLv(s, 'shop');
     return wares.map(w => ({ ...w, price: Math.max(10, Math.round(w.price * disc / 10) * 10), sold: false }));
   }
-  function buy(s, idx, arg) {
+  function buy(s, idx, arg, merge = true) {
     const w = s.shop && s.shop.wares[idx];
     if (!w || w.sold || s.gold < w.price) return null;
     if (w.kind === 'tools' && !s.rooms[arg]) return null;
+    if ((w.kind === 'trap' || w.kind === 'mon') && !canTake(s, w.kind, w.type, merge)) return null;
     s.gold -= w.price;
     w.sold = true;
-    if (w.kind === 'trap' || w.kind === 'mon') return { ware: w, item: addItem(s, w.kind, w.type) };
+    if (w.kind === 'trap' || w.kind === 'mon') { const r = acquire(s, w.kind, w.type, null, merge); return { ware: w, item: r.item, merged: r.merged, from: r.from }; }
     if (w.kind === 'map') (s.maps = s.maps || []).push(w.place);
     if (w.kind === 'letter') s.forecast.revealed = true;
     if (w.kind === 'tools') s.rooms[arg].trapSlots++;
@@ -1988,7 +2008,7 @@ const Engine = (() => {
 
   return {
     TRAPS, MONSTERS, CLASSES, PARTY_TRAITS, PLACES, SPECIALS: ROOMS,
-    trapDmg, monStats, itemStats, monDef, TRAITS, rollTrait, traitOf, INNATE, expNeed, upgradeCost, raidReward, bossReward,
+    bagCap, sameOf, canTake, acquire, trapDmg, monStats, itemStats, monDef, TRAITS, rollTrait, traitOf, INNATE, expNeed, upgradeCost, raidReward, bossReward,
     newGame, makeDailyParty, place, unplace, explore, upgrade, battle, settle, analyze,
     nextSpecial, expand, startNextCycle, getItem, roomOf, inventory, makeAdv,
     milestone, SPECIES_SKIN, ROOMS, roomType, drawCards, simulate, guessParty, autoPlace, sellValue, sell, isOpen, makeShop, buy, SHOP_SPECIALS, exploreRoll, exploreTake, META, metaLv, totalDays, dpointOf, STORY_CYCLE,
@@ -3826,6 +3846,7 @@ const ui = (name, cls = '', k = 2) => { const src = UI_ICONS[name], dpr = window
 function nextHint() {
   const inv = E.inventory(G);
   const freeTrap = G.rooms.some(r => r.traps.length < r.trapSlots), freeMon = G.rooms.some(r => r.mon == null && !r.noMon);
+  if (inv.length >= E.bagCap(G)) return `手持ちがいっぱい（${inv.length}/${E.bagCap(G)}）。置くか、編成で売ろう`;
   if (inv.some(it => (it.kind === 'trap' && freeTrap) || (it.kind === 'mon' && freeMon))) return `手持ちが${inv.length}つある。部屋をタップして配置しよう`;
   const empty = G.rooms.findIndex(r => !r.traps.length && r.mon == null);
   if (empty >= 0) return `部屋${empty + 1}が空っぽ。探索で罠や卵を集めよう`;
@@ -3959,6 +3980,7 @@ function countUp(root) {
 // 外側のタップや×で閉じてよいシートか
 function canDismiss() {
   if (!sheetFn) return false;
+  if (sheetFn === bagSheet && flow.returnPick && G.pick) return false;
   if (sheetFn === pickSheet || sheetFn === resultSheet || sheetFn === expandSheet || sheetFn === gameOverSheet || sheetFn === storyClearSheet || sheetFn.locked) return false;
   if (sheetFn === shopSheet && flow.shopBought) return false;
   return true;
@@ -4405,7 +4427,7 @@ function pkDetail() {
     <div class="pk-d-top"><div class="pk-portrait r${d.rank}">${ico(itemKey(it), 'l')}</div><div class="pk-d-main"><b>${stars(d.rank)} ${d.name} <span class="lv">Lv${it.lv}</span>${it.isNew ? ' <span class="newb">NEW</span>' : ''}</b>
       <div class="pk-bars">${bars}</div></div>
       <button class="pb sq pk-x" data-a="pkSel" data-id="${it.id}" aria-label="選択をやめる">${ui('close', '', 1)}</button></div>
-    <span class="sub">${r >= 0 ? `部屋${r + 1}（${E.roomType(G.rooms[r]).name}）に配置中` : '手持ち'}${pl ? `・${pl.name}で見つかる` : ''}${cmpWith ? `・うすい棒は今の${itemDef(cmpWith).name} Lv${cmpWith.lv}` : ''}</span>
+    <span class="sub">${it.stack > 1 ? `重ね×${it.stack}・` : ''}${r >= 0 ? `部屋${r + 1}（${E.roomType(G.rooms[r]).name}）に配置中` : '手持ち'}${pl ? `・${pl.name}で見つかる` : ''}${cmpWith ? `・うすい棒は今の${itemDef(cmpWith).name} Lv${cmpWith.lv}` : ''}</span>
     ${T && T.name ? `<div class="pk-trait"><span class="trait">${T.name}</span> ${T.desc}</div>` : ''}
     <div class="pk-desc">${d.desc}</div>
     <div class="pk-cmd">${main.startsWith('<div') ? `<div style="grid-column:1/-1">${main}</div>` : main}<button class="pb gold" data-a="pkUp" ${G.gold < cost ? 'disabled' : ''}><span>${ui('up')}Lv${it.lv + 1}（${cost}G）</span></button>${sell}</div>
@@ -4453,7 +4475,7 @@ function pkPlaceTo(id, ri) {
 // 編成：部屋一覧と手持ち
 function bagSheet() {
   const tab = flow.bagTab || (E.inventory(G).length ? 'bag' : 'rooms');
-  const tabs = `<div class="tabs"><button class="tab ${tab === 'rooms' ? 'on' : ''}" data-a="bagTab" data-v="rooms">部屋一覧</button><button class="tab ${tab === 'bag' ? 'on' : ''}" data-a="bagTab" data-v="bag">手持ち <span class="num">${E.inventory(G).length}</span></button><button class="tab" data-a="pkOpen" data-k="mon">一覧 <span class="num">${G.items.length}</span></button></div>`;
+  const tabs = `<div class="tabs"><button class="tab ${tab === 'rooms' ? 'on' : ''}" data-a="bagTab" data-v="rooms">部屋一覧</button><button class="tab ${tab === 'bag' ? 'on' : ''}" data-a="bagTab" data-v="bag">手持ち <span class="num ${bagCount() >= E.bagCap(G) ? 'full' : ''}">${E.inventory(G).length}/${E.bagCap(G)}</span></button><button class="tab" data-a="pkOpen" data-k="mon">一覧 <span class="num">${G.items.length}</span></button></div>`;
   const auto = `<button class="pb green wide" data-a="autoPlace"><span>おまかせ配置<br><span style="font-size:11px;opacity:.85">模擬戦で${revealed() ? '本番の冒険者' : '本番と同じ人数・強さの冒険者'}に強い並びを探す</span></span></button>`;
   let body;
   if (tab === 'rooms') {
@@ -4471,7 +4493,8 @@ function bagSheet() {
       return itemRow(it, `<div class="rbtns"><button class="pb gold" data-a="pickRoom" data-id="${it.id}">置く</button>${sellBtn}</div>`);
     }).join('') || '<p class="sub">すべて配置済み。</p>'}</div>`;
   }
-  return `<h2>${ico('i_bag', 'm')}編成</h2>${tabs}${auto}${body}<button class="pb wide" data-a="close">閉じる</button>`;
+  const back = flow.returnPick && G.pick ? `<button class="pb gold wide" data-a="backPick"><span>${ui('back')}見つけたものを選びに戻る（手持ち ${bagCount()}/${E.bagCap(G)}）</span></button>` : '<button class="pb wide" data-a="close">閉じる</button>';
+  return `<h2>${ico('i_bag', 'm')}編成</h2>${tabs}${flow.returnPick ? '' : auto}${body}${back}`;
 }
 // 手持ちの1つを置く部屋を選ぶ
 function pickRoomSheet() {
@@ -4546,27 +4569,40 @@ function exploreSheet() {
     <p class="sub">${next ? `次の解放：${next.name}（${next.unlock}周目から）。` : ''}商人の地図があれば、新しい探索先にすぐ行ける。</p>
     <button class="pb wide" data-a="close">やめる</button>`;
 }
-function exploreResultSheet(place, results) {
+function exploreResultSheet(place, results, got) {
+  const merged = got && got.merged;
   const fn = () => `<h2>${place.name}の探索結果</h2>
-    <div class="gain">${results.map(r => `<div class="gain-item">${ico(itemKey(r), 'l')}<span>${stars(itemDef(r).rank)}<br>${itemDef(r).name}${r.kind === 'mon' ? '<br><span class="sub">卵から孵った</span>' : ''}</span></div>`).join('')}</div>
-    ${results.filter(r => r.kind === 'mon').map(r => `<div class="note good">特性「${E.traitOf(r).name}」：${E.traitOf(r).desc}</div>`).join('')}
-    <p class="sub">部屋をタップして配置しよう。</p>
+    <div class="gain">${results.map(r => `<div class="gain-item">${ico(itemKey(r), 'l')}<span>${stars(itemDef(r).rank)}<br>${itemDef(r).name}${merged ? `<br><span class="lv">重ねた！ Lv${got.from}→${r.lv}</span>` : r.kind === 'mon' ? '<br><span class="sub">卵から孵った</span>' : ''}</span></div>`).join('')}</div>
+    ${merged ? '<div class="note good">同じ種類が手持ちにあったので、重ねて強くした（数は増えない）。</div>' : results.filter(r => r.kind === 'mon').map(r => `<div class="note good">特性「${E.traitOf(r).name}」：${E.traitOf(r).desc}</div>`).join('')}
+    <p class="sub">${merged ? '' : '部屋をタップして配置しよう。'}</p>
     <button class="pb gold wide cta" data-a="nextday"><span>次の日へ</span></button>`;
   fn.locked = true;
   return fn;
 }
+// 同じ種類を重ねるか（設定。チュートリアル中は重ねない）
+const mergeOn = () => OPT.merge !== false && !(typeof TUT !== 'undefined' && TUT.on);
+const bagCount = () => E.inventory(G).length;
+// 手に入れたときの知らせ
+function gotText(r) {
+  const d = itemDef(r.item);
+  return r.merged ? `${d.name}を重ねた！ Lv${r.from}→${r.item.lv}` : `${d.name}を手に入れた`;
+}
 // 探索先で見つかった候補から1つ選ぶ
 function pickSheet() {
   const pk = G.pick, place = E.PLACES.find(p => p.id === pk.place);
+  const merge = mergeOn(), cap = E.bagCap(G), full = bagCount() >= cap;
   const rows = pk.cands.map((c, i) => {
     const it = { kind: c.kind, type: c.type, lv: 1, exp: 0, trait: null }, d = itemDef(it);
-    const seen = (loadMeta().seen || {})[seenKey(it)], own = G.items.filter(x => x.kind === c.kind && x.type === c.type).length;
-    const badge = !seen ? ' <span class="newb">NEW</span>' : own ? ` <span class="loc">所持${own}</span>` : '';
-    return `<button class="pb place pick r${d.rank}" data-a="take" data-i="${i}">${ico(itemKey(it))}<span><b>${stars(d.rank)} ${d.name}${badge}${c.kind === 'mon' ? '<span class="sub">（卵）</span>' : ''}</b><span>${itemStat(it, true)}</span></span></button>`;
+    const seen = (loadMeta().seen || {})[seenKey(it)], same = merge && E.sameOf(G, c.kind, c.type);
+    const ok = E.canTake(G, c.kind, c.type, merge);
+    const owned = G.items.filter(x => x.kind === c.kind && x.type === c.type).length;
+    const badge = same ? ` <span class="stackb">手持ちに重ねる Lv${same.lv}→${same.lv + 1}</span>` : !seen ? ' <span class="newb">NEW</span>' : owned ? ` <span class="loc">もう1体（${owned}体配置中）</span>` : '';
+    return `<button class="pb place pick r${d.rank} ${same ? 'stack' : ''}" data-a="take" data-i="${i}" ${ok ? '' : 'disabled'}>${ico(itemKey(it))}<span><b>${stars(d.rank)} ${d.name}${badge}${c.kind === 'mon' && !same ? '<span class="sub">（卵）</span>' : ''}</b><span>${ok ? itemStat(it, true) : '手持ちがいっぱいで持ち帰れない'}</span></span></button>`;
   }).join('');
   return `<h2>${ico(PLACE_ICON[place.id], 'm')}${place.name}で見つけた</h2>
-    <p class="sub">${pk.cands.length}つの中から<span class="lv">1つだけ</span>持ち帰れる。</p>
+    <p class="sub">${pk.cands.length}つの中から<span class="lv">1つだけ</span>持ち帰れる。${merge ? '手持ちにある種類は<span class="lv">重ねてLv+1</span>（数は増えない）。' : ''}</p>
     ${pk.charm ? '<div class="note good">幸運のお守りの効果で、候補が1つ増えた！</div>' : ''}
+    ${full ? `<div class="note">手持ちがいっぱい（${bagCount()}/${cap}）。新しい種類を持ち帰るには、部屋に置くか売って空きを作ろう。</div><button class="pb wide" data-a="pickBag"><span>${ui('out')}手持ちを整理する</span></button>` : `<p class="sub">手持ち ${bagCount()}/${cap}</p>`}
     <div class="list">${rows}</div>`;
 }
 pickSheet.locked = true;
@@ -4590,13 +4626,13 @@ function wareInfo(w) {
   return { icon: SHOP_ICON[w.kind], name: sp.name, desc: sp.desc, special: true };
 }
 function doBuy(i, arg) {
-  const r = E.buy(G, i, arg);
-  if (!r) return;
+  const r = E.buy(G, i, arg, mergeOn());
+  if (!r) { toast('手持ちがいっぱい。置くか売って空きを作ろう'); return; }
   flow.shopBought = (flow.shopBought || 0) + 1;
   const w = r.ware, f = wareInfo(w);
-  if (r.item) r.item.isNew = true;
-  SFX.play(r.item ? 'item' : 'coin');
-  if (r.item) toast(`${itemDef(r.item).name}を手に入れた${r.item.kind === 'mon' ? `（特性「${E.traitOf(r.item).name}」）` : ''}。部屋をタップして配置しよう`);
+  if (r.item && !r.merged) r.item.isNew = true;
+  SFX.play(r.item ? (r.merged ? 'levelup' : 'item') : 'coin');
+  if (r.item) toast(r.merged ? gotText(r) : `${itemDef(r.item).name}を手に入れた${r.item.kind === 'mon' ? `（特性「${E.traitOf(r.item).name}」）` : ''}。部屋をタップして配置しよう`);
   else if (w.kind === 'map') toast(`${f.name}を手に入れた。探索先に加わった！`);
   else if (w.kind === 'letter') toast('本番の冒険者の正体がわかった！予告欄をタップしよう');
   else if (w.kind === 'tools') toast(`部屋${arg + 1}の罠の枠が1つ増えた`);
@@ -4613,9 +4649,11 @@ function shopSheet() {
   }
   const rows = shopToday().map((w, i) => {
     const f = wareInfo(w);
+    const isItem = w.kind === 'trap' || w.kind === 'mon', same = isItem && mergeOn() && E.sameOf(G, w.kind, w.type);
+    const blocked = isItem && !E.canTake(G, w.kind, w.type, mergeOn());
     const right = w.sold ? '<span class="soldout">売り切れ</span>'
-      : `<button class="pb gold" data-a="buy" data-i="${i}" ${G.gold < w.price ? 'disabled' : ''}><span class="num">${w.price}G</span></button>`;
-    return `<div class="row ${w.sold ? 'sold' : ''}">${ico(f.icon)}<div class="row-main"><b>${f.name}${f.special ? ' <span class="tag">特別</span>' : ''}</b><span>${f.desc}</span></div>${right}</div>`;
+      : `<button class="pb gold" data-a="buy" data-i="${i}" ${G.gold < w.price || blocked ? 'disabled' : ''}><span class="num">${blocked ? 'いっぱい' : w.price + 'G'}</span></button>`;
+    return `<div class="row ${w.sold ? 'sold' : ''}">${ico(f.icon)}<div class="row-main"><b>${f.name}${f.special ? ' <span class="tag">特別</span>' : ''}${same ? ` <span class="stackb">手持ちに重ねる Lv${same.lv + 1}</span>` : ''}</b><span class="l1">${f.desc}</span></div>${right}</div>`;
   }).join('');
   return `<h2>${ico('i_shop', 'm')}商人</h2>
     <p class="sub">所持金 <span class="lv num">${G.gold}G</span>・いくつでも買える（買うとこの日は終わり）</p>
@@ -4745,6 +4783,7 @@ function menuSheet() {
       ${tg('sfx', '効果音', SFX.on, 'ボタン・戦闘の音')}
       ${tg('optVib', '振動', OPT.vibrate, '本番の警告などでスマホが震える')}
       ${tg('optRaid', '襲来は結果だけ', OPT.raidSkip, '毎日の襲来の戦闘を飛ばして結果を表示')}
+      ${tg('optMerge', '同じ種類は重ねる', OPT.merge !== false, '手持ちにある種類は、数を増やさずLv+1')}
       <button class="pb place" data-a="optText"><span><b>会話の文字送り</b><span>タップで切り替え</span></span><span class="sw on">${sp}</span></button>
     </div>
     <h3>データ</h3>
@@ -5577,6 +5616,9 @@ document.addEventListener('click', ev => {
     case 'pkSellAsk': flow.pk.sellAsk = flow.pk.sel; renderSheet(); break;
     case 'pkSell': { const P = flow.pk, it = P.sel != null && E.getItem(G, P.sel); if (!it) break; const nm = itemDef(it).name, g = E.sell(G, it.id); P.sel = null; P.sellAsk = null; toast(`${nm}を${g}Gで売った`); refreshHome(); renderSheet(); break; }
     case 'pkBack': pkBack(); break;
+    case 'pickBag': flow.returnPick = true; flow.bagTab = 'bag'; openSheet(bagSheet); break;
+    case 'backPick': flow.returnPick = false; openSheet(pickSheet); break;
+    case 'optMerge': OPT.merge = OPT.merge === false; saveOpt(); renderSheet(); break;
     case 'fKind': listFilter.kind = el.dataset.v; renderSheet(); break;
     case 'fSort': listFilter.sort = el.dataset.v; renderSheet(); break;
     case 'bagTab': flow.bagTab = el.dataset.v; flow.sellAsk = null; renderSheet(); break;
@@ -5616,13 +5658,14 @@ document.addEventListener('click', ev => {
     case 'take': {
       if (!G.pick) break;
       const place = E.PLACES.find(x => x.id === G.pick.place);
-      const it = E.exploreTake(G, G.pick, +el.dataset.i);
-      if (!it) break;
+      const got = E.exploreTake(G, G.pick, +el.dataset.i, mergeOn());
+      if (!got) { toast('手持ちがいっぱい。置くか売って空きを作ろう'); break; }
+      const it = got.item;
       G.pick = null;
-      it.isNew = true;
+      if (!got.merged) it.isNew = true;
       SFX.play('levelup');
       refreshHome();
-      openSheet(exploreResultSheet(place, [it]));
+      openSheet(exploreResultSheet(place, [it], got));
       break;
     }
     case 'upgrade': openSheet(upgradeSheet); break;

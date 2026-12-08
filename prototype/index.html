@@ -928,6 +928,15 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .act.off span { color: #c2d1e0; }
 .act.merchant-in { animation: merchantGlow 1.1s ease-in-out infinite alternate; }
 @keyframes merchantGlow { from { box-shadow: 0 0 0 0 rgba(255,205,117,0); } to { box-shadow: 0 0 10px 2px rgba(255,205,117,.55); } }
+
+/* 商人：店先のあいさつ */
+.mc-talk { display: flex; gap: 10px; align-items: flex-end; }
+.mc-talk > img { flex: none; image-rendering: pixelated; }
+.mc-bub { position: relative; flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; font-size: 13px; line-height: 1.5; background: #f4f4f4; color: #1a1c2c; box-shadow: 0 0 0 2px var(--rim), inset 0 -3px 0 #b4c4d8; }
+.mc-bub::before { content: ""; position: absolute; left: -8px; bottom: 10px; border: 4px solid transparent; border-right-color: #f4f4f4; border-bottom-color: #f4f4f4; }
+.mc-bub b { font-weight: 400; color: #8a48b8; font-size: 12px; }
+.mc-bub small { color: #566c86; font-size: 11px; }
+.act .mc-name { font-size: 13px; white-space: nowrap; letter-spacing: -.02em; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
   .talk-msg .tx span { opacity: 1; }
@@ -1578,15 +1587,18 @@ const Engine = (() => {
     letter: { name: '偵察の手紙', desc: '本番の冒険者の職業とレベルが、今すぐわかる' },
     tools: { name: '大工道具', desc: '選んだ部屋の罠の枠を1つ増やす' },
     charm: { name: '幸運のお守り', desc: '次の探索で、選べる候補が1つ増える（4つから選べる）' },
+    elixir: { name: '成長の秘薬', desc: '配置中の罠とモンスター全部に経験値（次のLvまでの6割）' },
+    curse: { name: '弱体の呪符', desc: '次の本番の冒険者の最大HPを15%下げる' },
   };
-  function makeShop(s, rng) {
-    const items = [];
+  const MERCHANT_KINDS = ['mon', 'trap', 'explorer', 'magic'];
+  function makeShop(s, rng, type) {
+    const items = [], typed = MERCHANT_KINDS.includes(type);
     for (const [kind, defs] of [['trap', TRAPS], ['mon', MONSTERS]]) {
       for (const type in defs) {
         const d = defs[type], p = PLACES.find(x => x.id === d.place);
         // 行ける場所か、次の周で解放される場所の品だけ。★★★は少なめ
         if (!(isOpen(s, p) || (!p.map && p.unlock <= s.cycle + 1))) continue;
-        if (d.rank === 3 && rng() < 0.85) continue;
+        if (d.rank === 3 && rng() < (typed ? 0.7 : 0.85)) continue;
         const price = RANK_PRICE[d.rank] * (1 + 0.3 * (p.tier - 1));
         items.push({ kind, type, price: Math.round(price / 10 + (rng() - 0.5) * 3) * 10 });
       }
@@ -1608,8 +1620,33 @@ const Engine = (() => {
     const reqOf = w => (PLACES.find(p => p.id === w.place) || {}).req || 0;
     const fresh = specials.filter(w => w.kind === 'map' && reqOf(w)).sort((a, b) => reqOf(b) - reqOf(a))[0];
     if (fresh) specials.splice(specials.indexOf(fresh), 1);
-    const wares = [fresh || pickSpecial()]; // 1つは必ず特別な品
-    while (wares.length < 3 + metaLv(s, 'wares')) wares.push(specials.length && rng() < 0.3 ? pickSpecial() : pick(items));
+    const n = 3 + metaLv(s, 'wares');
+    const rankOf = w => (w.kind === 'trap' ? TRAPS : MONSTERS)[w.type].rank;
+    let wares;
+    if (type === 'mon' || type === 'trap') {
+      // モンスター商人・罠商人：その種類だけ。1つは★★以上
+      const pool = items.filter(w => w.kind === type), good = pool.filter(w => rankOf(w) >= 2);
+      wares = [];
+      if (good.length) { const g = pick(good); pool.splice(pool.indexOf(g), 1); wares.push(g); }
+      while (wares.length < n && pool.length) wares.push(pick(pool));
+    } else if (type === 'explorer' || type === 'magic') {
+      // 探索者：地図・偵察の手紙・お守り／魔具商人：大工道具・成長の秘薬・弱体の呪符。足りない分は掘り出し物（★★以上）
+      if (type === 'magic') { specials.push({ kind: 'elixir', price: Math.min(600, 120 + 20 * s.cycle) }); if (!s.curse) specials.push({ kind: 'curse', price: 240 }); }
+      const mine = type === 'explorer' ? ['map', 'letter', 'charm'] : ['tools', 'elixir', 'curse'];
+      const sp = specials.filter(w => mine.includes(w.kind));
+      wares = type === 'explorer' && fresh ? [fresh] : [];
+      // 品の種類を等確率で選んでから、その中の1つ（地図ばかりにならないように）
+      while (wares.length < n && sp.length) {
+        const kinds = [...new Set(sp.map(w => w.kind))], k = kinds[Math.floor(rng() * kinds.length)];
+        const same = sp.filter(w => w.kind === k), w = same[Math.floor(rng() * same.length)];
+        sp.splice(sp.indexOf(w), 1); wares.push(w);
+      }
+      const rare = items.filter(w => rankOf(w) >= 2);
+      while (wares.length < n && rare.length) { const w = pick(rare); wares.push({ ...w, price: Math.round(w.price * 1.2 / 10) * 10, find: true }); }
+    } else {
+      wares = [fresh || pickSpecial()]; // 1つは必ず特別な品
+      while (wares.length < n) wares.push(specials.length && rng() < 0.3 ? pickSpecial() : pick(items));
+    }
     const disc = 1 - 0.1 * metaLv(s, 'shop');
     return wares.map(w => ({ ...w, price: Math.max(10, Math.round(w.price * disc / 10) * 10), sold: false }));
   }
@@ -1625,6 +1662,12 @@ const Engine = (() => {
     if (w.kind === 'letter') s.forecast.revealed = true;
     if (w.kind === 'tools') s.rooms[arg].trapSlots++;
     if (w.kind === 'charm') s.charm = 1;
+    if (w.kind === 'curse') s.curse = 1;
+    if (w.kind === 'elixir') {
+      let ups = 0, n = 0;
+      for (const it of s.items) if (roomOf(s, it.id) >= 0) { n++; ups += gainExp(it, Math.ceil(expNeed(it.lv) * 0.6)); }
+      return { ware: w, ups, n };
+    }
     return { ware: w };
   }
 
@@ -1653,6 +1696,7 @@ const Engine = (() => {
     });
     const noDebuff = PT.has('purify'), noSleep = PT.has('awake'), noHold = PT.has('swift');
     const bardOn = () => party.some(a => a.song && a.hp > 0);
+    if (isBoss && s.curse) party.forEach(a => { a.hp = a.maxhp = Math.max(1, Math.round(a.maxhp * 0.85)); });
     if (isBoss && metaLv(s, 'ward')) party.forEach(a => { a.hp = a.maxhp = Math.max(1, Math.round(a.maxhp * (1 - 0.06 * metaLv(s, 'ward')))); });
     const events = [];
     const src = {};
@@ -2086,13 +2130,14 @@ const Engine = (() => {
   }
   function startNextCycle(s, rng) {
     s.cycle++;
+    s.curse = 0;
     s.day = 1;
     s.forecast = makeForecast(s.cycle, rng);
   }
 
   return {
     TRAPS, MONSTERS, CLASSES, PARTY_TRAITS, PLACES, SPECIALS: ROOMS,
-    bagCap, sameOf, canTake, acquire, trapDmg, monStats, itemStats, monDef, TRAITS, rollTrait, traitOf, INNATE, expNeed, upgradeCost, raidReward, bossReward,
+    bagCap, sameOf, canTake, acquire, MERCHANT_KINDS, trapDmg, monStats, itemStats, monDef, TRAITS, rollTrait, traitOf, INNATE, expNeed, upgradeCost, raidReward, bossReward,
     newGame, makeDailyParty, place, unplace, explore, upgrade, battle, settle, analyze,
     nextSpecial, expand, startNextCycle, getItem, roomOf, inventory, makeAdv,
     milestone, SPECIES_SKIN, ROOMS, roomType, drawCards, simulate, guessParty, autoPlace, sellValue, sell, isOpen, makeShop, buy, SHOP_SPECIALS, exploreRoll, exploreTake, META, metaLv, totalDays, dpointOf, STORY_CYCLE,
@@ -2272,6 +2317,22 @@ const SP_PAL = {
   '1': '#fff6b0', '2': '#ffc040', '3': '#f06830', '4': '#b02838',
 };
 const SPR16 = {
+  // 商人4種（歩き2コマ）と店先の品・吹き出し・魔具（docs/art/merchants.py）
+  mm_mon0: ["................", "..####..........", ".#EeE0#.####....", "#E0eEE##gGGg#...", "#eEEeE#gGGGgg#..", "#tlttl#gSSSSh#..", "#ltltt#SKSSKs#..", "#tlttl#sSSSSs#..", "#ltltt##9sk9#...", ".#tltl#hgGGgh#..", ".#ltlt#hgGGgsS#.", "..####hhgyygh##.", "......#hgggg#...", "......#hhghh#...", ".......#L#L#....", ".......#####...."],
+  mm_trap0: ["................", ".#.#.#..........", "#M#M#M#.####....", "#tTtTt##oyyo#...", "#ToyoT#yBnBy#...", "#tyYyt#oSSSo#...", "#ToyoT#SSSSs#...", "#tTtTt#oOoOo#...", "#tttTt#OoOoO#...", ".#####XnmmnX#...", "..#mx#XeeeeXnn#.", "..#xX#XefeeX#n#.", "...##.#nnnn#....", "......#XXXX#....", ".......#L#L#....", ".......#####...."],
+  mm_explorer0: ["................", ".......####.....", "......#TTTt#....", "....##TTTTTt##..", "...#tttlllttt#..", "..#E#.#SKSSK#...", ".#eEe##SSSSs#...", ".#EeE#rrSSsr#...", ".#eEe#rRrrrr#...", "..##.#tTTttt#o#.", ".#y#.#tTTttsSY#.", ".#o#.#tTTttt#o#.", ".###..#llll#.#..", "......#tttt#....", ".......#L#L#....", ".......#####...."],
+  mm_magic0: ["........#.......", ".......#P#......", "......#PpP#.....", ".....#PPppp#....", "....#PPpppuu#...", "...#PPUUUUUuu#..", "...#pUYUUYUu#...", "...#pUUUUUUu#...", "..#pPpUUUUpup#..", "..#PpppppppuuP#.", ".#B#ppaYpRYpu#..", ".#b#ppAyprypu#..", "..#.#pppppuu#...", "....#ppppuuu#...", ".....#u#u#u#....", ".....#######...."],
+  mm_mon1: ["................", "................", "..####..........", ".#EeE0#.####....", "#E0eEE##gGGg#...", "#eEEeE#gGGGgg#..", "#tlttl#gSSSSh#..", "#ltltt#SKSSKs#..", "#tlttl#sSSSSs#..", "#ltltt##9sk9#...", ".#tltl#hgGGgh#..", ".#ltlt#hgGGgsS#.", "..####hhgyygh##.", "......#hgggg#...", "......#hhghh#...", ".......#####...."],
+  mm_trap1: ["................", "................", ".#.#.#..........", "#M#M#M#.####....", "#tTtTt##oyyo#...", "#ToyoT#yBnBy#...", "#tyYyt#oSSSo#...", "#ToyoT#SSSSs#...", "#tTtTt#oOoOo#...", "#tttTt#OoOoO#...", ".#####XnmmnX#...", "..#mx#XeeeeXnn#.", "..#xX#XefeeX#n#.", "...##.#nnnn#....", "......#XXXX#....", ".......#####...."],
+  mm_explorer1: ["................", "................", ".......####.....", "......#TTTt#....", "....##TTTTTt##..", "...#tttlllttt#..", "..#E#.#SKSSK#...", ".#eEe##SSSSs#...", ".#EeE#rrSSsr#...", ".#eEe#rRrrrr#...", "..##.#tTTttt#o#.", ".#y#.#tTTttsSY#.", ".#o#.#tTTttt#o#.", ".###..#llll#.#..", "......#tttt#....", ".......#####...."],
+  mm_magic1: ["................", "........#.......", ".......#P#......", "......#PpP#.....", ".....#PPppp#....", "....#PPpppuu#...", "...#PPUUUUUuu#..", "...#pUYUUYUu#...", "...#pUUUUUUu#...", "..#pPpUUUUpup#..", "..#PpppppppuuP#.", ".#B#ppaYpRYpu#..", ".#b#ppAyprypu#..", "..#.#pppppuu#...", "....#ppppuuu#...", ".....#######...."],
+  mg_mon: ["..##..##..", ".#EE##e0#.", "#E0e##Eee#", "#tltltltl#", "#ltltltlt#", "#tltltltl#", "##########"],
+  mg_trap: [".#.#.#.##.", "#M#M#M#yy#", "#mxmxm#oO#", "#tTtTtT###", "#TnmmnT#..", "#tTtTtT#..", "########.."],
+  mg_explorer: ["..###.....", ".#BbB#.##.", "#BgbgB#ee#", "#bBgbB#Ee#", ".#BbB#eEe#", "..#t###ee#", ".#####.##."],
+  mg_magic: [".##...#...", "#AA#.#P#..", "#aA##PpP#.", "#ai##pPp##", ".##.#upp#Y", "#uuuuuuuuu", "##########"],
+  mbub: [".#######.", "#WWWWWWW#", "#WW###WW#", "#W#yYy#W#", "#W#oyo#W#", "#WW###WW#", ".##W####.", "..#W#....", "...#....."],
+  i_elixir: ["................", "......####......", "......#ef#......", "......#FF#......", ".....#wxxw#.....", "....#wAAAAx#....", "...#wAaaaAax#...", "..#wAaWaaaaix#..", "..#AaWaaaaaai#..", "..#AaaaaaaaIi#..", "..#iaaaaaaaIi#..", "...#iaaaaaIi#...", "....#iiiiII#....", ".....######.....", "................", "................"],
+  i_curse: ["................", ".....######.....", "....#EEEEEe#....", "....#EqqqEe#....", "....#EEqEEe#....", "....#EqqqEe#....", "....#EEEEEf#....", "....#EuUuEf#....", "....#EUrUEf#....", "....#EuUuEf#....", "....#EEEEEf#....", "....#eEEEef#....", "....#effff##....", ".....######.....", "................", "................"],
   // 節目の探索先の新しい種（専用の絵。docs/art/msmon.py・mstrap.py）
   m_abysshound0: ['....................', '..........#.........', '.....#.###3#......#.', '..#.#u#33#3#.....#4#', '.#u##uV2222##.....#4', '..#V#V22222#2#.....#', '..#VpVV2111222#...#u', '.#puuuuV111122#...##', '.#puRYuV111122#..#u#', '#uuuuuuuVVVVVVU###u#', 'uKUUuuuuuuuuuuuuVVu#', '#W##UuuuuquuuuquVVu#', '.#..#uuuuuuuquuuuVV#', '....#Uuuuuuuuuuuuu#.', '.....#uuuuuuuuuuV#..', '....#uuUVVUUuuUVV#..', '....#uu#VV##uu#Vu#..', '....#uu#uu##uu#uu#..', '....#uu#uu##uu#uu#..', '....#uu#uu##uu#uu#..'],
   m_abysshound1: ['..........#.........', '.........#4#........', '.....#...#3#......#.', '..#.#u####3#.....#4#', '.#u##uV2222##.....#4', '..#V#V22222#2#....#4', '..#VpVV211122#.....#', '.#puuuuV111122#...#u', '.#puRYuV111122#...##', '#uuuuuuuVVVVVVU###u#', 'uKUUuuuuuuuuuuuuVVu#', '#W##UuuuuquuuuquVVu#', '.#..#uuuuuuuquuuuVV#', '....#Uuuuuuuuuuuuu#.', '....##UuuuuuuuuuV#..', '...#pp#UUVVuuUUVVp#.', '...#uu###VVVu###uu#.', '...#uu#.#uVVu#.#uu#.', '...#uu#.#uVVu#.#uu#.', '...#uu#.#uVVu#.#uu#.'],
@@ -3221,6 +3282,8 @@ function surfaceLife(sc) {
     const c = sc.add.image(-30 + i * 70, y, k).setOrigin(0, 0.5).setAlpha(a).setDepth(1);
     if (!reduce) sc.tweens.add({ targets: c, x: BW + 10, duration: dur * (1 - (i * 70 + 30) / (BW + 40)), onComplete: () => { c.x = -30; sc.tweens.add({ targets: c, x: BW + 10, duration: dur, repeat: -1 }); } });
   });
+  bt.merch = null;
+  syncMerchant(true);
   if (reduce) return;
   for (const [x, y, d] of [[34, 10, 0], [96, 6, 700], [124, 30, 1400], [62, 38, 300], [12, 44, 1100]]) {
     const t = sc.add.image(x, y, 'twk').setDepth(1).setAlpha(0.2);
@@ -3235,6 +3298,43 @@ function surfaceLife(sc) {
     const p = sc.add.image(56, GROUND, 'pico0').setOrigin(0.5, 1).setDepth(8);
     sc.time.addEvent({ delay: 420, loop: true, callback: () => p.setTexture(p.texture.key === 'pico0' ? 'pico1' : 'pico0') });
   }
+}
+
+// ---- 商人：来た日は町のほうから地上を歩いてきて、入口の近くに店を広げる ----
+const MERCH_X = 102;
+function syncMerchant(fresh) {
+  const sc = bt && bt.sc;
+  if (!sc || !sc.add || !G) return;
+  const here = merchantHere(), key = G.merchant && G.merchant.key, type = G.merchant && G.merchant.type;
+  if (bt.merch && (!here || bt.merch.key !== key)) { const m = bt.merch; bt.merch = null; m.leave(); }
+  if (here && !bt.merch) bt.merch = spawnMerchant(sc, type, key, flow.merchArrived !== key && !reduced());
+}
+function spawnMerchant(sc, type, key, walkIn) {
+  const mi = MERCH[type] || MERCH.mon, k = mi.spr;
+  const s = sc.add.image(walkIn ? BW + 12 : MERCH_X, GROUND, k + '0').setOrigin(0.5, 1).setDepth(8).setFlipX(true);
+  const goods = sc.add.image(MERCH_X - 12, GROUND, 'mg_' + type).setOrigin(0.5, 1).setDepth(7).setAlpha(walkIn ? 0 : 1);
+  const bub = sc.add.image(MERCH_X + 1, GROUND - 16, 'mbub').setOrigin(0.5, 1).setDepth(9).setAlpha(walkIn ? 0 : 1);
+  const m = { key, s, goods, bub, walking: walkIn, n: 0 };
+  m.tick = sc.time.addEvent({ delay: 170, loop: true, callback: () => {
+    m.n++;
+    const f = m.walking ? m.n % 2 : Math.floor(m.n / 3) % 2;
+    if (s.active) s.setTexture(k + f);
+  } });
+  const bob = sc.tweens.add({ targets: bub, y: GROUND - 18, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  const arrive = () => {
+    m.walking = false; flow.merchArrived = key;
+    sc.tweens.add({ targets: [goods, bub], alpha: 1, duration: 260 });
+    sc.tweens.add({ targets: s, y: GROUND - 2, duration: 110, yoyo: true, ease: 'Quad.easeOut' });
+  };
+  if (walkIn) sc.tweens.add({ targets: s, x: MERCH_X, duration: 3200, ease: 'Linear', onComplete: arrive });
+  m.leave = () => {
+    m.walking = true; bob.stop(); goods.destroy(); bub.destroy();
+    if (!s.active) { m.tick.remove(); return; }
+    s.setFlipX(false);
+    sc.tweens.add({ targets: s, x: BW + 14, duration: 2400, ease: 'Linear', onComplete: () => { m.tick.remove(); s.destroy(); } });
+  };
+  m.hit = (wx, wy) => !m.walking && Math.abs(wx - s.x) <= 9 && wy >= GROUND - 20 && wy <= GROUND + 1;
+  return m;
 }
 
 // ---- 時間の管理（倍速・スロー・スキップ） ----
@@ -4029,7 +4129,7 @@ function homeBottom() {
     <button class="pb red act" data-a="raid">${ico('warrior0')}<b>襲来</b><span>お金と経験値</span></button>
     <button class="pb green act" data-a="explore">${ico('i_bag')}<b>探索</b><span>罠や卵を探す</span></button>
     ${merchantHere()
-    ? `<button class="pb gold act merchant-in" data-a="shop">${ico('i_shop')}<b>商人</b><span>来ている！今日だけ</span></button>`
+    ? `<button class="pb gold act merchant-in" data-a="shop">${ico(merchantInfo().spr + '0')}<b class="mc-name">${merchantInfo().name}</b><span>来ている！今日だけ</span></button>`
     : `<button class="pb act off" data-a="shop" aria-disabled="true">${ico('i_shop')}<b>商人</b><span>今日は来ていない</span></button>`}
   </div>`;
 }
@@ -4722,29 +4822,38 @@ function pickSheet() {
     <div class="cards">${rows}</div>`;
 }
 pickSheet.locked = true;
-const SHOP_ICON = { map: 'i_map', letter: 'i_letter', tools: 'i_tools', charm: 'i_charm' };
+const SHOP_ICON = { map: 'i_map', letter: 'i_letter', tools: 'i_tools', charm: 'i_charm', elixir: 'i_elixir', curse: 'i_curse' };
 // 今日の品（日が変わるまで固定）
 // 商人は毎朝 10% の確率でやって来る（その日のうちは変わらない。読み込み直しても同じ）
 const MERCHANT_RATE = 0.1;
+// 商人は4種類。来た朝にどれが来るか決まる
+const MERCH = {
+  mon: { name: 'モンスター商人', spr: 'mm_mon', say: '卵、いいのが入ってるよ！ ちゃんと孵るからね。', sells: 'モンスターの卵' },
+  trap: { name: '罠商人', spr: 'mm_trap', say: '仕掛けのことなら任せな。どれも切れ味抜群だ！', sells: '罠' },
+  explorer: { name: '探索者', spr: 'mm_explorer', say: '旅の途中で、めずらしい場所の地図を見つけてね。', sells: '地図・偵察の手紙・お守り' },
+  magic: { name: '魔具商人', spr: 'mm_magic', say: 'ヒヒ…不思議な品はいかが。効き目は保証するよ…', sells: '大工道具・秘薬・呪符' },
+};
 function merchantHere() {
   if (!G || G.day >= 10) return false;
   const key = `${G.cycle}-${G.day}`;
   if (!G.merchant || G.merchant.key !== key) {
     const here = !!(G.shop && G.shop.key === key) || (!TUT.on && rng() < MERCHANT_RATE);
-    G.merchant = { key, here }; save();
-    if (here) setTimeout(() => { if (G && G.merchant && G.merchant.key === key) { toast('商人がやって来た！ 今日だけ店を開いている'); SFX.play('coin'); } }, 900);
+    G.merchant = { key, here, type: E.MERCHANT_KINDS[Math.floor(rng() * 4)] }; save();
+    if (here) setTimeout(() => { if (G && G.merchant && G.merchant.key === key) { toast(`${merchantInfo().name}がやって来た！ 今日だけ店を開いている`); SFX.play('coin'); } }, 900);
   }
+  if (G.merchant.here && !MERCH[G.merchant.type]) G.merchant.type = 'mon';
   return G.merchant.here;
 }
+const merchantInfo = () => MERCH[(G && G.merchant && G.merchant.type) || 'mon'];
 function shopToday() {
   const key = `${G.cycle}-${G.day}`;
-  if (!G.shop || G.shop.key !== key) { G.shop = { key, wares: E.makeShop(G, rng) }; save(); }
+  if (!G.shop || G.shop.key !== key) { merchantHere(); G.shop = { key, wares: E.makeShop(G, rng, G.merchant && G.merchant.here ? G.merchant.type : null) }; save(); }
   return G.shop.wares;
 }
 function wareInfo(w) {
   if (w.kind === 'trap' || w.kind === 'mon') {
     const d = w.kind === 'trap' ? E.TRAPS[w.type] : E.MONSTERS[w.type];
-    return { icon: typeKey(w.kind, w.type), name: `${stars(d.rank)} ${w.kind === 'mon' ? `${d.name}の卵` : d.name}`, desc: w.kind === 'mon' ? `${d.desc}。買うとすぐ孵る` : d.desc };
+    return { icon: typeKey(w.kind, w.type), name: `${w.find ? '<span class="tag">掘り出し物</span> ' : ''}${stars(d.rank)} ${w.kind === 'mon' ? `${d.name}の卵` : d.name}`, desc: w.kind === 'mon' ? `${d.desc}。買うとすぐ孵る` : d.desc };
   }
   if (w.kind === 'map') {
     const p = E.PLACES.find(x => x.id === w.place);
@@ -4765,6 +4874,8 @@ function doBuy(i, arg) {
   else if (w.kind === 'letter') toast('本番の冒険者の正体がわかった！予告欄をタップしよう');
   else if (w.kind === 'tools') toast(`部屋${arg + 1}の罠の枠が1つ増えた`);
   else if (w.kind === 'charm') toast('お守りを手に入れた。次の探索は4つの候補から選べる');
+  else if (w.kind === 'elixir') toast(`配置中の${r.n}つに秘薬をふりかけた${r.ups ? `。合わせてLv+${r.ups}！` : '（経験値が増えた）'}`);
+  else if (w.kind === 'curse') toast('弱体の呪符を手に入れた。次の本番の冒険者は最大HP-15%');
   refreshHome();
   renderSheet();
 }
@@ -4783,7 +4894,9 @@ function shopSheet() {
       : `<button class="pb gold" data-a="buy" data-i="${i}" ${G.gold < w.price || blocked ? 'disabled' : ''}><span class="num">${blocked ? 'いっぱい' : w.price + 'G'}</span></button>`;
     return `<div class="row ${w.sold ? 'sold' : ''}">${ico(f.icon)}<div class="row-main"><b>${f.name}${f.special ? ' <span class="tag">特別</span>' : ''}${same ? ` <span class="stackb">手持ちに重ねる Lv${same.lv + 1}</span>` : ''}</b><span class="l1">${f.desc}</span></div>${right}</div>`;
   }).join('');
-  return `<h2>${ico('i_shop', 'm')}商人</h2>
+  const mi = merchantInfo();
+  return `<h2>${ico('i_shop', 'm')}${mi.name}</h2>
+    <div class="mc-talk">${ico(mi.spr + '0', 'l')}<div class="mc-bub"><b>${mi.name}</b>${mi.say}<small>あつかう品：${mi.sells}</small></div></div>
     <p class="sub">所持金 <span class="lv num">${G.gold}G</span>・いくつでも買える（買うとこの日は終わり）</p>
     <div class="list">${rows}</div>
     <div class="btns">${flow.shopBought ? '' : '<button class="pb" data-a="close">やめる</button>'}
@@ -5035,7 +5148,7 @@ function helpSheet() {
     <ul>
       <li><span style="color:var(--orange)">襲来</span>：無名の冒険者を呼ぶ。撃退するとお金が入り、戦ったモンスターは経験値を得る。突破されても報酬がないだけ。</li>
       <li><span style="color:var(--lime)">探索</span>：行き先を選ぶと3つの候補が見つかる。その中から1つ持ち帰る。</li>
-      <li><span style="color:var(--gold)">商人</span>：毎朝10%の確率でやって来て、その日だけ3つの品が並ぶ。罠・卵のほか、新しい探索先の地図などの特別な品も買える。</li>
+      <li><span style="color:var(--gold)">商人</span>：毎朝10%の確率でやって来て、その日だけ3つの品が並ぶ。来るのはモンスター商人（卵）・罠商人（罠）・探索者（地図・偵察の手紙・お守り）・魔具商人（大工道具・成長の秘薬・弱体の呪符）のどれか。地上の商人をタップしても店に入れる。罠・卵のほか、新しい探索先の地図などの特別な品も買える。</li>
     </ul>
     <h3>本番に勝ったら部屋カード</h3>
     <p>30種の部屋カードの山から3枚が出る。1枚選んで部屋を作る。罠向き・モンスター向き・冒険者の邪魔をする部屋など、作戦に合わせて選ぼう。</p>
@@ -5203,6 +5316,7 @@ function dungeonScene() {
           const d = bt.drag;
           bt.drag = null;
           if (!d || d.moved || sheetFn) return;
+          if (bt.merch && bt.merch.hit(p.worldX, p.worldY)) { const b = $('[data-a=shop]'); if (b) b.click(); return; }
           const r = roomAt(p.worldY);
           if (r >= 0 && r === d.room) openSheet(roomSheet(r));
         });
@@ -5664,6 +5778,7 @@ function nextDay() {
   save();
   closeSheet();
   render();
+  syncMerchant();
   dayBanner(G.day >= 10 ? '本番の日' : `${G.day}日目`);
   SFX.play('day');
   if (G.day === revealDay() && !G.forecast.revealed) {

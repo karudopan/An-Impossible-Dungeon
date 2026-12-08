@@ -2515,7 +2515,8 @@ const DIGITS = {
   'L': ['100', '100', '100', '100', '111'], 'v': ['000', '101', '101', '101', '010'],
 };
 
-const BW = 180, TOP = 48, PITCH = 72, FLOOR = 52;
+// SKY：地上の空を上にのばした分（ホーム画面は上にスライドすると見える）。GROUND：地面の高さ
+const BW = 180, SKY = 56, GROUND = 26 + SKY, TOP = 48 + SKY, PITCH = 72, FLOOR = 52;
 const floorY = r => TOP + r * PITCH + FLOOR;
 const ceilY = r => TOP + r * PITCH;
 const dirOf = r => (r % 2 === 0 ? 1 : -1);
@@ -2741,36 +2742,80 @@ function drawWorld(sc, nRooms, specials, minH = 0) {
     set(x, y, sh('rock', i - (y > TOP ? 0 : 0)));
   }
 
-  // 2. 地上：夜空・月・丘・草・土
-  for (let y = 0; y < 34; y++) for (let x = 0; x < BW; x++) {
-    if (y < 26) {
-      const tcol = y / 26 + dith(x, y) * 0.35;
-      set(x, y, tcol < 0.45 ? '#0d0e17' : tcol < 0.8 ? '#161a35' : '#1f2350');
-    } else if (y < 29) {
-      set(x, y, sh('grass', y === 26 ? 4 - (hash2(x, 1) < 0.3 ? 1 : 0) : 3 - (y - 26) - (hash2(x, y) < 0.25 ? 1 : 0)));
+  // 2. 地上：夜空・月・遠くの山と町・丘・木・草・道・土
+  const G = GROUND;
+  for (let y = 0; y < G + 8; y++) for (let x = 0; x < BW; x++) {
+    if (y < G) {
+      // 空：上ほど暗く、地平線の近くは少し紫（町の明かり）
+      const k = y / G + dith(x, y) * 0.22, glow = Math.max(0, 1 - Math.hypot(x - 150, (y - G) * 2.2) / 80);
+      set(x, y, k < 0.22 ? '#08090f' : k < 0.45 ? '#0d0e17' : k < 0.66 ? '#121530' : k < 0.84 ? '#171b3a' : glow > 0.35 + dith(x, y) * 0.3 ? '#2a2452' : '#1f2350');
+    } else if (y < G + 3) {
+      set(x, y, sh('grass', y === G ? 4 - (hash2(x, 1) < 0.3 ? 1 : 0) : 3 - (y - G) - (hash2(x, y) < 0.25 ? 1 : 0)));
     } else {
-      set(x, y, sh('dirt', 3 - (y - 29) * 0.6 + (hash2(x, y) < 0.12 ? -1 : 0)));
+      set(x, y, sh('dirt', 3 - (y - G - 3) * 0.6 + (hash2(x, y) < 0.12 ? -1 : 0)));
     }
   }
-  for (let i = 0; i < 26; i++) { const x = Math.floor(rand() * BW), y = Math.floor(rand() * 17); set(x, y, rand() < 0.25 ? '#f4f4f4' : '#94b0c2'); }
-  // 月（三日月）
-  for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) {
-    const d = Math.hypot(x, y), d2 = Math.hypot(x - 3, y - 2);
-    if (d <= 5.5 && d2 > 4.6) set(150 + x, 9 + y, d > 4.5 ? '#c8c2a8' : '#fff4d6');
+  // 天の川（うすい点の帯）
+  for (let i = 0; i < 260; i++) {
+    const t = rand(), x = Math.round(t * BW), y = Math.round(6 + t * 30 + (rand() - 0.5) * 12);
+    if (y < G - 26) set(x, y, rand() < 0.3 ? '#2a2f5c' : '#1c2045');
   }
-  // 遠くの丘
+  // 星：小さい星と、十字に光る星
+  for (let i = 0; i < 70; i++) { const x = Math.floor(rand() * BW), y = Math.floor(rand() * (G - 22)); set(x, y, rand() < 0.2 ? '#f4f4f4' : rand() < 0.5 ? '#94b0c2' : '#566c86'); }
+  for (const [sx, sy] of [[34, 10], [96, 6], [124, 30], [62, 38], [12, 44]]) {
+    set(sx, sy, '#ffffff'); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) set(sx + dx, sy + dy, '#94b0c2');
+  }
+  // 月（大きめの三日月とくぼみ）
+  const MX = 150, MY = 20;
+  for (let y = -9; y <= 9; y++) for (let x = -9; x <= 9; x++) {
+    const d = Math.hypot(x, y), d2 = Math.hypot(x - 4, y - 3);
+    if (d <= 8.5 && d2 > 7.2) set(MX + x, MY + y, d > 7.6 ? '#c8c2a8' : (hash2(x + 40, y) < 0.12 ? '#e0d8b8' : '#fff4d6'));
+  }
+  for (let y = -12; y <= 12; y++) for (let x = -12; x <= 12; x++) { const d = Math.hypot(x, y); if (d > 9 && d < 12 && dith(MX + x, MY + y) < 0.12) set(MX + x, MY + y, '#2a2f5c'); }
+  // 遠くの山（2重）
   for (let x = 0; x < BW; x++) {
-    const hgt = 4 + Math.round(3 * Math.sin(x / 17) + 2 * Math.sin(x / 7 + 1));
-    for (let y = 26 - hgt; y < 26; y++) set(x, y, y === 26 - hgt ? '#1a3d33' : '#102624');
+    const h1 = 22 + Math.round(8 * Math.sin(x / 23 + 0.6) + 5 * Math.sin(x / 9 + 2) + 3 * Math.sin(x / 4.3));
+    for (let y = G - h1; y < G; y++) set(x, y, y < G - h1 + 2 && hash2(x, 3) < 0.5 ? '#2a2f5c' : '#171a36');
   }
+  // 町（右の丘の上）：城の影と、灯りのともった窓
+  const TX = 128, TB = G - 12;
+  const blocks = [[0, 10, 7], [8, 6, 12], [13, 9, 20], [21, 5, 26], [25, 8, 16], [32, 7, 9], [38, 9, 13], [46, 6, 7]];
+  for (const [ox, w, h] of blocks) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) set(TX + ox + x, TB - y, '#12142a');
+  for (const [ox, w, h] of blocks) { for (let x = -1; x <= w; x++) if (x % 2 === 0) set(TX + ox + x, TB - h, '#12142a'); }
+  for (const [tx, ty] of [[TX + 16, TB - 20], [TX + 23, TB - 26]]) for (let k = 0; k < 4; k++) set(tx, ty - k, '#12142a');
+  set(TX + 23, TB - 30, '#b13e53'); set(TX + 24, TB - 30, '#b13e53'); set(TX + 24, TB - 29, '#b13e53');
+  for (let i = 0; i < 18; i++) { const [ox, w, h] = blocks[i % blocks.length]; const x = TX + ox + 1 + Math.floor(hash2(i, 5) * Math.max(1, w - 2)), y = TB - 2 - Math.floor(hash2(i, 9) * Math.max(1, h - 4)); set(x, y, hash2(i, 2) < 0.6 ? '#ffcd75' : '#ef7d57'); }
+  // 手前の丘
+  for (let x = 0; x < BW; x++) {
+    const hgt = 6 + Math.round(3 * Math.sin(x / 17) + 2 * Math.sin(x / 7 + 1));
+    for (let y = G - hgt; y < G; y++) set(x, y, y === G - hgt ? '#1a3d33' : '#102624');
+  }
+  // 針葉樹
+  const pine = (px, base, h) => {
+    for (let y = 0; y < h; y++) { const w = Math.floor((y % 5) * 0.6 + y * 0.35); for (let x = -w; x <= w; x++) set(px + x, base - h + y, x < 0 ? '#163a30' : '#0e2622'); }
+    set(px, base, '#3a2024'); set(px, base - 1, '#3a2024');
+  };
+  for (const [px, h] of [[48, 14], [56, 10], [64, 16], [74, 11], [102, 13], [110, 9], [176, 12]]) pine(px, G - 4 + (px % 3), h);
   // 草の葉先と花
   for (let x = 0; x < BW; x++) {
-    if (hash2(x, 7) < 0.45) set(x, 25, sh('grass', 3 + (hash2(x, 8) < 0.4 ? 1 : 0)));
-    if (hash2(x, 9) < 0.18) set(x, 24, sh('grass', 4));
-    if (hash2(x, 10) < 0.04) { set(x, 24, hash2(x, 11) < 0.5 ? '#ffcd75' : '#ef7d57'); set(x, 25, '#26603f'); }
+    if (hash2(x, 7) < 0.45) set(x, G - 1, sh('grass', 3 + (hash2(x, 8) < 0.4 ? 1 : 0)));
+    if (hash2(x, 9) < 0.18) set(x, G - 2, sh('grass', 4));
+    if (hash2(x, 10) < 0.05) { set(x, G - 2, hash2(x, 11) < 0.5 ? '#ffcd75' : '#ef7d57'); set(x, G - 1, '#26603f'); }
   }
-  for (let i = 0; i < 30; i++) set(Math.floor(rand() * BW), 30 + Math.floor(rand() * 4), sh('rock', 3));
-  for (let i = 0; i < 6; i++) { const x = Math.floor(rand() * BW); for (let y = 29; y < 34; y++) if (rand() < 0.7) set(x + (y % 2), y, sh('wood', 1)); }
+  // 町から入口へ続く道
+  for (let x = 30; x < BW; x++) { set(x, G, hash2(x, 21) < 0.3 ? '#7f4d2e' : '#a66c3c'); set(x, G + 1, hash2(x, 22) < 0.5 ? '#5a3228' : '#7f4d2e'); if (hash2(x, 23) < 0.15) set(x, G - 1, '#a66c3c'); }
+  // 立て札（入口の右）：ドクロと矢印
+  const SX = 38;
+  rect(SX, G - 14, 2, 14, sh('wood', 2)); rect(SX + 2, G - 14, 1, 14, sh('wood', 1));
+  rect(SX - 6, G - 20, 15, 8, sh('wood', 3)); rect(SX - 6, G - 20, 15, 1, sh('wood', 5)); rect(SX - 6, G - 13, 15, 1, sh('wood', 1));
+  for (const [dx, dy] of [[-4, -18], [-3, -18], [-2, -18], [-5, -17], [-4, -17], [-2, -17], [-1, -17], [-4, -16], [-3, -16], [-2, -16], [-4, -15], [-2, -15]]) set(SX + dx, G + dy, '#fffbe8');
+  set(SX - 3, G - 17, '#1a1c2c');
+  for (const [dx, dy] of [[1, -16], [2, -16], [3, -16], [4, -16], [5, -16], [4, -17], [4, -15], [3, -18], [3, -14]]) set(SX + dx, G + dy, '#b13e53');
+  // 小石と骨
+  for (let i = 0; i < 6; i++) { const x = 44 + Math.floor(hash2(i, 31) * 120); set(x, G - 1, sh('rock', 3)); set(x + 1, G - 1, sh('rock', 2)); }
+  for (const [ex, ey, c] of [[0, -1, '#e8dcb8'], [1, -1, '#fffbe8'], [2, -1, '#e8dcb8'], [3, -2, '#fffbe8']]) set(90 + ex, G + ey, c);
+  for (let i = 0; i < 30; i++) set(Math.floor(rand() * BW), G + 4 + Math.floor(rand() * 4), sh('rock', 3));
+  for (let i = 0; i < 6; i++) { const x = Math.floor(rand() * BW); for (let y = G + 3; y < G + 8; y++) if (rand() < 0.7) set(x + (y % 2), y, sh('wood', 1)); }
 
   // 3. 部屋
   for (let r = 0; r <= nRooms; r++) {
@@ -2915,13 +2960,18 @@ function drawWorld(sc, nRooms, specials, minH = 0) {
       set(x, y, edge ? sh('rock', x === lx - 7 ? 4 : 2) : '#0b0c14');
     }
   };
-  hole(17, 26, ceilY(0));
-  // 入口のアーチ
-  for (let y = 10; y < 27; y++) for (const px of [6, 7, 8, 26, 27, 28]) set(px, y, sh('rock', px === 6 || px === 26 ? 4 : px === 8 || px === 28 ? 1 : 3));
-  for (let x = 6; x < 29; x++) { set(x, 8, sh('rock', 4)); set(x, 9, sh('rock', 3)); set(x, 10, sh('rock', 1)); }
-  for (let x = 9; x < 26; x++) set(x, 11, sh('rock', 0));
-  for (let y = 12; y < 26; y++) for (let x = 9; x < 26; x++) set(x, y, '#0b0c14');
-  ladder(17, 14, floorY(0));
+  hole(17, GROUND, ceilY(0));
+  // 入口のアーチ（石積み・ドクロの要石・苔）
+  const A = SKY;
+  for (let y = 10 + A; y < 27 + A; y++) for (const px of [6, 7, 8, 26, 27, 28]) set(px, y, sh('rock', px === 6 || px === 26 ? 4 : px === 8 || px === 28 ? 1 : 3) );
+  for (let y = 12 + A; y < 27 + A; y += 4) for (const px of [6, 26]) { set(px, y, sh('rock', 1)); set(px + 1, y, sh('rock', 1)); set(px + 2, y, sh('rock', 1)); }
+  for (let x = 4; x < 31; x++) { set(x, 7 + A, sh('rock', 2)); set(x, 8 + A, sh('rock', 4)); set(x, 9 + A, sh('rock', 3)); set(x, 10 + A, sh('rock', 1)); }
+  for (let x = 9; x < 26; x++) set(x, 11 + A, sh('rock', 0));
+  for (let y = 12 + A; y < GROUND; y++) for (let x = 9; x < 26; x++) set(x, y, '#0b0c14');
+  for (const [dx, dy, c] of [[-2, 0, '#e8dcb8'], [-1, 0, '#fffbe8'], [0, 0, '#fffbe8'], [1, 0, '#fffbe8'], [2, 0, '#e8dcb8'], [-2, 1, '#e8dcb8'], [-1, 1, '#1a1c2c'], [0, 1, '#fffbe8'], [1, 1, '#1a1c2c'], [2, 1, '#e8dcb8'], [-1, 2, '#e8dcb8'], [0, 2, '#b8a890'], [1, 2, '#e8dcb8'], [-1, 3, '#fffbe8'], [1, 3, '#fffbe8']]) set(17 + dx, 5 + A + dy, c);
+  for (let x = 4; x < 31; x++) if (hash2(x, 41) < 0.35) { set(x, 7 + A, sh('grass', 2)); if (hash2(x, 42) < 0.4) set(x, 8 + A, sh('grass', 1)); }
+  for (const px of [7, 27]) for (let y = 14 + A; y < 22 + A; y++) if (hash2(px, y) < 0.3) set(px, y, sh('grass', 2));
+  ladder(17, 14 + A, floorY(0));
   for (let r = 0; r < nRooms; r++) {
     const lx = ladderX(r);
     hole(lx, floorY(r), ceilY(r + 1));
@@ -2930,6 +2980,39 @@ function drawWorld(sc, nRooms, specials, minH = 0) {
   ctx.putImageData(img, 0, 0);
   t.refresh();
   return H;
+}
+
+// 地上の動き：流れる雲・またたく星・蛍・入口で手を振るピコ
+function surfaceLife(sc) {
+  const tex = (key, rows, colors) => {
+    if (sc.textures.exists(key)) return;
+    const c = sc.textures.createCanvas(key, rows[0].length, rows.length), x = c.getContext();
+    rows.forEach((r, y) => [...r].forEach((ch, i) => { if (colors[ch]) { x.fillStyle = colors[ch]; x.fillRect(i, y, 1, 1); } }));
+    c.refresh();
+  };
+  tex('cloudA', ['......aaaa..........', '...aaabbbbaa..aaa...', '.aabbbbbbbbbaabbba..', 'abbbbbbbbbbbbbbbbbba', '.aaaaaaaaaaaaaaaaaa.'], { a: '#232850', b: '#2c3260' });
+  tex('cloudB', ['....aaa.......', '.aaabbbaaaa...', 'abbbbbbbbbbaa.', '.aaaaaaaaaaaaa'], { a: '#1f2448', b: '#272d58' });
+  tex('twk', ['.a.', 'aba', '.a.'], { a: '#94b0c2', b: '#ffffff' });
+  tex('fly', ['a'], { a: '#fff09a' });
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  [['cloudA', 18, 70000, 0.85], ['cloudB', 34, 52000, 0.7], ['cloudA', 46, 90000, 0.6]].forEach(([k, y, dur, a], i) => {
+    const c = sc.add.image(-30 + i * 70, y, k).setOrigin(0, 0.5).setAlpha(a).setDepth(1);
+    if (!reduce) sc.tweens.add({ targets: c, x: BW + 10, duration: dur * (1 - (i * 70 + 30) / (BW + 40)), onComplete: () => { c.x = -30; sc.tweens.add({ targets: c, x: BW + 10, duration: dur, repeat: -1 }); } });
+  });
+  if (reduce) return;
+  for (const [x, y, d] of [[34, 10, 0], [96, 6, 700], [124, 30, 1400], [62, 38, 300], [12, 44, 1100]]) {
+    const t = sc.add.image(x, y, 'twk').setDepth(1).setAlpha(0.2);
+    sc.tweens.add({ targets: t, alpha: 1, duration: 900, yoyo: true, repeat: -1, delay: d, hold: 300 });
+  }
+  for (let i = 0; i < 7; i++) {
+    const x = 40 + Math.random() * 130, y = GROUND - 4 - Math.random() * 14, f = sc.add.image(x, y, 'fly').setDepth(7).setAlpha(0);
+    sc.tweens.add({ targets: f, x: x + (Math.random() - 0.5) * 24, y: y - 4 - Math.random() * 8, duration: 2200 + Math.random() * 1800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    sc.tweens.add({ targets: f, alpha: 1, duration: 600, yoyo: true, repeat: -1, delay: Math.random() * 2000, hold: 400, repeatDelay: 800 });
+  }
+  if (bt && bt.mode === 'home' && SPR16.pico0) {
+    const p = sc.add.image(56, GROUND, 'pico0').setOrigin(0.5, 1).setDepth(8);
+    sc.time.addEvent({ delay: 420, loop: true, callback: () => p.setTexture(p.texture.key === 'pico0' ? 'pico1' : 'pico0') });
+  }
 }
 
 // ---- 時間の管理（倍速・スロー・スキップ） ----
@@ -3089,7 +3172,7 @@ async function act(e, i) {
   setCaption(e.text);
   switch (e.type) {
     case 'start': {
-      bt.actors.forEach((a, k) => { a.spr.setPosition(-10 - k * 15, 26); a.spr.flipX = false; });
+      bt.actors.forEach((a, k) => { a.spr.setPosition(-10 - k * 15, GROUND); a.spr.flipX = false; });
       bt.dir = 1;
       await lineUp(17);
       break;
@@ -4684,6 +4767,8 @@ function dungeonScene() {
       bt.torches = [];
       bt.glow = sc.add.graphics().setBlendMode(Phaser.BlendModes.ADD).setDepth(5);
       for (let r = 0; r <= n; r++) for (const x of [58, 122]) bt.torches.push(sc.add.image(x, ceilY(r) + 22, 'torch0').setOrigin(0.5, 1).setDepth(6));
+      for (const x of [3, 32]) bt.torches.push(sc.add.image(x, GROUND - 8, 'torch0').setOrigin(0.5, 1).setDepth(6));
+      surfaceLife(sc);
       sc.add.image(BW / 2, floorY(n), 'gembase').setOrigin(0.5, 1).setDepth(10);
       bt.gemY = floorY(n) - 8;
       bt.gem = sc.add.image(BW / 2, bt.gemY, 'gem').setOrigin(0.5, 1).setDepth(10);
@@ -4734,6 +4819,8 @@ function dungeonScene() {
       cam.setRoundPixels(true);
       cam.setZoom(PX);
       if (home) {
+        // 初めて開いたときは、これまでと同じ見え方（のばした空は上にスライドすると見える）
+        if (homeScroll <= -1e8) { cam.centerOn(BW / 2, SKY - 4 + cam.height / cam.zoom / 2); homeScroll = cam.scrollY; }
         cam.scrollY = homeScroll;
         sc.input.on('pointerdown', p => { bt.drag = { y: p.y, sy: cam.scrollY, moved: false, room: roomAt(p.worldY) }; });
         sc.input.on('pointermove', p => {
@@ -4751,10 +4838,10 @@ function dungeonScene() {
         });
       } else {
         bt.actors = bt.res.party.map((p, k) => {
-          const spr = sc.add.image(-20, 26, p.cls + '0').setOrigin(0.5, 1).setDepth(30 + k);
+          const spr = sc.add.image(-20, GROUND, p.cls + '0').setOrigin(0.5, 1).setDepth(30 + k);
           return { spr, key: p.cls, cls: p.cls, hp: p.maxhp, maxhp: p.maxhp, flashUntil: 0 };
         });
-        cam.centerOn(BW / 2, 0);
+        cam.centerOn(BW / 2, GROUND - 40 + cam.height / cam.zoom / 2);
         renderParty();
         playAll();
       }

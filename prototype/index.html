@@ -922,6 +922,12 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .zkp .tabs, .zkp .chips { flex-wrap: wrap; }
 .zkp { width: min(520px, 100%); }
 .zkp h2 { display: flex; align-items: center; gap: 8px; margin: 0; }
+
+/* 商人：来ていない日は暗く、来た日は光る */
+.act.off { filter: grayscale(.9) brightness(.72); }
+.act.off span { color: #c2d1e0; }
+.act.merchant-in { animation: merchantGlow 1.1s ease-in-out infinite alternate; }
+@keyframes merchantGlow { from { box-shadow: 0 0 0 0 rgba(255,205,117,0); } to { box-shadow: 0 0 10px 2px rgba(255,205,117,.55); } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
   .talk-msg .tx span { opacity: 1; }
@@ -1459,7 +1465,7 @@ const Engine = (() => {
     cache: { cat: '育成', name: '秘蔵の卵', max: 1, cost: () => 80, desc: () => 'はじめに★★のモンスターを1体もらえる' },
     shop: { cat: '探索と商人', name: '商人のよしみ', max: 3, cost: l => 25 * (l + 1), desc: l => `商人の値段 -${10 * l}%` },
     bag: { cat: '探索と商人', name: '大きな袋', max: 5, cost: l => 30 * (l + 1), desc: l => `手持ち（置いていない罠・モンスター）の上限 ${8 + 4 * l}` },
-    wares: { cat: '探索と商人', name: '大きな荷車', max: 1, cost: () => 120, desc: () => '商人の品が毎日4つになる' },
+    wares: { cat: '探索と商人', name: '大きな荷車', max: 1, cost: () => 120, desc: () => '商人の品が4つになる' },
     eye: { cat: '探索と商人', name: '目利き', max: 1, cost: () => 150, desc: () => '探索の候補がいつも4つになる' },
     luck: { cat: '探索と商人', name: '宝探しの勘', max: 5, cost: l => 45 * (l + 1), desc: l => `探索で★★が${8 * l}%・★★★が${10 * l}%見つかりやすい` },
     rooms: { cat: 'ダンジョン', name: '増築の設計図', max: 4, cost: l => 60 * (l + 1), desc: l => `はじめから部屋が${l}つ多い` },
@@ -4022,7 +4028,9 @@ function homeBottom() {
   return `<div class="acts">
     <button class="pb red act" data-a="raid">${ico('warrior0')}<b>襲来</b><span>お金と経験値</span></button>
     <button class="pb green act" data-a="explore">${ico('i_bag')}<b>探索</b><span>罠や卵を探す</span></button>
-    <button class="pb gold act" data-a="shop">${ico('i_shop')}<b>商人</b><span>今日の品は3つ</span></button>
+    ${merchantHere()
+    ? `<button class="pb gold act merchant-in" data-a="shop">${ico('i_shop')}<b>商人</b><span>来ている！今日だけ</span></button>`
+    : `<button class="pb act off" data-a="shop" aria-disabled="true">${ico('i_shop')}<b>商人</b><span>今日は来ていない</span></button>`}
   </div>`;
 }
 function battleTop() {
@@ -4668,7 +4676,7 @@ function exploreSheet() {
       <img class="area-bg" src="${areaBG(p.id)}" alt=""><span class="area-name">${p.name}</span>${p.req ? '<span class="area-tag">地図</span>' : ''}</button>
       <span class="area-rare">${stars(3)} ${rareOf(p)}</span></div>`).join('')}</div>
     ${G.charm ? '<div class="note good">幸運のお守り：今日の探索は4つの候補から選べる</div>' : ''}
-    <p class="sub">${next ? `次の解放：${next.name}（${next.unlock}周目から）。` : ''}商人の地図があれば、新しい探索先にすぐ行ける。</p>
+    <p class="sub">${next ? `次の解放：${next.name}（${next.unlock}周目から）。` : ''}たまに来る商人の地図があれば、新しい探索先にすぐ行ける。</p>
     <button class="pb wide" data-a="close">やめる</button>`;
 }
 function exploreResultSheet(place, results, got) {
@@ -4716,6 +4724,18 @@ function pickSheet() {
 pickSheet.locked = true;
 const SHOP_ICON = { map: 'i_map', letter: 'i_letter', tools: 'i_tools', charm: 'i_charm' };
 // 今日の品（日が変わるまで固定）
+// 商人は毎朝 10% の確率でやって来る（その日のうちは変わらない。読み込み直しても同じ）
+const MERCHANT_RATE = 0.1;
+function merchantHere() {
+  if (!G || G.day >= 10) return false;
+  const key = `${G.cycle}-${G.day}`;
+  if (!G.merchant || G.merchant.key !== key) {
+    const here = !!(G.shop && G.shop.key === key) || (!TUT.on && rng() < MERCHANT_RATE);
+    G.merchant = { key, here }; save();
+    if (here) setTimeout(() => { if (G && G.merchant && G.merchant.key === key) { toast('商人がやって来た！ 今日だけ店を開いている'); SFX.play('coin'); } }, 900);
+  }
+  return G.merchant.here;
+}
 function shopToday() {
   const key = `${G.cycle}-${G.day}`;
   if (!G.shop || G.shop.key !== key) { G.shop = { key, wares: E.makeShop(G, rng) }; save(); }
@@ -5015,7 +5035,7 @@ function helpSheet() {
     <ul>
       <li><span style="color:var(--orange)">襲来</span>：無名の冒険者を呼ぶ。撃退するとお金が入り、戦ったモンスターは経験値を得る。突破されても報酬がないだけ。</li>
       <li><span style="color:var(--lime)">探索</span>：行き先を選ぶと3つの候補が見つかる。その中から1つ持ち帰る。</li>
-      <li><span style="color:var(--gold)">商人</span>：毎日3つの品が並ぶ。罠・卵のほか、新しい探索先の地図などの特別な品も買える。</li>
+      <li><span style="color:var(--gold)">商人</span>：毎朝10%の確率でやって来て、その日だけ3つの品が並ぶ。罠・卵のほか、新しい探索先の地図などの特別な品も買える。</li>
     </ul>
     <h3>本番に勝ったら部屋カード</h3>
     <p>30種の部屋カードの山から3枚が出る。1枚選んで部屋を作る。罠向き・モンスター向き・冒険者の邪魔をする部屋など、作戦に合わせて選ぼう。</p>
@@ -5485,7 +5505,7 @@ const STORY = {
     ['worried', 'それでですね……占いによると、100日後に「勇者パーティー」がここを攻略しに来るそうで……。'],
     ['surprised', '最深部の宝玉を取られたら、看板もダンジョンもおしまいです！'],
     ['normal', 'それまでにも、10日ごとに強い冒険者がやってきます。罠とモンスターを集めて、育てて、迎え撃ちましょう！'],
-    ['happy', '1日に1つ「襲来」「探索」「商人」から選んでくださいね。強化はいつでもできますよ！'],
+    ['happy', '1日に1つ「襲来」「探索」から選んでくださいね。商人が来た日は「商人」も選べます。強化はいつでもできますよ！'],
   ],
   introAgain: m => [
     ['happy', 'おかえりなさい、マスター！ ダンジョンを建て直しておきました！'],
@@ -5598,7 +5618,7 @@ function storyPanel() {
     <p>占いによれば、<span class="lv">100日後</span>に伝説の<span class="lv">勇者パーティー</span>が攻略にやってくる。それまでにも10日ごとに、腕利きの冒険者たちが最深部の宝玉を狙ってくる。</p>
     <p>罠とモンスターを集めて育て、ダンジョンを守り抜こう。勇者パーティーを撃退すればストーリークリア。その先は、さらに強い冒険者との終わりなき防衛が待っている。</p>
     <h3>ゲームの流れ</h3>
-    <p>1日に1つ「襲来（お金と経験値）」「探索（3つから1つ持ち帰る）」「商人（毎日3つの品）」を選ぶ。強化と配置はいつでも無料・日を使わない。10日ごとの本番で突破されたらゲームオーバー。</p>
+    <p>1日に1つ「襲来（お金と経験値）」「探索（3つから1つ持ち帰る）」「商人（たまに来る。その日だけ3つの品）」を選ぶ。強化と配置はいつでも無料・日を使わない。10日ごとの本番で突破されたらゲームオーバー。</p>
     <h3>くり返して強くなる</h3>
     <p>ゲームオーバーになると、進んだ日数に応じて<span class="lv">D・POINT</span>が手に入る。タイトルの「D・POINTで強化」で、次のゲームに引き継がれる強化を買える。最初はなかなか100日目まで届かない。何度も挑んで、少しずつダンジョンを強くしよう。</p>
     <h3>案内役</h3>
@@ -5845,7 +5865,8 @@ document.addEventListener('click', ev => {
       break;
     }
     case 'upgrade': openSheet(upgradeSheet); break;
-    case 'shop': flow.shopBought = 0; flow.toolsIdx = null; openSheet(shopSheet); break;
+    case 'shop': if (!merchantHere()) { toast('商人はたまにしか来ない（毎朝10%）。来た日はここで買い物ができる'); break; }
+      flow.shopBought = 0; flow.toolsIdx = null; openSheet(shopSheet); break;
     case 'buy': {
       const i = +el.dataset.i, w = shopToday()[i];
       if (!w || w.sold || G.gold < w.price) break;
@@ -5977,7 +5998,7 @@ const TUT_STEPS = [
   { id: 'next2', target: () => $('#sheet-root [data-a=nextday]'), face: 'happy', done: () => G.day >= 3 && !sheetFn, text: 'お金と経験値が入りました。活躍した罠やモンスターもここでわかります。<span class="lv">「次の日へ」</span>。' },
   { id: 'up', target: () => $('[data-a=upgrade]'), face: 'normal', wait: 'tap', text: '右上の↑は<span class="lv">強化</span>。お金で罠やモンスターのレベルを上げられます。<span class="lv">日は進まない</span>ので、いつでもどうぞ。' },
   { id: 'bag', target: () => $('[data-a=bag]'), wait: 'tap', text: '袋は<span class="lv">編成</span>。部屋の一覧や、<span class="lv">おまかせ配置</span>が使えます。' },
-  { id: 'shop', target: () => $('[data-a=shop]'), wait: 'tap', text: '<span class="lv">商人</span>は毎日3つの品を売っています。新しい探索先の地図も買えますよ。' },
+  { id: 'shop', target: () => $('[data-a=shop]'), wait: 'tap', text: '<span class="lv">商人</span>はたまにしか来ません（毎朝10%）。来た日は3つの品が並び、新しい探索先の地図も買えますよ。見逃さないでくださいね。' },
   { id: 'fc2', target: () => $('#info .fc'), face: 'worried', wait: 'tap', text: '7日目に本番の冒険者の正体がわかります。予告欄をタップすると、今の配置での<span class="lv">勝率の予想</span>も見られます。' },
   { id: 'end', target: () => null, face: 'happy', wait: 'tap', text: '本番に勝つと<span class="lv">部屋カード</span>でダンジョンを広げられます。目標は100日目の<span class="lv">勇者パーティー</span>の撃退！ 困ったらメニューの「遊び方」を見てくださいね。' },
 ];

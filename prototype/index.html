@@ -361,6 +361,19 @@ body { background: radial-gradient(120% 80% at 50% 0%, #20243c 0%, #12131d 70%) 
 .pty .hpb i.mid { background: var(--gold); }
 .pty .hpb i.low { background: var(--red); animation: now .6s steps(2) infinite; }
 .pty .pc.hit { animation: shakeX .25s steps(4); }
+.pty .pcr { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pty .pcr .hpb { flex: none; width: 100%; }
+.pty .sts { display: flex; gap: 1px; flex-wrap: wrap; line-height: 1; }
+.pty .sts i { font-style: normal; font-size: 9px; padding: 1px 1px 0; color: var(--ink); background: #94b0c2; box-shadow: 0 0 0 1px var(--rim); }
+.pty .sts .st-毒 { background: #38b764; } .pty .sts .st-火 { background: #ef7d57; } .pty .sts .st-氷 { background: #73eff7; } .pty .sts .st-凍 { background: #41a6f6; }
+.pty .sts .st-眠 { background: #3b5dc9; color: #f4f4f4; } .pty .sts .st-弱 { background: #94b0c2; } .pty .sts .st-脆 { background: #ffcd75; } .pty .sts .st-血 { background: #b13e53; color: #f4f4f4; }
+.st-help i { font-style: normal; font-size: 11px; padding: 1px 2px 0; margin-right: 6px; color: var(--ink); box-shadow: 0 0 0 1px var(--rim); }
+.st-help .st-毒 { background: #38b764; } .st-help .st-火 { background: #ef7d57; } .st-help .st-氷 { background: #73eff7; } .st-help .st-凍 { background: #41a6f6; margin-left: 4px; }
+.st-help .st-眠 { background: #3b5dc9; color: #f4f4f4; } .st-help .st-弱 { background: #94b0c2; } .st-help .st-脆 { background: #ffcd75; } .st-help .st-血 { background: #b13e53; color: #f4f4f4; }
+.combo-pop { position: absolute; left: 0; right: 0; top: 18%; text-align: center; pointer-events: none; z-index: 5; font-size: 26px; color: var(--gold); letter-spacing: .1em;
+  text-shadow: 2px 0 0 var(--rim), -2px 0 0 var(--rim), 0 2px 0 var(--rim), 0 -2px 0 var(--rim), 2px 2px 0 var(--rim), 0 4px 0 var(--rim); animation: combo .9s steps(6) both; }
+@keyframes combo { 0% { transform: scale(.4); opacity: 0; } 20% { transform: scale(1.25); opacity: 1; } 35% { transform: scale(1); } 80% { opacity: 1; } 100% { transform: translateY(-14px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .combo-pop { animation: none; } }
 @keyframes shakeX { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
 .info.bt { height: 92px; }
 .bt-title { display: flex; align-items: center; gap: 8px; }
@@ -1095,188 +1108,206 @@ const Engine = (() => {
   // 罠・モンスター・探索先は docs/art/roster.py から生成（★ランク：探索先ごとに★5・★★3・★★★1種）
   const RANK_MUL = {"1": 1.0, "2": 1.25, "3": 1.55}, TIER_MUL = {"1": 1.0, "2": 1.0, "3": 1.0};
   const TRAPS = {
-    thorn: {"name": "イバラの茂み", "ch": "イ", "desc": "全員にダメージ。HPが半分以下の相手に1.6倍（得意：大人数・弱った相手のとどめ）", "rank": 1, "place": "forest", "target": "all", "vis": "spike", "base": 7.8, "grow": 4.4, "wounded": true},
-    log: {"name": "丸太落とし", "ch": "丸", "desc": "ランダムな1人に大ダメージ。無傷の相手に1.6倍（得意：少人数・最初の罠）", "rank": 1, "place": "forest", "target": "one", "vis": "rock", "base": 12.6, "grow": 6.9, "fresh": true},
-    beehive: {"name": "ハチの巣", "ch": "ハ", "desc": "ランダムな相手に3回ダメージ。毒にする（部屋を進むたびにダメージ）（得意：部屋が多いとき）", "rank": 1, "place": "forest", "target": "multi", "vis": "poison", "base": 5.1, "grow": 2.6, "shots": 3, "poison": true},
-    snare: {"name": "くくり罠", "ch": "く", "desc": "先頭の1人にダメージ。足止めし、この部屋のモンスターの最初の攻撃を1回増やす（得意：少人数・先頭の戦士）", "rank": 1, "place": "forest", "target": "front", "vis": "vine", "base": 21.3, "grow": 12.8, "stuck": true},
-    acorn: {"name": "どんぐり落とし", "ch": "ど", "desc": "後ろの2人にダメージ（得意：後ろの魔法使い・僧侶）", "rank": 1, "place": "forest", "target": "back2", "vis": "arrow", "base": 12.9, "grow": 7.2},
-    sleepshroom: {"name": "眠りダケ", "ch": "眠", "desc": "僧侶を優先してダメージ。眠らせて、この部屋と次の部屋で戦えなくする（眠っている間は受けるダメージ1.3倍）（得意：僧侶がいるとき・モンスターと組む）", "rank": 2, "place": "forest", "target": "priest", "vis": "flower", "base": 21.4, "grow": 14.3, "sleep": true},
-    fallentree: {"name": "倒れる大木", "ch": "倒", "desc": "前の2人にダメージ。足止めし、この部屋のモンスターの最初の攻撃を1回増やす（得意：先頭の戦士・モンスターと組む）", "rank": 2, "place": "forest", "target": "front2", "vis": "rock", "base": 12.4, "grow": 7.1, "stuck": true},
-    whipvine: {"name": "ムチヅタ", "ch": "ム", "desc": "最後尾の1人にダメージ。攻撃力を下げる（得意：後ろの魔法使い・僧侶・モンスターと組む）", "rank": 2, "place": "forest", "target": "back", "vis": "vine", "base": 23.9, "grow": 13.9, "weaken": true},
-    oldroot: {"name": "大樹の根", "ch": "大", "desc": "全員にダメージ。足止めし、この部屋のモンスターの最初の攻撃を1回増やす。冒険者が多いほど強い（得意：大人数・モンスターと組む）", "rank": 3, "place": "forest", "target": "all", "vis": "vine", "base": 12.4, "grow": 7.8, "stuck": true, "crowd": true},
-    spike: {"name": "トゲ床", "ch": "ト", "desc": "全員にダメージ（得意：大人数）", "rank": 1, "place": "mine", "target": "all", "vis": "spike", "base": 7.3, "grow": 4.5},
-    rock: {"name": "落石", "ch": "落", "desc": "ランダムな1人に大ダメージ（得意：少人数）", "rank": 1, "place": "mine", "target": "one", "vis": "rock", "base": 20.6, "grow": 11.2},
-    arrow: {"name": "矢の罠", "ch": "矢", "desc": "ランダムな相手に3回ダメージ（得意：安定）", "rank": 1, "place": "mine", "target": "multi", "vis": "arrow", "base": 8.0, "grow": 4.6, "shots": 3},
-    minecart: {"name": "暴走トロッコ", "ch": "暴", "desc": "前の2人にダメージ。無傷の相手に1.6倍（得意：先頭の戦士・最初の罠）", "rank": 1, "place": "mine", "target": "front2", "vis": "saw", "base": 8.1, "grow": 4.4, "fresh": true},
-    torchtrap: {"name": "松明の罠", "ch": "松", "desc": "先頭の1人にダメージ。毒にする（部屋を進むたびにダメージ）（得意：少人数・先頭の戦士）", "rank": 1, "place": "mine", "target": "front", "vis": "fire", "base": 11.9, "grow": 6.6, "poison": true},
-    pit: {"name": "落とし穴", "ch": "落", "desc": "ランダムな1人に大ダメージ。弱った相手にはとどめを刺す（得意：少人数・弱った相手のとどめ）", "rank": 2, "place": "mine", "target": "one", "vis": "pit", "base": 20.4, "grow": 11.5, "execute": 0.31},
-    saw: {"name": "回転ノコギリ", "ch": "回", "desc": "最後尾の1人に大ダメージ（得意：後ろの魔法使い・僧侶）", "rank": 2, "place": "mine", "target": "back", "vis": "saw", "base": 26.5, "grow": 13.2},
-    barrel: {"name": "爆発樽", "ch": "爆", "desc": "全員にダメージ。冒険者が多いほど強い（得意：大人数）", "rank": 2, "place": "mine", "target": "all", "vis": "barrel", "base": 7.9, "grow": 4.6, "crowd": true},
-    cavein: {"name": "大落盤", "ch": "大", "desc": "全員にダメージ。以後モンスターから受けるダメージが増える。冒険者が多いほど強い（得意：大人数・モンスターと組む）", "rank": 3, "place": "mine", "target": "all", "vis": "rock", "base": 12.2, "grow": 7.1, "vuln": true, "crowd": true},
-    icicle: {"name": "つらら", "ch": "つ", "desc": "ランダムな1人に大ダメージ。この部屋での最初の反撃を封じる（得意：少人数・モンスターと組む）", "rank": 1, "place": "cave", "target": "one", "vis": "rock", "base": 16.6, "grow": 9.2, "freeze": true},
-    stalag: {"name": "石筍の槍", "ch": "石", "desc": "先頭の1人に大ダメージ（得意：少人数・先頭の戦士）", "rank": 1, "place": "cave", "target": "front", "vis": "spike", "base": 29.2, "grow": 14.6},
-    batswarm: {"name": "コウモリの群れ", "ch": "コ", "desc": "ランダムな相手に4回ダメージ（得意：安定）", "rank": 1, "place": "cave", "target": "multi", "vis": "arrow", "base": 5.8, "grow": 3.5, "shots": 4},
-    cobweb: {"name": "クモの巣", "ch": "ク", "desc": "全員にダメージ。足止めし、この部屋のモンスターの最初の攻撃を1回増やす（得意：大人数・モンスターと組む）", "rank": 1, "place": "cave", "target": "all", "vis": "glue", "base": 5.9, "grow": 3.9, "stuck": true},
-    moss: {"name": "すべる苔", "ch": "す", "desc": "全員にダメージ。攻撃力を下げる（得意：大人数・モンスターと組む）", "rank": 1, "place": "cave", "target": "all", "vis": "glue", "base": 9.5, "grow": 4.8, "weaken": true},
-    blade: {"name": "振り子の刃", "ch": "振", "desc": "先頭の1人に大ダメージ。無傷の相手に1.6倍（得意：少人数・先頭の戦士）", "rank": 2, "place": "cave", "target": "front", "vis": "blade", "base": 24.1, "grow": 12.1, "fresh": true},
-    spikewall: {"name": "針の壁", "ch": "針", "desc": "前の2人にダメージ（得意：先頭の戦士）", "rank": 2, "place": "cave", "target": "front2", "vis": "spikewall", "base": 17.5, "grow": 10.0},
-    darkness: {"name": "暗闇の罠", "ch": "暗", "desc": "全員にダメージ。攻撃力を下げる。盗賊に見破られない（得意：大人数・モンスターと組む）", "rank": 2, "place": "cave", "target": "all", "vis": "curse", "base": 6.4, "grow": 3.8, "weaken": true, "undetectable": true},
-    gpendulum: {"name": "大振り子", "ch": "大", "desc": "前の2人にダメージ。HPが半分以下の相手に1.6倍（得意：先頭の戦士・弱った相手のとどめ）", "rank": 3, "place": "cave", "target": "front2", "vis": "blade", "base": 31.1, "grow": 17.1, "wounded": true},
-    glue: {"name": "粘着床", "ch": "粘", "desc": "HPが一番低い1人にダメージ。足止めし、この部屋のモンスターの最初の攻撃を1回増やす（得意：弱った相手のとどめ・モンスターと組む）", "rank": 1, "place": "swamp", "target": "weakest", "vis": "glue", "base": 15.2, "grow": 7.6, "stuck": true},
-    quicksand: {"name": "底なし沼", "ch": "底", "desc": "最後尾の1人にダメージ。弱った相手にはとどめを刺す（得意：後ろの魔法使い・僧侶・弱った相手のとどめ）", "rank": 1, "place": "swamp", "target": "back", "vis": "pit", "base": 14.8, "grow": 8.4, "execute": 0.26},
-    swampgas: {"name": "沼ガス", "ch": "沼", "desc": "全員にダメージ。毒にする（部屋を進むたびにダメージ）（得意：大人数・部屋が多いとき）", "rank": 1, "place": "swamp", "target": "all", "vis": "poison", "base": 3.5, "grow": 1.8, "poison": true},
-    blowdart: {"name": "吹き矢", "ch": "吹", "desc": "魔法使いを優先してダメージ。毒にする（部屋を進むたびにダメージ）（得意：魔法使いがいるとき・部屋が多いとき）", "rank": 1, "place": "swamp", "target": "mage", "vis": "arrow", "base": 13.6, "grow": 7.9, "poison": true},
-    leechpond: {"name": "ヒルの池", "ch": "ヒ", "desc": "HPが一番低い1人にダメージ。攻撃力を下げる（得意：弱った相手のとどめ・モンスターと組む）", "rank": 1, "place": "swamp", "target": "weakest", "vis": "pit", "base": 18.7, "grow": 10.2, "weaken": true},
-    flower: {"name": "眠りの花", "ch": "眠", "desc": "ランダムな1人にダメージ。眠らせて、この部屋と次の部屋で戦えなくする（眠っている間は受けるダメージ1.3倍）（得意：少人数・モンスターと組む）", "rank": 2, "place": "swamp", "target": "one", "vis": "flower", "base": 28.2, "grow": 14.1, "sleep": true},
-    vine: {"name": "吸血の蔦", "ch": "吸", "desc": "HPが一番高い1人にダメージ。攻撃力を下げる（得意：少人数・HPの高い強敵）", "rank": 2, "place": "swamp", "target": "strongest", "vis": "vine", "base": 35.8, "grow": 20.5, "weaken": true},
-    acid: {"name": "酸の雨", "ch": "酸", "desc": "全員にダメージ。以後モンスターから受けるダメージが増える（得意：大人数・モンスターと組む）", "rank": 2, "place": "swamp", "target": "all", "vis": "acid", "base": 7.5, "grow": 4.5, "vuln": true},
-    toxicfog: {"name": "猛毒の霧", "ch": "猛", "desc": "全員にダメージ。毒にする（部屋を進むたびにダメージ）。以後モンスターから受けるダメージが増える（得意：大人数・モンスターと組む）", "rank": 3, "place": "swamp", "target": "all", "vis": "poison", "base": 8.2, "grow": 4.1, "poison": true, "vuln": true},
-    curse: {"name": "呪いの罠", "ch": "呪", "desc": "全員にダメージ。盗賊に見破られない（得意：大人数・盗賊がいるとき）", "rank": 1, "place": "grave", "target": "all", "vis": "curse", "base": 4.8, "grow": 3.0, "undetectable": true},
-    poison: {"name": "毒ガス", "ch": "毒", "desc": "後ろの2人にダメージ。毒にする（部屋を進むたびにダメージ）（得意：後ろの魔法使い・僧侶・部屋が多いとき）", "rank": 1, "place": "grave", "target": "back2", "vis": "poison", "base": 6.2, "grow": 3.1, "poison": true},
-    gravehand: {"name": "墓穴の手", "ch": "墓", "desc": "最後尾の1人にダメージ。足止めし、この部屋のモンスターの最初の攻撃を1回増やす（得意：後ろの魔法使い・僧侶・モンスターと組む）", "rank": 1, "place": "grave", "target": "back", "vis": "vine", "base": 14.2, "grow": 8.3, "stuck": true},
-    coffin: {"name": "人食い棺桶", "ch": "人", "desc": "ランダムな1人に大ダメージ。盗賊に見破られない（得意：少人数・盗賊がいるとき）", "rank": 1, "place": "grave", "target": "one", "vis": "tchest", "base": 16.8, "grow": 9.1, "undetectable": true},
-    onibi: {"name": "鬼火", "ch": "鬼", "desc": "ランダムな相手に3回ダメージ。盗賊に見破られない（得意：盗賊がいるとき）", "rank": 1, "place": "grave", "target": "multi", "vis": "arrow", "base": 6.5, "grow": 3.3, "shots": 3, "undetectable": true},
-    mirror: {"name": "呪いの鏡", "ch": "呪", "desc": "全員から最大HPの一定割合を奪う（得意：大人数・HPの高い強敵）", "rank": 2, "place": "grave", "target": "all", "vis": "mirror", "base": 14.6, "grow": 4.0, "percent": true},
-    scythe: {"name": "死神の鎌", "ch": "死", "desc": "HPが一番低い1人に大ダメージ。弱った相手にはとどめを刺す（得意：弱った相手のとどめ）", "rank": 2, "place": "grave", "target": "weakest", "vis": "blade", "base": 19.5, "grow": 11.0, "execute": 0.29},
-    bell: {"name": "怨念の鐘", "ch": "怨", "desc": "全員にダメージ。攻撃力を下げる。以後、僧侶の回復が大きく減る（得意：大人数・僧侶がいるとき）", "rank": 2, "place": "grave", "target": "all", "vis": "curse", "base": 5.7, "grow": 3.4, "weaken": true, "healcut": true},
-    hellgate: {"name": "冥府の門", "ch": "冥", "desc": "全員から最大HPの一定割合を奪う。盗賊に見破られない（得意：大人数・HPの高い強敵）", "rank": 3, "place": "grave", "target": "all", "vis": "mirror", "base": 16.1, "grow": 3.3, "undetectable": true, "percent": true},
-    ice: {"name": "氷の罠", "ch": "氷", "desc": "全員にダメージ。この部屋での最初の反撃を封じる（得意：大人数・モンスターと組む）", "rank": 1, "place": "castle", "target": "all", "vis": "ice", "base": 6.3, "grow": 3.8, "freeze": true},
-    portcullis: {"name": "落とし格子", "ch": "落", "desc": "後ろの2人にダメージ。足止めし、この部屋のモンスターの最初の攻撃を1回増やす（得意：後ろの魔法使い・僧侶・モンスターと組む）", "rank": 1, "place": "castle", "target": "back2", "vis": "blade", "base": 10.5, "grow": 5.7, "stuck": true},
-    spearwall: {"name": "槍の壁", "ch": "槍", "desc": "戦士・勇者を優先して大ダメージ（得意：戦士・勇者がいるとき）", "rank": 1, "place": "castle", "target": "warrior", "vis": "spikewall", "base": 29.2, "grow": 14.6},
-    chandelier: {"name": "シャンデリア", "ch": "シ", "desc": "全員にダメージ。無傷の相手に1.6倍（得意：大人数・最初の罠）", "rank": 1, "place": "castle", "target": "all", "vis": "rock", "base": 5.4, "grow": 3.1, "fresh": true},
-    crossbow: {"name": "仕掛けボウガン", "ch": "仕", "desc": "ランダムな相手に2回ダメージ。HPが半分以下の相手に1.6倍（得意：弱った相手のとどめ）", "rank": 1, "place": "castle", "target": "multi", "vis": "arrow", "base": 11.9, "grow": 6.6, "shots": 2, "wounded": true},
-    bolt: {"name": "雷の罠", "ch": "雷", "desc": "HPが一番高い1人に大ダメージ（得意：少人数・HPの高い強敵）", "rank": 2, "place": "castle", "target": "strongest", "vis": "bolt", "base": 36.5, "grow": 19.8},
-    tchest: {"name": "罠の宝箱", "ch": "罠", "desc": "盗賊を優先して大ダメージ。盗賊に見破られない（得意：盗賊がいるとき）", "rank": 2, "place": "castle", "target": "thief", "vis": "tchest", "base": 23.8, "grow": 11.9, "undetectable": true},
-    cannon: {"name": "大砲", "ch": "大", "desc": "HPが一番高い1人に大ダメージ。以後モンスターから受けるダメージが増える（得意：少人数・HPの高い強敵）", "rank": 2, "place": "castle", "target": "strongest", "vis": "barrel", "base": 32.9, "grow": 17.9, "vuln": true},
-    guillotine: {"name": "断頭台", "ch": "断", "desc": "先頭の1人に大ダメージ。弱った相手にはとどめを刺す（得意：少人数・先頭の戦士）", "rank": 3, "place": "castle", "target": "front", "vis": "blade", "base": 45.7, "grow": 24.9, "execute": 0.5},
-    fire: {"name": "火炎罠", "ch": "火", "desc": "全員にダメージ。奥の部屋ほど強い（得意：大人数・奥の部屋）", "rank": 1, "place": "volcano", "target": "all", "vis": "fire", "base": 7.0, "grow": 3.9, "deep": true},
-    lavapool: {"name": "溶岩だまり", "ch": "溶", "desc": "HPが一番高い1人に大ダメージ。毒にする（部屋を進むたびにダメージ）（得意：少人数・HPの高い強敵）", "rank": 1, "place": "volcano", "target": "strongest", "vis": "pit", "base": 11.9, "grow": 6.6, "poison": true},
-    volcbomb: {"name": "火山弾", "ch": "火", "desc": "ランダムな相手に3回ダメージ。以後モンスターから受けるダメージが増える（得意：モンスターと組む）", "rank": 1, "place": "volcano", "target": "multi", "vis": "rock", "base": 6.5, "grow": 3.7, "shots": 3, "vuln": true},
-    steam: {"name": "蒸気の噴出口", "ch": "蒸", "desc": "前の2人にダメージ。攻撃力を下げる（得意：先頭の戦士・モンスターと組む）", "rank": 1, "place": "volcano", "target": "front2", "vis": "poison", "base": 13.5, "grow": 8.5, "weaken": true},
-    hotfloor: {"name": "灼熱の床", "ch": "灼", "desc": "全員にダメージ。入口に近い部屋ほど強い（得意：大人数・入口の部屋）", "rank": 1, "place": "volcano", "target": "all", "vis": "spike", "base": 5.9, "grow": 3.4, "entry": true},
-    eruption: {"name": "噴火口", "ch": "噴", "desc": "全員にダメージ。冒険者が2人以下なら1.8倍（得意：大人数・少人数）", "rank": 2, "place": "volcano", "target": "all", "vis": "fire", "base": 10.3, "grow": 5.6, "lone": true},
-    firepillar: {"name": "炎の柱", "ch": "炎", "desc": "前の2人にダメージ。毒にする（部屋を進むたびにダメージ）（得意：先頭の戦士・部屋が多いとき）", "rank": 2, "place": "volcano", "target": "front2", "vis": "fire", "base": 7.7, "grow": 4.4, "poison": true},
-    magmarain: {"name": "マグマの雨", "ch": "マ", "desc": "全員にダメージ。以後モンスターから受けるダメージが増える。HPが半分以下の相手に1.6倍（得意：大人数・弱った相手のとどめ）", "rank": 2, "place": "volcano", "target": "all", "vis": "acid", "base": 8.5, "grow": 4.3, "vuln": true, "wounded": true},
-    furnace: {"name": "業火の炉", "ch": "業", "desc": "全員にダメージ。攻撃力を下げる。奥の部屋ほど強い（得意：大人数・奥の部屋）", "rank": 3, "place": "volcano", "target": "all", "vis": "fire", "base": 20.2, "grow": 12.1, "weaken": true, "deep": true},
-    magiccircle: {"name": "魔法陣", "ch": "魔", "desc": "全員にダメージ。以後、僧侶の回復が大きく減る（得意：大人数・僧侶がいるとき）", "rank": 1, "place": "witchwood", "target": "all", "vis": "curse", "base": 3.9, "grow": 2.6, "healcut": true},
-    poisonapple: {"name": "毒リンゴ", "ch": "毒", "desc": "ランダムな1人にダメージ。毒にする（部屋を進むたびにダメージ）（得意：少人数・部屋が多いとき）", "rank": 1, "place": "witchwood", "target": "one", "vis": "flower", "base": 11.3, "grow": 6.8, "poison": true},
-    lostfog: {"name": "迷いの霧", "ch": "迷", "desc": "全員にダメージ。攻撃力を下げる。入口に近い部屋ほど強い（得意：大人数・入口の部屋）", "rank": 1, "place": "witchwood", "target": "all", "vis": "poison", "base": 7.5, "grow": 3.8, "weaken": true, "entry": true},
-    pumpkinbomb: {"name": "カボチャ爆弾", "ch": "カ", "desc": "ランダムな相手に3回ダメージ。無傷の相手に1.6倍（得意：最初の罠）", "rank": 1, "place": "witchwood", "target": "multi", "vis": "barrel", "base": 5.9, "grow": 3.4, "shots": 3, "fresh": true},
-    stardust: {"name": "星くずの罠", "ch": "星", "desc": "ランダムな相手に4回ダメージ。以後、僧侶の回復が大きく減る（得意：僧侶がいるとき）", "rank": 1, "place": "witchwood", "target": "multi", "vis": "arrow", "base": 3.4, "grow": 2.0, "shots": 4, "healcut": true},
-    incense: {"name": "眠りの香", "ch": "眠", "desc": "ランダムな1人にダメージ。眠らせて、この部屋と次の部屋で戦えなくする（眠っている間は受けるダメージ1.3倍）。盗賊に見破られない（得意：少人数・モンスターと組む）", "rank": 2, "place": "witchwood", "target": "one", "vis": "flower", "base": 22.2, "grow": 11.1, "sleep": true, "undetectable": true},
-    thundercloud: {"name": "雷雲の魔法", "ch": "雷", "desc": "HPが一番高い1人に大ダメージ。無傷の相手に1.6倍（得意：少人数・HPの高い強敵）", "rank": 2, "place": "witchwood", "target": "strongest", "vis": "bolt", "base": 22.7, "grow": 12.4, "fresh": true},
-    shadowhand: {"name": "影の手", "ch": "影", "desc": "僧侶を優先してダメージ。弱った相手にはとどめを刺す（得意：僧侶がいるとき・弱った相手のとどめ）", "rank": 2, "place": "witchwood", "target": "priest", "vis": "vine", "base": 18.7, "grow": 10.7, "execute": 0.32},
-    grandcurse: {"name": "大魔女の呪い", "ch": "大", "desc": "全員から最大HPの一定割合を奪う。攻撃力を下げる（得意：大人数・HPの高い強敵）", "rank": 3, "place": "witchwood", "target": "all", "vis": "mirror", "base": 28.2, "grow": 5.8, "weaken": true, "percent": true},
-    stonearrow: {"name": "石の矢", "ch": "石", "desc": "ランダムな相手に3回ダメージ。冒険者が2人以下なら1.8倍（得意：少人数）", "rank": 1, "place": "ruins", "target": "multi", "vis": "arrow", "base": 5.9, "grow": 3.4, "shots": 3, "lone": true},
-    sandpit: {"name": "流砂の穴", "ch": "流", "desc": "後ろの2人にダメージ。弱った相手にはとどめを刺す（得意：後ろの魔法使い・僧侶・弱った相手のとどめ）", "rank": 1, "place": "ruins", "target": "back2", "vis": "pit", "base": 11.9, "grow": 7.2, "execute": 0.3},
-    boulder: {"name": "転がる石球", "ch": "転", "desc": "前の2人にダメージ。冒険者が多いほど強い（得意：大人数・先頭の戦士）", "rank": 1, "place": "ruins", "target": "front2", "vis": "saw", "base": 10.9, "grow": 5.9, "crowd": true},
-    tablet: {"name": "呪いの石板", "ch": "呪", "desc": "全員にダメージ。以後、僧侶の回復が大きく減る。盗賊に見破られない（得意：大人数・僧侶がいるとき）", "rank": 1, "place": "ruins", "target": "all", "vis": "curse", "base": 2.6, "grow": 1.7, "undetectable": true, "healcut": true},
-    scarabnest: {"name": "虫の巣穴", "ch": "虫", "desc": "全員にダメージ。毒にする（部屋を進むたびにダメージ）。入口に近い部屋ほど強い（得意：大人数・入口の部屋）", "rank": 1, "place": "ruins", "target": "all", "vis": "poison", "base": 3.1, "grow": 1.6, "poison": true, "entry": true},
-    laser: {"name": "光線の罠", "ch": "光", "desc": "HPが一番高い1人から最大HPの一定割合を奪う（得意：少人数・HPの高い強敵）", "rank": 2, "place": "ruins", "target": "strongest", "vis": "bolt", "base": 43.4, "grow": 8.8, "percent": true},
-    bladecorridor: {"name": "刃の回廊", "ch": "刃", "desc": "前の2人にダメージ。奥の部屋ほど強い（得意：先頭の戦士・奥の部屋）", "rank": 2, "place": "ruins", "target": "front2", "vis": "saw", "base": 15.4, "grow": 8.8, "deep": true},
-    crushceiling: {"name": "吊り天井", "ch": "吊", "desc": "全員にダメージ。無傷の相手に1.6倍。冒険者が多いほど強い（得意：大人数・最初の罠）", "rank": 2, "place": "ruins", "target": "all", "vis": "rock", "base": 5.5, "grow": 3.0, "fresh": true, "crowd": true},
-    ancienteye: {"name": "古代兵器の眼", "ch": "古", "desc": "全員にダメージ。冒険者が2人以下なら1.8倍。盗賊に見破られない（得意：大人数・少人数）", "rank": 3, "place": "ruins", "target": "all", "vis": "bolt", "base": 12.7, "grow": 7.0, "undetectable": true, "lone": true},
-    scalefloor: {"name": "竜鱗の床", "ch": "竜", "desc": "前の2人にダメージ。以後モンスターから受けるダメージが増える（得意：先頭の戦士・モンスターと組む）", "rank": 1, "place": "dragonnest", "target": "front2", "vis": "spike", "base": 9.8, "grow": 5.9, "vuln": true},
-    bonestake: {"name": "竜骨の杭", "ch": "竜", "desc": "先頭の1人に大ダメージ。HPが半分以下の相手に1.6倍（得意：少人数・先頭の戦士）", "rank": 1, "place": "dragonnest", "target": "front", "vis": "spike", "base": 27.5, "grow": 15.0, "wounded": true},
-    gempile: {"name": "宝石の山", "ch": "宝", "desc": "盗賊を優先して大ダメージ。足止めし、この部屋のモンスターの最初の攻撃を1回増やす（得意：盗賊がいるとき・モンスターと組む）", "rank": 1, "place": "dragonnest", "target": "thief", "vis": "tchest", "base": 16.8, "grow": 9.1, "stuck": true},
-    breathvent: {"name": "火竜の吐息口", "ch": "火", "desc": "全員にダメージ。毒にする（部屋を進むたびにダメージ）。冒険者が2人以下なら1.8倍（得意：大人数・少人数）", "rank": 1, "place": "dragonnest", "target": "all", "vis": "fire", "base": 2.9, "grow": 1.9, "poison": true, "lone": true},
-    scalearrow: {"name": "竜鱗の矢", "ch": "竜", "desc": "ランダムな相手に3回ダメージ。奥の部屋ほど強い（得意：奥の部屋）", "rank": 1, "place": "dragonnest", "target": "multi", "vis": "arrow", "base": 7.1, "grow": 4.1, "shots": 3, "deep": true},
-    dragontail: {"name": "竜の尾", "ch": "竜", "desc": "後ろの2人にダメージ。HPが半分以下の相手に1.6倍（得意：後ろの魔法使い・僧侶・弱った相手のとどめ）", "rank": 2, "place": "dragonnest", "target": "back2", "vis": "blade", "base": 18.3, "grow": 9.8, "wounded": true},
-    goldslide: {"name": "金貨の雪崩", "ch": "金", "desc": "全員にダメージ。足止めし、この部屋のモンスターの最初の攻撃を1回増やす。入口に近い部屋ほど強い（得意：大人数・入口の部屋）", "rank": 2, "place": "dragonnest", "target": "all", "vis": "rock", "base": 6.2, "grow": 3.9, "stuck": true, "entry": true},
-    roar: {"name": "竜の咆哮", "ch": "竜", "desc": "全員にダメージ。この部屋での最初の反撃を封じる。攻撃力を下げる（得意：大人数・モンスターと組む）", "rank": 2, "place": "dragonnest", "target": "all", "vis": "curse", "base": 10.2, "grow": 5.1, "freeze": true, "weaken": true},
-    kingflame: {"name": "竜王の炎", "ch": "竜", "desc": "全員にダメージ。冒険者が多いほど強い。奥の部屋ほど強い（得意：大人数・奥の部屋）", "rank": 3, "place": "dragonnest", "target": "all", "vis": "fire", "base": 13.3, "grow": 7.8, "crowd": true, "deep": true},
+    thorn: {"name": "イバラの茂み", "ch": "イ", "desc": "全員にダメージ。出血させる（攻撃を受けるたびに追加ダメージ）（得意：出血を活かす仲間と組む、大人数）", "rank": 1, "place": "forest", "target": "all", "vis": "spike", "base": 4.2, "grow": 2.3, "bleed": true},
+    log: {"name": "丸太落とし", "ch": "丸", "desc": "ランダムな1人にダメージ。眠っている相手に2.5倍（起こしてしまう）。無傷の相手に1.6倍（得意：眠りにする仲間のあと）", "rank": 1, "place": "forest", "target": "one", "vis": "rock", "base": 15.5, "grow": 8.5, "wakeHit": true, "fresh": true},
+    beehive: {"name": "ハチの巣", "ch": "ハ", "desc": "ランダムに3回ダメージ。毒にする（部屋に入るたびダメージ。重ねるほど増える）（得意：毒を活かす仲間と組む、出血の相手）", "rank": 1, "place": "forest", "target": "multi", "shots": 3, "vis": "poison", "base": 5.4, "grow": 2.8, "poison": true},
+    snare: {"name": "くくり罠", "ch": "く", "desc": "先頭の1人にダメージ。出血させる（攻撃を受けるたびに追加ダメージ）。足止めし、この部屋のモンスターの最初の攻撃を1回増やす（得意：出血を活かす仲間と組む、モンスターと組む）", "rank": 1, "place": "forest", "target": "front", "vis": "vine", "base": 9.8, "grow": 5.9, "stuck": true, "bleed": true},
+    acorn: {"name": "どんぐり落とし", "ch": "ど", "desc": "後ろの2人にダメージ。毒の相手に1.8倍（得意：毒にする仲間のあと）", "rank": 1, "place": "forest", "target": "back2", "vis": "arrow", "base": 11.3, "grow": 6.3, "pay": {"poison": 0.8}},
+    sleepshroom: {"name": "眠りダケ", "ch": "眠", "desc": "僧侶を優先してダメージ。眠らせる（モンスターに殴られるまで反撃できない）（得意：眠りを活かす仲間と組む）", "rank": 2, "place": "forest", "target": "priest", "vis": "flower", "base": 14.2, "grow": 9.6, "sleep": true},
+    fallentree: {"name": "倒れる大木", "ch": "倒", "desc": "前の2人にダメージ。出血している相手に1.8倍。足止めし、この部屋のモンスターの最初の攻撃を1回増やす（得意：出血にする仲間のあと、モンスターと組む）", "rank": 2, "place": "forest", "target": "front2", "vis": "rock", "base": 12.7, "grow": 7.2, "stuck": true, "pay": {"bleed": 0.8}},
+    whipvine: {"name": "ムチヅタ", "ch": "ム", "desc": "最後尾の1人にダメージ。攻撃力を下げる（弱体）。当たった相手の状態異常を、ほかの冒険者全員にうつす（得意：弱体を活かす仲間と組む、状態異常をかける仲間と組む）", "rank": 2, "place": "forest", "target": "back", "vis": "vine", "base": 21.8, "grow": 12.7, "weaken": true, "spread": true},
+    oldroot: {"name": "大樹の根", "ch": "大", "desc": "全員にダメージ。相手の状態異常1つにつきダメージ+30%。足止めし、この部屋のモンスターの最初の攻撃を1回増やす（得意：状態異常を重ねたあと、大人数）", "rank": 3, "place": "forest", "target": "all", "vis": "vine", "base": 13.5, "grow": 8.5, "stuck": true, "payAny": 0.3},
+    spike: {"name": "トゲ床", "ch": "ト", "desc": "全員にダメージ（得意：大人数）", "rank": 1, "place": "mine", "target": "all", "vis": "spike", "base": 8.2, "grow": 5.1},
+    rock: {"name": "落石", "ch": "落", "desc": "ランダムな1人にダメージ。もろい相手に1.8倍（得意：もろくする仲間のあと）", "rank": 1, "place": "mine", "target": "one", "vis": "rock", "base": 20.3, "grow": 11.1, "pay": {"vuln": 0.8}},
+    arrow: {"name": "矢の罠", "ch": "矢", "desc": "ランダムに3回ダメージ。出血させる（攻撃を受けるたびに追加ダメージ）（得意：出血を活かす仲間と組む、出血の相手）", "rank": 1, "place": "mine", "target": "multi", "shots": 3, "vis": "arrow", "base": 3.5, "grow": 2, "bleed": true},
+    minecart: {"name": "暴走トロッコ", "ch": "暴", "desc": "前の2人にダメージ。無傷の相手に1.6倍", "rank": 1, "place": "mine", "target": "front2", "vis": "saw", "base": 10.6, "grow": 5.7, "fresh": true},
+    torchtrap: {"name": "松明の罠", "ch": "松", "desc": "先頭の1人にダメージ。やけどにする（ターンごとにダメージ。だんだん弱まる）（得意：やけどを活かす仲間と組む）", "rank": 1, "place": "mine", "target": "front", "vis": "fire", "base": 17, "grow": 9.4, "burn": true},
+    pit: {"name": "落とし穴", "ch": "落", "desc": "ランダムな1人にダメージ。HPが31%以下になった相手にとどめを刺す（得意：弱った相手のとどめ）", "rank": 2, "place": "mine", "target": "one", "vis": "pit", "base": 20.4, "grow": 11.5, "execute": 0.31},
+    saw: {"name": "回転ノコギリ", "ch": "回", "desc": "最後尾の1人にダメージ。出血している相手に1.8倍（得意：出血にする仲間のあと）", "rank": 2, "place": "mine", "target": "back", "vis": "saw", "base": 22.2, "grow": 11.1, "pay": {"bleed": 0.8}},
+    barrel: {"name": "爆発樽", "ch": "爆", "desc": "全員にダメージ。やけどの相手にはやけど4回分を一気に与える（やけどは消える）。冒険者が多いほど強い（得意：やけどにする仲間のあと、大人数）", "rank": 2, "place": "mine", "target": "all", "vis": "barrel", "base": 8.6, "grow": 5, "ignite": true, "crowd": true},
+    cavein: {"name": "大落盤", "ch": "大", "desc": "全員にダメージ。もろくする（受けるダメージ1.25倍）。冒険者が多いほど強い（得意：もろさを活かす仲間と組む、大人数）", "rank": 3, "place": "mine", "target": "all", "vis": "rock", "base": 12.8, "grow": 7.4, "vuln": true, "crowd": true},
+    icicle: {"name": "つらら", "ch": "つ", "desc": "ランダムな1人にダメージ。凍った相手に2.5倍・凍えた相手に1.6倍（氷は砕ける）（得意：凍えにする仲間のあと）", "rank": 1, "place": "cave", "target": "one", "vis": "rock", "base": 20, "grow": 11.1, "shatter": true},
+    stalag: {"name": "石筍の槍", "ch": "石", "desc": "先頭の1人にダメージ。弱体の相手に1.8倍（得意：弱体にする仲間のあと）", "rank": 1, "place": "cave", "target": "front", "vis": "spike", "base": 33.5, "grow": 16.7, "pay": {"weak": 0.8}},
+    batswarm: {"name": "コウモリの群れ", "ch": "コ", "desc": "ランダムに4回ダメージ。凍えた相手に1.6倍（得意：凍えにする仲間のあと、出血の相手）", "rank": 1, "place": "cave", "target": "multi", "shots": 4, "vis": "arrow", "base": 5.7, "grow": 3.5, "pay": {"chill": 0.6}},
+    cobweb: {"name": "クモの巣", "ch": "ク", "desc": "全員にダメージ。足止めし、この部屋のモンスターの最初の攻撃を1回増やす（得意：大人数、モンスターと組む）", "rank": 1, "place": "cave", "target": "all", "vis": "glue", "base": 5.9, "grow": 3.9, "stuck": true},
+    moss: {"name": "すべる苔", "ch": "す", "desc": "全員にダメージ。攻撃力を下げる（弱体）（得意：弱体を活かす仲間と組む、大人数）", "rank": 1, "place": "cave", "target": "all", "vis": "glue", "base": 9.4, "grow": 4.8, "weaken": true},
+    blade: {"name": "振り子の刃", "ch": "振", "desc": "先頭の1人にダメージ。出血させる（攻撃を受けるたびに追加ダメージ）（得意：出血を活かす仲間と組む）", "rank": 2, "place": "cave", "target": "front", "vis": "blade", "base": 26.1, "grow": 13.1, "bleed": true},
+    spikewall: {"name": "針の壁", "ch": "針", "desc": "前の2人にダメージ。凍った相手に2.5倍・凍えた相手に1.6倍（氷は砕ける）（得意：凍えにする仲間のあと）", "rank": 2, "place": "cave", "target": "front2", "vis": "spikewall", "base": 17.2, "grow": 9.8, "shatter": true},
+    darkness: {"name": "暗闇の罠", "ch": "暗", "desc": "全員にダメージ。凍えさせる（2回で凍りつき、反撃も回復もできない）。盗賊に見破られない（得意：凍えを活かす仲間と組む、大人数）", "rank": 2, "place": "cave", "target": "all", "vis": "curse", "base": 7.3, "grow": 4.3, "chill": true, "undetectable": true},
+    gpendulum: {"name": "大振り子", "ch": "大", "desc": "前の2人にダメージ。相手の状態異常1つにつきダメージ+35%（得意：状態異常を重ねたあと）", "rank": 3, "place": "cave", "target": "front2", "vis": "blade", "base": 25.8, "grow": 14.2, "payAny": 0.35},
+    glue: {"name": "粘着床", "ch": "粘", "desc": "HPが一番低い相手にダメージ。足止めし、この部屋のモンスターの最初の攻撃を1回増やす（得意：モンスターと組む）", "rank": 1, "place": "swamp", "target": "weakest", "vis": "glue", "base": 15.2, "grow": 7.6, "stuck": true},
+    quicksand: {"name": "底なし沼", "ch": "底", "desc": "最後尾の1人にダメージ。HPが24%以下になった相手にとどめを刺す（得意：弱った相手のとどめ）", "rank": 1, "place": "swamp", "target": "back", "vis": "pit", "base": 14.1, "grow": 8, "execute": 0.24},
+    swampgas: {"name": "沼ガス", "ch": "沼", "desc": "全員にダメージ。毒にする（部屋に入るたびダメージ。重ねるほど増える）（得意：毒を活かす仲間と組む、大人数）", "rank": 1, "place": "swamp", "target": "all", "vis": "poison", "base": 5.1, "grow": 2.6, "poison": true},
+    blowdart: {"name": "吹き矢", "ch": "吹", "desc": "魔法使いを優先してダメージ。毒にする（部屋に入るたびダメージ。重ねるほど増える）（得意：毒を活かす仲間と組む）", "rank": 1, "place": "swamp", "target": "mage", "vis": "arrow", "base": 21.3, "grow": 12.3, "poison": true},
+    leechpond: {"name": "ヒルの池", "ch": "ヒ", "desc": "HPが一番低い相手にダメージ。出血させる（攻撃を受けるたびに追加ダメージ）（得意：出血を活かす仲間と組む）", "rank": 1, "place": "swamp", "target": "weakest", "vis": "pit", "base": 15.3, "grow": 8.3, "bleed": true},
+    flower: {"name": "眠りの花", "ch": "眠", "desc": "ランダムな1人にダメージ。眠らせる（モンスターに殴られるまで反撃できない）（得意：眠りを活かす仲間と組む）", "rank": 2, "place": "swamp", "target": "one", "vis": "flower", "base": 24.5, "grow": 12.3, "sleep": true},
+    vine: {"name": "吸血の蔦", "ch": "吸", "desc": "HPが一番高い相手にダメージ。毒の相手に1.8倍（得意：毒にする仲間のあと）", "rank": 2, "place": "swamp", "target": "strongest", "vis": "vine", "base": 35.9, "grow": 20.6, "pay": {"poison": 0.8}},
+    acid: {"name": "酸の雨", "ch": "酸", "desc": "全員にダメージ。もろくする（受けるダメージ1.25倍）（得意：もろさを活かす仲間と組む、大人数）", "rank": 2, "place": "swamp", "target": "all", "vis": "acid", "base": 8, "grow": 4.9, "vuln": true},
+    toxicfog: {"name": "猛毒の霧", "ch": "猛", "desc": "全員にダメージ。毒にする（部屋に入るたびダメージ。重ねるほど増える）。毒の相手には毒3回分を一気に与える（毒は消える）（得意：毒を活かす仲間と組む、大人数）", "rank": 3, "place": "swamp", "target": "all", "vis": "poison", "base": 11.8, "grow": 5.9, "detonate": true, "poison": true},
+    curse: {"name": "呪いの罠", "ch": "呪", "desc": "全員にダメージ。弱体の相手に1.6倍。盗賊に見破られない（得意：弱体にする仲間のあと、大人数）", "rank": 1, "place": "grave", "target": "all", "vis": "curse", "base": 5.3, "grow": 3.3, "undetectable": true, "pay": {"weak": 0.6}},
+    poison: {"name": "毒ガス", "ch": "毒", "desc": "後ろの2人にダメージ。毒にする（部屋に入るたびダメージ。重ねるほど増える）（得意：毒を活かす仲間と組む）", "rank": 1, "place": "grave", "target": "back2", "vis": "poison", "base": 8.4, "grow": 4.3, "poison": true},
+    gravehand: {"name": "墓穴の手", "ch": "墓", "desc": "最後尾の1人にダメージ。凍えさせる（2回で凍りつき、反撃も回復もできない）。足止めし、この部屋のモンスターの最初の攻撃を1回増やす（得意：凍えを活かす仲間と組む、モンスターと組む）", "rank": 1, "place": "grave", "target": "back", "vis": "vine", "base": 12.4, "grow": 7.3, "stuck": true, "chill": true},
+    coffin: {"name": "人食い棺桶", "ch": "人", "desc": "ランダムな1人にダメージ。眠っている相手に2.5倍（起こしてしまう）。盗賊に見破られない（得意：眠りにする仲間のあと）", "rank": 1, "place": "grave", "target": "one", "vis": "tchest", "base": 17.2, "grow": 9.3, "undetectable": true, "wakeHit": true},
+    onibi: {"name": "鬼火", "ch": "鬼", "desc": "ランダムに3回ダメージ。やけどにする（ターンごとにダメージ。だんだん弱まる）。盗賊に見破られない（得意：やけどを活かす仲間と組む、出血の相手）", "rank": 1, "place": "grave", "target": "multi", "shots": 3, "vis": "arrow", "base": 3.4, "grow": 1.8, "burn": true, "undetectable": true},
+    mirror: {"name": "呪いの鏡", "ch": "呪", "desc": "全員に最大HPの一定割合のダメージ（得意：大人数）", "rank": 2, "place": "grave", "target": "all", "vis": "mirror", "base": 15, "grow": 4.1, "percent": true},
+    scythe: {"name": "死神の鎌", "ch": "死", "desc": "HPが一番低い相手にダメージ。HPが30%以下になった相手にとどめを刺す（得意：弱った相手のとどめ）", "rank": 2, "place": "grave", "target": "weakest", "vis": "blade", "base": 19.5, "grow": 11, "execute": 0.3},
+    bell: {"name": "怨念の鐘", "ch": "怨", "desc": "全員にダメージ。攻撃力を下げる（弱体）。以後、僧侶の回復が大きく減る（得意：弱体を活かす仲間と組む、大人数）", "rank": 2, "place": "grave", "target": "all", "vis": "curse", "base": 5.1, "grow": 3.1, "weaken": true, "healcut": true},
+    hellgate: {"name": "冥府の門", "ch": "冥", "desc": "全員に最大HPの一定割合のダメージ。相手の状態異常1つにつきダメージ+30%。盗賊に見破られない（得意：状態異常を重ねたあと、大人数）", "rank": 3, "place": "grave", "target": "all", "vis": "mirror", "base": 13.9, "grow": 2.9, "undetectable": true, "percent": true, "payAny": 0.3},
+    ice: {"name": "氷の罠", "ch": "氷", "desc": "全員にダメージ。凍えさせる（2回で凍りつき、反撃も回復もできない）（得意：凍えを活かす仲間と組む、大人数）", "rank": 1, "place": "castle", "target": "all", "vis": "ice", "base": 8, "grow": 4.9, "chill": true},
+    portcullis: {"name": "落とし格子", "ch": "落", "desc": "後ろの2人にダメージ。足止めし、この部屋のモンスターの最初の攻撃を1回増やす（得意：モンスターと組む）", "rank": 1, "place": "castle", "target": "back2", "vis": "blade", "base": 9.2, "grow": 5.1, "stuck": true},
+    spearwall: {"name": "槍の壁", "ch": "槍", "desc": "戦士・勇者を優先してダメージ。出血させる（攻撃を受けるたびに追加ダメージ）（得意：出血を活かす仲間と組む）", "rank": 1, "place": "castle", "target": "warrior", "vis": "spikewall", "base": 19.2, "grow": 9.6, "bleed": true},
+    chandelier: {"name": "シャンデリア", "ch": "シ", "desc": "全員にダメージ。無傷の相手に1.6倍（得意：大人数）", "rank": 1, "place": "castle", "target": "all", "vis": "rock", "base": 7.1, "grow": 4.1, "fresh": true},
+    crossbow: {"name": "仕掛けボウガン", "ch": "仕", "desc": "ランダムに2回ダメージ。もろい相手に1.8倍（得意：もろくする仲間のあと、出血の相手）", "rank": 1, "place": "castle", "target": "multi", "shots": 2, "vis": "arrow", "base": 10.7, "grow": 5.9, "pay": {"vuln": 0.8}},
+    bolt: {"name": "雷の罠", "ch": "雷", "desc": "HPが一番高い相手にダメージ。相手の状態異常1つにつきダメージ+30%（得意：状態異常を重ねたあと）", "rank": 2, "place": "castle", "target": "strongest", "vis": "bolt", "base": 34.8, "grow": 18.9, "payAny": 0.3},
+    tchest: {"name": "罠の宝箱", "ch": "罠", "desc": "盗賊を優先してダメージ。盗賊に見破られない", "rank": 2, "place": "castle", "target": "thief", "vis": "tchest", "base": 24.5, "grow": 12.3, "undetectable": true},
+    cannon: {"name": "大砲", "ch": "大", "desc": "HPが一番高い相手にダメージ。凍った相手に2.5倍・凍えた相手に1.6倍（氷は砕ける）（得意：凍えにする仲間のあと）", "rank": 2, "place": "castle", "target": "strongest", "vis": "barrel", "base": 38.6, "grow": 21, "shatter": true},
+    guillotine: {"name": "断頭台", "ch": "断", "desc": "先頭の1人にダメージ。HPが50%以下になった相手にとどめを刺す（得意：弱った相手のとどめ）", "rank": 3, "place": "castle", "target": "front", "vis": "blade", "base": 48.1, "grow": 26.1, "execute": 0.5},
+    fire: {"name": "火炎罠", "ch": "火", "desc": "全員にダメージ。やけどにする（ターンごとにダメージ。だんだん弱まる）（得意：やけどを活かす仲間と組む、大人数）", "rank": 1, "place": "volcano", "target": "all", "vis": "fire", "base": 4.5, "grow": 2.5, "burn": true},
+    lavapool: {"name": "溶岩だまり", "ch": "溶", "desc": "HPが一番高い相手にダメージ。やけどにする（ターンごとにダメージ。だんだん弱まる）（得意：やけどを活かす仲間と組む）", "rank": 1, "place": "volcano", "target": "strongest", "vis": "pit", "base": 15.3, "grow": 8.5, "burn": true},
+    volcbomb: {"name": "火山弾", "ch": "火", "desc": "ランダムに3回ダメージ。やけどの相手に1.8倍（得意：やけどにする仲間のあと、出血の相手）", "rank": 1, "place": "volcano", "target": "multi", "shots": 3, "vis": "rock", "base": 7.8, "grow": 4.4, "pay": {"burn": 0.8}},
+    steam: {"name": "蒸気の噴出口", "ch": "蒸", "desc": "前の2人にダメージ。攻撃力を下げる（弱体）（得意：弱体を活かす仲間と組む）", "rank": 1, "place": "volcano", "target": "front2", "vis": "poison", "base": 12.9, "grow": 8.2, "weaken": true},
+    hotfloor: {"name": "灼熱の床", "ch": "灼", "desc": "全員にダメージ。入口に近い部屋ほど強い（得意：大人数）", "rank": 1, "place": "volcano", "target": "all", "vis": "spike", "base": 6.5, "grow": 3.8, "entry": true},
+    eruption: {"name": "噴火口", "ch": "噴", "desc": "全員にダメージ。やけどの相手にはやけど4回分を一気に与える（やけどは消える）（得意：やけどにする仲間のあと、大人数）", "rank": 2, "place": "volcano", "target": "all", "vis": "fire", "base": 11.2, "grow": 6.1, "ignite": true},
+    firepillar: {"name": "炎の柱", "ch": "炎", "desc": "前の2人にダメージ。やけどにする（ターンごとにダメージ。だんだん弱まる）（得意：やけどを活かす仲間と組む）", "rank": 2, "place": "volcano", "target": "front2", "vis": "fire", "base": 8.9, "grow": 5.1, "burn": true},
+    magmarain: {"name": "マグマの雨", "ch": "マ", "desc": "全員にダメージ。もろくする（受けるダメージ1.25倍）（得意：もろさを活かす仲間と組む、大人数）", "rank": 2, "place": "volcano", "target": "all", "vis": "acid", "base": 9.1, "grow": 4.6, "vuln": true},
+    furnace: {"name": "業火の炉", "ch": "業", "desc": "全員にダメージ。やけどにする（ターンごとにダメージ。だんだん弱まる）。やけどの相手にはやけど4回分を一気に与える（やけどは消える）（得意：やけどを活かす仲間と組む、大人数）", "rank": 3, "place": "volcano", "target": "all", "vis": "fire", "base": 9.9, "grow": 5.9, "ignite": true, "burn": true},
+    magiccircle: {"name": "魔法陣", "ch": "魔", "desc": "全員にダメージ。この部屋の状態異常の効き目が2倍（得意：状態異常をかける仲間と組む、大人数）", "rank": 1, "place": "witchwood", "target": "all", "vis": "curse", "base": 7.2, "grow": 4.8, "amp": true},
+    poisonapple: {"name": "毒リンゴ", "ch": "毒", "desc": "ランダムな1人にダメージ。眠らせる（モンスターに殴られるまで反撃できない）（得意：眠りを活かす仲間と組む）", "rank": 1, "place": "witchwood", "target": "one", "vis": "flower", "base": 16.6, "grow": 10, "sleep": true},
+    lostfog: {"name": "迷いの霧", "ch": "迷", "desc": "全員にダメージ。凍えさせる（2回で凍りつき、反撃も回復もできない）。入口に近い部屋ほど強い（得意：凍えを活かす仲間と組む、大人数）", "rank": 1, "place": "witchwood", "target": "all", "vis": "poison", "base": 7.1, "grow": 3.6, "chill": true, "entry": true},
+    pumpkinbomb: {"name": "カボチャ爆弾", "ch": "カ", "desc": "ランダムに3回ダメージ。やけどにする（ターンごとにダメージ。だんだん弱まる）（得意：やけどを活かす仲間と組む、出血の相手）", "rank": 1, "place": "witchwood", "target": "multi", "shots": 3, "vis": "barrel", "base": 4, "grow": 2.4, "burn": true},
+    stardust: {"name": "星くずの罠", "ch": "星", "desc": "ランダムに4回ダメージ。相手の状態異常1つにつきダメージ+20%（得意：状態異常を重ねたあと、出血の相手）", "rank": 1, "place": "witchwood", "target": "multi", "shots": 4, "vis": "arrow", "base": 5.2, "grow": 3.1, "payAny": 0.2},
+    incense: {"name": "眠りの香", "ch": "眠", "desc": "ランダムな1人にダメージ。眠らせる（モンスターに殴られるまで反撃できない）。盗賊に見破られない（得意：眠りを活かす仲間と組む）", "rank": 2, "place": "witchwood", "target": "one", "vis": "flower", "base": 20.2, "grow": 10.1, "sleep": true, "undetectable": true},
+    thundercloud: {"name": "雷雲の魔法", "ch": "雷", "desc": "HPが一番高い相手にダメージ。眠っている相手に2.5倍（起こしてしまう）（得意：眠りにする仲間のあと）", "rank": 2, "place": "witchwood", "target": "strongest", "vis": "bolt", "base": 38.1, "grow": 20.8, "wakeHit": true},
+    shadowhand: {"name": "影の手", "ch": "影", "desc": "僧侶を優先してダメージ。当たった相手の状態異常を、ほかの冒険者全員にうつす（得意：状態異常をかける仲間と組む）", "rank": 2, "place": "witchwood", "target": "priest", "vis": "vine", "base": 21.4, "grow": 12.3, "spread": true},
+    grandcurse: {"name": "大魔女の呪い", "ch": "大", "desc": "全員にダメージ。攻撃力を下げる（弱体）。相手の状態異常1つにつきダメージ+30%（得意：弱体を活かす仲間と組む、状態異常を重ねたあと）", "rank": 3, "place": "witchwood", "target": "all", "vis": "mirror", "base": 33.8, "grow": 6.9, "weaken": true, "payAny": 0.3},
+    stonearrow: {"name": "石の矢", "ch": "石", "desc": "ランダムに3回ダメージ。出血させる（攻撃を受けるたびに追加ダメージ）（得意：出血を活かす仲間と組む、出血の相手）", "rank": 1, "place": "ruins", "target": "multi", "shots": 3, "vis": "arrow", "base": 3.5, "grow": 2, "bleed": true},
+    sandpit: {"name": "流砂の穴", "ch": "流", "desc": "後ろの2人にダメージ。HPが27%以下になった相手にとどめを刺す（得意：弱った相手のとどめ）", "rank": 1, "place": "ruins", "target": "back2", "vis": "pit", "base": 10.5, "grow": 6.3, "execute": 0.27},
+    boulder: {"name": "転がる石球", "ch": "転", "desc": "前の2人にダメージ。冒険者が多いほど強い（得意：大人数）", "rank": 1, "place": "ruins", "target": "front2", "vis": "saw", "base": 11.8, "grow": 6.4, "crowd": true},
+    tablet: {"name": "呪いの石板", "ch": "呪", "desc": "全員にダメージ。もろくする（受けるダメージ1.25倍）。盗賊に見破られない（得意：もろさを活かす仲間と組む、大人数）", "rank": 1, "place": "ruins", "target": "all", "vis": "curse", "base": 3.4, "grow": 2.3, "vuln": true, "undetectable": true},
+    scarabnest: {"name": "虫の巣穴", "ch": "虫", "desc": "全員にダメージ。毒にする（部屋に入るたびダメージ。重ねるほど増える）。入口に近い部屋ほど強い（得意：毒を活かす仲間と組む、大人数）", "rank": 1, "place": "ruins", "target": "all", "vis": "poison", "base": 4.4, "grow": 2.3, "poison": true, "entry": true},
+    laser: {"name": "光線の罠", "ch": "光", "desc": "HPが一番高い相手に最大HPの一定割合のダメージ。やけどにする（ターンごとにダメージ。だんだん弱まる）（得意：やけどを活かす仲間と組む）", "rank": 2, "place": "ruins", "target": "strongest", "vis": "bolt", "base": 21.3, "grow": 4.3, "burn": true, "percent": true},
+    bladecorridor: {"name": "刃の回廊", "ch": "刃", "desc": "前の2人にダメージ。相手の状態異常1つにつきダメージ+30%（得意：状態異常を重ねたあと）", "rank": 2, "place": "ruins", "target": "front2", "vis": "saw", "base": 14.8, "grow": 8.4, "payAny": 0.3},
+    crushceiling: {"name": "吊り天井", "ch": "吊", "desc": "全員にダメージ。無傷の相手に1.6倍。冒険者が多いほど強い（得意：大人数）", "rank": 2, "place": "ruins", "target": "all", "vis": "rock", "base": 7, "grow": 3.9, "fresh": true, "crowd": true},
+    ancienteye: {"name": "古代兵器の眼", "ch": "古", "desc": "全員にダメージ。もろい相手に2倍。盗賊に見破られない（得意：もろくする仲間のあと、大人数）", "rank": 3, "place": "ruins", "target": "all", "vis": "bolt", "base": 11.9, "grow": 6.6, "undetectable": true, "pay": {"vuln": 1}},
+    scalefloor: {"name": "竜鱗の床", "ch": "竜", "desc": "前の2人にダメージ。もろくする（受けるダメージ1.25倍）（得意：もろさを活かす仲間と組む）", "rank": 1, "place": "dragonnest", "target": "front2", "vis": "spike", "base": 10.7, "grow": 6.5, "vuln": true},
+    bonestake: {"name": "竜骨の杭", "ch": "竜", "desc": "先頭の1人にダメージ。出血させる（攻撃を受けるたびに追加ダメージ）（得意：出血を活かす仲間と組む）", "rank": 1, "place": "dragonnest", "target": "front", "vis": "spike", "base": 18.7, "grow": 10.2, "bleed": true},
+    gempile: {"name": "宝石の山", "ch": "宝", "desc": "盗賊を優先してダメージ。足止めし、この部屋のモンスターの最初の攻撃を1回増やす（得意：モンスターと組む）", "rank": 1, "place": "dragonnest", "target": "thief", "vis": "tchest", "base": 16.9, "grow": 9.1, "stuck": true},
+    breathvent: {"name": "火竜の吐息口", "ch": "火", "desc": "全員にダメージ。やけどにする（ターンごとにダメージ。だんだん弱まる）（得意：やけどを活かす仲間と組む、大人数）", "rank": 1, "place": "dragonnest", "target": "all", "vis": "fire", "base": 4, "grow": 2.6, "burn": true},
+    scalearrow: {"name": "竜鱗の矢", "ch": "竜", "desc": "ランダムに3回ダメージ。出血している相手に1.6倍（得意：出血にする仲間のあと、出血の相手）", "rank": 1, "place": "dragonnest", "target": "multi", "shots": 3, "vis": "arrow", "base": 7.1, "grow": 4.1, "pay": {"bleed": 0.6}},
+    dragontail: {"name": "竜の尾", "ch": "竜", "desc": "後ろの2人にダメージ。もろい相手に1.8倍（得意：もろくする仲間のあと）", "rank": 2, "place": "dragonnest", "target": "back2", "vis": "blade", "base": 14.8, "grow": 7.9, "pay": {"vuln": 0.8}},
+    goldslide: {"name": "金貨の雪崩", "ch": "金", "desc": "全員にダメージ。足止めし、この部屋のモンスターの最初の攻撃を1回増やす。入口に近い部屋ほど強い（得意：大人数、モンスターと組む）", "rank": 2, "place": "dragonnest", "target": "all", "vis": "rock", "base": 6.4, "grow": 4, "stuck": true, "entry": true},
+    roar: {"name": "竜の咆哮", "ch": "竜", "desc": "全員にダメージ。凍えさせる、攻撃力を下げる（凍え：2回で凍りつき、反撃も回復もできない／弱体：弱体）（得意：凍え・弱体を活かす仲間と組む、大人数）", "rank": 2, "place": "dragonnest", "target": "all", "vis": "curse", "base": 13.9, "grow": 6.9, "weaken": true, "chill": true},
+    kingflame: {"name": "竜王の炎", "ch": "竜", "desc": "全員にダメージ。やけどにする（ターンごとにダメージ。だんだん弱まる）。やけどの相手にはやけど4回分を一気に与える（やけどは消える）（得意：やけどを活かす仲間と組む、大人数）", "rank": 3, "place": "dragonnest", "target": "all", "vis": "fire", "base": 10, "grow": 5.9, "ignite": true, "burn": true},
+    soulchain: {"name": "魂の鎖", "ch": "魂", "desc": "HPが一番高い相手にダメージ。攻撃力を下げる（弱体）。当たった相手の状態異常を、ほかの冒険者全員にうつす（得意：弱体を活かす仲間と組む、状態異常をかける仲間と組む）", "rank": 2, "place": "abyssgate", "target": "strongest", "vis": "vine", "base": 41.2, "grow": 23.6, "weaken": true, "spread": true},
+    demonmaw: {"name": "魔獣の顎", "ch": "魔", "desc": "ランダムな1人にダメージ。出血させる（攻撃を受けるたびに追加ダメージ）。HPが30%以下になった相手にとどめを刺す（得意：出血を活かす仲間と組む、弱った相手のとどめ）", "rank": 2, "place": "abyssgate", "target": "one", "vis": "pit", "base": 17.9, "grow": 10, "execute": 0.3, "bleed": true},
+    abyssrift: {"name": "深淵の裂け目", "ch": "深", "desc": "全員に最大HPの一定割合のダメージ。相手の状態異常1つにつきダメージ+30%。盗賊に見破られない（得意：状態異常を重ねたあと、大人数）", "rank": 3, "place": "abyssgate", "target": "all", "vis": "mirror", "base": 13.9, "grow": 2.9, "undetectable": true, "percent": true, "payAny": 0.3},
+    blackflame: {"name": "黒炎の床", "ch": "黒", "desc": "全員にダメージ。毒にする、やけどにする（毒：部屋に入るたびダメージ。重ねるほど増える／やけど：ターンごとにダメージ。だんだん弱まる）（得意：毒・やけどを活かす仲間と組む、大人数）", "rank": 2, "place": "demoncastle", "target": "all", "vis": "acid", "base": 3.7, "grow": 2.2, "burn": true, "poison": true},
+    execblade: {"name": "処刑台の刃", "ch": "処", "desc": "先頭の1人にダメージ。相手の状態異常1つにつきダメージ+40%。HPが19%以下になった相手にとどめを刺す（得意：状態異常を重ねたあと、弱った相手のとどめ）", "rank": 2, "place": "demoncastle", "target": "front", "vis": "blade", "base": 35, "grow": 17.6, "payAny": 0.4, "execute": 0.19},
+    doomclock: {"name": "終焉の時計", "ch": "終", "desc": "前の2人にダメージ。眠らせる（モンスターに殴られるまで反撃できない）。眠っている相手に2.5倍（起こしてしまう）（得意：眠りを活かす仲間と組む）", "rank": 3, "place": "demoncastle", "target": "front2", "vis": "blade", "base": 28.6, "grow": 15.7, "sleep": true, "wakeHit": true},
+    holylight: {"name": "聖なる光", "ch": "聖", "desc": "HPが一番高い相手に最大HPの一定割合のダメージ。もろくする（受けるダメージ1.25倍）。盗賊に見破られない（得意：もろさを活かす仲間と組む）", "rank": 2, "place": "skytemple", "target": "strongest", "vis": "bolt", "base": 30.1, "grow": 6.1, "percent": true, "undetectable": true, "vuln": true},
+    angelfeather: {"name": "天使の羽根", "ch": "天", "desc": "後ろの2人にダメージ。眠らせる（モンスターに殴られるまで反撃できない）（得意：眠りを活かす仲間と組む）", "rank": 2, "place": "skytemple", "target": "back2", "vis": "blade", "base": 11.7, "grow": 6.2, "sleep": true},
+    judgment: {"name": "天罰", "ch": "天", "desc": "全員にダメージ。もろくする（受けるダメージ1.25倍）。相手の状態異常1つにつきダメージ+35%（得意：もろさを活かす仲間と組む、状態異常を重ねたあと）", "rank": 3, "place": "skytemple", "target": "all", "vis": "fire", "base": 14.3, "grow": 8.3, "payAny": 0.35, "vuln": true},
   };
   const MONSTERS = {
-    slime: {"name": "スライム", "ch": "ス", "desc": "冒険者を足止め（最初の攻撃+1回）（得意：罠・仲間と組む）", "rank": 1, "place": "forest", "hp": 45.6, "atk": 7.1, "ai": "random", "sticky": true},
-    goblin: {"name": "ゴブリン", "ch": "ゴ", "desc": "盗賊を優先して狙う。盗賊へのダメージ1.5倍（得意：盗賊がいるとき）", "rank": 1, "place": "forest", "hp": 28.6, "atk": 8.9, "ai": "thief", "vs": "thief"},
-    wolf: {"name": "オオカミ", "ch": "オ", "desc": "HPが一番低い相手を狙う。HPが25%以下の相手にとどめ（得意：弱った相手のとどめ）", "rank": 1, "place": "forest", "hp": 27.9, "atk": 9.3, "ai": "weakest", "execute": 0.25},
-    bat: {"name": "コウモリ", "ch": "コ", "desc": "最後尾の相手を狙う。1ターンに2回攻撃する（得意：後ろの魔法使い・僧侶・HPの低い相手が多いとき）", "rank": 1, "place": "forest", "hp": 24.1, "atk": 6.6, "ai": "back", "hits": 2, "fly": true},
-    kinoko: {"name": "キノコン", "ch": "キ", "desc": "出会った瞬間、全員を毒にする（得意：大人数）", "rank": 1, "place": "forest", "hp": 30.0, "atk": 6.2, "ai": "random", "miasma": true},
-    mandrake: {"name": "マンドラゴラ", "ch": "マ", "desc": "出会った瞬間の叫び声で全員にダメージ（得意：大人数・最初の一撃）", "rank": 2, "place": "forest", "hp": 36.9, "atk": 7.9, "ai": "random", "scream": true},
-    grizzly: {"name": "グリズリー", "ch": "グ", "desc": "15%で会心（ダメージ2倍）。HPが半分を切ると攻撃1.6倍（得意：一発逆転）", "rank": 2, "place": "forest", "hp": 74.6, "atk": 16.2, "ai": "random", "crit": 0.15, "berserk": true},
-    hornet: {"name": "キラービー", "ch": "キ", "desc": "1ターンに2回攻撃する。攻撃で毒を与える（得意：HPの低い相手が多いとき・奥の部屋の手助け）", "rank": 2, "place": "forest", "hp": 44.5, "atk": 11.1, "ai": "random", "hits": 2, "poisonAtk": true, "fly": true},
-    treant: {"name": "トレント", "ch": "ト", "desc": "毎ターンHPが回復する。この部屋の罠のダメージ+30%（得意：長い戦い・罠・仲間と組む）", "rank": 3, "place": "forest", "hp": 224.8, "atk": 28.9, "ai": "random", "regen": 0.12, "trapper": 0.3},
-    rat: {"name": "大ネズミ", "ch": "大", "desc": "HPが一番低い相手を狙う。攻撃した相手は以後のダメージが増える（得意：弱った相手のとどめ・奥の部屋の手助け）", "rank": 1, "place": "mine", "hp": 31.0, "atk": 9.5, "ai": "weakest", "armorbreak": true},
-    mole: {"name": "モグラ", "ch": "モ", "desc": "最後尾の相手を狙う。最初の一撃は3倍の不意打ち（得意：後ろの魔法使い・僧侶・最初の一撃）", "rank": 1, "place": "mine", "hp": 19.9, "atk": 5.3, "ai": "back", "surprise": true},
-    kobold: {"name": "コボルト", "ch": "コ", "desc": "最後尾の相手を狙う。この部屋の罠のダメージ+20%（得意：後ろの魔法使い・僧侶・罠・仲間と組む）", "rank": 1, "place": "mine", "hp": 35.3, "atk": 11.0, "ai": "back", "trapper": 0.2},
-    orecrab: {"name": "鉱石ガニ", "ch": "鉱", "desc": "受けるダメージを3割減らす。受けた反撃の30%を先頭に返す（得意：攻撃の強い相手・大人数の反撃）", "rank": 1, "place": "mine", "hp": 30.2, "atk": 6.0, "ai": "random", "armor": 0.3, "thorns": 0.3},
-    rockslime: {"name": "岩スライム", "ch": "岩", "desc": "受けるダメージを2割減らす。倒れるダメージを1度だけHP1で耐える（得意：攻撃の強い相手）", "rank": 1, "place": "mine", "hp": 62.7, "atk": 7.5, "ai": "random", "armor": 0.2, "grit": true},
-    minerghost: {"name": "坑夫の亡霊", "ch": "坑", "desc": "僧侶を優先して狙う。2割の確率で反撃をかわす（得意：僧侶がいるとき・大人数の反撃）", "rank": 2, "place": "mine", "hp": 62.4, "atk": 20.2, "ai": "priest", "evade": 0.25, "fly": true},
-    cartmimic: {"name": "トロッコミミック", "ch": "ト", "desc": "最初の一撃は3倍の不意打ち。この部屋の罠が見破られない（得意：最初の一撃・罠・仲間と組む）", "rank": 2, "place": "mine", "hp": 66.9, "atk": 12.0, "ai": "random", "surprise": true, "stealth": true},
-    rockworm: {"name": "ロックワーム", "ch": "ロ", "desc": "全員を同時に攻撃する。冒険者の最初の反撃を封じる（得意：大人数・罠・仲間と組む）", "rank": 2, "place": "mine", "hp": 53.9, "atk": 6.9, "ai": "all", "stare": true},
-    crystalgolem: {"name": "クリスタルゴーレム", "ch": "ク", "desc": "2ターンに1回だけ攻撃。受けるダメージを4割減らす。受けた反撃の30%を先頭に返す（得意：攻撃の強い相手・大人数の反撃）", "rank": 3, "place": "mine", "hp": 248.0, "atk": 43.4, "ai": "random", "slow": true, "armor": 0.4, "thorns": 0.3},
-    spider: {"name": "大グモ", "ch": "大", "desc": "攻撃で毒を与える。冒険者を足止め（最初の攻撃+1回）（得意：奥の部屋の手助け・罠・仲間と組む）", "rank": 1, "place": "cave", "hp": 26.2, "atk": 6.2, "ai": "random", "poisonAtk": true, "sticky": true},
-    slug: {"name": "大ナメクジ", "ch": "大", "desc": "攻撃した相手の攻撃力を下げる。毎ターンHPが回復する（得意：長い戦い・奥の部屋の手助け）", "rank": 1, "place": "cave", "hp": 63.2, "atk": 7.6, "ai": "random", "regen": 0.08, "weakAtk": true},
-    lizardman: {"name": "リザードマン", "ch": "リ", "desc": "先頭の相手を狙う。最初の反撃のダメージ半分（得意：攻撃の強い相手）", "rank": 1, "place": "cave", "hp": 38.1, "atk": 10.0, "ai": "front", "guard": true},
-    glowmoth: {"name": "ヒカリガ", "ch": "ヒ", "desc": "3割の確率で反撃をかわす。出会った瞬間、1人を眠らせる（得意：大人数の反撃・罠・仲間と組む）", "rank": 1, "place": "cave", "hp": 27.7, "atk": 8.1, "ai": "random", "evade": 0.3, "fly": true, "lullaby": true},
-    cavefrog: {"name": "ケイブフロッグ", "ch": "ケ", "desc": "魔法使いを優先して狙う。魔法使いへのダメージ1.5倍（得意：魔法使いがいるとき）", "rank": 1, "place": "cave", "hp": 33.2, "atk": 9.3, "ai": "mage", "vs": "mage"},
-    orc: {"name": "オーク", "ch": "オ", "desc": "ターンごとに攻撃+15%。この部屋の冒険者の攻撃-15%（得意：長い戦い・罠・仲間と組む）", "rank": 2, "place": "cave", "hp": 77.2, "atk": 18.0, "ai": "random", "frenzy": true, "intimidate": 0.15},
-    eye: {"name": "イビルアイ", "ch": "イ", "desc": "最後尾の相手を狙う。冒険者の最初の反撃を封じる（得意：後ろの魔法使い・僧侶・罠・仲間と組む）", "rank": 2, "place": "cave", "hp": 41.4, "atk": 16.6, "ai": "back", "fly": true, "stare": true},
-    troll: {"name": "トロル", "ch": "ト", "desc": "毎ターンHPが回復する。倒れるダメージを1度だけHP1で耐える（得意：攻撃の強い相手・長い戦い）", "rank": 2, "place": "cave", "hp": 108.4, "atk": 17.0, "ai": "random", "regen": 0.15, "grit": true},
-    basilisk: {"name": "バジリスク", "ch": "バ", "desc": "全員を同時に攻撃する。攻撃した相手の攻撃力を下げる。冒険者の最初の反撃を封じる（得意：大人数・奥の部屋の手助け）", "rank": 3, "place": "cave", "hp": 88.4, "atk": 14.7, "ai": "all", "weakAtk": true, "stare": true},
-    zombie: {"name": "ゾンビ", "ch": "ゾ", "desc": "倒されても1度だけ起き上がる（得意：長い戦い）", "rank": 1, "place": "swamp", "hp": 31.3, "atk": 7.0, "ai": "random", "revive": true},
-    leech: {"name": "大ヒル", "ch": "大", "desc": "HPが一番低い相手を狙う。与えたダメージの半分を回復（得意：弱った相手のとどめ・長い戦い）", "rank": 1, "place": "swamp", "hp": 38.9, "atk": 10.4, "ai": "weakest", "drain": true},
-    mosquito: {"name": "吸血ブヨ", "ch": "吸", "desc": "1ターンに2回攻撃する。与えたダメージの半分を回復（得意：長い戦い・HPの低い相手が多いとき）", "rank": 1, "place": "swamp", "hp": 26.3, "atk": 6.6, "ai": "random", "hits": 2, "drain": true, "fly": true},
-    mudman: {"name": "マッドマン", "ch": "マ", "desc": "毎ターンHPが回復する。最初の反撃のダメージ半分（得意：攻撃の強い相手・長い戦い）", "rank": 1, "place": "swamp", "hp": 59.8, "atk": 8.4, "ai": "random", "regen": 0.08, "guard": true},
-    poisonslime: {"name": "毒スライム", "ch": "毒", "desc": "攻撃で毒を与える。倒されると爆発して全員にダメージ（得意：大人数・奥の部屋の手助け）", "rank": 1, "place": "swamp", "hp": 13.3, "atk": 2.1, "ai": "random", "poisonAtk": true, "explode": true},
-    croc: {"name": "人食いワニ", "ch": "人", "desc": "最初の一撃は3倍の不意打ち。HPが30%以下の相手にとどめ（得意：弱った相手のとどめ・最初の一撃）", "rank": 2, "place": "swamp", "hp": 43.2, "atk": 10.2, "ai": "random", "surprise": true, "execute": 0.3},
-    wisp: {"name": "ウィルオウィスプ", "ch": "ウ", "desc": "全員を同時に攻撃する。3割の確率で反撃をかわす（得意：大人数・大人数の反撃）", "rank": 2, "place": "swamp", "hp": 35.2, "atk": 10.1, "ai": "all", "evade": 0.3, "fly": true, "fire": true},
-    swampsnake: {"name": "沼の大蛇", "ch": "沼", "desc": "HPが一番低い相手を狙う。攻撃で毒を与える（得意：弱った相手のとどめ・奥の部屋の手助け）", "rank": 2, "place": "swamp", "hp": 75.3, "atk": 18.8, "ai": "weakest", "poisonAtk": true},
-    hydra: {"name": "ヒドラ", "ch": "ヒ", "desc": "1ターンに3回攻撃する。攻撃で毒を与える。毎ターンHPが回復する（得意：長い戦い・HPの低い相手が多いとき）", "rank": 3, "place": "swamp", "hp": 112.6, "atk": 13.9, "ai": "random", "hits": 3, "poisonAtk": true, "regen": 0.08},
-    skeleton: {"name": "スケルトン", "ch": "ス", "desc": "先頭の相手を狙う。倒れるダメージを1度だけHP1で耐える（得意：攻撃の強い相手）", "rank": 1, "place": "grave", "hp": 56.5, "atk": 8.2, "ai": "front", "grit": true},
-    ghost: {"name": "ゴースト", "ch": "ゴ", "desc": "僧侶を優先して狙う。僧侶へのダメージ1.5倍（得意：僧侶がいるとき）", "rank": 1, "place": "grave", "hp": 28.9, "atk": 9.3, "ai": "priest", "fly": true, "vs": "priest"},
-    ghoul: {"name": "グール", "ch": "グ", "desc": "攻撃した相手の攻撃力を下げる。HPが半分を切ると攻撃1.6倍（得意：奥の部屋の手助け・一発逆転）", "rank": 1, "place": "grave", "hp": 35.6, "atk": 8.4, "ai": "random", "weakAtk": true, "berserk": true},
-    crow: {"name": "墓場ガラス", "ch": "墓", "desc": "HPが一番低い相手を狙う。1ターンに2回攻撃する（得意：弱った相手のとどめ・HPの低い相手が多いとき）", "rank": 1, "place": "grave", "hp": 24.3, "atk": 6.6, "ai": "weakest", "hits": 2, "fly": true},
-    skelarcher: {"name": "骨の弓兵", "ch": "骨", "desc": "最後尾の相手を狙う。20%で会心（ダメージ2倍）（得意：後ろの魔法使い・僧侶・一発逆転）", "rank": 1, "place": "grave", "hp": 26.1, "atk": 9.6, "ai": "back", "crit": 0.2},
-    vampire: {"name": "ヴァンパイア", "ch": "ヴ", "desc": "与えたダメージの半分を回復。この部屋の冒険者の攻撃-20%（得意：長い戦い・罠・仲間と組む）", "rank": 2, "place": "grave", "hp": 84.7, "atk": 18.8, "ai": "random", "drain": true, "intimidate": 0.2},
-    mummy: {"name": "マミー", "ch": "マ", "desc": "攻撃した相手の攻撃力を下げる。倒されても1度だけ起き上がる（得意：長い戦い・奥の部屋の手助け）", "rank": 2, "place": "grave", "hp": 100.1, "atk": 16.4, "ai": "random", "revive": true, "weakAtk": true},
-    banshee: {"name": "バンシー", "ch": "バ", "desc": "出会った瞬間の叫び声で全員にダメージ。攻撃した相手の攻撃力を下げる（得意：大人数・最初の一撃）", "rank": 2, "place": "grave", "hp": 32.3, "atk": 7.5, "ai": "random", "scream": true, "weakAtk": true, "fly": true},
-    lich: {"name": "リッチ", "ch": "リ", "desc": "全員を同時に攻撃する。倒されても1度だけ起き上がる。出会った瞬間、全員を毒にする（得意：大人数・長い戦い）", "rank": 3, "place": "grave", "hp": 74.6, "atk": 13.4, "ai": "all", "revive": true, "miasma": true},
-    livingarmor: {"name": "リビングアーマー", "ch": "リ", "desc": "受けるダメージを3割減らす。最初の反撃のダメージ半分（得意：攻撃の強い相手）", "rank": 1, "place": "castle", "hp": 52.3, "atk": 8.4, "ai": "random", "armor": 0.3, "guard": true},
-    imp: {"name": "インプ", "ch": "イ", "desc": "魔法使いを優先して狙う。2割の確率で反撃をかわす（得意：魔法使いがいるとき・大人数の反撃）", "rank": 1, "place": "castle", "hp": 30.2, "atk": 10.1, "ai": "mage", "evade": 0.25, "fly": true},
-    cursedoll: {"name": "呪い人形", "ch": "呪", "desc": "攻撃した相手の攻撃力を下げる。受けた反撃の40%を先頭に返す（得意：大人数の反撃・奥の部屋の手助け）", "rank": 1, "place": "castle", "hp": 24.4, "atk": 5.2, "ai": "random", "weakAtk": true, "thorns": 0.4},
-    candleghost: {"name": "燭台おばけ", "ch": "燭", "desc": "全員を同時に攻撃する。この部屋の罠が見破られない（得意：大人数・罠・仲間と組む）", "rank": 1, "place": "castle", "hp": 19.7, "atk": 5.3, "ai": "all", "fire": true, "stealth": true},
-    jester: {"name": "道化師", "ch": "道", "desc": "盗賊を優先して狙う。最初の一撃は3倍の不意打ち（得意：盗賊がいるとき・最初の一撃）", "rank": 1, "place": "castle", "hp": 19.8, "atk": 5.6, "ai": "thief", "surprise": true},
-    mimic: {"name": "ミミック", "ch": "ミ", "desc": "最初の一撃は3倍の不意打ち。20%で会心（ダメージ2倍）（得意：最初の一撃・一発逆転）", "rank": 2, "place": "castle", "hp": 68.3, "atk": 11.2, "ai": "random", "surprise": true, "crit": 0.2},
-    golem: {"name": "ゴーレム", "ch": "ゴ", "desc": "2ターンに1回だけ攻撃。受けるダメージを2割減らす。倒れるダメージを1度だけHP1で耐える（得意：攻撃の強い相手・強敵（一撃が重い））", "rank": 2, "place": "castle", "hp": 175.2, "atk": 28.5, "ai": "random", "slow": true, "armor": 0.25, "grit": true},
-    gargoyle: {"name": "ガーゴイル", "ch": "ガ", "desc": "最後尾の相手を狙う。受けるダメージが半分（得意：後ろの魔法使い・僧侶・攻撃の強い相手）", "rank": 2, "place": "castle", "hp": 85.4, "atk": 17.1, "ai": "back", "armor": 0.5, "fly": true},
-    darkknight: {"name": "暗黒騎士", "ch": "暗", "desc": "1ターンに2回攻撃する。受けるダメージを3割減らす。攻撃した相手は以後のダメージが増える（得意：攻撃の強い相手・HPの低い相手が多いとき）", "rank": 3, "place": "castle", "hp": 94.6, "atk": 18.9, "ai": "random", "hits": 2, "armor": 0.3, "armorbreak": true},
-    salamander: {"name": "サラマンダー", "ch": "サ", "desc": "全員を同時に攻撃する（得意：大人数）", "rank": 1, "place": "volcano", "hp": 27.9, "atk": 4.3, "ai": "all", "fire": true},
-    magma: {"name": "マグマスライム", "ch": "マ", "desc": "倒されると爆発して全員にダメージ。受けた反撃の30%を先頭に返す（得意：大人数・大人数の反撃）", "rank": 1, "place": "volcano", "hp": 7.6, "atk": 1.6, "ai": "random", "explode": true, "thorns": 0.3},
-    hellhound: {"name": "ヘルハウンド", "ch": "ヘ", "desc": "HPが一番低い相手を狙う。最初のターンの攻撃2倍（得意：弱った相手のとどめ・最初の一撃）", "rank": 1, "place": "volcano", "hp": 24.7, "atk": 7.5, "ai": "weakest", "opener": true},
-    ashbird: {"name": "灰かぶり鳥", "ch": "灰", "desc": "1ターンに2回攻撃する。倒れるダメージを1度だけHP1で耐える（得意：攻撃の強い相手・HPの低い相手が多いとき）", "rank": 1, "place": "volcano", "hp": 20.8, "atk": 5.7, "ai": "random", "hits": 2, "fly": true, "grit": true},
-    lavaturtle: {"name": "ヨウガンガメ", "ch": "ヨ", "desc": "受けるダメージを4割減らす。HPが半分を切ると1度だけ40%回復（得意：攻撃の強い相手・長い戦い）", "rank": 1, "place": "volcano", "hp": 56.1, "atk": 7.1, "ai": "random", "armor": 0.35, "mend": true},
-    ifrit: {"name": "イフリート", "ch": "イ", "desc": "全員を同時に攻撃する。ターンごとに攻撃+15%（得意：大人数・長い戦い）", "rank": 2, "place": "volcano", "hp": 46.7, "atk": 9.3, "ai": "all", "fly": true, "fire": true, "frenzy": true},
-    lavagolem: {"name": "溶岩ゴーレム", "ch": "溶", "desc": "2ターンに1回だけ攻撃。倒されると爆発して全員にダメージ（得意：大人数・強敵（一撃が重い））", "rank": 2, "place": "volcano", "hp": 41.4, "atk": 7.1, "ai": "random", "slow": true, "explode": true},
-    firedrake: {"name": "ファイアドレイク", "ch": "フ", "desc": "3ターンごとに全員へ炎の息。最初のターンの攻撃2倍（得意：大人数・最初の一撃）", "rank": 2, "place": "volcano", "hp": 63.0, "atk": 13.9, "ai": "random", "breath": true, "opener": true},
-    phoenix: {"name": "フェニックス", "ch": "フ", "desc": "全員を同時に攻撃する。倒されても1度だけ起き上がる。HPが半分を切ると1度だけ40%回復（得意：大人数・長い戦い）", "rank": 3, "place": "volcano", "hp": 71.7, "atk": 14.3, "ai": "all", "revive": true, "fly": true, "fire": true, "mend": true},
-    blackcat: {"name": "黒猫", "ch": "黒", "desc": "3割の確率で反撃をかわす。20%で会心（ダメージ2倍）（得意：大人数の反撃・一発逆転）", "rank": 1, "place": "witchwood", "hp": 28.7, "atk": 8.8, "ai": "random", "evade": 0.3, "crit": 0.2},
-    pumpkin: {"name": "カボチャおばけ", "ch": "カ", "desc": "最初の一撃は3倍の不意打ち。倒されると爆発して全員にダメージ（得意：大人数・最初の一撃）", "rank": 1, "place": "witchwood", "hp": 9.6, "atk": 2.1, "ai": "random", "surprise": true, "explode": true},
-    owl: {"name": "使い魔フクロウ", "ch": "使", "desc": "最後尾の相手を狙う。HPが25%以下の相手にとどめ（得意：弱った相手のとどめ・後ろの魔法使い・僧侶）", "rank": 1, "place": "witchwood", "hp": 26.0, "atk": 10.0, "ai": "back", "fly": true, "execute": 0.25},
-    broom: {"name": "空飛ぶほうき", "ch": "空", "desc": "盗賊を優先して狙う。1ターンに2回攻撃する（得意：盗賊がいるとき・HPの低い相手が多いとき）", "rank": 1, "place": "witchwood", "hp": 25.2, "atk": 6.9, "ai": "thief", "hits": 2, "fly": true},
-    cauldron: {"name": "魔女の大鍋", "ch": "魔", "desc": "全員を同時に攻撃する。攻撃で毒を与える（得意：大人数・奥の部屋の手助け）", "rank": 1, "place": "witchwood", "hp": 25.1, "atk": 3.4, "ai": "all", "poisonAtk": true},
-    witch: {"name": "ウィッチ", "ch": "ウ", "desc": "全員を同時に攻撃する。攻撃した相手の攻撃力を下げる。次の部屋のモンスターの攻撃+25%（得意：大人数・奥の部屋の手助け）", "rank": 2, "place": "witchwood", "hp": 40.7, "atk": 8.4, "ai": "all", "weakAtk": true, "cheer": 0.25},
-    shadow: {"name": "シャドウ", "ch": "シ", "desc": "最初の一撃は3倍の不意打ち。3割の確率で反撃をかわす（得意：最初の一撃・大人数の反撃）", "rank": 2, "place": "witchwood", "hp": 38.7, "atk": 12.5, "ai": "random", "surprise": true, "evade": 0.3, "fly": true},
-    dryad: {"name": "ドリアード", "ch": "ド", "desc": "全員を同時に攻撃する。毎ターンHPが回復する（得意：大人数・長い戦い）", "rank": 2, "place": "witchwood", "hp": 48.7, "atk": 9.7, "ai": "all", "regen": 0.1},
-    nightmare: {"name": "ナイトメア", "ch": "ナ", "desc": "全員を同時に攻撃する。3割の確率で反撃をかわす。出会った瞬間、1人を眠らせる（得意：大人数・大人数の反撃）", "rank": 3, "place": "witchwood", "hp": 71.6, "atk": 14.3, "ai": "all", "evade": 0.3, "lullaby": true},
-    stonesoldier: {"name": "石の兵士", "ch": "石", "desc": "先頭の相手を狙う。受けるダメージを3割減らす（得意：攻撃の強い相手）", "rank": 1, "place": "ruins", "hp": 51.9, "atk": 8.6, "ai": "front", "armor": 0.3},
-    scarab: {"name": "スカラベ", "ch": "ス", "desc": "1ターンに2回攻撃する。受けるダメージを2割減らす（得意：HPの低い相手が多いとき）", "rank": 1, "place": "ruins", "hp": 24.5, "atk": 6.1, "ai": "random", "hits": 2, "armor": 0.2},
-    mummycat: {"name": "ミイラ猫", "ch": "ミ", "desc": "僧侶を優先して狙う。攻撃した相手の攻撃力を下げる（得意：僧侶がいるとき・奥の部屋の手助け）", "rank": 1, "place": "ruins", "hp": 37.3, "atk": 10.7, "ai": "priest", "weakAtk": true},
-    sandsnake: {"name": "砂ヘビ", "ch": "砂", "desc": "最初の一撃は3倍の不意打ち。攻撃で毒を与える（得意：最初の一撃・奥の部屋の手助け）", "rank": 1, "place": "ruins", "hp": 19.5, "atk": 5.2, "ai": "random", "surprise": true, "poisonAtk": true},
-    guardianorb: {"name": "守護の宝珠", "ch": "守", "desc": "2割の確率で反撃をかわす。この部屋の罠のダメージ+30%（得意：大人数の反撃・罠・仲間と組む）", "rank": 1, "place": "ruins", "hp": 29.1, "atk": 10.7, "ai": "random", "evade": 0.2, "fly": true, "trapper": 0.3},
-    sphinx: {"name": "スフィンクス", "ch": "ス", "desc": "全員を同時に攻撃する。この部屋の冒険者の攻撃-20%（得意：大人数・罠・仲間と組む）", "rank": 2, "place": "ruins", "hp": 49.6, "atk": 8.8, "ai": "all", "intimidate": 0.2},
-    ancientweapon: {"name": "古代兵器", "ch": "古", "desc": "2ターンに1回だけ攻撃。受けるダメージを3割減らす。最初のターンの攻撃2倍（得意：攻撃の強い相手・最初の一撃）", "rank": 2, "place": "ruins", "hp": 94.3, "atk": 18.9, "ai": "random", "slow": true, "armor": 0.3, "opener": true},
-    pharaoh: {"name": "ファラオの亡霊", "ch": "フ", "desc": "僧侶を優先して狙う。与えたダメージの半分を回復（得意：僧侶がいるとき・長い戦い）", "rank": 2, "place": "ruins", "hp": 77.7, "atk": 19.4, "ai": "priest", "drain": true, "fly": true},
-    titan: {"name": "タイタン", "ch": "タ", "desc": "2ターンに1回だけ攻撃。出会った瞬間の叫び声で全員にダメージ。受けるダメージを4割減らす（得意：大人数・攻撃の強い相手）", "rank": 3, "place": "ruins", "hp": 119.4, "atk": 21.1, "ai": "random", "slow": true, "scream": true, "armor": 0.4},
-    dragon: {"name": "ドラゴンパピー", "ch": "ド", "desc": "3ターンごとに全員へ炎の息（得意：大人数）", "rank": 1, "place": "dragonnest", "hp": 41.9, "atk": 8.4, "ai": "random", "breath": true},
-    dragonegg: {"name": "竜の卵", "ch": "竜", "desc": "受けるダメージを4割減らす。HPが半分を切ると1度だけ40%回復。次の部屋のモンスターの攻撃+20%（得意：攻撃の強い相手・長い戦い）", "rank": 1, "place": "dragonnest", "hp": 60.9, "atk": 6.1, "ai": "random", "armor": 0.35, "mend": true, "cheer": 0.2},
-    dragonfly: {"name": "オニヤンマ", "ch": "オ", "desc": "1ターンに2回攻撃する。2割の確率で反撃をかわす（得意：大人数の反撃・HPの低い相手が多いとき）", "rank": 1, "place": "dragonnest", "hp": 23.9, "atk": 6.5, "ai": "random", "hits": 2, "evade": 0.2, "fly": true},
-    dragonewt: {"name": "竜人兵", "ch": "竜", "desc": "戦士・勇者を優先して狙う。戦士へのダメージ1.5倍（得意：戦士がいるとき）", "rank": 1, "place": "dragonnest", "hp": 32.7, "atk": 8.6, "ai": "warrior", "vs": "warrior"},
-    gemlizard: {"name": "宝石トカゲ", "ch": "宝", "desc": "3割の確率で反撃をかわす。次の部屋のモンスターの攻撃+20%（得意：大人数の反撃・奥の部屋の手助け）", "rank": 1, "place": "dragonnest", "hp": 30.2, "atk": 8.6, "ai": "random", "evade": 0.3, "cheer": 0.2},
-    wyvern: {"name": "ワイバーン", "ch": "ワ", "desc": "最後尾の相手を狙う。攻撃で毒を与える（得意：後ろの魔法使い・僧侶・奥の部屋の手助け）", "rank": 2, "place": "dragonnest", "hp": 97.6, "atk": 18.0, "ai": "back", "poisonAtk": true, "fly": true},
-    earthdragon: {"name": "アースドラゴン", "ch": "ア", "desc": "3ターンごとに全員へ炎の息。受けるダメージを3割減らす（得意：大人数・攻撃の強い相手）", "rank": 2, "place": "dragonnest", "hp": 74.7, "atk": 10.7, "ai": "random", "armor": 0.3, "breath": true},
-    dragonzombie: {"name": "ドラゴンゾンビ", "ch": "ド", "desc": "3ターンごとに全員へ炎の息。倒されても1度だけ起き上がる（得意：大人数・長い戦い）", "rank": 2, "place": "dragonnest", "hp": 48.9, "atk": 9.8, "ai": "random", "revive": true, "breath": true},
-    dragonking: {"name": "竜王", "ch": "竜", "desc": "3ターンごとに全員へ炎の息。受けるダメージを3割減らす。この部屋の冒険者の攻撃-20%（得意：大人数・攻撃の強い相手）", "rank": 3, "place": "dragonnest", "hp": 113.9, "atk": 21.3, "ai": "random", "armor": 0.3, "breath": true, "intimidate": 0.2},
+    slime: {"name": "スライム", "ch": "ス", "desc": "冒険者を足止め（最初の攻撃+1回）", "rank": 1, "place": "forest", "hp": 53.5, "atk": 8.3, "ai": "random", "sticky": true},
+    goblin: {"name": "ゴブリン", "ch": "ゴ", "desc": "眠っている相手に2.5倍（起こしてしまう）（得意：眠りにする仲間のあと）", "rank": 1, "place": "forest", "hp": 34.4, "atk": 10.7, "ai": "random", "wakeHit": true},
+    wolf: {"name": "オオカミ", "ch": "オ", "desc": "HPが一番低い相手を狙う。攻撃で出血させる（攻撃を受けるたびに追加ダメージ）（得意：出血を活かす仲間と組む）", "rank": 1, "place": "forest", "hp": 22.5, "atk": 7.5, "ai": "weakest", "bleedAtk": true},
+    bat: {"name": "コウモリ", "ch": "コ", "desc": "最後尾の相手を狙う。1ターンに2回攻撃（得意：出血の相手、後ろの魔法使い・僧侶）", "rank": 1, "place": "forest", "hp": 20.2, "atk": 5.5, "ai": "back", "hits": 2, "fly": true},
+    kinoko: {"name": "キノコン", "ch": "キ", "desc": "出会った瞬間、全員を毒にする（得意：毒を活かす仲間と組む）", "rank": 1, "place": "forest", "hp": 40.2, "atk": 8.4, "ai": "random", "miasma": true},
+    mandrake: {"name": "マンドラゴラ", "ch": "マ", "desc": "出会った瞬間の叫び声で全員にダメージ（得意：大人数）", "rank": 2, "place": "forest", "hp": 37, "atk": 8, "ai": "random", "scream": true},
+    grizzly: {"name": "グリズリー", "ch": "グ", "desc": "攻撃で出血させる（攻撃を受けるたびに追加ダメージ）。HPが半分を切ると攻撃1.6倍（得意：出血を活かす仲間と組む）", "rank": 2, "place": "forest", "hp": 66.9, "atk": 14.5, "ai": "random", "berserk": true, "bleedAtk": true},
+    hornet: {"name": "キラービー", "ch": "キ", "desc": "1ターンに2回攻撃。攻撃で毒にする（部屋に入るたびダメージ。重ねるほど増える）（得意：毒を活かす仲間と組む、出血の相手）", "rank": 2, "place": "forest", "hp": 44.7, "atk": 11.1, "ai": "random", "hits": 2, "fly": true, "poisonAtk": true},
+    treant: {"name": "トレント", "ch": "ト", "desc": "この部屋の状態異常の効き目が2倍。毎ターンHPが回復する（得意：状態異常をかける仲間と組む、長い戦い）", "rank": 3, "place": "forest", "hp": 223, "atk": 28.7, "ai": "random", "regen": 0.12, "amp": true},
+    rat: {"name": "大ネズミ", "ch": "大", "desc": "HPが一番低い相手を狙う。攻撃でもろくする（受けるダメージ1.25倍）（得意：もろさを活かす仲間と組む）", "rank": 1, "place": "mine", "hp": 29, "atk": 8.9, "ai": "weakest", "armorbreak": true},
+    mole: {"name": "モグラ", "ch": "モ", "desc": "最後尾の相手を狙う。最初の一撃は3倍の不意打ち（得意：最初の一撃、後ろの魔法使い・僧侶）", "rank": 1, "place": "mine", "hp": 19, "atk": 5, "ai": "back", "surprise": true},
+    kobold: {"name": "コボルト", "ch": "コ", "desc": "最後尾の相手を狙う。攻撃でやけどにする（ターンごとにダメージ。だんだん弱まる）（得意：やけどを活かす仲間と組む、後ろの魔法使い・僧侶）", "rank": 1, "place": "mine", "hp": 21.3, "atk": 6.6, "ai": "back", "burnAtk": true},
+    orecrab: {"name": "鉱石ガニ", "ch": "鉱", "desc": "受けるダメージを3割減らす。受けた反撃の30%を先頭に返す（得意：攻撃の強い相手）", "rank": 1, "place": "mine", "hp": 36, "atk": 7.2, "ai": "random", "armor": 0.3, "thorns": 0.3},
+    rockslime: {"name": "岩スライム", "ch": "岩", "desc": "受けるダメージを2割減らす。倒れるダメージを1度だけHP1で耐える（得意：攻撃の強い相手）", "rank": 1, "place": "mine", "hp": 81.5, "atk": 9.8, "ai": "random", "armor": 0.2, "grit": true},
+    minerghost: {"name": "坑夫の亡霊", "ch": "坑", "desc": "僧侶を優先して狙う。攻撃で凍えさせる（2回で凍りつき、反撃も回復もできない）。3割の確率で反撃をかわす（得意：凍えを活かす仲間と組む、僧侶がいるとき）", "rank": 2, "place": "mine", "hp": 48.4, "atk": 15.7, "ai": "priest", "evade": 0.25, "fly": true, "chillAtk": true},
+    cartmimic: {"name": "トロッコミミック", "ch": "ト", "desc": "最初の一撃は3倍の不意打ち。この部屋の罠が見破られない（得意：最初の一撃）", "rank": 2, "place": "mine", "hp": 68.5, "atk": 12.2, "ai": "random", "surprise": true, "stealth": true},
+    rockworm: {"name": "ロックワーム", "ch": "ロ", "desc": "全員を同時に攻撃する。もろい相手に1.6倍（得意：もろくする仲間のあと、大人数）", "rank": 2, "place": "mine", "hp": 69.3, "atk": 8.9, "ai": "all", "pay": {"vuln": 0.6}},
+    crystalgolem: {"name": "クリスタルゴーレム", "ch": "ク", "desc": "2ターンに1回だけ攻撃。凍った相手に2.5倍・凍えた相手に1.6倍（氷は砕ける）。受けるダメージを4割減らす（得意：凍えにする仲間のあと、攻撃の強い相手）", "rank": 3, "place": "mine", "hp": 285.2, "atk": 49.9, "ai": "random", "slow": true, "armor": 0.4, "shatter": true},
+    spider: {"name": "大グモ", "ch": "大", "desc": "攻撃で毒にする（部屋に入るたびダメージ。重ねるほど増える）。冒険者を足止め（最初の攻撃+1回）（得意：毒を活かす仲間と組む）", "rank": 1, "place": "cave", "hp": 26.1, "atk": 6.1, "ai": "random", "sticky": true, "poisonAtk": true},
+    slug: {"name": "大ナメクジ", "ch": "大", "desc": "攻撃で攻撃力を下げる（弱体）。毎ターンHPが回復する（得意：弱体を活かす仲間と組む、長い戦い）", "rank": 1, "place": "cave", "hp": 81.5, "atk": 9.8, "ai": "random", "regen": 0.08, "weakAtk": true},
+    lizardman: {"name": "リザードマン", "ch": "リ", "desc": "先頭の相手を狙う。弱体の相手に1.6倍。最初の反撃のダメージ半分（得意：弱体にする仲間のあと、攻撃の強い相手）", "rank": 1, "place": "cave", "hp": 38.8, "atk": 10.2, "ai": "front", "guard": true, "pay": {"weak": 0.6}},
+    glowmoth: {"name": "ヒカリガ", "ch": "ヒ", "desc": "出会った瞬間、1人を眠らせる。3割の確率で反撃をかわす（得意：眠りを活かす仲間と組む）", "rank": 1, "place": "cave", "hp": 32, "atk": 9.3, "ai": "random", "evade": 0.3, "fly": true, "lullaby": true},
+    cavefrog: {"name": "ケイブフロッグ", "ch": "ケ", "desc": "攻撃で凍えさせる（2回で凍りつき、反撃も回復もできない）（得意：凍えを活かす仲間と組む）", "rank": 1, "place": "cave", "hp": 35.6, "atk": 10, "ai": "random", "chillAtk": true},
+    orc: {"name": "オーク", "ch": "オ", "desc": "この部屋の冒険者の攻撃-15%。ターンごとに攻撃+15%", "rank": 2, "place": "cave", "hp": 73.5, "atk": 17.1, "ai": "random", "frenzy": true, "intimidate": 0.15},
+    eye: {"name": "イビルアイ", "ch": "イ", "desc": "最後尾の相手を狙う。出会った瞬間、全員を凍えさせる（2回で凍りつく）（得意：凍えを活かす仲間と組む、後ろの魔法使い・僧侶）", "rank": 2, "place": "cave", "hp": 50.4, "atk": 20.2, "ai": "back", "fly": true, "frost": true},
+    troll: {"name": "トロル", "ch": "ト", "desc": "毎ターンHPが回復する。倒れるダメージを1度だけHP1で耐える（得意：長い戦い）", "rank": 2, "place": "cave", "hp": 111.5, "atk": 17.5, "ai": "random", "regen": 0.15, "grit": true},
+    basilisk: {"name": "バジリスク", "ch": "バ", "desc": "全員を同時に攻撃する。攻撃で凍えさせる（2回で凍りつき、反撃も回復もできない）。冒険者の最初の反撃を封じる（得意：凍えを活かす仲間と組む、大人数）", "rank": 3, "place": "cave", "hp": 61.6, "atk": 10.2, "ai": "all", "stare": true, "chillAtk": true},
+    zombie: {"name": "ゾンビ", "ch": "ゾ", "desc": "倒されても1度だけ起き上がる（得意：長い戦い）", "rank": 1, "place": "swamp", "hp": 39.4, "atk": 8.9, "ai": "random", "revive": true},
+    leech: {"name": "大ヒル", "ch": "大", "desc": "HPが一番低い相手を狙う。出血している相手に1.6倍。与えたダメージの半分を回復（得意：出血にする仲間のあと、長い戦い）", "rank": 1, "place": "swamp", "hp": 35, "atk": 9.3, "ai": "weakest", "drain": true, "pay": {"bleed": 0.6}},
+    mosquito: {"name": "吸血ブヨ", "ch": "吸", "desc": "1ターンに2回攻撃。与えたダメージの半分を回復（得意：出血の相手、長い戦い）", "rank": 1, "place": "swamp", "hp": 24.8, "atk": 6.2, "ai": "random", "hits": 2, "drain": true, "fly": true},
+    mudman: {"name": "マッドマン", "ch": "マ", "desc": "最初の反撃のダメージ半分。毎ターンHPが回復する（得意：攻撃の強い相手、長い戦い）", "rank": 1, "place": "swamp", "hp": 69.3, "atk": 9.8, "ai": "random", "regen": 0.08, "guard": true},
+    poisonslime: {"name": "毒スライム", "ch": "毒", "desc": "攻撃で毒にする（部屋に入るたびダメージ。重ねるほど増える）。倒されると爆発して全員にダメージ（得意：毒を活かす仲間と組む）", "rank": 1, "place": "swamp", "hp": 15.8, "atk": 2.5, "ai": "random", "explode": true, "poisonAtk": true},
+    croc: {"name": "人食いワニ", "ch": "人", "desc": "最初の一撃は3倍の不意打ち。毒の相手に1.8倍（得意：毒にする仲間のあと、最初の一撃）", "rank": 2, "place": "swamp", "hp": 55.6, "atk": 13.1, "ai": "random", "surprise": true, "pay": {"poison": 0.8}},
+    wisp: {"name": "ウィルオウィスプ", "ch": "ウ", "desc": "全員を同時に攻撃する。攻撃でやけどにする（ターンごとにダメージ。だんだん弱まる）。3割の確率で反撃をかわす（得意：やけどを活かす仲間と組む、大人数）", "rank": 2, "place": "swamp", "hp": 27.3, "atk": 7.8, "ai": "all", "evade": 0.3, "fly": true, "fire": true, "burnAtk": true},
+    swampsnake: {"name": "沼の大蛇", "ch": "沼", "desc": "HPが一番低い相手を狙う。毒の相手には毒3回分を一気に与える（毒は消える）（得意：毒にする仲間のあと）", "rank": 2, "place": "swamp", "hp": 77.5, "atk": 19.3, "ai": "weakest", "detonate": true},
+    hydra: {"name": "ヒドラ", "ch": "ヒ", "desc": "1ターンに3回攻撃。攻撃で毒にする（部屋に入るたびダメージ。重ねるほど増える）。毎ターンHPが回復する（得意：毒を活かす仲間と組む、出血の相手）", "rank": 3, "place": "swamp", "hp": 112, "atk": 13.9, "ai": "random", "hits": 3, "regen": 0.08, "poisonAtk": true},
+    skeleton: {"name": "スケルトン", "ch": "ス", "desc": "先頭の相手を狙う。倒れるダメージを1度だけHP1で耐える", "rank": 1, "place": "grave", "hp": 67.1, "atk": 9.8, "ai": "front", "grit": true},
+    ghost: {"name": "ゴースト", "ch": "ゴ", "desc": "僧侶を優先して狙う。攻撃で凍えさせる（2回で凍りつき、反撃も回復もできない）（得意：凍えを活かす仲間と組む、僧侶がいるとき）", "rank": 1, "place": "grave", "hp": 24.8, "atk": 8, "ai": "priest", "fly": true, "chillAtk": true},
+    ghoul: {"name": "グール", "ch": "グ", "desc": "攻撃で攻撃力を下げる（弱体）。HPが半分を切ると攻撃1.6倍（得意：弱体を活かす仲間と組む）", "rank": 1, "place": "grave", "hp": 39.6, "atk": 9.3, "ai": "random", "berserk": true, "weakAtk": true},
+    crow: {"name": "墓場ガラス", "ch": "墓", "desc": "HPが一番低い相手を狙う。1ターンに2回攻撃（得意：出血の相手）", "rank": 1, "place": "grave", "hp": 20.8, "atk": 5.7, "ai": "weakest", "hits": 2, "fly": true},
+    skelarcher: {"name": "骨の弓兵", "ch": "骨", "desc": "最後尾の相手を狙う。眠っている相手に2.5倍（起こしてしまう）（得意：眠りにする仲間のあと、後ろの魔法使い・僧侶）", "rank": 1, "place": "grave", "hp": 26.5, "atk": 9.8, "ai": "back", "wakeHit": true},
+    vampire: {"name": "ヴァンパイア", "ch": "ヴ", "desc": "出血している相手に1.6倍。与えたダメージの半分を回復（得意：出血にする仲間のあと、長い戦い）", "rank": 2, "place": "grave", "hp": 84.8, "atk": 18.9, "ai": "random", "drain": true, "pay": {"bleed": 0.6}},
+    mummy: {"name": "マミー", "ch": "マ", "desc": "攻撃で攻撃力を下げる（弱体）。倒されても1度だけ起き上がる（得意：弱体を活かす仲間と組む、長い戦い）", "rank": 2, "place": "grave", "hp": 104.1, "atk": 17, "ai": "random", "revive": true, "weakAtk": true},
+    banshee: {"name": "バンシー", "ch": "バ", "desc": "攻撃で攻撃力を下げる（弱体）。出会った瞬間の叫び声で全員にダメージ（得意：弱体を活かす仲間と組む、大人数）", "rank": 2, "place": "grave", "hp": 34.2, "atk": 8, "ai": "random", "scream": true, "fly": true, "weakAtk": true},
+    lich: {"name": "リッチ", "ch": "リ", "desc": "全員を同時に攻撃する。出会った瞬間、全員を毒にする。倒されても1度だけ起き上がる（得意：毒を活かす仲間と組む、大人数）", "rank": 3, "place": "grave", "hp": 82, "atk": 14.8, "ai": "all", "revive": true, "miasma": true},
+    livingarmor: {"name": "リビングアーマー", "ch": "リ", "desc": "受けるダメージを3割減らす。最初の反撃のダメージ半分（得意：攻撃の強い相手）", "rank": 1, "place": "castle", "hp": 62.7, "atk": 10, "ai": "random", "armor": 0.3, "guard": true},
+    imp: {"name": "インプ", "ch": "イ", "desc": "最後尾の相手を狙う。攻撃でやけどにする（ターンごとにダメージ。だんだん弱まる）。3割の確率で反撃をかわす（得意：やけどを活かす仲間と組む、後ろの魔法使い・僧侶）", "rank": 1, "place": "castle", "hp": 19.7, "atk": 6.6, "ai": "back", "evade": 0.25, "fly": true, "burnAtk": true},
+    cursedoll: {"name": "呪い人形", "ch": "呪", "desc": "攻撃で攻撃力を下げる（弱体）。受けた反撃の40%を先頭に返す（得意：弱体を活かす仲間と組む）", "rank": 1, "place": "castle", "hp": 30.6, "atk": 6.5, "ai": "random", "thorns": 0.4, "weakAtk": true},
+    candleghost: {"name": "燭台おばけ", "ch": "燭", "desc": "全員を同時に攻撃する。攻撃でやけどにする（ターンごとにダメージ。だんだん弱まる）。この部屋の罠が見破られない（得意：やけどを活かす仲間と組む、大人数）", "rank": 1, "place": "castle", "hp": 7.8, "atk": 2, "ai": "all", "fire": true, "stealth": true, "burnAtk": true},
+    jester: {"name": "道化師", "ch": "道", "desc": "最初の一撃は3倍の不意打ち。相手の状態異常1つにつきダメージ+30%（得意：状態異常を重ねたあと、最初の一撃）", "rank": 1, "place": "castle", "hp": 16.8, "atk": 4.8, "ai": "random", "surprise": true, "payAny": 0.3},
+    mimic: {"name": "ミミック", "ch": "ミ", "desc": "最初の一撃は3倍の不意打ち。20%の確率で会心（2倍）（得意：最初の一撃）", "rank": 2, "place": "castle", "hp": 70.6, "atk": 11.6, "ai": "random", "surprise": true, "crit": 0.2},
+    golem: {"name": "ゴーレム", "ch": "ゴ", "desc": "2ターンに1回だけ攻撃。受けるダメージを3割減らす。倒れるダメージを1度だけHP1で耐える（得意：攻撃の強い相手）", "rank": 2, "place": "castle", "hp": 175.2, "atk": 28.5, "ai": "random", "slow": true, "armor": 0.25, "grit": true},
+    gargoyle: {"name": "ガーゴイル", "ch": "ガ", "desc": "最後尾の相手を狙う。受けるダメージを5割減らす（得意：攻撃の強い相手、後ろの魔法使い・僧侶）", "rank": 2, "place": "castle", "hp": 82.7, "atk": 16.6, "ai": "back", "armor": 0.5, "fly": true},
+    darkknight: {"name": "暗黒騎士", "ch": "暗", "desc": "1ターンに2回攻撃。攻撃でもろくする（受けるダメージ1.25倍）。受けるダメージを3割減らす（得意：もろさを活かす仲間と組む、出血の相手）", "rank": 3, "place": "castle", "hp": 101.3, "atk": 20.2, "ai": "random", "hits": 2, "armor": 0.3, "armorbreak": true},
+    salamander: {"name": "サラマンダー", "ch": "サ", "desc": "全員を同時に攻撃する。攻撃でやけどにする（ターンごとにダメージ。だんだん弱まる）（得意：やけどを活かす仲間と組む、大人数）", "rank": 1, "place": "volcano", "hp": 21.9, "atk": 3.4, "ai": "all", "fire": true, "burnAtk": true},
+    magma: {"name": "マグマスライム", "ch": "マ", "desc": "受けた反撃の30%を先頭に返す。倒されると爆発して全員にダメージ", "rank": 1, "place": "volcano", "hp": 9.7, "atk": 2, "ai": "random", "explode": true, "thorns": 0.3},
+    hellhound: {"name": "ヘルハウンド", "ch": "ヘ", "desc": "HPが一番低い相手を狙う。最初のターンの攻撃が2倍。やけどの相手に1.6倍（得意：やけどにする仲間のあと、最初の一撃）", "rank": 1, "place": "volcano", "hp": 23.4, "atk": 7, "ai": "weakest", "opener": true, "pay": {"burn": 0.6}},
+    ashbird: {"name": "灰かぶり鳥", "ch": "灰", "desc": "1ターンに2回攻撃。倒れるダメージを1度だけHP1で耐える（得意：出血の相手）", "rank": 1, "place": "volcano", "hp": 21.9, "atk": 6, "ai": "random", "hits": 2, "fly": true, "grit": true},
+    lavaturtle: {"name": "ヨウガンガメ", "ch": "ヨ", "desc": "受けるダメージを4割減らす。HPが半分を切ると1度だけ40%回復（得意：攻撃の強い相手、長い戦い）", "rank": 1, "place": "volcano", "hp": 77.4, "atk": 9.8, "ai": "random", "armor": 0.35, "mend": true},
+    ifrit: {"name": "イフリート", "ch": "イ", "desc": "全員を同時に攻撃する。攻撃でやけどにする（ターンごとにダメージ。だんだん弱まる）。ターンごとに攻撃+15%（得意：やけどを活かす仲間と組む、大人数）", "rank": 2, "place": "volcano", "hp": 35.2, "atk": 7, "ai": "all", "fly": true, "fire": true, "frenzy": true, "burnAtk": true},
+    lavagolem: {"name": "溶岩ゴーレム", "ch": "溶", "desc": "2ターンに1回だけ攻撃。やけどの相手にはやけど4回分を一気に与える（やけどは消える）。倒されると爆発して全員にダメージ（得意：やけどにする仲間のあと）", "rank": 2, "place": "volcano", "hp": 46.4, "atk": 8, "ai": "random", "slow": true, "explode": true, "ignite": true},
+    firedrake: {"name": "ファイアドレイク", "ch": "フ", "desc": "最初のターンの攻撃が2倍。3ターンごとに全員へ炎の息（やけどにする）（得意：やけどを活かす仲間と組む、大人数）", "rank": 2, "place": "volcano", "hp": 56.9, "atk": 12.5, "ai": "random", "breath": true, "opener": true},
+    phoenix: {"name": "フェニックス", "ch": "フ", "desc": "全員を同時に攻撃する。攻撃でやけどにする（ターンごとにダメージ。だんだん弱まる）。HPが半分を切ると1度だけ40%回復。倒されても1度だけ起き上がる（得意：やけどを活かす仲間と組む、大人数）", "rank": 3, "place": "volcano", "hp": 51.5, "atk": 10.2, "ai": "all", "revive": true, "fly": true, "fire": true, "mend": true, "burnAtk": true},
+    blackcat: {"name": "黒猫", "ch": "黒", "desc": "相手の状態異常1つにつきダメージ+25%。3割の確率で反撃をかわす（得意：状態異常を重ねたあと）", "rank": 1, "place": "witchwood", "hp": 30.5, "atk": 9.3, "ai": "random", "evade": 0.3, "payAny": 0.25},
+    pumpkin: {"name": "カボチャおばけ", "ch": "カ", "desc": "最初の一撃は3倍の不意打ち。倒されると爆発して全員にダメージ（得意：最初の一撃）", "rank": 1, "place": "witchwood", "hp": 9.6, "atk": 2, "ai": "random", "surprise": true, "explode": true},
+    owl: {"name": "使い魔フクロウ", "ch": "使", "desc": "最後尾の相手を狙う。眠っている相手に2.5倍（起こしてしまう）（得意：眠りにする仲間のあと、後ろの魔法使い・僧侶）", "rank": 1, "place": "witchwood", "hp": 25.5, "atk": 9.8, "ai": "back", "fly": true, "wakeHit": true},
+    broom: {"name": "空飛ぶほうき", "ch": "空", "desc": "1ターンに2回攻撃。当たった相手の状態異常を、ほかの冒険者全員にうつす（得意：状態異常をかける仲間と組む、出血の相手）", "rank": 1, "place": "witchwood", "hp": 25.2, "atk": 6.9, "ai": "random", "hits": 2, "fly": true, "spread": true},
+    cauldron: {"name": "魔女の大鍋", "ch": "魔", "desc": "全員を同時に攻撃する。攻撃で毒にする（部屋に入るたびダメージ。重ねるほど増える）。この部屋の状態異常の効き目が2倍（得意：毒を活かす仲間と組む、状態異常をかける仲間と組む）", "rank": 1, "place": "witchwood", "hp": 18.4, "atk": 2.5, "ai": "all", "poisonAtk": true, "amp": true},
+    witch: {"name": "ウィッチ", "ch": "ウ", "desc": "全員を同時に攻撃する。攻撃で攻撃力を下げる（弱体）。相手の状態異常1つにつきダメージ+25%（得意：弱体を活かす仲間と組む、状態異常を重ねたあと）", "rank": 2, "place": "witchwood", "hp": 40.6, "atk": 8.4, "ai": "all", "weakAtk": true, "payAny": 0.25},
+    shadow: {"name": "シャドウ", "ch": "シ", "desc": "最初の一撃は3倍の不意打ち。3割の確率で反撃をかわす（得意：最初の一撃）", "rank": 2, "place": "witchwood", "hp": 43, "atk": 13.9, "ai": "random", "surprise": true, "evade": 0.3, "fly": true},
+    dryad: {"name": "ドリアード", "ch": "ド", "desc": "全員を同時に攻撃する。出会った瞬間、1人を眠らせる。毎ターンHPが回復する（得意：眠りを活かす仲間と組む、大人数）", "rank": 2, "place": "witchwood", "hp": 50.2, "atk": 10, "ai": "all", "regen": 0.1, "lullaby": true},
+    nightmare: {"name": "ナイトメア", "ch": "ナ", "desc": "全員を同時に攻撃する。出会った瞬間、1人を眠らせる。眠っている相手に2.5倍（起こしてしまう）。3割の確率で反撃をかわす（得意：眠りを活かす仲間と組む、大人数）", "rank": 3, "place": "witchwood", "hp": 85.2, "atk": 17, "ai": "all", "evade": 0.3, "lullaby": true, "wakeHit": true},
+    stonesoldier: {"name": "石の兵士", "ch": "石", "desc": "先頭の相手を狙う。もろい相手に1.5倍。受けるダメージを3割減らす（得意：もろくする仲間のあと、攻撃の強い相手）", "rank": 1, "place": "ruins", "hp": 56, "atk": 9.2, "ai": "front", "armor": 0.3, "pay": {"vuln": 0.5}},
+    scarab: {"name": "スカラベ", "ch": "ス", "desc": "1ターンに2回攻撃。受けるダメージを2割減らす（得意：出血の相手、攻撃の強い相手）", "rank": 1, "place": "ruins", "hp": 24.7, "atk": 6.1, "ai": "random", "hits": 2, "armor": 0.2},
+    mummycat: {"name": "ミイラ猫", "ch": "ミ", "desc": "僧侶を優先して狙う。攻撃で攻撃力を下げる（弱体）（得意：弱体を活かす仲間と組む、僧侶がいるとき）", "rank": 1, "place": "ruins", "hp": 34.8, "atk": 10, "ai": "priest", "weakAtk": true},
+    sandsnake: {"name": "砂ヘビ", "ch": "砂", "desc": "最初の一撃は3倍の不意打ち。攻撃で毒にする（部屋に入るたびダメージ。重ねるほど増える）（得意：毒を活かす仲間と組む、最初の一撃）", "rank": 1, "place": "ruins", "hp": 21.1, "atk": 5.6, "ai": "random", "surprise": true, "poisonAtk": true},
+    guardianorb: {"name": "守護の宝珠", "ch": "守", "desc": "この部屋の状態異常の効き目が2倍。2割の確率で反撃をかわす（得意：状態異常をかける仲間と組む）", "rank": 1, "place": "ruins", "hp": 26.5, "atk": 9.8, "ai": "random", "evade": 0.2, "fly": true, "amp": true},
+    sphinx: {"name": "スフィンクス", "ch": "ス", "desc": "全員を同時に攻撃する。相手の状態異常1つにつきダメージ+25%。この部屋の冒険者の攻撃-20%（得意：状態異常を重ねたあと、大人数）", "rank": 2, "place": "ruins", "hp": 47.4, "atk": 8.4, "ai": "all", "intimidate": 0.2, "payAny": 0.25},
+    ancientweapon: {"name": "古代兵器", "ch": "古", "desc": "2ターンに1回だけ攻撃。最初のターンの攻撃が2倍。受けるダメージを3割減らす（得意：攻撃の強い相手、最初の一撃）", "rank": 2, "place": "ruins", "hp": 108.6, "atk": 21.8, "ai": "random", "slow": true, "armor": 0.3, "opener": true},
+    pharaoh: {"name": "ファラオの亡霊", "ch": "フ", "desc": "僧侶を優先して狙う。当たった相手の状態異常を、ほかの冒険者全員にうつす。与えたダメージの半分を回復（得意：状態異常をかける仲間と組む、長い戦い）", "rank": 2, "place": "ruins", "hp": 71.8, "atk": 17.9, "ai": "priest", "drain": true, "fly": true, "spread": true},
+    titan: {"name": "タイタン", "ch": "タ", "desc": "2ターンに1回だけ攻撃。出会った瞬間の叫び声で全員にダメージ。受けるダメージを4割減らす（得意：大人数、攻撃の強い相手）", "rank": 3, "place": "ruins", "hp": 119.5, "atk": 21.1, "ai": "random", "slow": true, "scream": true, "armor": 0.4},
+    dragon: {"name": "ドラゴンパピー", "ch": "ド", "desc": "3ターンごとに全員へ炎の息（やけどにする）（得意：やけどを活かす仲間と組む、大人数）", "rank": 1, "place": "dragonnest", "hp": 35.4, "atk": 7, "ai": "random", "breath": true},
+    dragonegg: {"name": "竜の卵", "ch": "竜", "desc": "受けるダメージを4割減らす。HPが半分を切ると1度だけ40%回復（得意：攻撃の強い相手、長い戦い）", "rank": 1, "place": "dragonnest", "hp": 95.3, "atk": 9.6, "ai": "random", "armor": 0.35, "mend": true},
+    dragonfly: {"name": "オニヤンマ", "ch": "オ", "desc": "1ターンに2回攻撃。攻撃で出血させる（攻撃を受けるたびに追加ダメージ）。2割の確率で反撃をかわす（得意：出血を活かす仲間と組む、出血の相手）", "rank": 1, "place": "dragonnest", "hp": 14.2, "atk": 3.9, "ai": "random", "hits": 2, "evade": 0.2, "fly": true, "bleedAtk": true},
+    dragonewt: {"name": "竜人兵", "ch": "竜", "desc": "やけどの相手に1.6倍（得意：やけどにする仲間のあと）", "rank": 1, "place": "dragonnest", "hp": 40.2, "atk": 10.6, "ai": "random", "pay": {"burn": 0.6}},
+    gemlizard: {"name": "宝石トカゲ", "ch": "宝", "desc": "相手の状態異常1つにつきダメージ+20%。3割の確率で反撃をかわす（得意：状態異常を重ねたあと）", "rank": 1, "place": "dragonnest", "hp": 34.4, "atk": 9.8, "ai": "random", "evade": 0.3, "payAny": 0.2},
+    wyvern: {"name": "ワイバーン", "ch": "ワ", "desc": "最後尾の相手を狙う。攻撃で毒にする（部屋に入るたびダメージ。重ねるほど増える）（得意：毒を活かす仲間と組む、後ろの魔法使い・僧侶）", "rank": 2, "place": "dragonnest", "hp": 92.7, "atk": 17.1, "ai": "back", "fly": true, "poisonAtk": true},
+    earthdragon: {"name": "アースドラゴン", "ch": "ア", "desc": "3ターンごとに全員へ炎の息（やけどにする）。受けるダメージを3割減らす（得意：やけどを活かす仲間と組む、大人数）", "rank": 2, "place": "dragonnest", "hp": 66.5, "atk": 9.5, "ai": "random", "armor": 0.3, "breath": true},
+    dragonzombie: {"name": "ドラゴンゾンビ", "ch": "ド", "desc": "3ターンごとに全員へ炎の息（やけどにする）。倒されても1度だけ起き上がる（得意：やけどを活かす仲間と組む、大人数）", "rank": 2, "place": "dragonnest", "hp": 44, "atk": 8.9, "ai": "random", "revive": true, "breath": true},
+    dragonking: {"name": "竜王", "ch": "竜", "desc": "3ターンごとに全員へ炎の息（やけどにする）。やけどの相手にはやけど4回分を一気に与える（やけどは消える）。この部屋の冒険者の攻撃-20%。受けるダメージを3割減らす（得意：やけどを活かす仲間と組む、大人数）", "rank": 3, "place": "dragonnest", "hp": 88.9, "atk": 16.6, "ai": "random", "armor": 0.3, "breath": true, "intimidate": 0.2, "ignite": true},
+    abysshound: {"name": "魔界の番犬", "ch": "魔", "desc": "攻撃で出血させる（攻撃を受けるたびに追加ダメージ）。HPが半分を切ると攻撃1.6倍（得意：出血を活かす仲間と組む）", "rank": 2, "place": "abyssgate", "hp": 66.9, "atk": 14.5, "ai": "random", "berserk": true, "bleedAtk": true},
+    archimp: {"name": "上級悪魔", "ch": "上", "desc": "攻撃で攻撃力を下げる（弱体）。出会った瞬間の叫び声で全員にダメージ。受けた反撃の30%を先頭に返す（得意：弱体を活かす仲間と組む、大人数）", "rank": 2, "place": "abyssgate", "hp": 29.8, "atk": 6.9, "ai": "random", "scream": true, "fly": true, "thorns": 0.3, "weakAtk": true},
+    archdemon: {"name": "大悪魔", "ch": "大", "desc": "全員を同時に攻撃する。出会った瞬間、全員を毒にする。最初の反撃のダメージ半分。倒されても1度だけ起き上がる（得意：毒を活かす仲間と組む、大人数）", "rank": 3, "place": "abyssgate", "hp": 80.2, "atk": 14.4, "ai": "all", "revive": true, "miasma": true, "guard": true},
+    stonegargoyle: {"name": "石像の魔物", "ch": "石", "desc": "全員を同時に攻撃する。攻撃で凍えさせる（2回で凍りつき、反撃も回復もできない）。この部屋の冒険者の攻撃-20%。受けるダメージを3割減らす（得意：凍えを活かす仲間と組む、大人数）", "rank": 2, "place": "demoncastle", "hp": 31.9, "atk": 5.7, "ai": "all", "intimidate": 0.2, "armor": 0.25, "chillAtk": true},
+    shadowlord: {"name": "影の騎士", "ch": "影", "desc": "攻撃で攻撃力を下げる（弱体）。相手の状態異常1つにつきダメージ+30%。倒されても1度だけ起き上がる（得意：弱体を活かす仲間と組む、状態異常を重ねたあと）", "rank": 2, "place": "demoncastle", "hp": 80.2, "atk": 13.1, "ai": "random", "revive": true, "weakAtk": true, "payAny": 0.3},
+    demongeneral: {"name": "魔将軍", "ch": "魔", "desc": "2ターンに1回だけ攻撃。出会った瞬間の叫び声で全員にダメージ。受けるダメージを4割減らす。HPが25%以下の相手にとどめ（得意：大人数、攻撃の強い相手）", "rank": 3, "place": "demoncastle", "hp": 109.5, "atk": 19.3, "ai": "random", "slow": true, "scream": true, "armor": 0.4, "execute": 0.25},
+    valkyrie: {"name": "ワルキューレ", "ch": "ワ", "desc": "最後尾の相手を狙う。最初のターンの攻撃が2倍。相手の状態異常1つにつきダメージ+30%（得意：状態異常を重ねたあと、最初の一撃）", "rank": 2, "place": "skytemple", "hp": 64.8, "atk": 12, "ai": "back", "fly": true, "opener": true, "payAny": 0.3},
+    skygolem: {"name": "天空のゴーレム", "ch": "天", "desc": "3ターンごとに全員へ炎の息（やけどにする）。出会った瞬間、全員を凍えさせる（2回で凍りつく）。受けるダメージを3割減らす。HPが半分を切ると1度だけ40%回復（得意：やけど・凍えを活かす仲間と組む、大人数）", "rank": 2, "place": "skytemple", "hp": 58.9, "atk": 8.4, "ai": "random", "armor": 0.3, "breath": true, "mend": true, "frost": true},
+    seraph: {"name": "セラフ", "ch": "セ", "desc": "3ターンごとに全員へ炎の息（やけどにする）。この部屋の冒険者の攻撃-20%。受けるダメージを3割減らす。倒されても1度だけ起き上がる（得意：やけどを活かす仲間と組む、大人数）", "rank": 3, "place": "skytemple", "hp": 75.2, "atk": 14.1, "ai": "random", "armor": 0.3, "breath": true, "intimidate": 0.2, "revive": true},
   };
   const CLASSES = {
     warrior: { name: '戦士', ch: '戦', hp: [34, 9], atk: [4, 1.6], desc: 'HPが高い' },
@@ -1305,6 +1336,7 @@ const Engine = (() => {
     sturdy: { name: '頑強', desc: 'HP+15%', hint: '最大HPの割合で削る罠が効く' },
     devout: { name: '信仰', desc: '回復量+50%', hint: '僧侶をねらう罠・モンスター、呪われた礼拝堂が効く' },
     fearless: { name: '怖いもの知らず', desc: '威圧が効かず、叫び・咆哮のダメージ半分', hint: '' },
+    hardy: { name: 'たくましさ', desc: '毒・やけど・出血のダメージ半分', hint: '直接ダメージ・凍えや眠り・もろさを活かそう' },
     revenge: { name: '執念', desc: '仲間が倒れるたび、残りの反撃+15%', hint: '一人ずつより、まとめて削ろう' },
   };
   const ADV_ORDER = ['paladin', 'blackknight', 'ahero', 'hero', 'maou', 'warrior', 'ninja', 'thief', 'mage', 'darkmage', 'bard', 'archer', 'priest'];
@@ -1348,7 +1380,8 @@ const Engine = (() => {
   const SPECIES_SKIN = {}; // 新しい種 → 元の種（絵の色替え用）
   for (const [place, kind, id, base, name, add, note] of NEW_SPECIES) {
     const D = kind === 'trap' ? TRAPS : MONSTERS, b = D[base];
-    if (!b || D[id]) continue;
+    if (D[id]) { SPECIES_SKIN[id] = { base, place }; continue; }
+    if (!b) continue;
     const n = { ...b, ...add, name, ch: name[0], place };
     if (kind === 'trap') { n.base = +(b.base * 0.9).toFixed(1); n.grow = +(b.grow * 0.9).toFixed(1); }
     else { n.hp = +(b.hp * 0.92).toFixed(1); n.atk = +(b.atk * 0.92).toFixed(1); }
@@ -1394,10 +1427,10 @@ const Engine = (() => {
   }
   // 本番の強さ：100日目（10周目）の勇者パーティーに向けてなだらかに強くなる。11周目からは終わりなき防衛
   function bossSpec(cycle) {
-    const table = [null, [2, 5], [3, 8], [3, 11], [3, 14], [4, 18], [4, 22], [4, 26], [5, 30], [5, 35], [5, 42]];
+    const table = [null, [2, 5], [3, 8], [3, 11], [3, 14], [4, 18], [4, 22], [4, 27], [5, 32], [5, 37], [5, 44]];
     if (cycle <= 10) return { n: table[cycle][0], lv: table[cycle][1] };
     // 200日目より先は1周ごとに +10（引き継ぎがそろった終盤も手ごたえが残るように）
-    return { n: Math.min(6, 5 + Math.floor((cycle - 10) / 3)), lv: 42 + 6 * (cycle - 10) + 4 * Math.max(0, cycle - 20) };
+    return { n: Math.min(6, 5 + Math.floor((cycle - 10) / 3)), lv: 44 + 7 * (cycle - 10) + 3 * Math.max(0, cycle - 20) };
   }
   const classPool = cycle => (cycle >= 3 ? ['warrior', 'thief', 'mage', 'priest'] : ['warrior', 'thief', 'mage'])
     .concat(Object.keys(CLASSES).filter(k => CLASSES[k].from && !CLASSES[k].boss && cycle >= CLASSES[k].from));
@@ -1414,7 +1447,7 @@ const Engine = (() => {
     }
     if (cycle === STORY_CYCLE * 3) {
       const cls = ['paladin', 'ahero', 'warrior', 'mage', 'bard', 'priest'];
-      return { cycle, n: cls.length, lv, stars: 5, name: '覚醒勇者パーティー', ahero: true, traits: ['devout', 'swift'], members: cls.map(c => ({ cls: c, lv: lv + (c === 'ahero' ? 8 : 0) })).sort(byOrder) };
+      return { cycle, n: cls.length, lv, stars: 5, name: '覚醒勇者パーティー', ahero: true, traits: ['devout', 'swift', 'hardy'], members: cls.map(c => ({ cls: c, lv: lv + (c === 'ahero' ? 8 : 0) })).sort(byOrder) };
     }
     const classes = cycle >= 3 ? ['priest'] : [];
     while (classes.length < n) classes.push(pick(rng, classPool(cycle)));
@@ -1446,7 +1479,7 @@ const Engine = (() => {
   const raidGoldOf = (s, res) => Math.round(raidReward(s.cycle) * 2 * res.defeated / Math.max(1, (res.party || []).length));
 
 
-  // ---- 部屋の種類（30種）。本番に勝つと、この山から3枚引いて1枚選ぶ ----
+  // ---- 部屋の種類（31種）。本番に勝つと、この山から3枚引いて1枚選ぶ ----
   const ROOMS = {
     basic: { name: '石の小部屋', traps: 2, mon: true, desc: '普通の部屋。クセがない', mat: 'wall' },
     corridor: { name: '罠の回廊', traps: 4, mon: false, desc: 'モンスターは置けないが、罠を4つ置ける', mat: 'wall', deco: 'spikes' },
@@ -1454,12 +1487,12 @@ const Engine = (() => {
     fog: { name: '霧の部屋', traps: 2, mon: true, undetect: true, desc: 'この部屋の罠は盗賊に見破られない', mat: 'fog', deco: 'fog' },
     chapel: { name: '呪われた礼拝堂', traps: 2, mon: true, healHalf: true, desc: 'この部屋では僧侶の回復が半分', mat: 'chapel', deco: 'chapel' },
     vault: { name: '偽の宝物庫', traps: 2, mon: true, trapTwice: true, desc: '冒険者が足を止め、罠が2回発動する', mat: 'vault', deco: 'vault' },
-    lava: { name: '溶岩の床', traps: 2, mon: true, lava: 0.04, desc: 'モンスターと戦う間、毎ターン冒険者全員に最大HPの4%のダメージ', mat: 'lava', deco: 'lava' },
-    ice: { name: '凍える間', traps: 2, mon: true, freeze: true, desc: '冒険者の最初の反撃を封じる', mat: 'ice', deco: 'ice' },
+    lava: { name: '溶岩の床', traps: 2, mon: true, lava: 0.04, desc: 'モンスターと戦う間、毎ターン冒険者全員をやけどにする', mat: 'lava', deco: 'lava' },
+    ice: { name: '凍える間', traps: 2, mon: true, chillAll: true, desc: '入った冒険者全員を凍えさせる（凍えが2つで凍りつき、反撃できない）', mat: 'ice', deco: 'ice' },
     prison: { name: '牢獄', traps: 2, mon: true, jail: true, desc: '先頭の冒険者は牢に閉じ込められ、この部屋で戦えない', mat: 'wall', deco: 'bars' },
     dojo: { name: '訓練場', traps: 2, mon: true, expx: 2, desc: 'この部屋に置いたモンスターの経験値2倍', mat: 'sand', deco: 'dummies' },
     treasury: { name: '黄金の間', traps: 2, mon: true, goldUp: 0.3, desc: 'この部屋があると、戦いに勝ったときの報酬+30%', mat: 'gold', deco: 'vault' },
-    swamp: { name: '毒沼の部屋', traps: 2, mon: true, poisonAll: true, desc: '入った冒険者全員を毒にする', mat: 'moss', deco: 'swamp' },
+    swamp: { name: '毒沼の部屋', traps: 2, mon: true, poisonAll: true, desc: '入った冒険者全員を毒にする。この部屋では毒のダメージ2倍', mat: 'moss', deco: 'swamp' },
     narrow: { name: '狭い通路', traps: 2, mon: true, oneCounter: true, desc: '冒険者は先頭の1人しか反撃できない', mat: 'wall', deco: 'pillars' },
     hall: { name: '大広間', traps: 3, mon: true, counterUp: 0.2, desc: '罠を3つ置けるが、冒険者の反撃+20%', mat: 'wall', deco: 'banners' },
     dark: { name: '闇の部屋', traps: 2, mon: true, evade: 0.3, desc: 'この部屋のモンスターは反撃を30%かわす', mat: 'dark', deco: 'dark' },
@@ -1477,6 +1510,8 @@ const Engine = (() => {
     library: { name: '禁書庫', traps: 1, mon: true, lvUp: 3, desc: 'この部屋の罠とモンスターはLv+3として戦う', mat: 'chapel', deco: 'books' },
     garden: { name: '眠りの花園', traps: 2, mon: true, sleepOne: true, desc: '入った瞬間、ランダムな1人を眠らせる（次の部屋まで）', mat: 'moss', deco: 'flowers' },
     echo: { name: '反響の洞', traps: 2, mon: true, roar: 1, desc: 'モンスターと出会った瞬間、全員にモンスターの攻撃と同じダメージ', mat: 'dark', deco: 'crystals' },
+    brew: { name: '呪術の工房', traps: 2, mon: true, amp: true, desc: 'この部屋でかける状態異常の効き目が2倍', mat: 'chapel', deco: 'candles' },
+    torture: { name: '拷問部屋', traps: 2, mon: true, torture: true, desc: 'この部屋では、冒険者の状態異常1つにつき受けるダメージ+15%', mat: 'wall', deco: 'chains' },
     barrier: { name: '結界の間', traps: 1, mon: true, guardDmg: 0.6, desc: 'この部屋のモンスターが受けるダメージ-60%', mat: 'ice', deco: 'runes' },
   };
   const roomType = room => ROOMS[room.type] || ROOMS.basic;
@@ -1500,10 +1535,10 @@ const Engine = (() => {
     bigshot: { name: '大物', desc: 'HP・攻撃+40%。ただし2ターンに1回だけ攻撃', hp: 0.4, atk: 0.4, set: { slow: true } },
     lucky: { name: '強運', desc: '反撃を10%かわす・10%で会心（ダメージ2倍）', evade: 0.1, crit: 0.1 },
     hunter: { name: '狩人', desc: 'HPが一番低い相手を狙う', set: { ai: 'weakest' } },
-    thiefkiller: { name: '盗賊狩り', desc: '盗賊を狙い、盗賊へのダメージ1.5倍', set: { ai: 'thief' }, vs: 'thief' },
-    priestkiller: { name: '聖職者狩り', desc: '僧侶を狙い、僧侶へのダメージ1.5倍', set: { ai: 'priest' }, vs: 'priest' },
-    magekiller: { name: '魔導師狩り', desc: '魔法使いを狙い、魔法使いへのダメージ1.5倍', set: { ai: 'mage' }, vs: 'mage' },
-    warriorkiller: { name: '戦士狩り', desc: '戦士を狙い、戦士へのダメージ1.5倍', set: { ai: 'warrior' }, vs: 'warrior' },
+    thiefkiller: { name: '盗賊狩り', desc: '盗賊を狙い、盗賊へのダメージ1.5倍', set: { ai: 'thief' }, vs: 'thief', old: true },
+    priestkiller: { name: '聖職者狩り', desc: '僧侶を狙い、僧侶へのダメージ1.5倍', set: { ai: 'priest' }, vs: 'priest', old: true },
+    magekiller: { name: '魔導師狩り', desc: '魔法使いを狙い、魔法使いへのダメージ1.5倍', set: { ai: 'mage' }, vs: 'mage', old: true },
+    warriorkiller: { name: '戦士狩り', desc: '戦士を狙い、戦士へのダメージ1.5倍', set: { ai: 'warrior' }, vs: 'warrior', old: true },
     backstab: { name: '背後狙い', desc: '最後尾を狙う・攻撃+10%', set: { ai: 'back' }, atk: 0.1 },
     vanguard: { name: '先陣崩し', desc: '先頭を狙う・攻撃+20%', set: { ai: 'front' }, atk: 0.2 },
     sweeping: { name: 'なぎ払い', desc: '全員を同時に攻撃・攻撃-40%', set: { ai: 'all' }, atk: -0.4 },
@@ -1515,11 +1550,28 @@ const Engine = (() => {
     stare: { name: '金縛りの眼', desc: '冒険者の最初の反撃を封じる', stare: true },
     lullaby: { name: '子守唄', desc: '出会った瞬間、1人を眠らせる', lullaby: true },
     miasma: { name: '瘴気', desc: '出会った瞬間、全員を毒にする', miasma: true },
-    venom: { name: '毒牙', desc: '攻撃で毒を与える', set: { poisonAtk: true } },
-    hex: { name: '呪いの爪', desc: '攻撃した相手の攻撃力を下げる', set: { weakAtk: true } },
+    venom: { name: '毒牙', desc: '攻撃で毒にする', set: { poisonAtk: true } },
+    hex: { name: '呪いの爪', desc: '攻撃で相手の攻撃力を下げる（弱体）', set: { weakAtk: true } },
+    blaze: { name: '炎の爪', desc: '攻撃でやけどにする', set: { burnAtk: true } },
+    frostfang: { name: '凍てつく牙', desc: '攻撃で凍えさせる（2回で凍りつく）', set: { chillAtk: true } },
+    rend: { name: '引き裂き', desc: '攻撃で出血させる', set: { bleedAtk: true } },
+    toxhunter: { name: '毒喰らい', desc: '毒の相手に1.6倍', pay: { poison: 0.6 } },
+    burnhunter: { name: '焼き討ち', desc: 'やけどの相手に1.6倍', pay: { burn: 0.6 } },
+    bloodhound: { name: '血の匂い', desc: '出血している相手に1.6倍', pay: { bleed: 0.6 } },
+    bully: { name: '弱い者いじめ', desc: '弱体の相手に1.6倍', pay: { weak: 0.6 } },
+    exploit: { name: 'すき突き', desc: 'もろい相手に1.6倍', pay: { vuln: 0.6 } },
+    coldhit: { name: '冷たい一撃', desc: '凍えた相手に1.6倍', pay: { chill: 0.6 } },
+    cruel: { name: 'なぶり', desc: '相手の状態異常1つにつきダメージ+25%', payAny: 0.25 },
+    shatter: { name: '氷砕き', desc: '凍った相手に2.5倍・凍えた相手に1.6倍（氷は砕ける）', shatter: true },
+    nightstalker: { name: '寝首かき', desc: '眠っている相手に2.5倍（起こしてしまう）', wakeHit: true },
+    detonate: { name: '毒爆ぜ', desc: '毒の相手には毒3回分を一気に与える（毒は消える）', detonate: true },
+    ignite: { name: '引火', desc: 'やけどの相手にはやけど4回分を一気に与える（やけどは消える）', ignite: true },
+    plague: { name: '伝染', desc: '攻撃した相手の状態異常を、ほかの冒険者全員にうつす', spread: true },
+    hexer: { name: '呪術師', desc: 'この部屋の状態異常の効き目が2倍', amp: true },
+    frostaura: { name: '冷気', desc: '出会った瞬間、全員を凍えさせる', frost: true },
     vampiric: { name: '吸血', desc: '与えたダメージの半分を回復', set: { drain: true } },
     firebreath: { name: '火の息', desc: '3ターンごとに全員へ炎の息', set: { breath: true } },
-    armorbreak: { name: '鎧砕き', desc: '攻撃した相手は以後モンスターから受けるダメージが増える', armorbreak: true },
+    armorbreak: { name: '鎧砕き', desc: '攻撃でもろくする（受けるダメージ1.25倍）', armorbreak: true },
     regen: { name: '再生', desc: '毎ターンHPが10%回復', regen: 0.1 },
     undying: { name: '不死身', desc: '倒されても1度だけ起き上がる', set: { revive: true } },
     bomber: { name: '道連れ', desc: '倒されると爆発して全員にダメージ', set: { explode: true } },
@@ -1533,9 +1585,9 @@ const Engine = (() => {
     executioner: { name: '処刑人', desc: 'HPが25%以下になった相手にとどめを刺す', execute: 0.25 },
     frenzy: { name: '狂乱', desc: 'ターンごとに攻撃+15%', frenzy: true },
     opener: { name: '先手必勝', desc: '最初のターンの攻撃が2倍', opener: true },
-    trapper: { name: '罠使い', desc: 'この部屋の罠のダメージ+25%', trapper: 0.25 },
+    trapper: { name: '罠使い', desc: 'この部屋の罠のダメージ+25%', trapper: 0.25, old: true },
     stealth: { name: '隠密', desc: 'この部屋の罠が盗賊に見破られない', stealth: true },
-    cheer: { name: '応援', desc: '次の部屋のモンスターの攻撃+25%', cheer: 0.25 },
+    cheer: { name: '応援', desc: '次の部屋のモンスターの攻撃+25%', cheer: 0.25, old: true },
     sticky: { name: 'ねばねば', desc: 'この部屋の冒険者を足止め（最初の攻撃+1回）', sticky: true },
     greedy: { name: '金運', desc: '戦いに勝つと、倒した数に応じてお金が増える', greedy: true },
     collector: { name: '宝集め', desc: '参加した戦いの報酬+20%', collector: true },
@@ -1546,6 +1598,7 @@ const Engine = (() => {
     const M = MONSTERS[type];
     const ok = Object.keys(TRAITS).filter(k => {
       const t = TRAITS[k];
+      if (t.old) return false;
       if (t.set) for (const f in t.set) { if (f === 'ai' ? M.ai === t.set.ai || M.ai === 'all' : M[f]) return false; }
       for (const f in t) if (INNATE.includes(f) && M[f]) return false;
       return true;
@@ -1554,7 +1607,7 @@ const Engine = (() => {
   }
   const traitOf = it => (it && TRAITS[it.trait]) || {};
   // 生まれつき持てる能力（特性と同じ効果）
-  const INNATE = ['vs', 'crit', 'berserk', 'frenzy', 'opener', 'guard', 'thorns', 'grit', 'mend', 'intimidate', 'stare', 'lullaby', 'miasma', 'trapper', 'stealth', 'cheer', 'sticky', 'armorbreak', 'execute'];
+  const INNATE = ['vs', 'crit', 'berserk', 'frenzy', 'opener', 'guard', 'thorns', 'grit', 'mend', 'intimidate', 'stare', 'lullaby', 'miasma', 'frost', 'stealth', 'sticky', 'armorbreak', 'execute', 'pay', 'payAny', 'shatter', 'wakeHit', 'detonate', 'ignite', 'spread', 'amp'];
   function innateOf(M) {
     const o = {};
     for (const k of INNATE) if (M[k]) o[k] = M[k];
@@ -1565,7 +1618,8 @@ const Engine = (() => {
     const M = MONSTERS[it.type], T0 = traitOf(it), inn = innateOf(M);
     const T = { ...inn };
     for (const k in T0) {
-      if (typeof T0[k] === 'number' && typeof inn[k] === 'number' && k !== 'hp' && k !== 'atk') T[k] = inn[k] + T0[k];
+      if (k === 'pay' && inn.pay) { T.pay = { ...inn.pay }; for (const q in T0.pay) T.pay[q] = (T.pay[q] || 0) + T0.pay[q]; }
+      else if (typeof T0[k] === 'number' && typeof inn[k] === 'number' && k !== 'hp' && k !== 'atk') T[k] = inn[k] + T0[k];
       else T[k] = T0[k];
     }
     const d = { ...M, ...(T0.set || {}) };
@@ -1843,6 +1897,12 @@ const Engine = (() => {
     return ups;
   }
 
+  // ---- 状態異常（冒険者にかかる）。罠・モンスター・部屋が「かける」側と「活かす」側に分かれる ----
+  const STATUS = {
+    poison: { name: '毒', ch: '毒' }, burn: { name: 'やけど', ch: '火' }, chill: { name: '凍え', ch: '氷' },
+    sleep: { name: '眠り', ch: '眠' }, weak: { name: '弱体', ch: '弱' }, vuln: { name: 'もろい', ch: '脆' }, bleed: { name: '出血', ch: '血' },
+  };
+  const ST_KEYS = Object.keys(STATUS);
   function battle(s, spec, rng, isBoss, opts = {}) {
     const PT = new Set(opts.traits || []);
     const lvCut = isBoss ? 2 * metaLv(s, 'abyssLv') : 0;
@@ -1850,8 +1910,9 @@ const Engine = (() => {
     party.forEach(a => {
       if (PT.has('sturdy')) a.hp = a.maxhp = Math.round(a.maxhp * 1.15);
       if (PT.has('keen')) a.detect = a.detect ? a.detect + 0.2 : 0.15;
+      a.poison = 0; a.burn = 0; a.bleed = 0; a.chill = 0; a.frozen = 0;
     });
-    const noDebuff = PT.has('purify'), noSleep = PT.has('awake'), noHold = PT.has('swift');
+    const noDebuff = PT.has('purify'), noSleep = PT.has('awake'), noHold = PT.has('swift'), dotCut = PT.has('hardy') ? 0.5 : 1;
     const bardOn = () => party.some(a => a.song && a.hp > 0);
     if (isBoss && s.curse) { const cut = s.curse >= 1 ? 0.15 : s.curse; party.forEach(a => { a.hp = a.maxhp = Math.max(1, Math.round(a.maxhp * (1 - cut))); }); }
     if (isBoss && metaLv(s, 'ward')) party.forEach(a => { a.hp = a.maxhp = Math.max(1, Math.round(a.maxhp * (1 - 0.06 * metaLv(s, 'ward')))); });
@@ -1865,11 +1926,97 @@ const Engine = (() => {
       src[key].dmg += d;
       if (kill) src[key].kills++;
     };
+    let sleepers = new Set(), amp = 1, curRoom = null, curRR = ROOMS.basic;
+    const has = (a, k) => k === 'poison' ? a.poison > 0 : k === 'burn' ? a.burn > 0 : k === 'chill' ? (a.chill > 0 || a.frozen > 0)
+      : k === 'sleep' ? sleepers.has(a.id) : k === 'weak' ? (a.weak || 1) < 1 : k === 'vuln' ? (a.vuln || 1) > 1 : k === 'bleed' ? a.bleed > 0 : false;
+    const stCount = a => ST_KEYS.filter(k => has(a, k)).length;
+    const stOf = a => a.hp <= 0 ? '' : ST_KEYS.filter(k => has(a, k)).map(k => (k === 'chill' && a.frozen > 0 ? '凍' : STATUS[k].ch)).join('');
     const ev = (type, text, room, mon, extra = {}) =>
-      events.push({ type, text, room, hp: party.map(a => a.hp), mon: mon ? { ...mon } : null, ...extra });
+      events.push({ type, text, room, hp: party.map(a => a.hp), st: party.map(stOf), mon: mon ? { ...mon } : null, ...extra });
+    // 状態異常をかける。かかったら名前を返す
+    const inflict = (a, k, amount, sk, sn) => {
+      if (a.hp <= 0) return null;
+      if ((k === 'poison' || k === 'burn' || k === 'bleed' || k === 'weak' || k === 'vuln') && noDebuff) return null;
+      if (k === 'chill' && noHold) return null;
+      if (k === 'sleep' && noSleep) return null;
+      if (k === 'poison') { a.poison = Math.min(Math.ceil(a.maxhp * 0.16), a.poison + Math.max(1, Math.ceil(amount * amp))); a.poisonSrc = [sk, sn]; }
+      else if (k === 'burn') { a.burn = Math.min(Math.ceil(a.maxhp * 0.14), a.burn + Math.max(1, Math.ceil(amount * amp))); a.burnSrc = [sk, sn]; }
+      else if (k === 'bleed') { a.bleed = Math.min(Math.ceil(a.maxhp * 0.1), a.bleed + Math.max(1, Math.ceil(amount * amp))); a.bleedSrc = [sk, sn]; }
+      else if (k === 'weak') a.weak = Math.min(a.weak || 1, amp > 1 ? amount - 0.2 : amount);
+      else if (k === 'vuln') a.vuln = Math.max(a.vuln || 1, amp > 1 ? 1.5 : 1.25);
+      else if (k === 'sleep') { sleepers.add(a.id); a.asleep = 2; }
+      else if (k === 'chill') {
+        if (a.frozen > 0) return null;
+        a.chill += amp;
+        if (a.chill >= 2) { a.chill = 0; a.frozen = 2; return '凍結'; }
+      }
+      return STATUS[k].name;
+    };
+    // 「活かす」側：状態異常の相手へのダメージ倍率と追加ダメージ
+    const payoff = (P, a, base, notes) => {
+      let m = 1, extra = 0;
+      if (P.pay) for (const k in P.pay) if (has(a, k)) { m *= 1 + P.pay[k]; notes.push([`の${STATUS[k].name}を突いた`, a.name]); }
+      if (P.payAny) { const n = stCount(a); if (n) { m *= 1 + P.payAny * n; notes.push([n >= 2 ? `の弱みを${n}つ突いた` : 'の弱みを突いた', a.name]); } }
+      if (curRR.torture) m *= 1 + 0.15 * stCount(a);
+      if (P.shatter && a.frozen > 0) { m *= 2.5; a.frozen = 0; notes.push(['の氷を砕いた', a.name]); }
+      else if (P.shatter && a.chill > 0) { m *= 1.6; a.chill = 0; notes.push(['の凍えた体を砕いた', a.name]); }
+      if (P.wakeHit && sleepers.has(a.id)) { m *= 2.5; sleepers.delete(a.id); a.asleep = 0; notes.push(['の寝込みを襲った', a.name]); }
+      if (P.detonate && a.poison > 0) { extra += a.poison * 3; notes.push(['の毒が一気に回った', a.name]); a.poison = 0; }
+      if (P.ignite && a.burn > 0) { extra += a.burn * 4; notes.push(['のやけどが燃え上がった', a.name]); a.burn = 0; }
+      return { m, extra };
+    };
+    const gotText = got => { const g = got.filter(x => x !== '凍結'); return (g.length ? `。${g.join('・')}になった` : '') + (got.includes('凍結') ? '。体が凍りついた' : ''); };
+    const noteText = notes => { const g = {}; notes.forEach(([t, n]) => { (g[t] = g[t] || []).includes(n) || g[t].push(n); }); return Object.entries(g).map(([t, ns]) => `。${ns.join('・')}${t}`).join(''); };
+    // 出血：攻撃を受けるたびに追加ダメージ
+    const bleedOn = (a, dead) => {
+      if (!(a.bleed > 0) || a.hp <= 0) return 0;
+      const real = Math.min(a.hp, Math.ceil(a.bleed * dotCut));
+      a.hp -= real; credit(a.bleedSrc[0], a.bleedSrc[1], 'trap', real, a.hp <= 0);
+      if (a.hp <= 0) dead.push(a.name);
+      return real;
+    };
+    const spreadFrom = (a) => {
+      for (const b of alive()) {
+        if (b === a) continue;
+        if (!noDebuff) {
+          if (a.poison > b.poison) { b.poison = a.poison; b.poisonSrc = a.poisonSrc; }
+          if (a.burn > b.burn) { b.burn = a.burn; b.burnSrc = a.burnSrc; }
+          if (a.bleed > b.bleed) { b.bleed = a.bleed; b.bleedSrc = a.bleedSrc; }
+          if ((a.weak || 1) < (b.weak || 1)) b.weak = a.weak;
+          if ((a.vuln || 1) > (b.vuln || 1)) b.vuln = a.vuln;
+        }
+        if (!noHold && a.chill > b.chill && !b.frozen) b.chill = a.chill;
+      }
+    };
+    // やけど：受けるたびに少しずつ弱まる継続ダメージ
+    const burnTick = (r, mon) => {
+      const tg = alive().filter(a => a.burn > 0);
+      if (!tg.length) return;
+      const dead = [];
+      for (const a of tg) {
+        const real = Math.min(a.hp, Math.ceil(a.burn * dotCut));
+        a.hp -= real; credit(a.burnSrc[0], a.burnSrc[1], 'trap', real, a.hp <= 0);
+        a.burn = Math.floor(a.burn * 0.6);
+        if (a.hp <= 0) dead.push(a.name);
+      }
+      ev('burn', `やけどが痛む！ ${tg.map(a => a.name).join('・')}がダメージを受けた${dead.length ? `。${dead.join('・')}は倒れた` : ''}`, r, mon, { hits: tg.map(a => a.id) });
+    };
+    const applyAll = (a, P, base, sk, sn, isMon) => {
+      const got = [];
+      const add = x => { if (x && !got.includes(x)) got.push(x); };
+      if (P.poison) add(inflict(a, 'poison', base * (isMon ? 0.4 : 0.6), sk, sn));
+      if (P.burn) add(inflict(a, 'burn', base * (isMon ? 0.35 : 0.5), sk, sn));
+      if (P.bleed) add(inflict(a, 'bleed', base * (isMon ? 0.5 : 0.6), sk, sn));
+      if (P.chill) add(inflict(a, 'chill', 1, sk, sn));
+      if (P.weaken) add(inflict(a, 'weak', isMon ? 0.8 : 0.7, sk, sn));
+      if (P.vuln) add(inflict(a, 'vuln', 1, sk, sn));
+      if (P.sleep) add(inflict(a, 'sleep', 1, sk, sn));
+      if (P.spread && a.hp > 0) spreadFrom(a);
+      return got;
+    };
     let healCut = false;
     const priestHeal = (room, mon, chapel) => {
-      for (const p of alive().filter(a => a.heal)) {
+      for (const p of alive().filter(a => a.heal && !sleepers.has(a.id) && !(a.frozen > 0))) {
         const tgt = alive().reduce((m, a) => (a.hp / a.maxhp) < (m.hp / m.maxhp) ? a : m);
         const amt = Math.min(tgt.maxhp - tgt.hp, Math.round(p.heal * (chapel ? 0.5 : 1) * (healCut ? 0.6 : 1) * (PT.has('devout') ? 1.5 : 1)));
         if (amt > 0) {
@@ -1879,24 +2026,26 @@ const Engine = (() => {
       }
     };
     const emptyRooms = [];
-    let cheerBuff = 1, cheerNext = 1;
     ev('start', `${party.length}人の冒険者がダンジョンに入ってきた`, -1, null);
 
     for (let r = 0; r < s.rooms.length; r++) {
       if (!alive().length) break;
       const room = s.rooms[r], RR = roomType(room), rkey = 'room' + r, rnm = RR.name;
+      curRoom = room; curRR = RR;
+      const monIt = room.mon != null ? getItem(s, room.mon) : null, MD = monIt ? monDef(monIt) : null;
+      amp = RR.amp || (MD && MD.T.amp) || room.traps.some(id => TRAPS[getItem(s, id).type].amp) ? 2 : 1;
       ev('enter', `部屋${r + 1}${room.type && room.type !== 'basic' ? '（' + RR.name + '）' : ''}に進んだ`, r, null);
-      if (!room.traps.length && room.mon == null && !RR.fall && !RR.poisonAll && !RR.sleepOne && !RR.weakAll) emptyRooms.push(r);
-      let frozenRoom = false, stuckRoom = false;
+      if (!room.traps.length && room.mon == null && !RR.fall && !RR.poisonAll && !RR.sleepOne && !RR.weakAll && !RR.chillAll) emptyRooms.push(r);
+      let stuckRoom = false;
       for (const a of alive().filter(x => x.selfheal && x.hp < x.maxhp)) { const hl = Math.min(a.maxhp - a.hp, Math.round(a.maxhp * a.selfheal)); a.hp += hl; heals += hl; ev('heal', `${a.name}の闇の力でHPが${hl}回復した`, r, null, { who: a.id, healed: [a.id] }); }
       if (bardOn() && alive().some(a => a.asleep > 0)) { alive().forEach(a => { a.asleep = 0; }); ev('info', '吟遊詩人の歌で、眠っていた仲間が目を覚ました', r, null); }
-      const sleepers = new Set(alive().filter(a => a.asleep > 0).map(a => a.id));
+      sleepers = new Set(alive().filter(a => a.asleep > 0).map(a => a.id));
       const jailed = RR.jail && room.mon != null ? alive()[0] : null;
-      const poisoned = alive().filter(a => a.poison);
+      const poisoned = alive().filter(a => a.poison > 0);
       if (poisoned.length) {
         const dead = [];
         for (const a of poisoned) {
-          const real = Math.min(a.hp, a.poison);
+          const real = Math.min(a.hp, Math.ceil(a.poison * (RR.poisonAll ? 2 : 1) * dotCut));
           a.hp -= real;
           credit(a.poisonSrc[0], a.poisonSrc[1], 'trap', real, a.hp <= 0);
           if (a.hp <= 0) dead.push(a.name);
@@ -1904,6 +2053,7 @@ const Engine = (() => {
         ev('poison', `毒が回る！ ${poisoned.map(a => a.name).join('・')}がダメージを受けた${dead.length ? `。${dead.join('・')}は倒れた` : ''}`, r, null, { hits: poisoned.map(a => a.id) });
       }
       if (!alive().length) break;
+      if (amp > 1) ev('info', 'この部屋では状態異常の効き目が2倍になる', r, null);
       // 部屋そのものの仕掛け（入った瞬間）
       if (RR.fall) {
         const tg = alive(), dead = [];
@@ -1911,10 +2061,10 @@ const Engine = (() => {
         ev('room', `床が抜けた！ 全員が奈落に落ちてダメージ${dead.length ? `。${dead.join('・')}は倒れた` : ''}`, r, null, { hits: tg.map(a => a.id), fx: 'pit' });
         if (!alive().length) break;
       }
-      if (RR.poisonAll && !noDebuff) { const tg = alive(); tg.forEach(a => { a.poison = Math.max(a.poison || 0, Math.ceil(a.maxhp * 0.06)); a.poisonSrc = [rkey, rnm]; }); ev('room', '毒沼に足を取られた！ 全員が毒に冒された', r, null, { hits: tg.map(a => a.id), fx: 'poison' }); }
+      if (RR.poisonAll && !noDebuff) { const tg = alive(); tg.forEach(a => inflict(a, 'poison', Math.ceil(a.maxhp * 0.06), rkey, rnm)); ev('room', '毒沼に足を取られた！ 全員が毒に冒された', r, null, { hits: tg.map(a => a.id), fx: 'poison' }); }
+      if (RR.chillAll && !noHold) { const tg = alive(), fz = tg.filter(a => inflict(a, 'chill', 1, rkey, rnm) === '凍結'); ev('room', `冷気が吹きつける！ 全員が凍えた${fz.length ? `。${fz.map(a => a.name).join('・')}は凍りついた` : ''}`, r, null, { hits: tg.map(a => a.id), fx: 'ice' }); }
       if (RR.weakAll && !noDebuff) { alive().forEach(a => { a.weak = Math.min(a.weak || 1, 1 - RR.weakAll); }); ev('info', '呪詛の声が響く…冒険者の力が弱まった', r, null); }
-      if (RR.sleepOne && !noSleep) { const v = pick(rng, alive()); sleepers.add(v.id); v.asleep = 2; ev('info', `花の香りで${v.name}は眠ってしまった`, r, null); }
-      if (RR.freeze && room.mon != null && !noHold) frozenRoom = true;
+      if (RR.sleepOne && !noSleep) { const v = pick(rng, alive()); inflict(v, 'sleep', 1); ev('info', `花の香りで${v.name}は眠ってしまった`, r, null); }
       if (jailed) ev('info', `${jailed.name}は牢に閉じ込められた！`, r, null);
       if (r > 0) priestHeal(r, null, !!RR.healHalf);
       const reps = RR.trapTwice ? 2 : 1;
@@ -1922,17 +2072,17 @@ const Engine = (() => {
         if (rep === 1 && room.traps.length && alive().length) ev('info', '冒険者は偽の宝箱に気を取られている…', r, null);
         for (const tid of room.traps) {
           if (!alive().length) break;
-          const it = getItem(s, tid), T = TRAPS[it.type], RT = traitOf(room.mon != null ? getItem(s, room.mon) : null);
+          const it = getItem(s, tid), T = TRAPS[it.type], RT = MD ? MD.T : {};
           const key = 'i' + it.id, nm = `${T.name} Lv${it.lv}`;
           if (!T.undetectable && !RR.undetect && !RR.hoard && !RT.stealth) {
-            const thief = alive().find(a => a.detect > 0 && rng() < a.detect);
+            const thief = alive().find(a => a.detect > 0 && !sleepers.has(a.id) && !(a.frozen > 0) && rng() < a.detect);
             if (thief) {
               detects++;
               ev('detect', `${thief.name}が${T.name}を見破った！`, r, null, { who: thief.id, trapId: it.id });
               continue;
             }
           }
-          const d = Math.round(trapDmg(it.type, it.lv + (RR.lvUp || 0)) * (RT.trapper && !T.percent ? 1 + RT.trapper : 1) * (T.percent ? 1 : 1 + (RR.trapUp || 0)) * (1 + 0.02 * metaLv(s, 'trapPow')));
+          const d = Math.round(trapDmg(it.type, it.lv + (RR.lvUp || 0)) * (T.percent ? 1 : 1 + (RR.trapUp || 0)) * (1 + 0.02 * metaLv(s, 'trapPow')));
           let targets;
           const al0 = alive();
           if (T.target === 'all') targets = al0;
@@ -1954,12 +2104,11 @@ const Engine = (() => {
             const pal = al0.find(a => a.cover && a.hp > a.maxhp * 0.3);
             if (pal && targets[0] !== pal) { targets = [pal]; covered = pal; }
           }
-          const dead = [], fell = [], dodged = [];
-          let slept = null;
+          const dead = [], fell = [], dodged = [], notes = [], got = [];
           for (const a of targets) {
             if (a.hp <= 0) continue;
-            if (a.dodge && rng() < a.dodge) { dodged.push(a.name); continue; }
-            let dd = T.percent ? Math.max(1, Math.ceil(a.maxhp * d / 100)) : d;
+            if (a.dodge && !sleepers.has(a.id) && !(a.frozen > 0) && rng() < a.dodge) { dodged.push(a.name); continue; }
+            const base = T.percent ? Math.max(1, Math.ceil(a.maxhp * d / 100)) : d;
             let mul = 1;
             if (covered === a) mul *= a.cover;
             if (party.some(x => x.aura && x.hp > 0)) mul *= 1 - party.find(x => x.aura && x.hp > 0).aura;
@@ -1970,65 +2119,69 @@ const Engine = (() => {
             if (T.lone && al0.length <= 2) mul *= 1.8;
             if (T.entry) mul *= Math.max(0.8, 1.6 - 0.2 * r);
             if (T.deep) mul *= Math.min(2, 0.8 + 0.2 * r);
-            dd = Math.max(1, Math.round(dd * mul));
+            const po = payoff(T, a, base, notes);
+            mul *= po.m * (a.vuln || 1);
+            const dd = Math.max(1, Math.round(base * mul)) + po.extra;
             const real = Math.min(a.hp, a.brave ? Math.ceil(dd * 0.7) : dd);
             a.hp -= real;
             credit(key, nm, 'trap', real, a.hp <= 0);
-            if (T.execute && a.hp > 0 && a.hp <= a.maxhp * T.execute) { credit(key, nm, 'trap', a.hp, true); a.hp = 0; fell.push(a.name); continue; }
             if (a.hp <= 0) { dead.push(a.name); continue; }
-            if (T.poison && !noDebuff) { a.poison = Math.max(a.poison || 0, d); a.poisonSrc = [key, nm]; }
-            if (T.weaken && !noDebuff) a.weak = Math.min(a.weak || 1, 0.7);
-            if (T.vuln && !noDebuff) a.vuln = Math.max(a.vuln || 1, 1.25);
-            if (T.sleep && !noSleep) { sleepers.add(a.id); a.asleep = 2; slept = a; }
+            bleedOn(a, dead);
+            if (a.hp <= 0) continue;
+            if (T.execute && a.hp <= a.maxhp * T.execute) { credit(key, nm, 'trap', a.hp, true); a.hp = 0; fell.push(a.name); continue; }
+            applyAll(a, T, base, key, nm, false).forEach(x => { if (!got.includes(x)) got.push(x); });
           }
-          if (T.freeze && !noHold) frozenRoom = true;
           if (T.stuck && !noHold) stuckRoom = true;
           if (T.healcut) healCut = true;
           const who = [...new Set(targets.map(a => a.name))].join('・');
           const amount = T.percent ? `最大HPの${d}%の` : `${d}`;
           const head = T.target === 'multi' && T.shots > 1 ? `${T.name}が${T.shots}回襲いかかった！ ${targets.map(a => a.name).join('・')}に${d}ずつ` : `${T.name}が発動！ ${who}に${amount}ダメージ`;
-          const tail = (covered ? `。${covered.name}が仲間をかばった` : '') + (dodged.length ? `。${dodged.join('・')}はひらりとかわした` : '') + (T.healcut ? '。祈りが届かなくなった' : '') + (T.poison && !noDebuff ? '。毒に冒された' : '') + (T.freeze && !noHold ? '。体が凍えた' : '') + (T.stuck && !noHold ? '。足が床に貼りついた' : '') + (slept ? `。${slept.name}は眠ってしまった` : '') + (T.weaken && !noDebuff ? '。力を吸い取られた' : '') + (T.vuln && !noDebuff ? '。鎧が溶けた' : '') + (fell.length ? `。${fell.join('・')}はとどめを刺された` : '') + (dead.length ? `。${dead.join('・')}は倒れた` : '');
-          ev('trap', head + tail, r, null, { hits: targets.map(a => a.id), trapId: it.id, slept: slept ? slept.id : null });
+          const tail = (covered ? `。${covered.name}が仲間をかばった` : '') + (dodged.length ? `。${dodged.join('・')}はひらりとかわした` : '') + noteText(notes) + (T.healcut ? '。祈りが届かなくなった' : '') + (T.stuck && !noHold ? '。足が床に貼りついた' : '') + gotText(got) + (fell.length ? `。${fell.join('・')}はとどめを刺された` : '') + (dead.length ? `。${dead.join('・')}は倒れた` : '');
+          ev('trap', head + tail, r, null, { hits: targets.map(a => a.id), trapId: it.id, slept: targets.find(a => sleepers.has(a.id) && T.sleep) ? targets.find(a => sleepers.has(a.id)).id : null, combo: notes.length > 0 });
         }
       }
-      if (room.mon != null && alive().length) {
-        const it = getItem(s, room.mon), M = monDef(it), TT = M.T, st0 = itemStats(RR.lvUp ? { ...it, lv: it.lv + RR.lvUp } : it);
+      if (alive().length && room.traps.length) burnTick(r, null);
+      if (MD && alive().length) {
+        const it = monIt, M = MD, TT = M.T, st0 = itemStats(RR.lvUp ? { ...it, lv: it.lv + RR.lvUp } : it);
         const mb = (1 + (RR.monBuff || 0)) * (1 + 0.02 * metaLv(s, 'monPow'));
-        const st = { hp: Math.round(st0.hp * mb), atk: Math.round(st0.atk * cheerBuff * mb * (1 + (RR.monAtk || 0))) };
-        cheerBuff = 1;
+        const st = { hp: Math.round(st0.hp * mb), atk: Math.round(st0.atk * mb * (1 + (RR.monAtk || 0))) };
         const mon = { id: it.id, type: it.type, name: M.name, ch: M.ch, lv: it.lv, hp: st.hp, maxhp: st.hp };
         const key = 'i' + it.id, nm = `${M.name} Lv${it.lv}`;
         let kills = 0;
         ev('mon', `${M.name} Lv${it.lv}が立ちはだかる！`, r, mon);
-        let crits = 0, executed = 0, dodges = 0;
-        const hitAll = (targets, dmgv, atk) => {
+        let crits = 0, executed = 0, dodges = 0, notes = [], got = [], woke = [];
+        const P = { ...TT, poison: M.poisonAtk, burn: M.burnAtk, bleed: M.bleedAtk, chill: M.chillAtk, weaken: M.weakAtk, vuln: TT.armorbreak };
+        const hitAll = (targets, dmgv, atk, extraSt) => {
           const dead = [];
           let total = 0;
           for (const a of targets) {
             if (a.hp <= 0) continue;
-            if (atk && a.dodge && rng() < a.dodge) { dodges++; continue; }
-            let dv = dmgv;
+            if (atk && a.dodge && !sleepers.has(a.id) && !(a.frozen > 0) && rng() < a.dodge) { dodges++; continue; }
+            let dv = dmgv, extra = 0;
             if (party.some(x => x.terror && x.hp > 0)) dv *= 1 - party.find(x => x.terror && x.hp > 0).terror;
             if (atk && TT.vs && a.cls === TT.vs) dv *= 1.5;
             if (atk && TT.crit && rng() < TT.crit) { dv *= 2; crits++; }
-            if (sleepers.has(a.id)) dv *= 1.3;
-            const real = Math.min(a.hp, Math.round(dv * (a.vuln || 1)));
+            if (sleepers.has(a.id) && !(atk && TT.wakeHit)) dv *= 1.3;
+            if (atk) { const po = payoff(TT, a, dv, notes); dv *= po.m; extra = po.extra; }
+            const real = Math.min(a.hp, Math.round(dv * (a.vuln || 1)) + extra);
             a.hp -= real; total += real;
             credit(key, nm, 'mon', real, a.hp <= 0);
-            if (atk && TT.execute && a.hp > 0 && a.hp <= a.maxhp * TT.execute) { credit(key, nm, 'mon', a.hp, true); a.hp = 0; executed++; }
             if (a.hp <= 0) { dead.push(a.name); kills++; continue; }
-            if (atk && TT.armorbreak && !noDebuff) a.vuln = Math.max(a.vuln || 1, 1.25);
-            if (M.poisonAtk && !noDebuff) { a.poison = Math.max(a.poison || 0, Math.ceil(st.atk * 0.6)); a.poisonSrc = [key, nm]; }
-            if (M.weakAtk && !noDebuff) a.weak = Math.min(a.weak || 1, 0.8);
+            if (atk && sleepers.has(a.id)) { sleepers.delete(a.id); a.asleep = 0; woke.push(a.name); }
+            if (atk) { bleedOn(a, dead); if (a.hp <= 0) continue; }
+            if (atk && TT.execute && a.hp <= a.maxhp * TT.execute) { credit(key, nm, 'mon', a.hp, true); a.hp = 0; executed++; dead.push(a.name); kills++; continue; }
+            if (atk) applyAll(a, P, st.atk, key, nm, true).forEach(x => { if (!got.includes(x)) got.push(x); });
+            if (extraSt) { const x = inflict(a, extraSt, st.atk * 0.4, key, nm); if (x && !got.includes(x)) got.push(x); }
           }
           return { dead, total };
         };
+        const flushNotes = () => { const t = noteText(notes) + gotText(got) + (woke.length ? `。${woke.join('・')}は目を覚ました` : ''); notes = []; got = []; woke = []; return t; };
         // 出会った瞬間の特性
-        if (TT.cheer) cheerNext = 1 + TT.cheer;
         if (TT.sticky && !noHold) { stuckRoom = true; ev('trait', `${M.name}のねばねば！ 冒険者の足が止まった`, r, mon); }
         if (TT.intimidate && !PT.has('fearless')) ev('trait', `${M.name}の威圧！ 冒険者はひるんでいる`, r, mon);
-        if (TT.lullaby && !noSleep) { const v = pick(rng, alive()); sleepers.add(v.id); ev('trait', `${M.name}の子守唄！ ${v.name}は眠ってしまった`, r, mon); }
-        if (TT.miasma && !noDebuff) { alive().forEach(a => { a.poison = Math.max(a.poison || 0, Math.ceil(st.atk * 0.6)); a.poisonSrc = [key, nm]; }); ev('trait', `${M.name}の瘴気！ 全員が毒に冒された`, r, mon); }
+        if (TT.lullaby && !noSleep) { const v = pick(rng, alive()); inflict(v, 'sleep', 1); ev('trait', `${M.name}の子守唄！ ${v.name}は眠ってしまった`, r, mon); }
+        if (TT.miasma && !noDebuff) { alive().forEach(a => inflict(a, 'poison', st.atk * 0.4, key, nm)); ev('trait', `${M.name}の瘴気！ 全員が毒に冒された`, r, mon); }
+        if (TT.frost && !noHold) { const fz = alive().filter(a => inflict(a, 'chill', 1, key, nm) === '凍結'); ev('trait', `${M.name}の冷気！ 全員が凍えた${fz.length ? `。${fz.map(a => a.name).join('・')}は凍りついた` : ''}`, r, mon); }
         if (RR.roar) {
           const tg = alive(), dmg = Math.round(st.atk * RR.roar * (PT.has('fearless') ? 0.5 : 1)), { dead } = hitAll(tg, dmg);
           ev('scream', `洞窟に${M.name}の咆哮が反響する！ 全員に${dmg}ダメージ${dead.length ? `。${dead.join('・')}は倒れた` : ''}`, r, mon, { hits: tg.map(a => a.id) });
@@ -2040,7 +2193,7 @@ const Engine = (() => {
         let lives = (M.revive ? 1 : 0) + (RR.revive ? 1 : 0);
         const evadeP = 1 - (1 - (M.evade || 0)) * (1 - (RR.evade || 0)), regenP = (M.regen || 0) + (RR.regen || 0);
         // 弓使いの先制射撃（倒しきれない）
-        for (const a of alive().filter(x => x.first && !sleepers.has(x.id))) {
+        for (const a of alive().filter(x => x.first && !sleepers.has(x.id) && !(x.frozen > 0))) {
           let dmg = Math.round(a.atk * a.first * (a.weak || 1));
           if (M.armor) dmg = Math.max(1, Math.round(dmg * (1 - M.armor)));
           dmg = Math.min(dmg, mon.hp - 1);
@@ -2048,7 +2201,7 @@ const Engine = (() => {
           mon.hp -= dmg;
           ev('patk', `${a.name}の先制射撃！ ${M.name}に${dmg}ダメージ`, r, mon, { monHit: true, who: a.id });
         }
-        let frozen = frozenRoom || (!!TT.stare && !noHold), first = true, revived = false, firstCounter = true, gritUsed = false, mended = false;
+        let frozen = !!TT.stare && !noHold, first = true, firstCounter = true, gritUsed = false, mended = false;
         for (let round = 0; round < 40 && mon.hp > 0 && alive().length; round++) {
           if (M.slow && round % 2 === 1) {
             ev('rest', `${M.name}は力をためている…`, r, mon);
@@ -2074,35 +2227,37 @@ const Engine = (() => {
               if (TT.opener && round === 0) gm *= 2;
               const dmgv = Math.round((breath ? st.atk * 1.5 : st.atk * (surprise ? 3 : 1)) * gm);
               crits = 0; executed = 0; dodges = 0;
-              const { dead, total } = hitAll(targets, dmgv, true);
+              const { dead, total } = hitAll(targets, dmgv, true, breath ? 'burn' : null);
               let heal = 0;
               if (M.drain && total > 0) { heal = Math.min(mon.maxhp - mon.hp, Math.floor(total / 2)); mon.hp += heal; }
               first = false;
               const verb = breath ? '炎の息' : surprise ? '不意打ち' : M.ai === 'all' ? '魔法' : '攻撃';
-              const extra = (dodges ? '。ひらりとかわされた' : '') + (crits ? '。会心の一撃！' : '') + (M.poisonAtk ? '。毒に冒された' : '') + (M.weakAtk ? '。力が抜けた' : '') + (TT.armorbreak ? '。鎧が砕けた' : '') + (executed ? '。とどめを刺した' : '');
-              ev('matk', `${M.name}の${verb}！ ${targets.map(a => a.name).join('・')}に${dmgv}ダメージ${heal ? `。${heal}吸収した` : ''}${extra}${dead.length ? `。${dead.join('・')}は倒れた` : ''}`, r, mon, { hits: targets.map(a => a.id), surprise, breath });
+              const combo = notes.length > 0;
+              const extra = (dodges ? '。ひらりとかわされた' : '') + (crits ? '。会心の一撃！' : '') + flushNotes() + (executed ? '。とどめを刺した' : '');
+              ev('matk', `${M.name}の${verb}！ ${targets.map(a => a.name).join('・')}に${dmgv}ダメージ${heal ? `。${heal}吸収した` : ''}${extra}${dead.length ? `。${dead.join('・')}は倒れた` : ''}`, r, mon, { hits: targets.map(a => a.id), surprise, breath, combo });
             }
           }
           if (!alive().length) break;
           if (RR.lava) {
-            const tg = alive(), dead = [];
-            for (const a of tg) { const real = Math.min(a.hp, Math.max(1, Math.ceil(a.maxhp * RR.lava))); a.hp -= real; credit(rkey, rnm, 'room', real, a.hp <= 0); if (a.hp <= 0) dead.push(a.name); }
-            ev('room', `溶岩の熱が冒険者を焼く${dead.length ? `。${dead.join('・')}は倒れた` : ''}`, r, mon, { hits: tg.map(a => a.id), fx: 'fire' });
-            if (!alive().length) break;
+            const tg = alive();
+            tg.forEach(a => inflict(a, 'burn', Math.ceil(a.maxhp * RR.lava), rkey, rnm));
+            ev('room', '溶岩の熱が冒険者を焼く。全員がやけどになった', r, mon, { hits: tg.map(a => a.id), fx: 'fire' });
           }
+          burnTick(r, mon);
+          if (!alive().length) break;
           if (frozen) {
             frozen = false;
-            ev('frozen', TT.stare && !frozenRoom ? `${M.name}の金縛りの眼！ 冒険者は動けない！` : '冒険者は凍えて反撃できない！', r, mon, { hits: alive().map(a => a.id) });
+            ev('frozen', `${M.name}の金縛りの眼！ 冒険者は動けない！`, r, mon, { hits: alive().map(a => a.id) });
             continue;
           }
-          let fighters = alive().filter(a => !sleepers.has(a.id) && a !== jailed && !(RR.seal && a.cls === RR.seal) && !(RR.hoard && a.cls === 'thief'));
+          let fighters = alive().filter(a => !sleepers.has(a.id) && !(a.frozen > 0) && a !== jailed && !(RR.seal && a.cls === RR.seal) && !(RR.hoard && a.cls === 'thief'));
           if (RR.oneCounter) fighters = fighters.slice(0, 1);
           if (!fighters.length) {
-            ev('sleep', '冒険者は反撃できない…', r, mon);
+            ev('sleep', alive().some(a => a.frozen > 0) ? '冒険者は凍りついて反撃できない…' : '冒険者は反撃できない…', r, mon);
           } else if (evadeP > 0 && rng() < evadeP) {
             ev('evade', `${M.name}は反撃をかわした！`, r, mon);
           } else {
-            let total = fighters.reduce((sum, a) => sum + Math.round(a.atk * (a.weak || 1) * (RR.heavy && (a.cls === 'warrior' || a.cls === 'hero' || a.cls === 'paladin') ? 0.5 : 1)), 0);
+            let total = fighters.reduce((sum, a) => sum + Math.round(a.atk * (a.weak || 1) * (a.chill > 0 ? 0.85 : 1) * (RR.heavy && (a.cls === 'warrior' || a.cls === 'hero' || a.cls === 'paladin') ? 0.5 : 1)), 0);
             total = Math.round(total * (1 + (RR.counterUp || 0) + (RR.advAtk || 0)) * (1 - (RR.guardDmg || 0)));
             total = Math.round(total * (bardOn() ? 1.2 : 1) * (PT.has('fierce') ? 1.2 : 1) * (PT.has('revenge') ? 1 + 0.15 * party.filter(a => a.hp <= 0).length : 1));
             if (TT.intimidate && !PT.has('fearless')) total = Math.round(total * (1 - TT.intimidate));
@@ -2123,7 +2278,7 @@ const Engine = (() => {
           }
           if (mon.hp <= 0) {
             if (lives > 0) {
-              lives--; revived = true;
+              lives--;
               mon.hp = Math.round(mon.maxhp * 0.5);
               ev('revive', `${M.name}が起き上がった！`, r, mon);
               continue;
@@ -2135,6 +2290,7 @@ const Engine = (() => {
             }
             break;
           }
+          alive().forEach(a => { if (a.frozen > 0) a.frozen--; });
           if (regenP) {
             const heal = Math.min(mon.maxhp - mon.hp, Math.ceil(mon.maxhp * regenP));
             if (heal > 0) { mon.hp += heal; ev('regen', `${M.name}のHPが${heal}回復した`, r, mon); }
@@ -2142,9 +2298,8 @@ const Engine = (() => {
           priestHeal(r, mon, !!RR.healHalf);
         }
         participants.push({ id: it.id, kills, expx: RR.expx || 1 });
-        if (cheerNext > 1) { cheerBuff = cheerNext; cheerNext = 1; }
       }
-      alive().forEach(a => { if (a.asleep) a.asleep--; });
+      alive().forEach(a => { if (a.asleep) a.asleep--; if (a.frozen > 0) a.frozen--; });
     }
     const survivors = alive();
     const breached = survivors.length > 0;
@@ -2419,6 +2574,7 @@ const SFX = (() => {
     coin: c => notes(c, [988, 1319], 'square', 0.045, 0.06),
     item: c => notes(c, [659, 880, 1175], 'square', 0.045, 0.07),
     levelup: c => notes(c, [523, 659, 784, 1047], 'square', 0.05, 0.07),
+    combo: c => notes(c, [880, 1319], 'square', 0.04, 0.05),
     day: c => notes(c, [659, 784], 'triangle', 0.06, 0.09),
     start: c => notes(c, [392, 523, 659, 784], 'square', 0.05, 0.08),
     boom: c => { noise(c, { dur: 0.5, vol: 0.4, freq: 500 }); tone(c, { type: 'triangle', f: 110, f2: 35, dur: 0.45, vol: 0.22 }); },
@@ -3625,6 +3781,7 @@ async function descend(lx, toY, newDir) {
 
 function applySnap(e) {
   const sc = bt.sc;
+  if (e.st) e.st.forEach((v, i) => { if (bt.actors[i]) bt.actors[i].st = v; });
   const hitIdx = e.hp.map((hp, i) => (hp < bt.actors[i].hp ? i : -1)).filter(i => i >= 0);
   setTimeout(() => renderParty(hitIdx), 0);
   e.hp.forEach((hp, i) => {
@@ -3678,9 +3835,24 @@ function killActor(a) {
 }
 
 // ---- 1つ1つの出来事を演じる ----
+const ST_COL = { 毒: 0x38b764, 火: 0xef7d57, 氷: 0x73eff7, 凍: 0x41a6f6, 眠: 0x3b5dc9, 弱: 0x94b0c2, 脆: 0xffcd75, 血: 0xb13e53 };
+const ST_NAME = { 毒: '毒', 火: 'やけど', 氷: '凍え', 凍: '凍結', 眠: '眠り', 弱: '弱体', 脆: 'もろい', 血: '出血' };
+function comboPop() {
+  if (bt.skipping) return;
+  const st = $('#stage');
+  if (!st) return;
+  const old = st.querySelector('.combo-pop');
+  if (old) old.remove();
+  const d = document.createElement('div');
+  d.className = 'combo-pop';
+  d.textContent = 'コンボ！';
+  st.appendChild(d);
+  setTimeout(() => d.remove(), 900);
+}
 async function act(e, i) {
   const sc = bt.sc;
   setCaption(e.text);
+  if (e.combo) { comboPop(); sfx('combo'); }
   switch (e.type) {
     case 'start': {
       bt.actors.forEach((a, k) => { a.spr.setPosition(-10 - k * 15, GROUND); a.spr.flipX = false; });
@@ -3706,10 +3878,10 @@ async function act(e, i) {
     }
     case 'room': {
       const targets = (e.hits || []).map(h => bt.actors[h]).filter(Boolean);
-      const col = { fire: [239, 125, 87], poison: [56, 183, 100], pit: [26, 28, 44] }[e.fx] || [148, 176, 194];
+      const col = { fire: [239, 125, 87], poison: [56, 183, 100], pit: [26, 28, 44], ice: [115, 239, 247] }[e.fx] || [148, 176, 194];
       sfx(e.fx || 'pit');
       camFlash(D(140), ...col);
-      targets.forEach(t => puff(t.spr.x, t.spr.y - 5, e.fx === 'poison' ? 'wisp' : 'poof', 3));
+      targets.forEach(t => puff(t.spr.x, t.spr.y - 5, e.fx === 'poison' ? 'wisp' : e.fx === 'ice' ? 'icefx' : 'poof', 3));
       applySnap(e);
       trapShake(e.fx === 'pit' ? 0.02 : 0.008);
       await wait(520);
@@ -3959,6 +4131,16 @@ async function act(e, i) {
           sc.tweens.add({ targets: c, y: cy + 90, delay: D(420), duration: D(700), ease: 'Quad.easeIn', onComplete: () => c.destroy() });
         }
       });
+      break;
+    }
+    case 'burn': {
+      sfx('fire');
+      const flames = [];
+      fx(() => e.hits.forEach(h => flames.push(sc.add.image(bt.actors[h].spr.x, bt.actors[h].spr.y + 1, 'flame').setOrigin(0.5, 1).setDepth(42).setScale(0.6).setAlpha(0.85))));
+      await wait(160);
+      applySnap(e);
+      await wait(260);
+      flames.forEach(f => f.destroy());
       break;
     }
     case 'poison': {
@@ -4262,7 +4444,8 @@ function partyHTML() {
   if (!bt || !bt.actors) return '';
   return `<div class="pty">${bt.actors.map((a, i) => {
     const k = Math.max(0, a.hp) / a.maxhp, cls = k <= 0.3 ? 'low' : k <= 0.6 ? 'mid' : '';
-    return `<div class="pc ${a.dead ? 'dead' : ''}" id="pc${i}">${ico(advKey(a.cls), 's')}<span class="hpb"><i class="${cls}" style="width:${(k * 100).toFixed(0)}%"></i></span></div>`;
+    const sts = !a.dead && a.st ? [...a.st].map(c => `<i class="st-${c}" title="${ST_NAME[c] || c}">${c}</i>`).join('') : '';
+    return `<div class="pc ${a.dead ? 'dead' : ''}" id="pc${i}">${ico(advKey(a.cls), 's')}<span class="pcr"><span class="hpb"><i class="${cls}" style="width:${(k * 100).toFixed(0)}%"></i></span>${sts ? `<span class="sts">${sts}</span>` : ''}</span></div>`;
   }).join('')}</div>`;
 }
 function renderParty(hitIdx) {
@@ -5367,7 +5550,7 @@ function expandSheet() {
     <div class="ex-head"><span class="ex-chip">${ico('i_gold', 's')}報酬 <b class="num">${flow.set ? flow.set.gold : 0}G</b></span><span class="ex-chip">部屋 <b class="num">${n} → ${n + 1}</b></span><span class="ex-chip gold">あと${picks}枚選べる</span></div>
     <p class="sub">部屋カードを1枚選ぶと、その部屋がダンジョンに加わる。</p>
     <div class="rcards">${cards.map(roomCard).join('')}</div>
-    <div class="ex-foot">${G.cardRerolls ? `<button class="pb" data-a="cardReroll"><span>引き直す（残り${G.cardRerolls}回）</span></button>` : ''}<p class="sub">部屋は全30種。毎回${cards.length}枚がランダムに出る。</p></div>`;
+    <div class="ex-foot">${G.cardRerolls ? `<button class="pb" data-a="cardReroll"><span>引き直す（残り${G.cardRerolls}回）</span></button>` : ''}<p class="sub">部屋は全31種。毎回${cards.length}枚がランダムに出る。</p></div>`;
 }
 // 引き継ぐ候補の並び：★が高い順、同じなら強い順
 const heirOrder = (a, b) => itemDef(b).rank - itemDef(a).rank || itemPower(b) - itemPower(a);
@@ -5576,8 +5759,20 @@ function helpSheet() {
       <li><span style="color:var(--gold)">今日の出来事</span>：2〜9日目の朝、ときどき（約25%）小さな出来事が起きる。上のピンクの帯から選択肢を選ぶ。日は使わない。迷子・宝箱・流れ星・密偵など9種類（同じ周に同じ出来事は1回まで）。</li>
       <li><span style="color:var(--gold)">引き継ぎ</span>：ゲームオーバー後、罠とモンスターを次のゲームへ連れていける。★の数だけ枠を使う（★★★は3枠）。枠はD・POINTの「継承の書」で増える。まだ行けない土地の子は、その土地が開く（周が進む・地図を買う）まで眠っていて置けない。</li>
     </ul>
+    <h3>状態異常と組み合わせ</h3>
+    <p>罠とモンスターには、冒険者を<span class="lv">状態異常にする</span>ものと、状態異常の冒険者を<span class="lv">狙い撃つ</span>ものがある。かける役を手前の部屋に、活かす役を奥に置くとコンボになる。戦闘中は冒険者の頭上と下の欄に色つきの印が出る。</p>
+    <div class="trait-list st-help">
+      <div><i class="st-毒">毒</i>部屋に入るたびダメージ。重ねるほど増える</div>
+      <div><i class="st-火">火</i>やけど：ターンごとにダメージ。だんだん弱まる</div>
+      <div><i class="st-氷">氷</i>凍え：2つたまると<i class="st-凍">凍</i>凍りつき、2ターン反撃・回復できない</div>
+      <div><i class="st-眠">眠</i>眠り：反撃・回復・罠の見破りができない。モンスターに殴られると目を覚ます（その一撃は1.3倍）</div>
+      <div><i class="st-弱">弱</i>弱体：反撃の力が下がる</div>
+      <div><i class="st-脆">脆</i>もろい：罠とモンスターから受けるダメージ1.25倍</div>
+      <div><i class="st-血">血</i>出血：攻撃を受けるたびに追加ダメージ（連続攻撃と相性がよい）</div>
+    </div>
+    <p>活かす役の例：「毒の相手に1.8倍」「状態異常1つにつき+30%」「凍った相手に2.5倍」「毒3回分を一気に与える」「状態異常をほかの冒険者にうつす」「この部屋の状態異常2倍」など。毒沼・溶岩・凍える間・呪術の工房・拷問部屋などの部屋カードも組み合わせに使える。</p>
     <h3>本番に勝ったら部屋カード</h3>
-    <p>30種の部屋カードの山から3枚が出る。1枚選んで部屋を作る。罠向き・モンスター向き・冒険者の邪魔をする部屋など、作戦に合わせて選ぼう。</p>
+    <p>31種の部屋カードの山から3枚が出る。1枚選んで部屋を作る。罠向き・モンスター向き・冒険者の邪魔をする部屋など、作戦に合わせて選ぼう。</p>
     <h3>強化はいつでも</h3>
     <p>右上の↑ボタンから、お金で罠やモンスターのレベルを上げられる。日は進まない。</p>
     <h3>配置は無料</h3>
@@ -5765,6 +5960,7 @@ function dungeonScene() {
         const f = a.isMon ? Math.floor(time / 420) % 2 : (a.moving || a.climb) ? Math.floor(time / 140) % 2 : 0;
         const key = a.key + f + (bt.sc.time.now < a.flashUntil ? 'w' : '');
         if (a.spr.texture.key !== key) a.spr.setTexture(key);
+        if (!a.isMon) { const fz = !!(a.st && a.st.includes('凍')); if (fz !== !!a.fzTint) { a.fzTint = fz; if (fz) a.spr.setTint(0x9fd8ff); else a.spr.clearTint(); } }
       }
       const g = bt.bars;
       g.clear();
@@ -5775,7 +5971,11 @@ function dungeonScene() {
           g.fillStyle(0x333c57).fillRect(x, y, 12, 2);
           g.fillStyle(col).fillRect(x, y, Math.max(1, Math.round((12 * a.hp) / a.maxhp)), 2);
         };
-        bt.actors.forEach(a => { if (!a.dead) bar(a, 0xb13e53); });
+        bt.actors.forEach(a => {
+          if (a.dead) return;
+          bar(a, 0xb13e53);
+          if (a.st) [...a.st].forEach((c, k) => { const x = Math.round(a.spr.x - 6) + k * 3, y = Math.round(a.spr.y - a.spr.height - 7); g.fillStyle(0x1a1c2c).fillRect(x - 1, y - 1, 4, 4); g.fillStyle(ST_COL[c] || 0xf4f4f4).fillRect(x, y, 2, 2); });
+        });
         bt.monList.forEach(m => { if (!m.dead && m.spr.visible && m.engaged) bar(m, 0x38b764); });
       }
       // 押している部屋を強調
@@ -6129,7 +6329,7 @@ const STORY = {
     ['worried', '勇者は罠のダメージを3割減らしてしまいます。モンスターの力も大事ですよ。'],
     ['happy', 'ここを守り抜けば、このダンジョンは本当に「絶対にクリア出来ないダンジョン」です。マスター、信じてます！'],
   ],
-  cycle2: [['happy', 'やりましたね、マスター！ はじめての本番、撃退です！'], ['normal', '新しい部屋にも、罠とモンスターを置いてくださいね。'], ['normal', '部屋カードは全部で30種類。どれが出るかは毎回ちがいますよ！']],
+  cycle2: [['happy', 'やりましたね、マスター！ はじめての本番、撃退です！'], ['normal', '新しい部屋にも、罠とモンスターを置いてくださいね。'], ['normal', '部屋カードは全部で31種類。どれが出るかは毎回ちがいますよ！']],
   cycle6: [['happy', 'もう50日です！ 勇者パーティーまで、あと半分ですよ！']],
   cycleHero: [
     ['worried', 'マスター……ついに、次の本番は勇者パーティーです。'],

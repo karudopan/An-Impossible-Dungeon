@@ -1,0 +1,57 @@
+// 主要な画面をまとめて撮る（文字量の確認用）。引数：html パス, 出力の接頭辞
+const { chromium } = require('playwright');
+const fs = require('fs');
+const HTML = process.argv[2] || '/home/user/An-Impossible-Dungeon/prototype/index.html', PRE = process.argv[3] || 'tv';
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const p = await ctx.newPage();
+  const errs = [];
+  p.on('pageerror', e => errs.push('PE ' + e.message));
+  p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  await ctx.route('**/phaser.min.js', r => r.fulfill({ path: 'ph/package/dist/phaser.min.js', contentType: 'application/javascript' }));
+  await ctx.route('https://fonts.googleapis.com/**', r => r.fulfill({ body: '', contentType: 'text/css' }));
+  const html = fs.readFileSync(HTML, 'utf8');
+  await ctx.route('http://localhost/', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset="utf-8"><style>body{margin:0}[hidden]{display:none!important}</style><body>' + html + '</body>' }));
+  await p.goto('http://localhost/'); await p.waitForTimeout(700);
+  await p.evaluate(() => { const m = loadMeta(); m.tutorial = true; m.runs = 3; m.tips = {}; ['cards','boons','bossDay','eve','reveal','combo','goal2','noStone','bagFull','zkClaim','m_mon','m_trap','m_explorer','m_magic'].forEach(k => m.tips[k] = 1); saveMeta(m); OPT.tips = false; });
+  await p.click('[data-a=tNew]'); await p.waitForTimeout(400);
+  const talkAll = async () => { let n = 0; while (await p.$('[data-a=talkNext]') && n < 40) { await p.click('[data-a=talkNext]'); n++; await p.waitForTimeout(40); } };
+  await talkAll(); await p.waitForTimeout(600);
+  // 中盤らしい状態
+  await p.evaluate(() => {
+    G.cycle = 2; G.day = 7; G.gold = 640; G.bossesBeaten = 1; G.forecast.revealed = true;
+    const add = (k, t, lv) => { const it = { id: G.nextId++, kind: k, type: t, lv, exp: 0 }; if (k === 'mon') it.trait = 'tough'; G.items.push(it); return it; };
+    G.rooms.push({ type: 'basic', traps: [], trapSlots: 2, mon: null });
+    const a = add('trap', 'thorn', 4), b2 = add('mon', 'wolf', 5), c = add('trap', 'log', 3); G.rooms[2].traps = [a.id, c.id]; G.rooms[2].mon = b2.id;
+    add('mon', 'goblin', 2); add('trap', 'beehive', 1);
+    goHome();
+  });
+  await p.waitForTimeout(1200); await talkAll(); await p.waitForTimeout(400);
+  const shot = async n => { await p.waitForTimeout(500); await p.screenshot({ path: `tour/${PRE}_${n}.png` }); };
+  await shot('home');
+  const S = async (n, fn) => { await p.evaluate(fn); await shot(n); await p.evaluate(() => closeSheet()); await p.waitForTimeout(300); };
+  await p.evaluate(() => openSheet(roomSheet(2))); await p.waitForTimeout(400);
+  await p.click('#sheet-root .row[data-row] .row-main >> nth=0'); await shot('room_open');
+  const opened = await p.evaluate(() => { const r = document.querySelector('#sheet-root .row.open .row-more'); return r ? getComputedStyle(r).display + ':' + r.textContent.slice(0, 40) : 'none'; });
+  console.log('row open:', opened);
+  await p.evaluate(() => closeSheet()); await p.waitForTimeout(300);
+  await S('room', () => openSheet(roomSheet(0)));
+  await S('bag', () => openSheet(bagSheet));
+  await S('explore', () => openSheet(exploreSheet));
+  await S('pick', () => { G.pick = E.exploreRoll(G, 'forest', Math.random); G.pick.key = `${G.cycle}-${G.day}`; openSheet(pickSheet); });
+  await p.evaluate(() => { G.pick = null; });
+  await S('shop', () => { G.shop = null; G.merchant = { key: `${G.cycle}-${G.day}`, here: true, type: 'mon' }; openSheet(shopSheet); });
+  await S('upgrade', () => openSheet(upgradeSheet));
+  await S('forecast', () => openSheet(forecastSheet));
+  await S('bosscheck', () => openSheet(bossCheckSheet));
+  await S('boon', () => { G.boons = ['tools', 'purse', 'egg']; G.cardRerolls = 1; flow = { set: { gold: 200 }, isBoss: true }; openSheet(expandSheet); });
+  await S('cards', () => { G.boons = null; G.cards = ['guardian', 'corridor', 'fog']; G.cardPicks = 1; flow = { set: { gold: 200 }, isBoss: true }; openSheet(expandSheet); });
+  await p.evaluate(() => { G.cards = null; });
+  await S('menu', () => openSheet(menuSheet));
+  await S('result', () => { const sp = E.makeDailyParty(G, Math.random); const res = E.battle(G, sp, Math.random); const set = E.settle(G, res, false, Math.random); flow = { res, set, isBoss: false }; openSheet(resultSheet); });
+  await S('goals', () => openSheet(goalsSheet));
+  await S('meta', () => openSheet(metaSheet));
+  console.log('errors:', JSON.stringify(errs));
+  await b.close();
+})();

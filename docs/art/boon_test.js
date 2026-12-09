@@ -61,7 +61,7 @@ const fs = require('fs');
   await p.evaluate(() => { G.pick = null; closeSheet(); G.cycle = 3; G.maps = []; G.stones = 3; openSheet(exploreSheet); }); await p.waitForTimeout(700);
   await p.screenshot({ path: 'tour/explore_locked.png' });
   const ex = await p.evaluate(() => ({ open: E.PLACES.filter(pl => E.isOpen(G, pl)).map(pl => pl.id), foot: document.querySelector('#sheet-root .sheet').textContent }));
-  t(ex.open.length === 4, 'only 4 open at cycle 3: ' + ex.open); t(/探索者/.test(ex.foot) && /秘境/.test(ex.foot), 'explore footer');
+  t(ex.open.length === 4, 'only 4 open at cycle 3: ' + ex.open); t(/探索者/.test(ex.foot), 'explore footer');
   await p.evaluate(() => { closeSheet(); G.day = 4; G.shop = null; G.merchant = { key: `${G.cycle}-${G.day}`, here: true, type: 'explorer' }; G.gold = 1000; openSheet(shopSheet); }); await p.waitForTimeout(700);
   await p.screenshot({ path: 'tour/explorer_shop.png' });
   const sh = await p.evaluate(() => shopToday().map(w => w.kind + (w.place ? ':' + w.place : '')));

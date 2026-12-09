@@ -905,6 +905,24 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 /* 店：買ったときのはんこ */
 .row .bought-stamp { position: absolute; right: 10px; top: 50%; z-index: 3; transform: translateY(-50%) rotate(-12deg); font-size: 18px; color: var(--red); padding: 0 6px; box-shadow: 0 0 0 2px var(--red); background: rgba(26,28,44,.85); animation: stamp .35s cubic-bezier(.2, 1.4, .4, 1) both; pointer-events: none; }
 
+/* 初期化の警告 */
+.pb.place.danger b { color: #ff8a7a; }
+.wp-h { color: #ff8a7a !important; }
+.wp-warn { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; margin: 4px 2px 8px; color: var(--white); background: linear-gradient(180deg, #5a1f2b, #3b1520); box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px #e04f4f; }
+.wp-warn > b { font-weight: 400; font-size: 16px; color: #ffd0c8; }
+.wp-warn > span { font-size: 13px; line-height: 1.6; }
+.wp-list { display: flex; flex-direction: column; gap: 2px; margin: 0 2px 8px; }
+.wp-row { display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; font-size: 13px; background: #1a1c2c; box-shadow: 0 0 0 1px var(--rim); }
+.wp-row b { font-weight: 400; color: #ff8a7a; flex: none; }
+.wp-row span { text-align: right; color: var(--silver); }
+.wp-chk { align-items: center; }
+.wp-chk .wp-box { width: 24px; height: 24px; flex: none; display: grid !important; place-items: center; font-size: 15px !important; opacity: 1 !important; color: var(--ink); background: #1a1c2c; box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px #3d4870; }
+.wp-chk.on .wp-box { background: #e04f4f; color: var(--white); }
+.wp-final { display: flex; flex-direction: column; gap: 6px; padding: 12px; margin: 4px 2px 10px; background: #3b1520; box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px #e04f4f; animation: wpShake .4s steps(4); }
+.wp-final > b { font-weight: 400; font-size: 16px; color: #ffd0c8; }
+.wp-final > span { font-size: 12px; color: var(--silver); }
+.wp-btns { display: flex; gap: 8px; } .wp-btns .pb { flex: 1; padding: 10px; font-size: 15px; }
+@keyframes wpShake { 25% { transform: translateX(-4px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-2px); } }
 /* 部屋一覧の並べ替え */
 .rr-hint { margin: 2px 0 6px; font-size: 12px; }
 .rr-wrap { display: flex; align-items: stretch; gap: 6px; }
@@ -5840,7 +5858,8 @@ function menuSheet() {
       <button class="pb place" data-a="backup"><span><b>データの書き出し・読み込み</b><span>機種変更や念のための控えに</span></span></button>
       ${flow.confirmReset
         ? '<div class="row"><div class="row-main"><b>本当に最初からやり直す？</b><span>今のダンジョンは消える</span></div><button class="pb red" data-a="restart">やり直す</button></div>'
-        : '<button class="pb place" data-a="askReset"><span><b>最初からやり直す</b><span>新しいダンジョンで始める</span></span></button>'}
+        : '<button class="pb place" data-a="askReset"><span><b>最初からやり直す</b><span>新しいダンジョンで始める（D・POINT・図鑑は残る）</span></span></button>'}
+      <button class="pb place danger" data-a="wipe"><span><b>初期化</b><span>D・POINT・図鑑・記録もふくめて、すべてのデータを消す</span></span></button>
     </div>
     <button class="pb wide" data-a="close">閉じる</button>`;
 }
@@ -5932,6 +5951,58 @@ function zkDetail(m, kind, D, ids) {
     : '<p class="sub">まだ見つけていない。探索で見つけて持ち帰ると、くわしいことがわかる。</p>'}
     <p class="sub">見つかる場所：${where}</p>
     <div class="zk-nav"><button class="pb" data-a="zkSel" data-v="${prev}" aria-label="前へ">◀</button><button class="pb" data-a="zkList">一覧へ</button><button class="pb" data-a="zkSel" data-v="${next}" aria-label="次へ">▶</button></div>`;
+}
+// ---------- 初期化（すべてのデータを消す。警告→理解のチェック→最後の確認の3段階） ----------
+const OPT_DEFAULT = { raidSkip: false, textSpeed: 'normal', vibrate: true, bgm: true, bgmVol: 1 };
+function wipeSummary() {
+  const m = loadMeta(), best = loadBest();
+  const ups = Object.entries(m.lv || {}).reduce((a, [, v]) => a + (+v || 0), 0);
+  const seen = Object.keys(m.seen || {}).length, all = Object.keys(E.TRAPS).length + Object.keys(E.MONSTERS).length;
+  const heirs = (m.heir || []).length;
+  return [
+    ['今のダンジョン', G ? `${E.totalDays(G)}日目・部屋${G.rooms.length}つ・罠とモンスター${G.items.length}体・${G.gold}G` : 'なし'],
+    ['D・POINT', `${m.dp || 0} DP（強化 合計${ups}段）`],
+    ['図鑑', `${seen}/${all}種の記録`],
+    ['引き継ぎ', heirs ? `次のゲームに連れて行く${heirs}体` : 'なし'],
+    ['記録', `遊んだ回数${m.runs || 0}回・最長${m.bestDays || 0}日${m.clears ? `・勇者撃退${m.clears}回` : ''}`],
+    ['案内', 'チュートリアル・目標・ヒントがもう一度出る'],
+  ].concat(flow.wipeOpt ? [['設定', '音・BGM・文字送りなども最初に戻る']] : []);
+}
+function wipeSheet() {
+  const ack = !!flow.wipeAck, fin = !!flow.wipeFinal;
+  const rows = wipeSummary().map(([k, v]) => `<div class="wp-row"><b>${k}</b><span>${v}</span></div>`).join('');
+  const chk = (a, on, label) => `<button class="pb place wp-chk ${on ? 'on' : ''}" data-a="${a}" ${fin ? 'disabled' : ''}><span class="wp-box">${on ? '✓' : ''}</span><span><b>${label}</b></span></button>`;
+  return `<h2 class="wp-h">${ico('pico_worried', 'm')}初期化</h2>
+    <div class="wp-warn"><b>⚠ すべてのデータが消えます</b><span>消したデータは<span class="lv">元に戻せません</span>。次のものがすべてなくなり、はじめて遊ぶときの状態に戻ります。</span></div>
+    <div class="wp-list">${rows}</div>
+    <p class="sub">念のため、先に<span class="lv">データの書き出し</span>で控えを取っておくと、あとで読み込んで戻せます。</p>
+    <button class="pb wide" data-a="backup" ${fin ? 'disabled' : ''}><span>先にデータを書き出す（控えを取る）</span></button>
+    <div class="list">
+      ${chk('wipeOpt', !!flow.wipeOpt, '設定（音・BGM・文字送りなど）も消す')}
+      ${chk('wipeAck', ack, '消したデータは元に戻せないことを理解した')}
+    </div>
+    ${fin
+      ? `<div class="wp-final"><b>最後の確認：本当にすべて消しますか？</b><span>D・POINT ${loadMeta().dp || 0}・図鑑・記録も消えます。</span>
+          <div class="wp-btns"><button class="pb" data-a="wipeCancel">やめる</button><button class="pb red" data-a="wipeGo">消す</button></div></div>`
+      : `<button class="pb red wide" data-a="wipeAsk" ${ack ? '' : 'disabled'}><span>${ack ? 'すべてのデータを消す' : '上の「理解した」にチェックすると押せる'}</span></button>`}
+    <button class="pb wide" data-a="wipeCancel">やめる（メニューへ戻る）</button>`;
+}
+function doWipe() {
+  const keepOpt = !flow.wipeOpt;
+  try {
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('impossible-dungeon')) keys.push(k); }
+    for (const k of keys) { if (keepOpt && (k === OPT_KEY || k === 'impossible-dungeon-sfx')) continue; localStorage.removeItem(k); }
+  } catch (e) {}
+  if (!keepOpt) { for (const k of Object.keys(OPT)) delete OPT[k]; Object.assign(OPT, OPT_DEFAULT); if (!SFX.on) SFX.toggle(); }
+  if (TUT.on) { TUT.on = false; clearInterval(TUT.timer); $('#tut-root').innerHTML = ''; }
+  G = E.newGame(rng); G.goalOn = true; save();
+  { const m = loadMeta(); m.goalsDone = false; saveMeta(m); }
+  flow = {}; homeScroll = -1e9; shownGold = null;
+  closeSheet(); goHome();
+  syncBGM();
+  showTitle();
+  setTimeout(() => toast('すべてのデータを初期化した'), 300);
 }
 // ---------- データの書き出し・読み込み ----------
 const encodeSave = () => btoa(unescape(encodeURIComponent(JSON.stringify({ app: 'impossible-dungeon', v: 1, save: G, meta: loadMeta(), opt: OPT }))));
@@ -6828,6 +6899,12 @@ document.addEventListener('click', ev => {
     case 'hintGo': hintGo(); break;
     case 'forecast': if (revealed()) gflag('fc'); openSheet(forecastSheet); break;
     case 'askReset': flow.confirmReset = true; renderSheet(); break;
+    case 'wipe': flow.wipeAck = false; flow.wipeOpt = false; flow.wipeFinal = false; SFX.play('warn'); buzz([30, 40, 30]); openSheet(wipeSheet); break;
+    case 'wipeAck': flow.wipeAck = !flow.wipeAck; renderSheet(); break;
+    case 'wipeOpt': flow.wipeOpt = !flow.wipeOpt; renderSheet(); break;
+    case 'wipeAsk': if (!flow.wipeAck) break; flow.wipeFinal = true; flow.wipeAt = performance.now(); buzz(40); renderSheet(); { const f = $('#sheet-root .wp-final'); if (f) f.scrollIntoView({ block: 'center' }); } break;
+    case 'wipeCancel': if (flow.wipeFinal) { flow.wipeFinal = false; renderSheet(); break; } flow.wipeAck = false; openSheet(menuSheet); break;
+    case 'wipeGo': if (!flow.wipeFinal || !flow.wipeAck || performance.now() - (flow.wipeAt || 0) < 600) break; doWipe(); break;
     case 'restart': closeSheet(); restart(); break;
     case 'place': {
       const id = +el.dataset.id;

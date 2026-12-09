@@ -561,12 +561,6 @@ body { background: radial-gradient(120% 80% at 50% 0%, #20243c 0%, #12131d 70%) 
 .mini-empty.m { width: 22px; height: 22px; border-radius: 50%; }
 .rbtns { display: flex; flex-direction: column; gap: 2px; align-items: stretch; }
 .rbtns .pb { padding: 5px 9px 7px; font-size: 13px; }
-.pred { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px 12px; margin: 2px; background: linear-gradient(180deg, #2b3150, #222741); box-shadow: 0 0 0 2px var(--rim), inset 0 2px 0 #3a4466; }
-.pred-l { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.pred-l small { color: var(--silver); font-size: 12px; }
-.pred-l b { font-weight: 400; font-size: 26px; text-shadow: 0 2px 0 var(--rim); }
-.pred-bar { height: 10px; background: #12131d; box-shadow: 0 0 0 1px var(--rim); }
-.pred-bar i { display: block; height: 100%; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25); }
 .sw { flex: none; margin-left: auto; font-size: 12px; padding: 2px 8px; color: var(--silver); background: #1a1c2c; box-shadow: 0 0 0 2px var(--rim); opacity: 1 !important; display: inline-block !important; }
 .sw.on { color: var(--ink); background: var(--lime); }
 .fold { background: #1d2136; box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px #2f3858; padding: 8px 12px; margin: 2px; }
@@ -3530,7 +3524,45 @@ function roomDeco(kind, r, y0, fy, P) {
     for (const [ox, h] of [[-2, 4], [0, 7], [2, 5]]) for (let y = 0; y < h; y++) { const yy = up ? base - y : base + y, c = y === h - 1 ? '#f4f4f4' : ox < 0 ? '#9b4fc0' : ox > 0 ? '#5d275d' : '#d79cf2'; set(sx + ox, yy, c); set(sx + ox + 1, yy, ox > 0 ? '#5d275d' : '#9b4fc0'); }
   }
 }
+// ---- 1日目は朝、本番の10日目は夜：日がたつごとに地上の空が朝→昼→夕方→夜と変わる ----
+const hexMix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - t) + parseInt(b.substr(i, 2), 16) * t).toString(16).padStart(2, '0')).join('');
+const SKY_KEYS = [ // [日, 空(上→地平線6色), 遠い山(縁・本体), 丘(縁・本体), 木(明・暗), 町, 雲(縁・本体)]
+  [1, ['#4f86d8', '#5f97e0', '#78ade8', '#a3c6ee', '#ffd9a8', '#f6c6a0'], ['#9db3dc', '#8098c8'], ['#5aa262', '#468a52'], ['#327650', '#265e40'], '#6c78a8', ['#fff4e0', '#ffffff']],
+  [4, ['#2f78e0', '#3d88e6', '#529cec', '#6eb2f0', '#b4e0f8', '#96d0f2'], ['#a6c4ea', '#88a8da'], ['#62be6e', '#4aa05c'], ['#327e50', '#25623e'], '#7484b4', ['#e8f2fc', '#ffffff']],
+  [7, ['#3a3a7c', '#5a4486', '#8a4f84', '#cc6872', '#f4a05a', '#ffc878'], ['#9a5a78', '#6c3c62'], ['#3e5040', '#2c3a32'], ['#2c3628', '#1e261e'], '#3e2848', ['#ffb090', '#ffd8a8']],
+  [8, ['#151b40', '#1f2654', '#352d62', '#5a3668', '#a8505e', '#7e3c5e'], ['#3c315e', '#262046'], ['#1e3c36', '#142c28'], ['#183a30', '#10281f'], '#1a1832', ['#3a2f5c', '#4a3a6a']],
+  [9, ['#08090f', '#0e0d18', '#171430', '#24183a', '#4a2242', '#331c44'], ['#2a2f5c', '#171a36'], ['#1a3d33', '#102624'], ['#163a30', '#0e2622'], '#12142a', ['#232850', '#2c3260']],
+];
+const NIGHT_SKY = ['#08090f', '#0d0e17', '#121530', '#171b3a', '#2a2452', '#1f2350'];
+const BOSS_SKY = ['#0c0608', '#160a0f', '#250e18', '#36121f', '#5a1a2a', '#43152a'];
+// tone：日（1〜10の数）か 'calm'（夜）・'boss'
+function skyOf(tone) {
+  const day = typeof tone === 'number' ? Math.max(1, Math.min(10, tone)) : tone === 'boss' ? 10 : 9;
+  const night = SKY_KEYS[SKY_KEYS.length - 1];
+  let o;
+  if (day >= 9) o = { sky: day >= 10 ? BOSS_SKY : typeof tone === 'number' ? night[1] : NIGHT_SKY, mtn: night[2], hill: night[3], pine: night[4], town: night[5], cloud: night[6] };
+  else {
+    let i = 0; while (SKY_KEYS[i + 1][0] <= day) i++;
+    const A = SKY_KEYS[i], B = SKY_KEYS[i + 1], t = (day - A[0]) / (B[0] - A[0]);
+    const mix = (a, b) => Array.isArray(a) ? a.map((c, k) => hexMix(c, b[k], t)) : hexMix(a, b, t);
+    o = { sky: mix(A[1], B[1]), mtn: mix(A[2], B[2]), hill: mix(A[3], B[3]), pine: mix(A[4], B[4]), town: mix(A[5], B[5]), cloud: mix(A[6], B[6]) };
+  }
+  o.day = day;
+  o.phase = day <= 2 ? 'morning' : day <= 5 ? 'noon' : day <= 7 ? 'evening' : day === 8 ? 'dusk' : 'night';
+  o.stars = day >= 9 ? 1 : day === 8 ? 0.35 : 0;           // 星の見え方
+  o.lights = day >= 7;                                      // 町の灯り
+  // 太陽：1日目は左の地平線から昇り、7日目に右へ沈む
+  if (day <= 7) {
+    const k = (day - 1) / 6;
+    o.sun = { x: Math.round(48 + k * 68), y: Math.round(GROUND - 30 - Math.sin(Math.PI * k) * (GROUND - 30 - 24)), r: day === 1 || day === 7 ? 8 : 6,
+      c: day === 7 ? ['#b13e53', '#ef7d57', '#ffcd75'] : day === 1 ? ['#ef9d47', '#ffcd75', '#fff09a'] : ['#ffcd75', '#fff09a', '#fffbe8'] };
+  }
+  o.glowX = o.sun ? o.sun.x : 150;
+  return o;
+}
 function drawWorld(sc, nRooms, specials, minH = 0, tone = 'calm', key = 'world') {
+  const SKYP = skyOf(tone);
+  if (typeof tone === 'number') tone = tone >= 10 ? 'boss' : tone >= 9 ? 'warn' : 'day';
   const H = Math.max(TOP + (nRooms + 1) * PITCH + 8, minH);
   const t = sc.textures.createCanvas(key, BW, H);
   const ctx = t.getContext();
@@ -3583,8 +3615,8 @@ function drawWorld(sc, nRooms, specials, minH = 0, tone = 'calm', key = 'world')
     if (y < G) {
       // 空：上ほど暗く、地平線の近くは少し紫（町の明かり）
       // 本番が近づくと地平線が赤くなり（7日目〜）、本番の日は血の色の空になる
-      const k = y / G + dith(x, y) * 0.22, glow = Math.max(0, 1 - Math.hypot(x - 150, (y - G) * 2.2) / 80);
-      const SK = tone === 'boss' ? ['#0c0608', '#160a0f', '#250e18', '#36121f', '#5a1a2a', '#43152a'] : tone === 'warn' ? ['#08090f', '#0e0d18', '#171430', '#24183a', '#4a2242', '#331c44'] : ['#08090f', '#0d0e17', '#121530', '#171b3a', '#2a2452', '#1f2350'];
+      const k = y / G + dith(x, y) * 0.22, glow = Math.max(0, 1 - Math.hypot(x - SKYP.glowX, (y - G) * 2.2) / 80);
+      const SK = SKYP.sky;
       set(x, y, k < 0.22 ? SK[0] : k < 0.45 ? SK[1] : k < 0.66 ? SK[2] : k < 0.84 ? SK[3] : glow > 0.35 + dith(x, y) * 0.3 ? SK[4] : SK[5]);
     } else if (y < G + 3) {
       set(x, y, sh('grass', y === G ? 4 - (hash2(x, 1) < 0.3 ? 1 : 0) : 3 - (y - G) - (hash2(x, y) < 0.25 ? 1 : 0)));
@@ -3594,43 +3626,52 @@ function drawWorld(sc, nRooms, specials, minH = 0, tone = 'calm', key = 'world')
   }
   // 天の川（うすい点の帯）
   for (let i = 0; i < 260; i++) {
-    const t = rand(), x = Math.round(t * BW), y = Math.round(6 + t * 30 + (rand() - 0.5) * 12);
-    if (y < G - 26) set(x, y, rand() < 0.3 ? '#2a2f5c' : '#1c2045');
+    const t = rand(), x = Math.round(t * BW), y = Math.round(6 + t * 30 + (rand() - 0.5) * 12), c = rand() < 0.3 ? '#2a2f5c' : '#1c2045';
+    if (y < G - 26 && SKYP.stars >= 1) set(x, y, c);
   }
   // 星：小さい星と、十字に光る星
-  for (let i = 0; i < 70; i++) { const x = Math.floor(rand() * BW), y = Math.floor(rand() * (G - 22)); set(x, y, rand() < 0.2 ? '#f4f4f4' : rand() < 0.5 ? '#94b0c2' : '#566c86'); }
-  for (const [sx, sy] of [[34, 10], [96, 6], [124, 30], [62, 38], [12, 44]]) {
+  for (let i = 0; i < 70; i++) { const x = Math.floor(rand() * BW), y = Math.floor(rand() * (G - 22)), c = rand() < 0.2 ? '#f4f4f4' : rand() < 0.5 ? '#94b0c2' : '#566c86', on = rand() < SKYP.stars && y < G * (0.4 + 0.6 * SKYP.stars); if (on) set(x, y, c); }
+  if (SKYP.stars >= 1) for (const [sx, sy] of [[34, 10], [96, 6], [124, 30], [62, 38], [12, 44]]) {
     set(sx, sy, '#ffffff'); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) set(sx + dx, sy + dy, '#94b0c2');
+  }
+  // 太陽（昼のあいだ）：まわりに光の輪
+  if (SKYP.sun) {
+    const { x: SX0, y: SY0, r: SR, c: SC } = SKYP.sun;
+    for (let y = -SR - 5; y <= SR + 5; y++) for (let x = -SR - 5; x <= SR + 5; x++) {
+      const d = Math.hypot(x, y);
+      if (d <= SR) set(SX0 + x, SY0 + y, d > SR - 1.2 ? SC[0] : d > SR * 0.55 || hash2(x + 9, y + 3) < 0.08 ? SC[1] : SC[2]);
+      else if (d <= SR + 5 && dith(SX0 + x, SY0 + y) < 0.35 * (1 - (d - SR) / 5)) set(SX0 + x, SY0 + y, SC[1]);
+    }
   }
   // 月（大きめの三日月とくぼみ）
   const MX = 150, MY = 20;
-  for (let y = -9; y <= 9; y++) for (let x = -9; x <= 9; x++) {
+  if (SKYP.day >= 8) for (let y = -9; y <= 9; y++) for (let x = -9; x <= 9; x++) {
     const d = Math.hypot(x, y), d2 = Math.hypot(x - 4, y - 3);
     const MC = tone === 'boss' ? ['#8e2a44', '#d8635f', '#ef7d57'] : ['#c8c2a8', '#e0d8b8', '#fff4d6'];
     if (tone === 'boss' ? d <= 8.5 : d <= 8.5 && d2 > 7.2) set(MX + x, MY + y, d > 7.6 ? MC[0] : (hash2(x + 40, y) < 0.12 || (tone === 'boss' && d2 < 4) ? MC[1] : MC[2]));
   }
-  for (let y = -12; y <= 12; y++) for (let x = -12; x <= 12; x++) { const d = Math.hypot(x, y); if (d > 9 && d < 12 && dith(MX + x, MY + y) < (tone === 'boss' ? 0.3 : 0.12)) set(MX + x, MY + y, tone === 'boss' ? '#5a1a2a' : '#2a2f5c'); }
+  if (SKYP.day >= 9) for (let y = -12; y <= 12; y++) for (let x = -12; x <= 12; x++) { const d = Math.hypot(x, y); if (d > 9 && d < 12 && dith(MX + x, MY + y) < (tone === 'boss' ? 0.3 : 0.12)) set(MX + x, MY + y, tone === 'boss' ? '#5a1a2a' : '#2a2f5c'); }
   // 遠くの山（2重）
   for (let x = 0; x < BW; x++) {
     const h1 = 22 + Math.round(8 * Math.sin(x / 23 + 0.6) + 5 * Math.sin(x / 9 + 2) + 3 * Math.sin(x / 4.3));
-    for (let y = G - h1; y < G; y++) set(x, y, y < G - h1 + 2 && hash2(x, 3) < 0.5 ? '#2a2f5c' : '#171a36');
+    for (let y = G - h1; y < G; y++) set(x, y, y < G - h1 + 2 && hash2(x, 3) < 0.5 ? SKYP.mtn[0] : SKYP.mtn[1]);
   }
   // 町（右の丘の上）：城の影と、灯りのともった窓
   const TX = 128, TB = G - 12;
   const blocks = [[0, 10, 7], [8, 6, 12], [13, 9, 20], [21, 5, 26], [25, 8, 16], [32, 7, 9], [38, 9, 13], [46, 6, 7]];
-  for (const [ox, w, h] of blocks) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) set(TX + ox + x, TB - y, '#12142a');
-  for (const [ox, w, h] of blocks) { for (let x = -1; x <= w; x++) if (x % 2 === 0) set(TX + ox + x, TB - h, '#12142a'); }
-  for (const [tx, ty] of [[TX + 16, TB - 20], [TX + 23, TB - 26]]) for (let k = 0; k < 4; k++) set(tx, ty - k, '#12142a');
+  for (const [ox, w, h] of blocks) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) set(TX + ox + x, TB - y, SKYP.town);
+  for (const [ox, w, h] of blocks) { for (let x = -1; x <= w; x++) if (x % 2 === 0) set(TX + ox + x, TB - h, SKYP.town); }
+  for (const [tx, ty] of [[TX + 16, TB - 20], [TX + 23, TB - 26]]) for (let k = 0; k < 4; k++) set(tx, ty - k, SKYP.town);
   set(TX + 23, TB - 30, '#b13e53'); set(TX + 24, TB - 30, '#b13e53'); set(TX + 24, TB - 29, '#b13e53');
-  for (let i = 0; i < 18; i++) { const [ox, w, h] = blocks[i % blocks.length]; const x = TX + ox + 1 + Math.floor(hash2(i, 5) * Math.max(1, w - 2)), y = TB - 2 - Math.floor(hash2(i, 9) * Math.max(1, h - 4)); set(x, y, hash2(i, 2) < 0.6 ? '#ffcd75' : '#ef7d57'); }
+  for (let i = 0; i < 18; i++) { const [ox, w, h] = blocks[i % blocks.length]; const x = TX + ox + 1 + Math.floor(hash2(i, 5) * Math.max(1, w - 2)), y = TB - 2 - Math.floor(hash2(i, 9) * Math.max(1, h - 4)); set(x, y, !SKYP.lights ? hexMix(SKYP.town, '#1a1c2c', 0.35) : hash2(i, 2) < 0.6 ? '#ffcd75' : '#ef7d57'); }
   // 手前の丘
   for (let x = 0; x < BW; x++) {
     const hgt = 6 + Math.round(3 * Math.sin(x / 17) + 2 * Math.sin(x / 7 + 1));
-    for (let y = G - hgt; y < G; y++) set(x, y, y === G - hgt ? '#1a3d33' : '#102624');
+    for (let y = G - hgt; y < G; y++) set(x, y, y === G - hgt ? SKYP.hill[0] : SKYP.hill[1]);
   }
   // 針葉樹
   const pine = (px, base, h) => {
-    for (let y = 0; y < h; y++) { const w = Math.floor((y % 5) * 0.6 + y * 0.35); for (let x = -w; x <= w; x++) set(px + x, base - h + y, x < 0 ? '#163a30' : '#0e2622'); }
+    for (let y = 0; y < h; y++) { const w = Math.floor((y % 5) * 0.6 + y * 0.35); for (let x = -w; x <= w; x++) set(px + x, base - h + y, x < 0 ? SKYP.pine[0] : SKYP.pine[1]); }
     set(px, base, '#3a2024'); set(px, base - 1, '#3a2024');
   };
   for (const [px, h] of [[48, 14], [56, 10], [64, 16], [74, 11], [102, 13], [110, 9], [176, 12]]) pine(px, G - 4 + (px % 3), h);
@@ -3828,23 +3869,25 @@ function surfaceLife(sc) {
     rows.forEach((r, y) => [...r].forEach((ch, i) => { if (colors[ch]) { x.fillStyle = colors[ch]; x.fillRect(i, y, 1, 1); } }));
     c.refresh();
   };
-  tex('cloudA', ['......aaaa..........', '...aaabbbbaa..aaa...', '.aabbbbbbbbbaabbba..', 'abbbbbbbbbbbbbbbbbba', '.aaaaaaaaaaaaaaaaaa.'], { a: '#232850', b: '#2c3260' });
-  tex('cloudB', ['....aaa.......', '.aaabbbaaaa...', 'abbbbbbbbbbaa.', '.aaaaaaaaaaaaa'], { a: '#1f2448', b: '#272d58' });
+  // 雲の色は時間帯で変わる（昼は白・夕方は茜色・夜は暗い紺）
+  const SKYP = skyOf(G ? G.day : 'calm'), cc = SKYP.cloud, ck = 'c' + cc.join('').replace(/#/g, '');
+  tex('cloudA' + ck, ['......aaaa..........', '...aaabbbbaa..aaa...', '.aabbbbbbbbbaabbba..', 'abbbbbbbbbbbbbbbbbba', '.aaaaaaaaaaaaaaaaaa.'], { a: cc[0], b: cc[1] });
+  tex('cloudB' + ck, ['....aaa.......', '.aaabbbaaaa...', 'abbbbbbbbbbaa.', '.aaaaaaaaaaaaa'], { a: hexMix(cc[0], SKYP.sky[2], 0.25), b: hexMix(cc[1], SKYP.sky[2], 0.25) });
   tex('twk', ['.a.', 'aba', '.a.'], { a: '#94b0c2', b: '#ffffff' });
   tex('fly', ['a'], { a: '#fff09a' });
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   [['cloudA', 18, 70000, 0.85], ['cloudB', 34, 52000, 0.7], ['cloudA', 46, 90000, 0.6]].forEach(([k, y, dur, a], i) => {
-    const c = sc.add.image(-30 + i * 70, y, k).setOrigin(0, 0.5).setAlpha(a).setDepth(1);
+    const c = sc.add.image(-30 + i * 70, y, k + ck).setOrigin(0, 0.5).setAlpha(a).setDepth(1);
     if (!reduce) sc.tweens.add({ targets: c, x: BW + 10, duration: dur * (1 - (i * 70 + 30) / (BW + 40)), onComplete: () => { c.x = -30; sc.tweens.add({ targets: c, x: BW + 10, duration: dur, repeat: -1 }); } });
   });
   bt.merch = null;
   syncMerchant(true);
   if (reduce) return;
-  for (const [x, y, d] of [[34, 10, 0], [96, 6, 700], [124, 30, 1400], [62, 38, 300], [12, 44, 1100]]) {
+  if (SKYP.stars >= 1) for (const [x, y, d] of [[34, 10, 0], [96, 6, 700], [124, 30, 1400], [62, 38, 300], [12, 44, 1100]]) {
     const t = sc.add.image(x, y, 'twk').setDepth(1).setAlpha(0.2);
     sc.tweens.add({ targets: t, alpha: 1, duration: 900, yoyo: true, repeat: -1, delay: d, hold: 300 });
   }
-  for (let i = 0; i < 7; i++) {
+  if (SKYP.day >= 8) for (let i = 0; i < 7; i++) {
     const x = 40 + Math.random() * 130, y = GROUND - 4 - Math.random() * 14, f = sc.add.image(x, y, 'fly').setDepth(7).setAlpha(0);
     sc.tweens.add({ targets: f, x: x + (Math.random() - 0.5) * 24, y: y - 4 - Math.random() * 8, duration: 2200 + Math.random() * 1800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     sc.tweens.add({ targets: f, alpha: 1, duration: 600, yoyo: true, repeat: -1, delay: Math.random() * 2000, hold: 400, repeatDelay: 800 });
@@ -4632,7 +4675,7 @@ function nextHint() {
   if (fit != null) return { t: `手持ちが${inv.length}つある。部屋${fit + 1}に置こう`, go: 'room', i: fit };
   const empty = G.rooms.findIndex(r => !r.traps.length && r.mon == null);
   if (empty >= 0) return E.stonesOf(G) > 0 && G.day < 10 ? { t: `部屋${empty + 1}が空っぽ。探索で罠や卵を集めよう`, go: 'explore' } : { t: `部屋${empty + 1}が空っぽ。襲来で転移石を拾おう`, go: 'raid' };
-  if (G.day >= 10) return { t: '本番の日。勝率を確かめてから迎え撃とう', go: 'forecast' };
+  if (G.day >= 10) return { t: '本番の日。配置を見直してから迎え撃とう', go: 'forecast' };
   const placed = G.items.filter(i => E.roomOf(G, i.id) >= 0);
   const cheapest = Math.min(...placed.map(i => E.upgradeCost(i.lv, G)));
   if (placed.length && G.gold >= cheapest * 2) return { t: 'お金が貯まった。↑で強化しよう（日は進まない）', go: 'upgrade' };
@@ -5070,21 +5113,6 @@ function sortItems(list) {
   return list.filter(it => k === 'all' || it.kind === k).sort((a, b) =>
     so === 'lv' ? b.lv - a.lv || itemDef(b).rank - itemDef(a).rank : so === 'new' ? b.id - a.id : itemDef(b).rank - itemDef(a).rank || b.lv - a.lv || itemPower(b) - itemPower(a));
 }
-// 予告の冒険者と戦わせて勝率を出す（伏せられているときは人数と強さだけで仮の冒険者）
-function predict() {
-  const fc = G.forecast, key = JSON.stringify([G.rooms, G.items.map(i => [i.id, i.lv, i.trait]), fc.members, revealed()]);
-  if (predict.key === key) return predict.val;
-  const members = revealed() ? fc.members : E.guessParty(G);
-  const copy = JSON.parse(JSON.stringify(G));
-  predict.val = E.simulate(copy, members, 160, 21, revealed() ? (fc.traits || []) : []); predict.key = key;
-  return predict.val;
-}
-function predictHTML() {
-  const r = predict(), pct = Math.round(r.win * 100), col = pct >= 80 ? 'var(--lime)' : pct >= 50 ? 'var(--gold)' : 'var(--red)';
-  return `<div class="pred"><div class="pred-l"><small>模擬戦で予想した勝率${revealed() ? '' : '（職業はまだ不明なので仮の編成）'}</small>
-    <b class="num" style="color:${col}">${pct}%</b></div><div class="pred-bar"><i style="width:${pct}%;background:${col}"></i></div>
-    <span class="sub">平均 ${r.kills.toFixed(1)} / ${G.forecast.n}人を倒す・与えるダメージ ${Math.round(r.dmg * 100)}%</span></div>`;
-}
 // 置ける部屋がある手持ち
 function placeable() {
   const inv = E.inventory(G);
@@ -5352,8 +5380,7 @@ function forecastSheet() {
     <p class="sub">${fc.n}人組・強さ <span class="stars">${'★'.repeat(fc.stars)}</span>。10日目にやってくる。突破されたらゲームオーバー。</p>
     <div class="list">${rows}</div>
     ${traitBlock()}
-    <h3>今の配置での予想</h3>${predictHTML()}
-    <button class="pb green wide" data-a="autoPlaceF"><span>おまかせ配置で勝率を上げる</span></button>
+    <button class="pb green wide" data-a="autoPlaceF"><span>おまかせ配置にする</span></button>
     <button class="pb wide" data-a="close">閉じる</button>`;
 }
 // 本番の冒険者の性質
@@ -5369,7 +5396,6 @@ function bossCheckSheet() {
   return `<h2>迎え撃つ前に確認</h2>
     ${pl.length ? `<div class="note">手持ちに<b class="lv">${pl.length}つ</b>、置ける罠・モンスターが残っている。</div>` : ''}
     ${emptyR.length ? `<div class="note">${emptyR.map(roomName).join('・')}が空っぽ。</div>` : ''}
-    ${predictHTML()}
     <button class="pb green wide" data-a="autoBoss"><span>おまかせ配置してから迎え撃つ</span></button>
     <button class="pb red wide" data-a="bossGo"><span>このまま迎え撃つ</span></button>
     <button class="pb wide" data-a="close">配置を見直す</button>`;
@@ -6181,7 +6207,7 @@ function helpSheet() {
       <li><span class="lv">編成</span>（右上の袋）：部屋一覧・手持ちから直接置く・売る・<span class="lv">おまかせ配置</span>。</li>
       <li>部屋の画面の◀▶でほかの部屋へ。いっぱいの部屋でも「入替」で交換できる。</li>
       <li>強化の「まとめて強化」で、配置中のものを安い順に一気に強化。</li>
-      <li>予告欄をタップすると、模擬戦で予想した<span class="lv">本番の勝率</span>がわかる。</li>
+      <li>予告欄をタップすると、本番の冒険者の<span class="lv">職業と性質</span>（7日目から）と、その対策がわかる。</li>
       <li>戦闘中は ❚❚ で一時停止。結果画面で戦闘の記録を読み返せる。</li>
     </ul>
     <details class="fold"><summary>キーボード操作（パソコン）</summary>
@@ -6252,7 +6278,7 @@ function dungeonScene() {
       for (const k in SPR16) { makeTex(sc, k, SPR16[k], null, SP_PAL); makeTex(sc, k + 'w', SPR16[k], '#f4f4f4', SP_PAL); }
       if (sc.textures.exists('world')) sc.textures.remove('world');
       const n = G.rooms.length;
-      const H = drawWorld(sc, n, G.rooms.map(r => r.type || 'basic').concat([null]), Math.ceil(sc.scale.height / PX), G.day >= 10 ? 'boss' : G.day >= 7 ? 'warn' : 'calm');
+      const H = drawWorld(sc, n, G.rooms.map(r => r.type || 'basic').concat([null]), Math.ceil(sc.scale.height / PX), G.day);
       bt.worldH = H;
       sc.add.image(0, 0, 'world').setOrigin(0, 0);
       bt.nRooms = n;
@@ -6929,7 +6955,7 @@ function nextDay() {
   save();
   closeSheet();
   render();
-  if ((G.day === 7 || G.day === 10) && bt && bt.mode === 'home') { homeDirty = false; restartScene(); } // 空の色が変わる日（商人は場面を作るときに出す）
+  if (bt && bt.mode === 'home') { homeDirty = false; restartScene(); } // 毎日、空の色（朝→夜）が変わる（商人は場面を作るときに出す）
   else syncMerchant();
   dayBanner(G.day >= 10 ? '本番の日' : `${G.day}日目`);
   SFX.play('day');
@@ -7341,7 +7367,7 @@ const TUT_STEPS = [
   { id: 'upClose', target: () => $('#sheet-root .pb.wide[data-a=close]'), skip: () => sheetFn !== upgradeSheet, done: () => !sheetFn, face: 'happy', text: '強くなりました！ 強化は<span class="lv">日が進まない</span>ので、お金があるときにいつでもどうぞ。置いた子は戦うたびに経験値でも育ちます。閉じましょう。' },
   { id: 'bag', target: () => $('[data-a=bag]'), wait: 'tap', text: '袋は<span class="lv">編成</span>。部屋の一覧や、<span class="lv">おまかせ配置</span>が使えます。' },
   { id: 'zukan', target: () => $('[data-a=menu]'), face: 'happy', wait: 'tap', text: '≡の<span class="lv">メニュー</span>には<span class="lv">モンスター図鑑</span>と<span class="lv">罠図鑑</span>。手に入れたものが記録されて、1つの場所をコンプリートするとD・POINTのごほうびがもらえます。' },
-  { id: 'fc2', target: () => $('#info .fc'), face: 'worried', wait: 'tap', text: '7日目に本番の冒険者の正体がわかります。予告欄をタップすると、今の配置での<span class="lv">勝率の予想</span>も見られます。' },
+  { id: 'fc2', target: () => $('#info .fc'), face: 'worried', wait: 'tap', text: '7日目に本番の冒険者の正体がわかります。予告欄をタップすると、<span class="lv">職業と性質</span>、その対策が見られます。' },
   { id: 'goals', target: () => $('#goal'), skip: () => !$('#goal'), face: 'happy', wait: 'tap', text: 'これから何をすればいいかは、左上の<span class="lv">目標</span>にまとめておきました。達成すると<span class="lv">ごほうびのお金</span>！ タップすると、やり方も案内しますよ。' },
   { id: 'end', target: () => null, face: 'happy', wait: 'tap', text: '本番に勝つとごほうび、<span class="lv">30日ごと</span>には<span class="lv">部屋カード</span>でダンジョンを広げられます。目標は100日目の<span class="lv">勇者パーティー</span>の撃退！ 困ったらメニューの「遊び方」を見てくださいね。' },
 ];
@@ -7446,10 +7472,10 @@ const GOALS = [
     target: () => $('[data-a=upgrade]'), text: '右上の<span class="lv">↑ 強化</span>でお金を使ってLvを上げます。日は進みません。よく働く子から上げるのがおすすめ。' },
   { ch: 1, id: 'raid', name: '襲来で冒険者を3回撃退する', gold: 40, prog: () => [G.raidWon || 0, 3],
     target: () => $('[data-a=raid]'), text: '<span class="lv">襲来</span>で冒険者を呼んで撃退すると、お金と経験値。4割で転移石も落とします。負けても本番でなければゲームオーバーにはなりません。' },
-  { ch: 1, id: 'scout', name: '7日目に本番の正体と勝率を確かめる', gold: 20, prog: () => [gf('fc') ? 1 : 0, 1],
-    target: () => $('#info .fc'), text: () => `<span class="lv">${revealDay()}日目</span>になると本番の冒険者の正体がわかります。そうしたら<span class="lv">予告欄</span>をタップ。職業と性質への対策、今の配置での<span class="lv">勝率の予想</span>が見られます。` },
+  { ch: 1, id: 'scout', name: '7日目に本番の正体を確かめる', gold: 20, prog: () => [gf('fc') ? 1 : 0, 1],
+    target: () => $('#info .fc'), text: () => `<span class="lv">${revealDay()}日目</span>になると本番の冒険者の正体がわかります。そうしたら<span class="lv">予告欄</span>をタップ。<span class="lv">職業と性質</span>と、その対策が見られます。` },
   { ch: 1, id: 'boss', name: '10日目の本番を撃退する', gold: 50, prog: () => [G.bossesBeaten, 1],
-    target: () => $('#info .fc'), text: '10日目に本番がやってきます。勝率の予想が低いときは、強化・配置の見直し・おまかせ配置で備えましょう。宝玉まで行かれたらゲームオーバーです！' },
+    target: () => $('#info .fc'), text: '10日目に本番がやってきます。強化・配置の見直し・おまかせ配置で備えましょう。宝玉まで行かれたらゲームオーバーです！' },
   { ch: 2, id: 'combo', name: '戦闘で「コンボ！」を出す', gold: 40, prog: () => [gf('combo') ? 1 : 0, 1],
     target: () => $('[data-a=bag]'), text: '説明の<span class="lv">得意：</span>に書かれた相手と組むと「コンボ！」。たとえば毒にする罠のあとに、毒の相手に強い役。冒険者は入口から進むので、<span class="lv">かける役を手前</span>、活かす役を奥に置きましょう。' },
   { ch: 2, id: 'auto', name: 'おまかせ配置を使ってみる', gold: 20, prog: () => [gf('auto') ? 1 : 0, 1],
@@ -7538,9 +7564,9 @@ const TIPS = [
   { id: 'cards', sheet: () => expandSheet, when: () => G.cards && G.cards.length, target: () => $('#sheet-root .rcards'), face: 'happy',
     text: '本番の撃退おめでとうございます！ ごほうびの<span class="lv">部屋カード</span>から1枚選んで、<span class="lv">建てる場所</span>を決めると新しい部屋ができます。罠向き・モンスター向き・冒険者の邪魔をする部屋など、作戦に合わせて選んでくださいね。' },
   { id: 'reveal', when: () => G.cycle === 1 && G.day < 10 && revealed() && !gf('fc'), target: () => $('#info .fc'), face: 'surprised', delay: 1200,
-    text: '本番の冒険者の<span class="lv">正体</span>がわかりました！ 予告欄をタップすると、職業と性質への対策、今の配置での<span class="lv">勝率の予想</span>が見られます。' },
+    text: '本番の冒険者の<span class="lv">正体</span>がわかりました！ 予告欄をタップすると、<span class="lv">職業と性質</span>と、その対策が見られます。' },
   { id: 'eve', when: () => G.cycle === 1 && G.day === 9, target: () => $('#info .fc'), face: 'worried', delay: 1200,
-    text: 'いよいよ明日は<span class="lv">本番</span>です。勝率の予想が低ければ、強化・おまかせ配置・探索で備えましょう。手持ちの置き忘れにも気をつけて！' },
+    text: 'いよいよ明日は<span class="lv">本番</span>です。強化・おまかせ配置・探索で、しっかり備えましょう。手持ちの置き忘れにも気をつけて！' },
   { id: 'bossDay', when: () => G.cycle === 1 && G.day >= 10, target: () => $('[data-a=boss]'), face: 'surprised', delay: 1000,
     text: '今日は<span class="lv">本番</span>！ 下のボタンが本番に変わりました。強化や配置の見直しが済んだら、迎え撃ちましょう。宝玉まで行かれたらゲームオーバーです。' },
   { id: 'combo', when: () => G.items.some(it => /仲間/.test(splitDesc(itemDef(it).desc)[1])), target: () => $('[data-a=bag]'), face: 'happy', delay: 1500,

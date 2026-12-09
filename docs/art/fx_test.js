@@ -13,7 +13,7 @@ const fs = require('fs');
   const html = fs.readFileSync('/home/user/An-Impossible-Dungeon/prototype/index.html', 'utf8');
   await ctx.route('http://localhost/', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset="utf-8"><style>body{margin:0}[hidden]{display:none!important}</style><body>' + html + '</body>' }));
   await p.goto('http://localhost/'); await p.waitForTimeout(700);
-  await p.evaluate(() => { const m = loadMeta(); m.tutorial = true; m.runs = 1; m.tips = { noStone: 1, m_mon: 1, m_trap: 1, m_explorer: 1, m_magic: 1, bagFull: 1, cards: 1, zkClaim: 1 }; saveMeta(m); });
+  await p.evaluate(() => { const m = loadMeta(); m.tutorial = true; m.runs = 1; m.tips = { noStone: 1, m_mon: 1, m_trap: 1, m_explorer: 1, m_magic: 1, bagFull: 1, cards: 1, zkClaim: 1, bossDay: 1, eve: 1, reveal: 1, boons: 1 }; saveMeta(m); });
   await p.click('[data-a=tNew]'); await p.waitForTimeout(400);
   const talkAll = async () => { let n = 0; while (await p.$('[data-a=talkNext]') && n < 40) { await p.click('[data-a=talkNext]'); n++; await p.waitForTimeout(50); } };
   await talkAll(); await p.waitForTimeout(1500);

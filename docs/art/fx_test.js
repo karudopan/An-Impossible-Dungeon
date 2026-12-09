@@ -30,9 +30,9 @@ const fs = require('fs');
   await p.click('#sheet-root .cd >> nth=0'); await p.waitForTimeout(700);
   await p.evaluate(() => { closeSheet(); });
   await p.waitForTimeout(400);
-  await p.evaluate(() => { const it = E.inventory(G)[0]; const ri = G.rooms.findIndex(r => (it.kind === 'mon' ? r.mon == null : r.traps.length < r.trapSlots)); focusRoom(ri); openSheet(roomSheet(ri)); window._pl = { id: it.id, ri }; });
+  await p.evaluate(() => { const it = E.inventory(G)[0]; const ri = Math.max(0, G.rooms.findIndex(r => (it.kind === 'mon' ? r.mon == null : r.traps.length < r.trapSlots))); focusRoom(ri); openSheet(roomSheet(ri)); window._pl = { id: it.id, ri }; });
   await p.waitForTimeout(500);
-  await p.click('#sheet-root [data-a=place] >> nth=0');
+  await p.locator('#sheet-root [data-a=place], #sheet-root [data-a=swap]').first().click(); // 部屋は1つなので、モンスターなら入れ替え
   await p.waitForTimeout(300);
   await p.click('#sheet-root .pb.wide[data-a=close]');
   await p.waitForTimeout(160); await p.screenshot({ path: 'tour/fx_place_a.png' });

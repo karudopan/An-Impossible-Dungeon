@@ -3442,6 +3442,10 @@ async function hitstop(ms) {
 // ---- 演出 ----
 function fx(fn) { if (!bt.skipping) fn(); }
 function shake(power) { fx(() => bt.sc.cameras.main.shake(D(150), power)); }
+// 罠・部屋の仕掛けの揺れとフラッシュは控えめに（強さを抑え、短く）
+const TRAP_SHAKE = 0.35, TRAP_FLASH = 0.3;
+function trapShake(power) { fx(() => bt.sc.cameras.main.shake(D(110), power * TRAP_SHAKE)); }
+function camFlash(ms, r, g, b, alpha = TRAP_FLASH) { fx(() => { const c = bt.sc.cameras.main; c.flashEffect.alpha = alpha; c.flash(ms, r, g, b, true); }); }
 function popNum(x, y, val, color) {
   fx(() => {
     const img = bt.sc.add.image(Math.round(x), Math.round(y), numTex(bt.sc, val, color)).setOrigin(0.5, 1).setDepth(60);
@@ -3510,7 +3514,7 @@ function applySnap(e) {
       sfx('hit');
       popNum(a.spr.x, a.spr.y - 17, String(-d), '4');
       fx(() => sc.tweens.add({ targets: a.spr, x: a.spr.x - bt.dir * 2, duration: D(50), yoyo: true }));
-      if (-d >= 20) shake(0.012);
+      if (-d >= 20) shake(0.005);
       if (hp <= 0) killActor(a);
     } else {
       popNum(a.spr.x, a.spr.y - 17, '+' + d, '5');
@@ -3582,10 +3586,10 @@ async function act(e, i) {
       const targets = (e.hits || []).map(h => bt.actors[h]).filter(Boolean);
       const col = { fire: [239, 125, 87], poison: [56, 183, 100], pit: [26, 28, 44] }[e.fx] || [148, 176, 194];
       sfx(e.fx || 'pit');
-      fx(() => bt.sc.cameras.main.flash(D(140), ...col));
+      camFlash(D(140), ...col);
       targets.forEach(t => puff(t.spr.x, t.spr.y - 5, e.fx === 'poison' ? 'wisp' : 'poof', 3));
       applySnap(e);
-      shake(e.fx === 'pit' ? 0.02 : 0.008);
+      trapShake(e.fx === 'pit' ? 0.02 : 0.008);
       await wait(520);
       break;
     }
@@ -3619,7 +3623,7 @@ async function act(e, i) {
         tr.spr.setTexture(tr.on);
         fx(() => sc.tweens.add({ targets: tr.spr, y: tr.spr.y - 2, duration: D(60), yoyo: true }));
         applySnap(e);
-        shake(0.008);
+        trapShake(0.008);
         await wait(420);
         tr.spr.setTexture(tr.tex);
       } else if (tr.vis === 'rock') {
@@ -3628,7 +3632,7 @@ async function act(e, i) {
         const rock = sc.add.image(tr.spr.x, tr.spr.y, tr.tex).setOrigin(tr.spr.originX, tr.spr.originY).setDepth(40);
         await tw(rock, { x: t.spr.x, y: t.spr.y - 7 }, 280, 'Quad.easeIn');
         applySnap(e);
-        shake(0.02);
+        trapShake(0.02);
         puff(rock.x, rock.y + 4, 'poof', 5);
         await tw(rock, { alpha: 0, y: rock.y + 3 }, 220);
         rock.destroy();
@@ -3644,22 +3648,22 @@ async function act(e, i) {
       } else if (tr.vis === 'blade') {
         await tw(tr.spr, { angle: -50 }, 120, 'Quad.easeOut');
         await tw(tr.spr, { angle: 45 }, 140, 'Quad.easeIn');
-        applySnap(e); shake(0.015);
+        applySnap(e); trapShake(0.015);
         await tw(tr.spr, { angle: 0 }, 260);
       } else if (tr.vis === 'saw') {
         const t = targets[0], ox = tr.spr.x;
         if (!NO_SPIN.includes(tr.type)) fx(() => sc.tweens.add({ targets: tr.spr, angle: 720, duration: D(500) }));
         await tw(tr.spr, { x: t.spr.x }, 180, 'Quad.easeIn');
-        applySnap(e); shake(0.012);
+        applySnap(e); trapShake(0.012);
         await tw(tr.spr, { x: ox }, 260);
         tr.spr.angle = 0;
       } else if (['spikewall', 'barrel', 'tchest', 'glue', 'flower', 'vine', 'acid', 'mirror'].includes(tr.vis)) {
         const T2 = tr.vis;
         if (T2 === 'barrel' || T2 === 'tchest') {
-          fx(() => { const b = sc.add.image(tr.spr.x, tr.spr.y - 6, 'boom').setDepth(46).setScale(0.4); sc.tweens.add({ targets: b, scale: 2, alpha: 0, duration: D(380), onComplete: () => b.destroy() }); sc.cameras.main.flash(D(120), 239, 125, 87); });
-          shake(0.025);
+          fx(() => { const b = sc.add.image(tr.spr.x, tr.spr.y - 6, 'boom').setDepth(46).setScale(0.4); sc.tweens.add({ targets: b, scale: 2, alpha: 0, duration: D(380), onComplete: () => b.destroy() }); camFlash(D(120), 239, 125, 87); });
+          trapShake(0.025);
         } else if (T2 === 'mirror') {
-          fx(() => sc.cameras.main.flash(D(160), 196, 122, 224));
+          camFlash(D(160), 196, 122, 224);
           targets.forEach(t => puff(t.spr.x, t.spr.y - 6, 'wisp', 3));
         } else if (T2 === 'vine') {
           const t = targets[0];
@@ -3680,7 +3684,7 @@ async function act(e, i) {
         fx(() => sc.tweens.add({ targets: tr.spr, x: tr.spr.x + 1, duration: D(40), yoyo: true, repeat: 2 }));
         await tw(t.spr, { y: oy + 6 }, 140, 'Quad.easeIn');
         applySnap(e);
-        shake(0.012);
+        trapShake(0.012);
         await wait(260);
         if (!t.dead) await tw(t.spr, { y: oy }, 160, 'Quad.easeOut'); else t.spr.y = oy;
       } else if (tr.vis === 'poison') {
@@ -3700,7 +3704,7 @@ async function act(e, i) {
         applySnap(e);
         await wait(250);
       } else if (tr.vis === 'ice') {
-        fx(() => sc.cameras.main.flash(D(120), 115, 239, 247));
+        camFlash(D(120), 115, 239, 247);
         targets.forEach(t => puff(t.spr.x, t.spr.y - 8, 'icefx', 4));
         await wait(200);
         applySnap(e);
@@ -3715,10 +3719,10 @@ async function act(e, i) {
           g.beginPath(); g.moveTo(x0, y0);
           for (let i = 1; i <= n; i++) { const k = i / n; g.lineTo(x0 + (x1 - x0) * k + (i < n ? (i % 2 ? 3 : -3) : 0), y0 + (y1 - y0) * k); }
           g.strokePath();
-          sc.cameras.main.flash(D(140), 255, 240, 154);
+          camFlash(D(140), 255, 240, 154);
         });
         applySnap(e);
-        shake(0.02);
+        trapShake(0.02);
         await wait(220);
         g.destroy();
         await wait(150);
@@ -3727,7 +3731,7 @@ async function act(e, i) {
         const flick = sc.time.addEvent({ delay: 80, loop: true, callback: () => flames.forEach(f => f.setTexture(f.texture.key === 'flame' ? 'flame1' : 'flame')) });
         await wait(200);
         applySnap(e);
-        shake(0.012);
+        trapShake(0.012);
         await wait(300);
         flick.remove();
         flames.forEach(f => f.destroy());
@@ -3810,7 +3814,7 @@ async function act(e, i) {
       bt.slow = 0.45;
       if (!bt.skipping) { bt.focus = { x: BW / 2, y: floorY(n) - 16 }; sc.cameras.main.zoomTo(zoomUp(), D(500)); }
       await lineUp(BW / 2 - dirOf(n) * 14);
-      fx(() => { sc.cameras.main.flash(D(260), 177, 62, 83); });
+      camFlash(D(260), 177, 62, 83, 1);
       shake(0.02);
       puff(bt.gem.x, bt.gem.y - 6, 'sparkle', 8);
       fx(() => sc.tweens.add({ targets: bt.gem, alpha: 0.25, duration: D(90), yoyo: true, repeat: 4, onComplete: () => bt && bt.gem.setAlpha(0.35) }));
@@ -3879,7 +3883,7 @@ async function act(e, i) {
     case 'explode': {
       const m = bt.lastMon;
       sfx('boom');
-      if (m) fx(() => { const b = sc.add.image(m.spr.x, m.spr.y - 8, 'boom').setDepth(46).setScale(0.5); sc.tweens.add({ targets: b, scale: 3, alpha: 0, duration: D(450), onComplete: () => b.destroy() }); sc.cameras.main.flash(D(150), 239, 125, 87); });
+      if (m) fx(() => { const b = sc.add.image(m.spr.x, m.spr.y - 8, 'boom').setDepth(46).setScale(0.5); sc.tweens.add({ targets: b, scale: 3, alpha: 0, duration: D(450), onComplete: () => b.destroy() }); camFlash(D(150), 239, 125, 87, 1); });
       shake(0.03);
       await wait(200);
       applySnap(e);

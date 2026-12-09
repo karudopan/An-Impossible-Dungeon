@@ -509,6 +509,28 @@ body { background: radial-gradient(120% 80% at 50% 0%, #20243c 0%, #12131d 70%) 
 .speed { gap: 4px; flex: none; }
 .speed .pb { padding: 5px 6px 7px; font-size: 12px; margin: 2px 1px 6px; }
 
+.hint { pointer-events: auto; cursor: pointer; border: 0; font-family: inherit; padding-right: 22px !important; }
+.hint::after { content: "▶"; position: absolute; right: 7px; top: 50%; margin-top: -7px; font-size: 10px; line-height: 14px; color: var(--gold); }
+.pb.nudge { animation: nudge .5s steps(4) 2; }
+@keyframes nudge { 25% { transform: translateY(-5px); } 75% { transform: translateY(2px); } }
+/* 目標（左上） */
+.goal-pill { position: absolute; left: 8px; top: 8px; z-index: 5; display: flex; align-items: center; gap: 6px; max-width: calc(100% - 16px); padding: 4px 8px 5px 4px; border: 0; font: inherit; cursor: pointer; text-align: left;
+  color: var(--white); background: linear-gradient(180deg, #2d3557, #1d2136); box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px #41a6f6, 0 3px 0 2px var(--rim); }
+.goal-pill:active { transform: translateY(2px); }
+.gp-l { flex: none; display: flex; align-items: center; gap: 4px; padding: 1px 6px; font-size: 11px; color: var(--ink); background: #73eff7; box-shadow: 0 0 0 1px var(--rim); }
+.gp-l b { font-weight: 400; }
+.gp-t { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gp-t i { font-style: normal; color: var(--gold); margin-left: 2px; }
+.goal-pill.got { animation: goalGot .9s ease-out; }
+@keyframes goalGot { 0% { filter: brightness(2.2); transform: scale(1.08); } 100% { filter: none; transform: none; } }
+.goal-row .gr-chk { width: 26px; height: 26px; flex: none; display: grid; place-items: center; font-size: 16px; color: var(--ink); background: #1a1c2c; box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px #3d4870; }
+.goal-row.done .gr-chk { background: var(--lime, #a7f070); }
+.goal-row.done .row-main b { color: var(--silver); }
+.gr-bar { display: block !important; height: 6px; margin: 4px 0 2px; background: #1a1c2c; box-shadow: 0 0 0 1px var(--rim); opacity: 1 !important; }
+.gr-bar i { display: block; height: 100%; background: linear-gradient(90deg, #41a6f6, #73eff7); }
+.goal-row.done .gr-bar i { background: var(--lime, #a7f070); }
+.gr-sub { font-size: 11px !important; }
+.gr-ok { flex: none; font-size: 12px; color: var(--lime, #a7f070); padding: 0 6px; }
 .hint { bottom: 10px; color: var(--white); background: linear-gradient(180deg, #2d3557, #1d2136); box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px var(--gold); padding: 5px 12px 6px 26px; animation: hintBob 2s ease-in-out infinite; }
 .hint::before { content: "!"; position: absolute; left: 7px; top: 50%; width: 13px; height: 13px; margin-top: -7px; background: var(--gold); color: var(--ink); font-size: 11px; line-height: 13px; text-align: center; box-shadow: 0 0 0 1px var(--rim); }
 @keyframes hintBob { 50% { transform: translate(-50%, -2px); } }
@@ -4509,27 +4531,40 @@ function uiURL(name) {
 // ui('close') → 2倍（実ピクセル整数）で表示するアイコン
 const ui = (name, cls = '', k = 2) => { const src = UI_ICONS[name], dpr = window.devicePixelRatio || 1, n = Math.max(1, Math.round(k * dpr)); return `<img class="uic ${cls}" src="${uiURL(name)}" alt="" style="width:${((src[0].length + 2) * n) / dpr}px;height:${((src.length + 2) * n) / dpr}px">`; };
 // ---------- HUD ----------
+// 次にやること：文字と、タップしたときの行き先（go）
 function nextHint() {
   const inv = E.inventory(G);
-  const freeTrap = G.rooms.some(r => r.traps.length < r.trapSlots), freeMon = G.rooms.some(r => r.mon == null && !r.noMon);
-  if (inv.length >= E.bagCap(G)) return `手持ちがいっぱい（${inv.length}/${E.bagCap(G)}）。置くか、編成で売ろう`;
-  if (inv.some(it => (it.kind === 'trap' && freeTrap) || (it.kind === 'mon' && freeMon))) return `手持ちが${inv.length}つある。部屋をタップして配置しよう`;
+  const fits = it => G.rooms.findIndex(r => it.kind === 'trap' ? r.traps.length < r.trapSlots : (r.mon == null && !r.noMon));
+  if (inv.length >= E.bagCap(G)) return { t: `手持ちがいっぱい（${inv.length}/${E.bagCap(G)}）。置くか、編成で売ろう`, go: 'bag' };
+  const fit = inv.map(fits).find(i => i >= 0);
+  if (fit != null) return { t: `手持ちが${inv.length}つある。部屋${fit + 1}に置こう`, go: 'room', i: fit };
   const empty = G.rooms.findIndex(r => !r.traps.length && r.mon == null);
-  if (empty >= 0) return `部屋${empty + 1}が空っぽ。探索で罠や卵を集めよう`;
-  if (G.day >= 10) return '本番の日。配置を確かめてから迎え撃とう';
+  if (empty >= 0) return E.stonesOf(G) > 0 && G.day < 10 ? { t: `部屋${empty + 1}が空っぽ。探索で罠や卵を集めよう`, go: 'explore' } : { t: `部屋${empty + 1}が空っぽ。襲来で転移石を拾おう`, go: 'raid' };
+  if (G.day >= 10) return { t: '本番の日。勝率を確かめてから迎え撃とう', go: 'forecast' };
   const placed = G.items.filter(i => E.roomOf(G, i.id) >= 0);
   const cheapest = Math.min(...placed.map(i => E.upgradeCost(i.lv, G)));
-  if (placed.length && G.gold >= cheapest * 2) return 'お金が貯まった。右上の↑で強化しよう（日は進まない）';
-  if (G.day >= revealDay() && G.day < 10) return '本番の冒険者の職業が判明。予告欄をタップして確かめよう';
-  if (G.cycle === 1 && G.day <= 3) return '襲来で冒険者を倒すと、お金とモンスターの経験値が手に入る';
-  return '';
+  if (placed.length && G.gold >= cheapest * 2) return { t: 'お金が貯まった。↑で強化しよう（日は進まない）', go: 'upgrade' };
+  if (revealed() && G.day < 10 && !gf('fc')) return { t: '本番の冒険者の正体が判明。予告欄で確かめよう', go: 'forecast' };
+  if (G.cycle === 1 && G.day <= 3) return { t: '襲来で冒険者を倒すと、お金と経験値が手に入る', go: 'raid' };
+  return null;
 }
 function renderHint() {
   let h = $('#hint');
-  if (!h) { h = document.createElement('div'); h.id = 'hint'; h.className = 'hint'; $('#stage').appendChild(h); }
-  const text = bt && bt.mode === 'home' ? nextHint() : '';
-  h.textContent = text;
-  h.hidden = !text;
+  if (!h) { h = document.createElement('button'); h.id = 'hint'; h.className = 'hint'; h.dataset.a = 'hintGo'; $('#stage').appendChild(h); }
+  const x = bt && bt.mode === 'home' ? nextHint() : null;
+  h.textContent = x ? x.t : '';
+  h.hidden = !x;
+}
+// ヒントをタップ：その操作の場所へ
+function hintGo() {
+  const x = nextHint();
+  if (!x) return;
+  if (x.go === 'room') { focusRoom(x.i); openSheet(roomSheet(x.i)); return; }
+  if (x.go === 'bag') { flow.bagTab = 'bag'; openSheet(bagSheet); return; }
+  if (x.go === 'upgrade') { openSheet(upgradeSheet); return; }
+  if (x.go === 'forecast') { gflag('fc'); openSheet(forecastSheet); return; }
+  if (x.go === 'explore') { if (E.stonesOf(G) > 0) openSheet(exploreSheet); return; }
+  if (x.go === 'raid') { const b = $('[data-a=raid]'); if (b) { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); } toast('下の「襲来」で冒険者を呼べる'); }
 }
 // お金の表示：増減を数え上げで見せる
 let shownGold = null;
@@ -4572,6 +4607,7 @@ function render() {
   $('#info').innerHTML = battle ? `<div class="win bt-info"><div class="caption" id="caption" aria-live="polite">${esc(bt.caption || '')}</div><div id="pty-box">${partyHTML()}</div></div>` : forecastHTML();
   $('#bottom').innerHTML = battle ? battleBottom() : homeBottom();
   renderHint();
+  renderGoal();
   if (!battle) { animateGold(); recordSeen(); }
   syncBGM();
 }
@@ -4965,6 +5001,7 @@ function placeable() {
 function doAutoPlace() {
   const members = revealed() ? G.forecast.members : E.guessParty(G);
   E.autoPlace(G, members, 60, revealed() ? (G.forecast.traits || []) : []);
+  gflag('auto');
   G.items.forEach(it => { if (E.roomOf(G, it.id) >= 0) it.isNew = false; });
   SFX.play('choose'); buzz(15);
   refreshHome(); renderSheet();
@@ -5171,6 +5208,7 @@ function doRoomMove(i, d) {
   if (to < 0) return -1;
   SFX.play('whoosh'); buzz(10);
   homeFx.push({ t: 'moved', room: to });
+  gflag('move');
   save();
   if (bt && bt.mode === 'home') { homeDirty = false; restartScene(); }
   return to;
@@ -5557,6 +5595,7 @@ function doBuy(i, arg) {
   const r = E.buy(G, i, arg, mergeOn());
   if (!r) { toast(shopToday()[i] && shopToday()[i].kind === 'stone' ? '転移石はもう持てない' : '手持ちがいっぱい。置くか売って空きを作ろう'); return; }
   flow.shopBought = (flow.shopBought || 0) + 1;
+  gflag('shop');
   const w = r.ware, f = wareInfo(w);
   { const b = document.querySelector(`#sheet-root [data-a=buy][data-i="${i}"]`) || document.querySelector('#sheet-root .list'); coinFly($('#hud-gold'), b, 5); }
   setTimeout(() => SFX.play('buy'), 380);
@@ -5912,6 +5951,8 @@ function helpSheet() {
   return `<div class="help" style="display:flex;flex-direction:column;gap:12px">
     <h2>遊び方</h2>
     <p>あなたはダンジョンの主。10日ごとにやってくる<span class="lv">本番の冒険者</span>に、最深部の宝玉までたどり着かれたらゲームオーバー。<span class="lv">100日目の勇者パーティー</span>を撃退すればストーリークリア。その先は<span class="lv">200日目に魔王軍</span>、<span class="lv">300日目に覚醒勇者パーティー</span>がやってくる。節目を越えるたび、お店に新しい地図が並ぶ。</p>
+    <h3>迷ったら</h3>
+    <p>ダンジョンの下に出る<span class="lv">ヒント</span>は、タップするとその操作の画面が開く。はじめての2周は、左上の<span class="lv">目標</span>に次にやることが出る（達成するとごほうびのお金。「やり方」でピコが場所を教える）。チュートリアルはメニューの設定からもう一度見られる。</p>
     <h3>1日に1つ、行動を選ぶ</h3>
     <ul>
       <li><span style="color:var(--orange)">襲来</span>：無名の冒険者を呼ぶ。撃退するとお金が入る。ダンジョンに置いているモンスター全員が経験値を得る（倒した冒険者が多いほど多い。いちばん活躍したモンスターは1.5倍）。冒険者は周が進むほど、また本番の日が近づくほど強く・多くなる（ボタンに今日の強さ）。突破されてもお金がないだけ。</li>
@@ -6733,6 +6774,7 @@ function restart() {
   if (TUT.on) { TUT.on = false; clearInterval(TUT.timer); $('#tut-root').innerHTML = ''; }
   const heirs = m.heir || [];
   G = E.newGame(rng, Object.assign({}, m.lv), heirs);
+  if (!m.goalsDone) G.goalOn = true;
   m.heir = []; saveMeta(m);
   flow = {};
   homeScroll = -1e9;
@@ -6781,7 +6823,10 @@ document.addEventListener('click', ev => {
     case 'help': openSheet(helpSheet); break;
     case 'sfx': SFX.toggle(); renderSheet(); if (SFX.on) SFX.play('coin'); break;
     case 'bag': openSheet(bagSheet); break;
-    case 'forecast': openSheet(forecastSheet); break;
+    case 'goals': openSheet(goalsSheet); break;
+    case 'goalHow': { const g = GOALS.find(x => x.id === el.dataset.id); if (!g) break; closeSheet(); setTimeout(() => startHint({ id: 'g_' + g.id, target: g.target, face: 'normal', text: g.text }), 200); break; }
+    case 'hintGo': hintGo(); break;
+    case 'forecast': if (revealed()) gflag('fc'); openSheet(forecastSheet); break;
     case 'askReset': flow.confirmReset = true; renderSheet(); break;
     case 'restart': closeSheet(); restart(); break;
     case 'place': {
@@ -6849,7 +6894,7 @@ document.addEventListener('click', ev => {
     }
     case 'tutNext': if (TUT.on && TUT.steps[TUT.i] && TUT.steps[TUT.i].wait === 'tap' && performance.now() - TUT.shownAt > 250) nextTut(); break;
     case 'tutSkip': endTutorial(true); break;
-    case 'tutAgain': if (!flow.tutAsk) { flow.tutAsk = true; renderSheet(); break; } flow.tutAsk = false; flow.tutForce = true; { const m = loadMeta(); m.tips = {}; saveMeta(m); } closeSheet(); restart(); break;
+    case 'tutAgain': if (!flow.tutAsk) { flow.tutAsk = true; renderSheet(); break; } flow.tutAsk = false; flow.tutForce = true; { const m = loadMeta(); m.tips = {}; m.goalsDone = false; saveMeta(m); } closeSheet(); restart(); break;
     case 'pkOpen': { const ri = el.dataset.i != null ? +el.dataset.i : null; pkInit(el.dataset.k, ri); if (ri != null) focusRoom(ri); sheetFn = pickerSheet; renderSheet(); { const sh = $('#sheet-root .sheet'); if (sh) sh.scrollTop = 0; } break; }
     case 'pkKind': flow.pk.kind = el.dataset.v; flow.pk.sel = null; flow.pk.place = ''; renderSheet(); break;
     case 'pkStatus': flow.pk.status = el.dataset.v; renderSheet(); break;
@@ -6944,6 +6989,7 @@ document.addEventListener('click', ev => {
     case 'toolsBack': flow.toolsIdx = null; renderSheet(); break;
     case 'shopDone': nextDay(); break;
     case 'up': if (E.upgrade(G, +el.dataset.id)) {
+      G.upN = (G.upN || 0) + 1;
       SFX.play('levelup'); refreshHome(); renderSheet();
       const row = document.querySelector(`#sheet-root .row[data-row="${el.dataset.id}"]`);
       if (row) { row.classList.add('flash'); const t = document.createElement('span'); t.className = 'lvup'; t.textContent = 'LEVEL UP!'; row.appendChild(t); setTimeout(() => t.remove(), 900); }
@@ -6954,6 +7000,8 @@ document.addEventListener('click', ev => {
       const { res, isBoss } = bt;
       const set = E.settle(G, res, isBoss, TUT.on && !TUT.hint && G.cycle === 1 && !isBoss ? () => 0 : rng); // チュートリアルの襲来では必ず転移石を落とす
       flow = { res, set, isBoss };
+      if (!isBoss && !res.breached) G.raidWon = (G.raidWon || 0) + 1;
+      if (res.events && res.events.some(e => e.combo)) gflag('combo');
       if (isBoss && !res.breached) {
         G.bossesBeaten++; G.cards = E.drawCards(rng, 3 + E.metaLv(G, 'planner')); G.cardRerolls = E.metaLv(G, 'reroll');
         if (G.forecast.hero && !G.storyClear) {
@@ -7098,10 +7146,13 @@ const TUT_STEPS = [
   { id: 'shopIn', target: () => $('#sheet-root .mc-talk'), skip: () => sheetFn !== shopSheet, enter: () => tipSeen('m_' + G.merchant.type), wait: 'tap', text: '商人は<span class="lv">4種類</span>。モンスター商人（卵）・罠商人（罠）・探索者（地図・転移石など）・魔具商人（大工道具・秘薬・呪符）。来る商人で品ぞろえが変わります。' },
   { id: 'shopClose', target: () => $('#sheet-root .btns [data-a=close]'), skip: () => sheetFn !== shopSheet, done: () => !sheetFn, text: '品物は1日だけ。地図や転移石は商人でしか買えないので、来た日はお金と相談してくださいね。今日は<span class="lv">「やめる」</span>で閉じましょう。' },
   { id: 'shop', target: () => $('[data-a=shop]'), skip: () => !!(G.merchant && G.merchant.here && G.merchant.key === `${G.cycle}-${G.day}`), wait: 'tap', text: '<span class="lv">商人</span>はたまにしか来ません（毎朝10%）。来るのは4種類のどれか。地図や転移石など、商人でしか買えない品もあります。見逃さないでくださいね。' },
-  { id: 'up', target: () => $('[data-a=upgrade]'), face: 'normal', wait: 'tap', text: '右上の↑は<span class="lv">強化</span>。お金で罠やモンスターのレベルを上げられます。<span class="lv">日は進まない</span>ので、いつでもどうぞ。' },
+  { id: 'up', target: () => $('[data-a=upgrade]'), face: 'normal', enter: () => { closeSheet(); TUT.up0 = G.upN || 0; }, done: () => sheetFn === upgradeSheet, text: '襲来でお金が入りましたね。右上の↑は<span class="lv">強化</span>。お金で罠やモンスターのLvを上げられます。さっそく<span class="lv">↑</span>をタップ！' },
+  { id: 'upDo', target: () => $('#sheet-root [data-a=up]:not([disabled])'), skip: () => sheetFn !== upgradeSheet || !$('#sheet-root [data-a=up]:not([disabled])'), done: () => (G.upN || 0) > (TUT.up0 || 0), text: '右の<span class="lv">Lv2</span>のボタンで強化します。部屋に置いている子が上に並んでいます。' },
+  { id: 'upClose', target: () => $('#sheet-root .pb.wide[data-a=close]'), skip: () => sheetFn !== upgradeSheet, done: () => !sheetFn, face: 'happy', text: '強くなりました！ 強化は<span class="lv">日が進まない</span>ので、お金があるときにいつでもどうぞ。置いた子は戦うたびに経験値でも育ちます。閉じましょう。' },
   { id: 'bag', target: () => $('[data-a=bag]'), wait: 'tap', text: '袋は<span class="lv">編成</span>。部屋の一覧や、<span class="lv">おまかせ配置</span>が使えます。' },
   { id: 'zukan', target: () => $('[data-a=menu]'), face: 'happy', wait: 'tap', text: '≡の<span class="lv">メニュー</span>には<span class="lv">モンスター図鑑</span>と<span class="lv">罠図鑑</span>。手に入れたものが記録されて、1つの場所をコンプリートするとD・POINTのごほうびがもらえます。' },
   { id: 'fc2', target: () => $('#info .fc'), face: 'worried', wait: 'tap', text: '7日目に本番の冒険者の正体がわかります。予告欄をタップすると、今の配置での<span class="lv">勝率の予想</span>も見られます。' },
+  { id: 'goals', target: () => $('#goal'), skip: () => !$('#goal'), face: 'happy', wait: 'tap', text: 'これから何をすればいいかは、左上の<span class="lv">目標</span>にまとめておきました。達成すると<span class="lv">ごほうびのお金</span>！ タップすると、やり方も案内しますよ。' },
   { id: 'end', target: () => null, face: 'happy', wait: 'tap', text: '本番に勝つと<span class="lv">部屋カード</span>でダンジョンを広げられます。目標は100日目の<span class="lv">勇者パーティー</span>の撃退！ 困ったらメニューの「遊び方」を見てくださいね。' },
 ];
 const TUT = { on: false, i: 0, timer: null, shownAt: 0, steps: TUT_STEPS, hint: null };
@@ -7192,6 +7243,84 @@ function tutTick() {
   }
   renderTut();
 }
+// ---------- 目標（はじめての2周だけ。左上に「次にやること」を出し、達成するとお金のごほうび） ----------
+const gflag = k => { if (G) { G.gf = G.gf || {}; if (!G.gf[k]) { G.gf[k] = 1; save(); } } };
+const gf = k => !!(G && G.gf && G.gf[k]);
+const isFull = r => (!r.trapSlots || r.traps.length > 0) && (r.noMon || r.mon != null);
+const GOALS = [
+  { ch: 1, id: 'collect', name: '罠とモンスターを4つ集める', gold: 30, prog: () => [G.items.length, 4],
+    target: () => $('[data-a=explore]'), text: '<span class="lv">探索</span>で1日に1つ持ち帰れます。転移石がないときは襲来で撃退すると拾えることも。来ている商人から買うのも手です。' },
+  { ch: 1, id: 'fill', name: '全部の部屋に罠とモンスターを置く', gold: 30, prog: () => [G.rooms.filter(isFull).length, G.rooms.length],
+    target: () => $('[data-a=bag]'), text: '袋の<span class="lv">編成 → 部屋一覧</span>で空きのある部屋がわかります。部屋をタップして手持ちを置きましょう。<span class="lv">おまかせ配置</span>なら一度に置けます。' },
+  { ch: 1, id: 'up', name: '強化でどれかをLv3にする', gold: 30, prog: () => [Math.max(1, ...G.items.map(i => i.lv)), 3],
+    target: () => $('[data-a=upgrade]'), text: '右上の<span class="lv">↑ 強化</span>でお金を使ってLvを上げます。日は進みません。よく働く子から上げるのがおすすめ。' },
+  { ch: 1, id: 'raid', name: '襲来で冒険者を3回撃退する', gold: 40, prog: () => [G.raidWon || 0, 3],
+    target: () => $('[data-a=raid]'), text: '<span class="lv">襲来</span>で冒険者を呼んで撃退すると、お金と経験値。4割で転移石も落とします。負けても本番でなければゲームオーバーにはなりません。' },
+  { ch: 1, id: 'scout', name: '7日目に本番の正体と勝率を確かめる', gold: 20, prog: () => [gf('fc') ? 1 : 0, 1],
+    target: () => $('#info .fc'), text: () => `<span class="lv">${revealDay()}日目</span>になると本番の冒険者の正体がわかります。そうしたら<span class="lv">予告欄</span>をタップ。職業と性質への対策、今の配置での<span class="lv">勝率の予想</span>が見られます。` },
+  { ch: 1, id: 'boss', name: '10日目の本番を撃退する', gold: 50, prog: () => [G.bossesBeaten, 1],
+    target: () => $('#info .fc'), text: '10日目に本番がやってきます。勝率の予想が低いときは、強化・配置の見直し・おまかせ配置で備えましょう。宝玉まで行かれたらゲームオーバーです！' },
+  { ch: 2, id: 'combo', name: '戦闘で「コンボ！」を出す', gold: 40, prog: () => [gf('combo') ? 1 : 0, 1],
+    target: () => $('[data-a=bag]'), text: '説明の<span class="lv">得意：</span>に書かれた相手と組むと「コンボ！」。たとえば毒にする罠のあとに、毒の相手に強い役。冒険者は入口から進むので、<span class="lv">かける役を手前</span>、活かす役を奥に置きましょう。' },
+  { ch: 2, id: 'auto', name: 'おまかせ配置を使ってみる', gold: 20, prog: () => [gf('auto') ? 1 : 0, 1],
+    target: () => $('[data-a=bag]'), text: '袋の<span class="lv">編成</span>のいちばん上が<span class="lv">おまかせ配置</span>。模擬戦をくり返して、本番に強い並びを探してくれます。' },
+  { ch: 2, id: 'move', name: '部屋の場所を入れ替える', gold: 20, prog: () => [gf('move') ? 1 : 0, 1],
+    target: () => $('[data-a=bag]'), text: '<span class="lv">編成 → 部屋一覧</span>の▲▼で部屋の順番を入れ替えられます。罠やモンスターもいっしょに動きます。コンボの順番を作るのに使いましょう。' },
+  { ch: 2, id: 'shop', name: '商人から買い物をする', gold: 30, prog: () => [gf('shop') ? 1 : 0, 1],
+    target: () => $('[data-a=shop]'), text: '<span class="lv">商人</span>はときどき朝にやってきます。地図・転移石・強い卵や罠など、商人でしか買えない品も。来た日は見逃さないで！' },
+  { ch: 2, id: 'boss2', name: '2回目の本番を撃退する', gold: 60, prog: () => [G.bossesBeaten, 2],
+    target: () => $('#info .fc'), text: '本番の冒険者は周ごとに強くなります。部屋カードで増えた部屋も埋めて、コンボで迎え撃ちましょう。' },
+];
+const goalCh = () => (G && G.goalOn && !G.over ? (G.cycle === 1 ? 1 : G.cycle === 2 ? 2 : 0) : 0);
+const goalList = () => GOALS.filter(g => g.ch === goalCh());
+const goalDone = g => !!(G.goalGot && G.goalGot[g.id]);
+function goalProg(g) { let a = 0, b = 1; try { [a, b] = g.prog(); } catch (e) {} return [Math.min(a, b), b]; }
+function renderGoal() {
+  const stage = $('#stage');
+  let el = $('#goal');
+  const list = goalList(), show = list.length && bt && bt.mode === 'home';
+  if (!show) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('button'); el.id = 'goal'; el.className = 'goal-pill'; el.dataset.a = 'goals'; stage.appendChild(el); }
+  const n = list.filter(goalDone).length, cur = list.find(g => !goalDone(g));
+  const [a, b] = cur ? goalProg(cur) : [1, 1];
+  el.innerHTML = `<span class="gp-l">目標<b class="num">${n}/${list.length}</b></span><span class="gp-t">${cur ? `${cur.name}${b > 1 ? ` <i class="num">${a}/${b}</i>` : ''}` : 'すべて達成！'}</span>`;
+}
+function checkGoals() {
+  if (!G || !G.goalOn) return;
+  if (G.cycle >= 3) { G.goalOn = false; const m = loadMeta(); m.goalsDone = true; saveMeta(m); save(); renderGoal(); return; }
+  if (!bt || bt.mode !== 'home' || G.over) return;
+  G.goalGot = G.goalGot || {};
+  for (const g of goalList()) {
+    if (goalDone(g)) continue;
+    const [a, b] = goalProg(g);
+    if (a < b) continue;
+    G.goalGot[g.id] = 1; G.gold += g.gold; save();
+    render();
+    const el = $('#goal');
+    if (el) { el.classList.remove('got'); void el.offsetWidth; el.classList.add('got'); coinFly(el, $('#hud-gold'), 6); }
+    SFX.play('levelup');
+    const all = goalList().every(goalDone);
+    toast(`目標達成！「${g.name}」 +${g.gold}G${all ? '（この目標はすべて達成！）' : ''}`);
+    if (sheetFn === goalsSheet) renderSheet();
+    return; // 1つずつ見せる
+  }
+  // 進み具合の数字だけ更新
+  const el = $('#goal'), list = goalList(), cur = list.find(g => !goalDone(g));
+  if (el && cur) { const [a, b] = goalProg(cur), i = el.querySelector('.gp-t i'); if (i && i.textContent !== `${a}/${b}`) renderGoal(); }
+}
+function goalsSheet() {
+  const ch = goalCh(), list = goalList(), n = list.filter(goalDone).length;
+  const rows = list.map(g => {
+    const done = goalDone(g), [a, b] = goalProg(g);
+    return `<div class="row goal-row ${done ? 'done' : ''}"><span class="gr-chk">${done ? '✓' : ''}</span>
+      <div class="row-main"><b>${g.name}</b><span class="gr-bar"><i style="width:${Math.round((100 * a) / b)}%"></i></span><span class="gr-sub num">${a}/${b}・ごほうび ${g.gold}G</span></div>
+      ${done ? '<span class="gr-ok">達成</span>' : `<button class="pb gold" data-a="goalHow" data-id="${g.id}">やり方</button>`}</div>`;
+  }).join('');
+  return `<h2>${ico('pico_happy', 'm')}目標 <span class="tag">${ch === 1 ? 'はじめての10日' : '作戦を覚える'}</span></h2>
+    <p class="sub">${ch === 1 ? '10日目の本番を撃退するまでの目安です。' : '2周目は、組み合わせの作戦を覚えましょう。'}達成すると<span class="lv">ごほうびのお金</span>がすぐもらえます（${n}/${list.length}）。「やり方」でピコが場所を教えます。</p>
+    <div class="list">${rows}</div>
+    <button class="pb wide" data-a="close">閉じる</button>`;
+}
 // ---------- ピコのヒント（チュートリアルのあと、新しいものに初めて出会ったときに1回だけ説明する） ----------
 const tipSeen = id => { const m = loadMeta(); m.tips = m.tips || {}; if (!m.tips[id]) { m.tips[id] = 1; saveMeta(m); } };
 const merchantNow = type => !!(G.merchant && G.merchant.here && G.merchant.key === `${G.cycle}-${G.day}` && G.merchant.type === type && G.day < 10);
@@ -7216,12 +7345,22 @@ const TIPS = [
     text: () => `手持ちがいっぱいです（${bagCount()}/${E.bagCap(G)}）。新しい種類は持ち帰れません（同じ種類なら重ねてLvアップ）。右上の袋の<span class="lv">編成</span>で、置くか売って空けましょう。` },
   { id: 'cards', sheet: () => expandSheet, when: () => G.cards && G.cards.length, target: () => $('#sheet-root .rcards'), face: 'happy',
     text: '本番の撃退おめでとうございます！ ごほうびの<span class="lv">部屋カード</span>から1枚選んで、<span class="lv">建てる場所</span>を決めると新しい部屋ができます。罠向き・モンスター向き・冒険者の邪魔をする部屋など、作戦に合わせて選んでくださいね。' },
+  { id: 'reveal', when: () => G.cycle === 1 && G.day < 10 && revealed() && !gf('fc'), target: () => $('#info .fc'), face: 'surprised', delay: 1200,
+    text: '本番の冒険者の<span class="lv">正体</span>がわかりました！ 予告欄をタップすると、職業と性質への対策、今の配置での<span class="lv">勝率の予想</span>が見られます。' },
+  { id: 'eve', when: () => G.cycle === 1 && G.day === 9, target: () => $('#info .fc'), face: 'worried', delay: 1200,
+    text: 'いよいよ明日は<span class="lv">本番</span>です。勝率の予想が低ければ、強化・おまかせ配置・探索で備えましょう。手持ちの置き忘れにも気をつけて！' },
+  { id: 'bossDay', when: () => G.cycle === 1 && G.day >= 10, target: () => $('[data-a=boss]'), face: 'surprised', delay: 1000,
+    text: '今日は<span class="lv">本番</span>！ 下のボタンが本番に変わりました。強化や配置の見直しが済んだら、迎え撃ちましょう。宝玉まで行かれたらゲームオーバーです。' },
+  { id: 'combo', when: () => G.items.some(it => /仲間/.test(splitDesc(itemDef(it).desc)[1])), target: () => $('[data-a=bag]'), face: 'happy', delay: 1500,
+    text: '説明に<span class="lv">得意：</span>と書かれた子が来ました！ 書かれた相手と組むと強くなる<span class="lv">コンボ</span>です。冒険者は入口から順に進むので、毒や凍えなどを<span class="lv">かける役を手前の部屋</span>に、活かす役を奥に置きましょう。' },
+  { id: 'goal2', when: () => goalCh() === 2 && !G.cards, target: () => $('#goal'), face: 'happy', delay: 1500,
+    text: '新しい<span class="lv">目標</span>が届きました！ 2周目は、コンボや部屋の順番など<span class="lv">作戦</span>を覚える目標です。' },
   { id: 'zkClaim', when: () => zkClaimable() > 0, target: () => $('[data-a=menu]'), face: 'happy',
     text: '図鑑の1つの場所を<span class="lv">コンプリート</span>しました！ ≡メニューの図鑑から、ごほうびのD・POINTを受け取ってくださいね。' },
 ];
 const tipArm = {};
 function startHint(tp) {
-  TUT.steps = [{ target: tp.target, face: tp.face, wait: 'tap', text: tp.text }]; TUT.hint = tp.id;
+  TUT.steps = [{ target: tp.target, face: tp.face, wait: 'tap', text: tp.text, enter: tp.enter }]; TUT.hint = tp.id;
   TUT.on = true; TUT.i = 0;
   SFX.play('card');
   enterTutStep();
@@ -7248,7 +7387,7 @@ function checkTips() {
     return;
   }
 }
-setInterval(checkTips, 350);
+setInterval(() => { checkGoals(); checkTips(); }, 350);
 // 選択画面の検索・並べ替え（入力中は一覧だけを描き直す）
 document.addEventListener('input', ev => {
   if (ev.target.id === 'pk-q' && flow.pk) { flow.pk.q = ev.target.value; refreshPkGrid(); }
@@ -7291,6 +7430,8 @@ document.addEventListener('keydown', ev => {
 });
 G = load();
 if (!G) { G = E.newGame(rng); save(); }
+// 目標：もう1回以上遊び終えた人には出さない。初めての人の途中のセーブ（2周目まで）には出す
+{ const m = loadMeta(); if (m.goalsDone == null) { m.goalsDone = !!(m.tutorial && (m.runs || 0) > 0); saveMeta(m); } if (!m.goalsDone && G.goalOn == null && G.cycle <= 2) { G.goalOn = true; save(); } }
 G.items.forEach(it => { if (it.kind === 'mon' && !it.trait) it.trait = E.rollTrait(it.type, rng); });
 goHome();
 showTitle();

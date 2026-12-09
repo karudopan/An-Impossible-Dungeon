@@ -898,6 +898,19 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .ex-foot .pb { flex: none; }
 .ex-foot .sub { flex: 1; font-size: 11px; }
 
+/* 結果画面：経験値の一覧 */
+.xp-note { font-size: 11px; color: var(--silver); margin: -4px 0 6px; }
+.xp-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.xp { position: relative; display: flex; align-items: center; gap: 6px; padding: 4px 6px; min-width: 0; background: #1a1c2c; box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 1px #3d4870; }
+.xp-t { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.xp-t b { font-weight: 400; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xp-t .num { font-size: 13px; color: var(--lime); }
+.xp-up { font-style: normal; color: var(--gold); font-size: 11px; }
+.xp.mvp { grid-column: 1 / -1; background: linear-gradient(90deg, #3a2a14, #1a1c2c 70%); box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px var(--gold); }
+.xp.mvp .xp-t b { font-size: 14px; }
+.xp-mvp { margin-left: auto; font-size: 12px; padding: 1px 8px; color: #2a1a12; background: var(--gold); box-shadow: 0 0 0 2px var(--rim); animation: stamp .4s cubic-bezier(.2, 1.4, .4, 1) .5s both; }
+.raid-n { font-size: 11px; }
+
 /* 見つけたもの：正方形のカード */
 .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-items: start; }
 .cd-cell { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
@@ -1289,7 +1302,7 @@ const Engine = (() => {
     hp: Math.round(MONSTERS[type].hp * (1 + 0.35 * (lv - 1))),
     atk: Math.round(MONSTERS[type].atk * (1 + 0.3 * (lv - 1))),
   });
-  const expNeed = lv => 20 * lv;
+  const expNeed = lv => 200 * lv; // 経験値は10倍の単位（MVPの1.5倍が端数で消えないように）
   // 強化費用（D・POINTの「鍛冶の腕」で安くなる）
   const upgradeCost = (lv, s) => Math.max(1, Math.round(lv * 50 * (1 - 0.03 * ((s && s.meta && s.meta.smith) || 0))));
   const raidReward = cycle => 20 + 10 * cycle;
@@ -1341,13 +1354,22 @@ const Engine = (() => {
       traits,
     };
   }
+  // 襲来の強さ：周が進むほど、また本番の日が近づくほど強く・多くなる
+  function raidSpec(s) {
+    const B = bossSpec(s.cycle), d = Math.max(1, Math.min(9, s.day));
+    const lv = Math.max(1, Math.round(B.lv * (0.45 + 0.035 * (d - 1))));
+    const lo = Math.max(1, B.n - 2), hi = Math.max(lo, Math.min(B.n, B.n - 2 + (d >= 4 ? 1 : 0) + (d >= 7 ? 1 : 0) + (s.cycle >= 4 ? 1 : 0)));
+    return { lv, lo, hi };
+  }
   function makeDailyParty(s, rng) {
-    const base = Math.max(1, Math.round(bossSpec(s.cycle).lv * 0.5));
-    const n = rnd(rng, 1, 3);
+    const { lv, lo, hi } = raidSpec(s);
+    const n = rnd(rng, lo, hi);
     const out = [];
-    for (let i = 0; i < n; i++) out.push({ cls: pick(rng, classPool(s.cycle)), lv: Math.max(1, base + rnd(rng, -1, 1)) });
+    for (let i = 0; i < n; i++) out.push({ cls: pick(rng, classPool(s.cycle)), lv: Math.max(1, lv + rnd(rng, -1, 1)) });
     return out.sort(byOrder);
   }
+  // 襲来の報酬：人数が増えても合計は変わらないよう、倒した割合で決める（全員倒すと 1人あたりの報酬×2）
+  const raidGoldOf = (s, res) => Math.round(raidReward(s.cycle) * 2 * res.defeated / Math.max(1, (res.party || []).length));
 
 
   // ---- 部屋の種類（30種）。本番に勝つと、この山から3枚引いて1枚選ぶ ----
@@ -1361,7 +1383,7 @@ const Engine = (() => {
     lava: { name: '溶岩の床', traps: 2, mon: true, lava: 0.04, desc: 'モンスターと戦う間、毎ターン冒険者全員に最大HPの4%のダメージ', mat: 'lava', deco: 'lava' },
     ice: { name: '凍える間', traps: 2, mon: true, freeze: true, desc: '冒険者の最初の反撃を封じる', mat: 'ice', deco: 'ice' },
     prison: { name: '牢獄', traps: 2, mon: true, jail: true, desc: '先頭の冒険者は牢に閉じ込められ、この部屋で戦えない', mat: 'wall', deco: 'bars' },
-    dojo: { name: '訓練場', traps: 2, mon: true, expx: 2, desc: 'この部屋で戦ったモンスターの経験値2倍', mat: 'sand', deco: 'dummies' },
+    dojo: { name: '訓練場', traps: 2, mon: true, expx: 2, desc: 'この部屋に置いたモンスターの経験値2倍', mat: 'sand', deco: 'dummies' },
     treasury: { name: '黄金の間', traps: 2, mon: true, goldUp: 0.3, desc: 'この部屋があると、戦いに勝ったときの報酬+30%', mat: 'gold', deco: 'vault' },
     swamp: { name: '毒沼の部屋', traps: 2, mon: true, poisonAll: true, desc: '入った冒険者全員を毒にする', mat: 'moss', deco: 'swamp' },
     narrow: { name: '狭い通路', traps: 2, mon: true, oneCounter: true, desc: '冒険者は先頭の1人しか反撃できない', mat: 'wall', deco: 'pillars' },
@@ -1443,7 +1465,7 @@ const Engine = (() => {
     sticky: { name: 'ねばねば', desc: 'この部屋の冒険者を足止め（最初の攻撃+1回）', sticky: true },
     greedy: { name: '金運', desc: '戦いに勝つと、倒した数に応じてお金が増える', greedy: true },
     collector: { name: '宝集め', desc: '参加した戦いの報酬+20%', collector: true },
-    mentor: { name: '師匠', desc: '一緒に戦ったモンスター全員の経験値+20%', mentor: true },
+    mentor: { name: '師匠', desc: 'ダンジョンのモンスター全員の経験値+20%', mentor: true },
   };
   // 元から持っている能力と重なる特性は出さない
   function rollTrait(type, rng) {
@@ -1544,7 +1566,7 @@ const Engine = (() => {
   const metaLv = (s, k) => (s.meta && s.meta[k]) || 0;
   function newGame(rng, meta, heirs) {
     meta = meta || {};
-    const s = { v: 1, cycle: 1, day: 1, gold: 100 + 100 * (meta.gold || 0), nextId: 1, items: [], rooms: [newRoom(), newRoom()], bossesBeaten: 0, meta };
+    const s = { v: 1, xp10: 1, cycle: 1, day: 1, gold: 100 + 100 * (meta.gold || 0), nextId: 1, items: [], rooms: [newRoom(), newRoom()], bossesBeaten: 0, meta };
     for (let i = 0; i < (meta.rooms || 0); i++) s.rooms.push(newRoom());
     if (meta.slots) s.rooms.forEach(r => r.trapSlots++);
     const slime = addItem(s, 'mon', 'slime');
@@ -2058,19 +2080,23 @@ const Engine = (() => {
   }
 
   function settle(s, res, isBoss, rng) {
+    // 経験値：ダンジョンに置いているモンスター全員に入る（倒した冒険者の数で決まる）。一番活躍した（ダメージが多い）モンスターは1.5倍
     const exp = [];
     const ps = res.participants.map(p => getItem(s, p.id)).filter(Boolean);
-    const mentor = ps.some(it => traitOf(it).mentor) ? 1.2 : 1;
-    for (const p of res.participants) {
-      const it = getItem(s, p.id);
-      if (!it) continue;
-      const amt = Math.round((5 + 10 * p.kills) * (p.expx || 1) * (isBoss ? 2 : 1) * (1 + 0.25 * metaLv(s, 'exp')) * mentor * (1 + (traitOf(it).learn || 0)));
+    const placed = s.items.filter(it => it.kind === 'mon' && roomOf(s, it.id) >= 0);
+    const mentor = placed.some(it => traitOf(it).mentor) ? 1.2 : 1;
+    let mvp = null, best = 0;
+    for (const it of placed) { const x = (res.src || {})['i' + it.id]; const v = x ? x.dmg + x.kills * 0.001 : 0; if (v > best) { best = v; mvp = it.id; } }
+    const baseExp = 10 + 5 * res.defeated;
+    for (const it of placed) {
+      const rm = s.rooms[roomOf(s, it.id)], expx = (rm && roomType(rm).expx) || 1;
+      const amt = Math.round(baseExp * expx * (isBoss ? 2 : 1) * (1 + 0.25 * metaLv(s, 'exp')) * mentor * (1 + (traitOf(it).learn || 0)) * (it.id === mvp ? 1.5 : 1));
       const ups = gainExp(it, amt);
-      exp.push({ id: it.id, amt, ups, lv: it.lv });
+      exp.push({ id: it.id, amt, ups, lv: it.lv, mvp: it.id === mvp });
     }
     let gold = 0;
     if (isBoss) { if (!res.breached) gold = Math.round(bossReward(s.cycle) * (1 + 0.1 * metaLv(s, 'bossGold'))); }
-    else if (!res.breached) gold = Math.round(res.defeated * raidReward(s.cycle) * (1 + 0.06 * metaLv(s, 'raidGold')));
+    else if (!res.breached) gold = Math.round(raidGoldOf(s, res) * (1 + 0.06 * metaLv(s, 'raidGold')));
     if (!res.breached) {
       if (s.cycle > STORY_CYCLE) gold = Math.round(gold * (1 + 0.2 * metaLv(s, 'kingGold')));
       if (ps.some(it => traitOf(it).collector)) gold = Math.round(gold * 1.2);
@@ -2200,7 +2226,7 @@ const Engine = (() => {
   return {
     TRAPS, MONSTERS, CLASSES, PARTY_TRAITS, PLACES, SPECIALS: ROOMS,
     bagCap, sameOf, canTake, acquire, MERCHANT_KINDS, stoneCap, stonesOf, useStone, addStones, STONE_DROP, trapDmg, monStats, itemStats, monDef, TRAITS, rollTrait, traitOf, INNATE, expNeed, upgradeCost, raidReward, bossReward,
-    newGame, makeDailyParty, place, unplace, explore, upgrade, battle, settle, analyze,
+    newGame, makeDailyParty, raidSpec, raidGoldOf, place, unplace, explore, upgrade, battle, settle, analyze,
     nextSpecial, expand, startNextCycle, getItem, roomOf, inventory, makeAdv,
     milestone, SPECIES_SKIN, ROOMS, roomType, drawCards, simulate, guessParty, autoPlace, sellValue, sell, isOpen, makeShop, buy, SHOP_SPECIALS, exploreRoll, exploreTake, META, metaLv, totalDays, dpointOf, STORY_CYCLE,
   };
@@ -2229,6 +2255,8 @@ function load() {
       if (s && s.v === 1) {
         // 旧セーブ：special → type
         s.rooms.forEach(r => { if (!r.type) r.type = r.special || 'basic'; delete r.special; r.noMon = !(E.ROOMS[r.type] || E.ROOMS.basic).mon; });
+        // 旧セーブ：経験値の単位を10倍にした
+        if (!s.xp10) { s.items.forEach(it => { it.exp = (it.exp || 0) * 10; }); s.xp10 = 1; }
         return s;
       }
     }
@@ -4203,7 +4231,7 @@ function homeBottom() {
     return `<button class="pb red wide cta pulse" data-a="boss"><span>${G.forecast.name && (G.forecast.hero || G.forecast.maou || G.forecast.ahero) ? `${G.forecast.name}を迎え撃つ` : '本番の冒険者を迎え撃つ'}<br><span style="font-size:12px;opacity:.85">突破されたらゲームオーバー</span></span></button>`;
   }
   return `<div class="acts">
-    <button class="pb red act" data-a="raid">${ico('warrior0')}<b>襲来</b><span>お金と経験値</span></button>
+    ${(() => { const r = E.raidSpec(G); return `<button class="pb red act" data-a="raid">${ico('warrior0')}<b>襲来</b><span class="raid-n">Lv${r.lv}前後・${r.lo === r.hi ? r.lo : `${r.lo}〜${r.hi}`}人</span></button>`; })()}
     ${(() => { const n = E.stonesOf(G), cap = E.stoneCap(G); return `<button class="pb green act ${n ? '' : 'off'}" data-a="explore" ${n ? '' : 'aria-disabled="true"'}>${ico('i_bag')}<b>探索</b><span class="stone-n">${ico('i_stone', 's')}${n ? `転移石 ${n}/${cap}` : '転移石がない'}</span></button>`; })()}
     ${merchantHere()
     ? `<button class="pb gold act merchant-in" data-a="shop">${ico(merchantInfo().spr + '0')}<b class="mc-name">${merchantInfo().name}</b><span>来ている！今日だけ</span></button>`
@@ -5037,6 +5065,8 @@ function resultSheet() {
       <div><small>手に入れたお金</small><b class="num lv"><span data-count="${set.gold}">${set.gold}</span>G</b></div></div>
     ${set.stones ? `<div class="note good stone-got">${ico('i_stone', 'm')}<span>${isBoss ? '本番の報酬で転移石を2つ手に入れた！' : '冒険者が転移石を落としていった！'}${set.stones.lost ? `（${set.stones.lost}つは持ちきれなかった）` : ''}<small>転移石 ${set.stones.now}/${E.stoneCap(G)}</small></span></div>` : ''}
     ${ups.map(u => `<div class="note good">${u}</div>`).join('')}
+    ${set.exp.length ? `<h3>経験値</h3><p class="xp-note">置いているモンスター全員に入る。いちばん活躍したモンスター（MVP）は1.5倍</p>
+    <div class="xp-list">${set.exp.slice().sort((a, b) => b.mvp - a.mvp || b.amt - a.amt).map(e => { const it = E.getItem(G, e.id); return it ? `<div class="xp ${e.mvp ? 'mvp' : ''}">${ico(itemKey(it), 'm')}<span class="xp-t"><b>${esc(itemDef(it).name)}</b><span class="num">+${e.amt}${e.ups ? ` <i class="xp-up">Lv${e.lv}!</i>` : ''}</span></span>${e.mvp ? '<span class="xp-mvp">MVP</span>' : ''}</div>` : ''; }).join('')}</div>` : ''}
     <h3>活躍した罠・モンスター</h3>
     <div class="dmg">${srcs.length ? srcs.map(([key, x]) => {
       const it = E.getItem(G, +key.slice(1));
@@ -5256,7 +5286,7 @@ function helpSheet() {
     <p>あなたはダンジョンの主。10日ごとにやってくる<span class="lv">本番の冒険者</span>に、最深部の宝玉までたどり着かれたらゲームオーバー。<span class="lv">100日目の勇者パーティー</span>を撃退すればストーリークリア。その先は<span class="lv">200日目に魔王軍</span>、<span class="lv">300日目に覚醒勇者パーティー</span>がやってくる。節目を越えるたび、お店に新しい地図が並ぶ。</p>
     <h3>1日に1つ、行動を選ぶ</h3>
     <ul>
-      <li><span style="color:var(--orange)">襲来</span>：無名の冒険者を呼ぶ。撃退するとお金が入り、戦ったモンスターは経験値を得る。突破されても報酬がないだけ。</li>
+      <li><span style="color:var(--orange)">襲来</span>：無名の冒険者を呼ぶ。撃退するとお金が入る。ダンジョンに置いているモンスター全員が経験値を得る（倒した冒険者が多いほど多い。いちばん活躍したモンスターは1.5倍）。冒険者は周が進むほど、また本番の日が近づくほど強く・多くなる（ボタンに今日の強さ）。突破されてもお金がないだけ。</li>
       <li><span style="color:var(--lime)">探索</span>：<span class="lv">転移石</span>を1つ使って行き先へ向かう。3つの候補が見つかり、その中から1つ持ち帰る。転移石は最初3つまで持てる（D・POINTで増やせる）。襲来で冒険者が落とすことがあり（4割）、本番を撃退すると2つ、探索者の商人も売っている。</li>
       <li><span style="color:var(--gold)">商人</span>：毎朝10%の確率でやって来て、その日だけ3つの品が並ぶ。来るのはモンスター商人（卵）・罠商人（罠）・探索者（地図・偵察の手紙・お守り）・魔具商人（大工道具・成長の秘薬・弱体の呪符）のどれか。地上の商人をタップしても店に入れる。罠・卵のほか、新しい探索先の地図などの特別な品も買える。</li>
     </ul>

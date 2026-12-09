@@ -147,16 +147,6 @@ img.ico.dim { opacity: .35; }
 .sheet p { margin: 0; }
 .sub { font-size: 13px; color: var(--silver); }
 .cards { display: flex; flex-direction: column; gap: 10px; margin: 8px 0; }
-.rcard { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 10px 12px 10px 16px; background: var(--dusk); border: 0; position: relative;
-  box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 4px var(--rc), 0 3px 0 var(--ink); }
-.rcard::before { content: ""; position: absolute; left: 4px; top: 4px; bottom: 4px; width: 6px; background: var(--rc); }
-.rcard:active { transform: translateY(2px); }
-.rc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.rc-top b { font-size: 16px; color: var(--rc); }
-.rc-slot { display: flex; align-items: center; gap: 2px; font-size: 12px; white-space: nowrap; }
-.rc-slot .no { color: var(--slate); }
-.rc-desc { font-size: 13px; }
-.rc-where { font-size: 11px; color: var(--silver); }
 .tag { font-size: 12px; padding: 1px 6px; color: var(--cyan); box-shadow: inset 0 0 0 2px var(--teal); }
 .list { display: flex; flex-direction: column; gap: 6px; }
 .row { display: flex; align-items: center; gap: 10px; background: var(--dusk); box-shadow: inset 0 0 0 2px var(--ink); padding: 6px 8px; }
@@ -357,14 +347,6 @@ body { background: radial-gradient(120% 80% at 50% 0%, #20243c 0%, #12131d 70%) 
 @keyframes flipIn { from { transform: perspective(500px) rotateX(70deg) translateY(-10px); opacity: 0; } }
 
 /* カード */
-.rcard { margin: 2px 2px 6px; box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px var(--rc), inset 0 -4px 0 2px rgba(0,0,0,.25), 0 4px 0 2px var(--rim);
-  background: linear-gradient(180deg, #2e3555, #222741); transition: transform .08s; }
-.scrim.enter .rcard { animation: flipIn .5s cubic-bezier(.2, 1.2, .4, 1) both; }
-.scrim.enter .rcard:nth-child(2) { animation-delay: .12s; }
-.scrim.enter .rcard:nth-child(3) { animation-delay: .24s; }
-.rcard:active { transform: translateY(4px); }
-.cards.chosen .rcard { animation: cardOut .3s ease-in forwards; pointer-events: none; }
-.cards.chosen .rcard.sel { animation: cardSel .45s steps(6) forwards; }
 @keyframes cardOut { to { opacity: 0; transform: scale(.92); } }
 @keyframes cardSel { 30% { transform: scale(1.05); filter: brightness(1.5); } 100% { transform: scale(1.02); } }
 
@@ -836,7 +818,6 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .pk-cmd .pb { font-size: 12.5px; }
 /* カード（部屋カード）やチップも少し軽く */
 .chip { color: #b4c0d8; }
-.rcard { box-shadow: 0 0 0 2px #161a2b, inset 0 0 0 2px var(--rc), 0 3px 0 1px #161a2b; }
 .pk-portrait { width: 60px; height: 60px; }
 .pk-port { height: 56px; }
 .pk-count { margin: -6px 2px 0 auto; text-align: right; }
@@ -887,6 +868,35 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 @media (prefers-reduced-motion: reduce) { .coinfly { display: none; } .scrim.enter .cd, .scrim.enter .cd-cell, .scrim.enter .cd-back, .scrim.enter .cd-burst, .scrim.enter .cd-cell > span { animation: none !important; display: none; } .scrim.enter .cd, .scrim.enter .cd-cell { display: revert; } }
 /* 店：買ったときのはんこ */
 .row .bought-stamp { position: absolute; right: 10px; top: 50%; z-index: 3; transform: translateY(-50%) rotate(-12deg); font-size: 18px; color: var(--red); padding: 0 6px; box-shadow: 0 0 0 2px var(--red); background: rgba(26,28,44,.85); animation: stamp .35s cubic-bezier(.2, 1.4, .4, 1) both; pointer-events: none; }
+
+/* 本番のあとの部屋カード：部屋の絵つきのカードを縦に並べる */
+.ex-head { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 4px; }
+.ex-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 2px 8px; color: var(--silver); background: #1a1c2c; box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 1px #3d4870; }
+.ex-chip b { font-weight: 400; color: var(--white); }
+.ex-chip.gold { color: #2a1a12; background: var(--gold); box-shadow: 0 0 0 2px var(--rim); }
+.rcards { display: flex; flex-direction: column; gap: 12px; margin: 8px 2px 10px; }
+.rcard { position: relative; display: block; width: 100%; padding: 0; margin: 0; border: 0; font: inherit; color: var(--white); text-align: left; cursor: pointer; overflow: hidden; background: #1e2238;
+  box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px var(--rc), 0 4px 0 2px var(--rim); transition: transform .08s, filter .08s; }
+.rcard:active { transform: translateY(3px); box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px var(--rc), 0 1px 0 2px var(--rim); }
+@media (hover: hover) { .rcard:hover { filter: brightness(1.12); } .rcard:hover .rc-go { color: var(--white); } }
+.rc-pic { position: relative; display: block; height: 74px; margin: 2px 2px 0; background-color: var(--rc); background-size: cover; background-position: center 70%; image-rendering: pixelated; filter: brightness(1.15); }
+.rc-pic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,12,20,0) 40%, rgba(11,12,20,.92)); }
+.rc-name { position: absolute; left: 8px; bottom: 5px; z-index: 2; display: flex; align-items: center; gap: 6px; font-weight: 400; font-size: 18px; color: var(--white); text-shadow: 0 2px 0 #0b0c14, 2px 0 0 #0b0c14, -1px 0 0 #0b0c14; }
+.rc-name::before { content: ""; width: 5px; height: 16px; background: var(--rc); box-shadow: 0 0 0 1px #0b0c14; }
+.rc-chips { position: absolute; right: 6px; top: 6px; z-index: 2; display: flex; gap: 4px; }
+.rc-chip { display: inline-flex; align-items: center; gap: 2px; font-size: 11px; line-height: 1.4; padding: 1px 6px 1px 3px; color: var(--white); background: rgba(11,12,20,.82); box-shadow: 0 0 0 1px #0b0c14, inset 0 0 0 1px #3d4870; }
+.rc-chip.no { color: var(--slate); padding-left: 6px; }
+.rc-body { display: flex; flex-direction: column; gap: 4px; padding: 7px 12px 10px; }
+.rc-desc { font-size: 13px; line-height: 1.5; }
+.rc-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--silver); }
+.rc-go { color: var(--gold); font-size: 12px; white-space: nowrap; }
+.scrim.enter .rcard { animation: flipIn .5s cubic-bezier(.2, 1.2, .4, 1) both; }
+.scrim.enter .rcard:nth-child(2) { animation-delay: .1s; } .scrim.enter .rcard:nth-child(3) { animation-delay: .2s; } .scrim.enter .rcard:nth-child(4) { animation-delay: .3s; } .scrim.enter .rcard:nth-child(5) { animation-delay: .4s; }
+.rcards.chosen .rcard { animation: cardOut .3s ease-in forwards; pointer-events: none; }
+.rcards.chosen .rcard.sel { animation: cardSel .45s steps(6) forwards; }
+.ex-foot { display: flex; align-items: center; gap: 8px; }
+.ex-foot .pb { flex: none; }
+.ex-foot .sub { flex: 1; font-size: 11px; }
 
 /* 見つけたもの：正方形のカード */
 .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-items: start; }
@@ -3038,9 +3048,9 @@ function roomDeco(kind, r, y0, fy, P) {
     for (const [ox, h] of [[-2, 4], [0, 7], [2, 5]]) for (let y = 0; y < h; y++) { const yy = up ? base - y : base + y, c = y === h - 1 ? '#f4f4f4' : ox < 0 ? '#9b4fc0' : ox > 0 ? '#5d275d' : '#d79cf2'; set(sx + ox, yy, c); set(sx + ox + 1, yy, ox > 0 ? '#5d275d' : '#9b4fc0'); }
   }
 }
-function drawWorld(sc, nRooms, specials, minH = 0, tone = 'calm') {
+function drawWorld(sc, nRooms, specials, minH = 0, tone = 'calm', key = 'world') {
   const H = Math.max(TOP + (nRooms + 1) * PITCH + 8, minH);
-  const t = sc.textures.createCanvas('world', BW, H);
+  const t = sc.textures.createCanvas(key, BW, H);
   const ctx = t.getContext();
   const img = ctx.createImageData(BW, H);
   let seed = 11;
@@ -5037,20 +5047,39 @@ function resultSheet() {
     ${btn}`;
 }
 const ROOM_COL = { wall: '#94b0c2', vault: '#e06c78', fog: '#2c7470', chapel: '#9b4fc0', lava: '#ef7d57', ice: '#73eff7', sand: '#c99256', gold: '#ffcd75', moss: '#38b764', dark: '#c47ae0' };
+// 部屋カードの絵：ダンジョンと同じ描き方で、その種類の部屋を1つ描いて切り出す（種類ごとに1回だけ）
+const ROOM_THUMB = {};
+function roomThumb(type) {
+  if (ROOM_THUMB[type]) return ROOM_THUMB[type];
+  const sc = bt && bt.sc;
+  if (!sc || !sc.textures) return '';
+  try {
+    const key = '_rthumb';
+    if (sc.textures.exists(key)) sc.textures.remove(key);
+    drawWorld(sc, 1, [type, null], 0, 'calm', key);
+    const src = sc.textures.get(key).getSourceImage(), y0 = ceilY(0), h = FLOOR + 4;
+    const c = document.createElement('canvas'); c.width = BW - 12; c.height = h;
+    c.getContext('2d').drawImage(src, 6, y0, BW - 12, h, 0, 0, BW - 12, h);
+    sc.textures.remove(key);
+    return (ROOM_THUMB[type] = c.toDataURL());
+  } catch (e) { return ''; }
+}
 function roomCard(id, i) {
-  const R = E.ROOMS[id], col = ROOM_COL[R.mat] || '#414f86';
-  const slots = `${R.traps ? `${ico('i_spike', 's')}×${R.traps}` : '<span class="no">罠なし</span>'} ${R.mon ? `${ico('m_slime0', 's')}×1` : '<span class="no">モンスターなし</span>'}`;
-  const where = R.at === 'front' ? '入口に作る' : R.at === 'back' ? '最深部の手前に作る' : '最深部の手前に追加';
+  const R = E.ROOMS[id], col = ROOM_COL[R.mat] || '#414f86', pic = roomThumb(id);
+  const chips = `${R.traps ? `<span class="rc-chip">${ico('i_spike', 's')}罠×${R.traps}</span>` : '<span class="rc-chip no">罠なし</span>'}${R.mon ? `<span class="rc-chip">${ico('m_slime0', 's')}モンスター</span>` : '<span class="rc-chip no">モンスターなし</span>'}`;
+  const where = R.at === 'front' ? '入口のすぐ後ろに作る' : '最深部の手前に作る';
   return `<button class="rcard" data-a="exCard" data-i="${i}" style="--rc:${col}">
-    <span class="rc-top"><b>${R.name}</b><span class="rc-slot">${slots}</span></span>
-    <span class="rc-desc">${R.desc}</span><span class="rc-where">${where}</span></button>`;
+    <span class="rc-pic" ${pic ? `style="background-image:url(${pic})"` : ''}><span class="rc-chips">${chips}</span><b class="rc-name">${R.name}</b></span>
+    <span class="rc-body"><span class="rc-desc">${R.desc}</span><span class="rc-foot"><span>${where}</span><span class="rc-go">この部屋を作る ▶</span></span></span></button>`;
 }
 function expandSheet() {
-  const cards = G.cards || [];
-  return `<h2>ダンジョンを拡張する</h2><p class="sub">報酬 <span class="lv num">${flow.set ? flow.set.gold : 0}G</span> を手に入れた。部屋カードの山から${cards.length}枚引いた。1枚選んで部屋を作ろう。</p>
-    <div class="cards">${cards.map(roomCard).join('')}</div>
-    ${G.cardRerolls ? `<button class="pb wide" data-a="cardReroll"><span>引き直す（残り${G.cardRerolls}回）</span></button>` : ''}
-    <p class="sub">部屋の種類は全30種。毎回ランダムに${cards.length}枚が出る。</p>`;
+  const cards = G.cards || [], picks = G.cardPicks == null ? 1 + E.metaLv(G, 'twin') : G.cardPicks, n = G.rooms.length;
+  if (!(bt && bt.sc && bt.sc.textures)) setTimeout(() => { if (sheetFn === expandSheet) renderSheet(); }, 300); // 場面の準備ができたら部屋の絵を入れて描き直す
+  return `<h2>${ico('i_tools', 'm')}ダンジョンを拡張する</h2>
+    <div class="ex-head"><span class="ex-chip">${ico('i_gold', 's')}報酬 <b class="num">${flow.set ? flow.set.gold : 0}G</b></span><span class="ex-chip">部屋 <b class="num">${n} → ${n + 1}</b></span><span class="ex-chip gold">あと${picks}枚選べる</span></div>
+    <p class="sub">部屋カードを1枚選ぶと、その部屋がダンジョンに加わる。</p>
+    <div class="rcards">${cards.map(roomCard).join('')}</div>
+    <div class="ex-foot">${G.cardRerolls ? `<button class="pb" data-a="cardReroll"><span>引き直す（残り${G.cardRerolls}回）</span></button>` : ''}<p class="sub">部屋は全30種。毎回${cards.length}枚がランダムに出る。</p></div>`;
 }
 // 引き継ぐ候補の並び：★が高い順、同じなら強い順
 const heirOrder = (a, b) => itemDef(b).rank - itemDef(a).rank || itemPower(b) - itemPower(a);
@@ -6388,7 +6417,7 @@ const TIPS = [
     text: '<span class="lv">魔具商人</span>が来ました！ 罠の枠を増やす<span class="lv">大工道具</span>、配置中のみんなに経験値の<span class="lv">成長の秘薬</span>、本番の冒険者のHPを15%減らす<span class="lv">弱体の呪符</span>を売っています。' },
   { id: 'bagFull', when: () => E.inventory(G).length >= E.bagCap(G), target: () => $('[data-a=bag]'), face: 'worried',
     text: () => `手持ちがいっぱいです（${E.inventory(G).length}/${E.bagCap(G)}）。新しい種類は持ち帰れません（同じ種類なら重ねてLvアップ）。右上の袋の<span class="lv">編成</span>で、置くか売って空けましょう。` },
-  { id: 'cards', sheet: () => expandSheet, when: () => G.cards && G.cards.length, target: () => $('#sheet-root .cards'), face: 'happy',
+  { id: 'cards', sheet: () => expandSheet, when: () => G.cards && G.cards.length, target: () => $('#sheet-root .rcards'), face: 'happy',
     text: '本番の撃退おめでとうございます！ ごほうびの<span class="lv">部屋カード</span>から1枚選ぶと、ダンジョンの奥に新しい部屋ができます。罠向き・モンスター向き・冒険者の邪魔をする部屋など、作戦に合わせて選んでくださいね。' },
   { id: 'zkClaim', when: () => zkClaimable() > 0, target: () => $('[data-a=menu]'), face: 'happy',
     text: '図鑑の1つの場所を<span class="lv">コンプリート</span>しました！ ≡メニューの図鑑から、ごほうびのD・POINTを受け取ってくださいね。' },

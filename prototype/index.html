@@ -1067,6 +1067,14 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .ev-gains .row.good .row-main span { color: var(--lime); }
 .ev-gains .row.bad .row-main span { color: #ff9db8; }
 @media (prefers-reduced-motion: reduce) { .ev-banner, .ev-sp, .ev-star { animation: none; } }
+
+/* 引き継ぎ：★の数だけ枠・眠り（ch45） */
+.pb.hb { display: flex; flex-direction: column; align-items: center; line-height: 1.15; min-width: 58px; }
+.pb.hb small { font-size: 10px; opacity: .8; }
+.tag.zz { box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px #5a5fa8; background: #22264a; color: #b8c0ff; }
+.zzt { color: #b8c0ff; font-size: 11px; }
+.pk-card.zz { filter: grayscale(.7) brightness(.75); }
+.pk-card.zz::after { content: "Zz"; position: absolute; right: 4px; top: 16px; color: #b8c0ff; font-size: 12px; text-shadow: 0 2px 0 #0b0c14; }
 </style>
 
 <div id="app">
@@ -1388,7 +1396,8 @@ const Engine = (() => {
   function bossSpec(cycle) {
     const table = [null, [2, 5], [3, 8], [3, 11], [3, 14], [4, 18], [4, 22], [4, 26], [5, 30], [5, 35], [5, 42]];
     if (cycle <= 10) return { n: table[cycle][0], lv: table[cycle][1] };
-    return { n: Math.min(6, 5 + Math.floor((cycle - 10) / 3)), lv: 42 + 6 * (cycle - 10) };
+    // 200日目より先は1周ごとに +10（引き継ぎがそろった終盤も手ごたえが残るように）
+    return { n: Math.min(6, 5 + Math.floor((cycle - 10) / 3)), lv: 42 + 6 * (cycle - 10) + 4 * Math.max(0, cycle - 20) };
   }
   const classPool = cycle => (cycle >= 3 ? ['warrior', 'thief', 'mage', 'priest'] : ['warrior', 'thief', 'mage'])
     .concat(Object.keys(CLASSES).filter(k => CLASSES[k].from && !CLASSES[k].boss && cycle >= CLASSES[k].from));
@@ -1583,7 +1592,7 @@ const Engine = (() => {
   // 重ねる相手は「手持ち（置いていない）」の同じ種類だけ。全部配置中なら、新しい1体として手に入る
   const sameOf = (s, kind, type) => s.items.filter(i => i.kind === kind && i.type === type && roomOf(s, i.id) < 0)
     .sort((a, b) => b.lv - a.lv)[0] || null;
-  const canTake = (s, kind, type, merge = true) => !!(merge && sameOf(s, kind, type)) || s.items.filter(i => roomOf(s, i.id) < 0).length < bagCap(s);
+  const canTake = (s, kind, type, merge = true) => !!(merge && sameOf(s, kind, type)) || s.items.filter(i => roomOf(s, i.id) < 0 && !i.sleep).length < bagCap(s);
   function acquire(s, kind, type, rng, merge = true) {
     const same = merge ? sameOf(s, kind, type) : null;
     if (same) { const from = same.lv; same.lv++; same.stack = (same.stack || 1) + 1; return { item: same, merged: true, from }; }
@@ -1623,8 +1632,8 @@ const Engine = (() => {
     abyssLv: { cat: '100日の先へ', name: '深淵の書', max: 10, cost: l => 80 * (l + 1), desc: l => `本番の冒険者のレベル -${2 * l}` },
     kingGold: { cat: '100日の先へ', name: '魔王の財宝', max: 5, cost: l => 60 * (l + 1), desc: l => `100日目より後の戦いの報酬 +${20 * l}%` },
     twin: { cat: '100日の先へ', name: '双子の設計図', max: 1, cost: () => 500, desc: () => '本番に勝つと、部屋カードを2枚選んで部屋を2つ作れる' },
-    heirMon: { cat: '引き継ぎ', name: '継承の書（モンスター）', max: 49, base: true, cost: l => 30 + 10 * l, desc: l => `ゲームオーバー後に引き継げるモンスター：${1 + l}体` },
-    heirTrap: { cat: '引き継ぎ', name: '継承の書（罠）', max: 49, base: true, cost: l => 30 + 10 * l, desc: l => `ゲームオーバー後に引き継げる罠：${1 + l}個` },
+    heirMon: { cat: '引き継ぎ', name: '継承の書（モンスター）', max: 49, base: true, cost: l => 40 + 30 * l, desc: l => `モンスターの引き継ぎ枠：${1 + l}枠（★の数だけ枠を使う）` },
+    heirTrap: { cat: '引き継ぎ', name: '継承の書（罠）', max: 49, base: true, cost: l => 40 + 30 * l, desc: l => `罠の引き継ぎ枠：${1 + l}枠（★の数だけ枠を使う）` },
     heirLv: { cat: '引き継ぎ', name: '継承の鍛錬', max: 20, cost: l => 40 * (l + 1), desc: l => `引き継いだ罠・モンスターが Lv${1 + l} から始まる` },
   };
 
@@ -1636,17 +1645,18 @@ const Engine = (() => {
     if (meta.slots) s.rooms.forEach(r => r.trapSlots++);
     const slime = addItem(s, 'mon', 'slime');
     const spike = addItem(s, 'trap', 'spike');
-    slime.lv = spike.lv = 1 + (meta.train || 0);
+    slime.lv = spike.lv = slime.lv0 = spike.lv0 = 1 + (meta.train || 0);
     s.rooms[0].mon = slime.id;
     s.rooms[0].traps.push(spike.id);
     for (const h of heirs || []) {
       if (!(h.kind === 'trap' ? TRAPS : MONSTERS)[h.type]) continue;
       const dup = s.items.find(i => i.heir && i.kind === h.kind && i.type === h.type);
-      if (dup) { dup.lv++; dup.stack = (dup.stack || 1) + 1; continue; }   // 同じ種類は重ねる
+      if (dup) { dup.lv++; dup.lv0 = dup.lv; dup.stack = (dup.stack || 1) + 1; continue; }   // 同じ種類は重ねる
       const it = addItem(s, h.kind, h.type, rng);
       if (h.trait && TRAITS[h.trait]) it.trait = h.trait;
       it.heir = true;
-      it.lv = 1 + (meta.heirLv || 0);
+      it.lv = it.lv0 = 1 + (meta.heirLv || 0);
+      if (!isOpen(s, placeOf(h.kind, h.type))) it.sleep = true; // まだ行けない土地の子は、その土地が開くまで眠っている
     }
     if (meta.cache) {
       const pool = Object.keys(MONSTERS).filter(k => MONSTERS[k].rank === 2 && PLACES.find(p => p.id === MONSTERS[k].place).tier === 1);
@@ -1664,7 +1674,7 @@ const Engine = (() => {
 
   function place(s, id, ri) {
     const it = getItem(s, id), room = s.rooms[ri];
-    if (!it || !room || roomOf(s, id) >= 0) return false;
+    if (!it || !room || roomOf(s, id) >= 0 || it.sleep) return false;
     if (it.kind === 'trap') {
       if (room.traps.length >= room.trapSlots) return false;
       room.traps.push(id);
@@ -1804,7 +1814,7 @@ const Engine = (() => {
     s.gold -= w.price;
     w.sold = true;
     if (w.kind === 'trap' || w.kind === 'mon') { const r = acquire(s, w.kind, w.type, null, merge); return { ware: w, item: r.item, merged: r.merged, from: r.from }; }
-    if (w.kind === 'map') (s.maps = s.maps || []).push(w.place);
+    if (w.kind === 'map') { (s.maps = s.maps || []).push(w.place); const woke = wakeHeirs(s); if (woke.length) return { ware: w, woke }; }
     if (w.kind === 'letter') s.forecast.revealed = true;
     if (w.kind === 'tools') s.rooms[arg].trapSlots++;
     if (w.kind === 'charm') s.charm = 1;
@@ -1843,7 +1853,7 @@ const Engine = (() => {
     });
     const noDebuff = PT.has('purify'), noSleep = PT.has('awake'), noHold = PT.has('swift');
     const bardOn = () => party.some(a => a.song && a.hp > 0);
-    if (isBoss && s.curse) party.forEach(a => { a.hp = a.maxhp = Math.max(1, Math.round(a.maxhp * 0.85)); });
+    if (isBoss && s.curse) { const cut = s.curse >= 1 ? 0.15 : s.curse; party.forEach(a => { a.hp = a.maxhp = Math.max(1, Math.round(a.maxhp * (1 - cut))); }); }
     if (isBoss && metaLv(s, 'ward')) party.forEach(a => { a.hp = a.maxhp = Math.max(1, Math.round(a.maxhp * (1 - 0.06 * metaLv(s, 'ward')))); });
     const events = [];
     const src = {};
@@ -2217,8 +2227,8 @@ const Engine = (() => {
   // おまかせ配置：強い順に相性のよい部屋へ置き、模擬戦で入れ替えを試して良くなれば採用する
   function autoPlace(s, members, budget = 60, traits = []) {
     for (const r of s.rooms) { r.traps = []; r.mon = null; }
-    const mons = s.items.filter(i => i.kind === 'mon').sort((a, b) => monValue(b) - monValue(a));
-    const traps = s.items.filter(i => i.kind === 'trap').sort((a, b) => trapValue(b) - trapValue(a));
+    const mons = s.items.filter(i => i.kind === 'mon' && !i.sleep).sort((a, b) => monValue(b) - monValue(a));
+    const traps = s.items.filter(i => i.kind === 'trap' && !i.sleep).sort((a, b) => trapValue(b) - trapValue(a));
     const R = r => ROOMS[r.type] || ROOMS.basic;
     const monMul = r => (1 + (R(r).monBuff || 0)) * (1 + (R(r).monAtk || 0) * 0.5) / (1 - (R(r).guardDmg || 0)) * (R(r).revive ? 1.5 : 1) * (1 + (R(r).regen || 0) * 3) * (1 + (R(r).lvUp || 0) * 0.12);
     const trapMul = r => (R(r).trapTwice ? 2 : 1) * (1 + (R(r).trapUp || 0)) * (R(r).undetect || R(r).hoard ? 1.15 : 1) * (1 + (R(r).lvUp || 0) * 0.12);
@@ -2261,7 +2271,8 @@ const Engine = (() => {
     }
   }
   // 手放すときにもらえるお金：★×15G＋強化に使ったお金の半分
-  const sellValue = it => { const rank = (it.kind === 'trap' ? TRAPS : MONSTERS)[it.type].rank; return 15 * rank + Math.round(25 * it.lv * (it.lv - 1) / 2); };
+  // 売値：ランクぶん＋このゲームで上げたLvの強化費の半分（引き継ぎ・鍛錬の書で最初から持っていたLvは含めない）
+  const sellValue = it => { const rank = (it.kind === 'trap' ? TRAPS : MONSTERS)[it.type].rank, b = Math.min(it.lv, it.lv0 || 1); return 15 * rank + Math.round(25 * (it.lv * (it.lv - 1) - b * (b - 1)) / 2); };
   function sell(s, id) {
     const it = getItem(s, id);
     if (!it) return 0;
@@ -2286,13 +2297,21 @@ const Engine = (() => {
     s.curse = 0;
     s.day = 1;
     s.forecast = makeForecast(s.cycle, rng);
+    s.woke = wakeHeirs(s);
+  }
+  // 引き継いだ子のうち、行き先が開いた土地の子が目覚める
+  const placeOf = (kind, type) => PLACES.find(p => p.id === (kind === 'trap' ? TRAPS : MONSTERS)[type].place);
+  function wakeHeirs(s) {
+    const w = [];
+    for (const it of s.items) if (it.sleep && isOpen(s, placeOf(it.kind, it.type))) { delete it.sleep; w.push(it.id); }
+    return w;
   }
 
   return {
     TRAPS, MONSTERS, CLASSES, PARTY_TRAITS, PLACES, SPECIALS: ROOMS,
     bagCap, sameOf, canTake, acquire, MERCHANT_KINDS, stoneCap, stonesOf, useStone, addStones, STONE_DROP, trapDmg, monStats, itemStats, monDef, TRAITS, rollTrait, traitOf, INNATE, expNeed, upgradeCost, raidReward, bossReward,
     newGame, makeDailyParty, raidSpec, raidGoldOf, place, unplace, explore, upgrade, battle, settle, analyze,
-    nextSpecial, expand, startNextCycle, getItem, roomOf, inventory, makeAdv, gainExp,
+    nextSpecial, expand, startNextCycle, getItem, roomOf, inventory, makeAdv, gainExp, wakeHeirs, placeOf,
     milestone, SPECIES_SKIN, ROOMS, roomType, drawCards, simulate, guessParty, autoPlace, sellValue, sell, isOpen, makeShop, buy, SHOP_SPECIALS, exploreRoll, exploreTake, META, metaLv, totalDays, dpointOf, STORY_CYCLE,
   };
 })();
@@ -4265,7 +4284,7 @@ function render() {
 const revealDay = () => (E.metaLv(G, 'oracle') ? 1 : E.metaLv(G, 'scout') ? 4 : 7);
 const revealed = () => G.day >= revealDay() || !!G.forecast.revealed;
 function homeTop() {
-  const inv = E.inventory(G).length;
+  const inv = bagCount();
   return `<div class="day"><div class="dplate"><b class="num">${E.totalDays(G)}</b><small>日目</small></div></div>
     <div class="gold" id="hud-gold">${ico('i_gold', 'm')}<span class="num" id="hud-gnum">${shownGold == null ? G.gold : shownGold}</span><small>G</small></div>
     <button class="pb sq up" data-a="upgrade" aria-label="強化">${ico('i_up', 'm')}</button>
@@ -4370,7 +4389,7 @@ function toast(msg) {
   toast.t = setTimeout(() => { const t = $('#toast-root .toast'); if (t) t.classList.add('out'); }, 2500);
   toast.t2 = setTimeout(() => { $('#toast-root').innerHTML = ''; }, 2720);
 }
-const itemRow = (it, right, stat) => `<div class="row" data-row="${it.id}">${ico(itemKey(it))}<div class="row-main"><b>${stars(itemDef(it).rank)} ${itemDef(it).name} <span class="lv">Lv${it.lv}</span>${traitTag(it)}${it.heir ? ' <span class="tag">引き継ぎ</span>' : ''}${newTag(it)}</b><span>${stat || itemStat(it)}</span></div>${right || ''}</div>`;
+const itemRow = (it, right, stat) => `<div class="row" data-row="${it.id}">${ico(itemKey(it))}<div class="row-main"><b>${stars(itemDef(it).rank)} ${itemDef(it).name} <span class="lv">Lv${it.lv}</span>${traitTag(it)}${it.heir ? ' <span class="tag">引き継ぎ</span>' : ''}${it.sleep ? ' <span class="tag zz">眠り</span>' : ''}${newTag(it)}</b><span>${it.sleep ? `${sleepWhere(it)}が開くと目覚める` : stat || itemStat(it)}</span></div>${it.sleep ? '' : right || ''}</div>`;
 function upgradePreview(it) {
   const up = s => `<span style="color:var(--lime)">${s}</span>`;
   if (it.kind === 'trap') { const pc = E.TRAPS[it.type].percent ? '%' : ''; return `ダメージ ${E.trapDmg(it.type, it.lv)}${pc} → ${up(E.trapDmg(it.type, it.lv + 1) + pc)}`; }
@@ -4673,7 +4692,7 @@ function roomSheet(i) {
     const fits = it => it.kind === 'trap' ? r.trapSlots > 0 : !r.noMon;
     const weakest = () => r.traps.map(id => E.getItem(G, id)).sort((a2, b2) => itemPower(a2) - itemPower(b2))[0];
     // 手持ちのうち、新しいもの・強いものを4つだけ。全部は選択画面で
-    const invAll = E.inventory(G).filter(fits).sort((a2, b2) => (b2.isNew ? 1 : 0) - (a2.isNew ? 1 : 0) || pkPower(b2) - pkPower(a2));
+    const invAll = E.inventory(G).filter(it => fits(it) && !it.sleep).sort((a2, b2) => (b2.isNew ? 1 : 0) - (a2.isNew ? 1 : 0) || pkPower(b2) - pkPower(a2));
     const inv = invAll.slice(0, 4).map(it => {
       const full = it.kind === 'trap' ? r.traps.length >= r.trapSlots : r.mon != null;
       const btn = !full ? `<button class="pb gold" data-a="place" data-id="${it.id}" data-i="${i}">置く</button>`
@@ -4727,7 +4746,7 @@ function pkCard({ it, n }) {
   const pc = (v, m) => Math.max(4, Math.round(v / m * 100));
   const mini = it.kind === 'mon' ? (st => `<i class="h"><b style="width:${pc(st.hp, pkMax.hp)}%"></b></i><i class="a"><b style="width:${pc(st.atk, pkMax.atk)}%"></b></i>`)(E.itemStats(it))
     : `<i class="d"><b style="width:${pc(trapScore(it), pkMax.dmg)}%"></b></i>`;
-  return `<button class="pk-card r${d.rank} ${P.sel === it.id ? 'on' : ''} ${r >= 0 ? 'placed' : ''}" data-a="pkSel" data-id="${it.id}" aria-label="${d.name} Lv${it.lv}">
+  return `<button class="pk-card r${d.rank} ${P.sel === it.id ? 'on' : ''} ${r >= 0 ? 'placed' : ''} ${it.sleep ? 'zz' : ''}" data-a="pkSel" data-id="${it.id}" aria-label="${d.name} Lv${it.lv}">
     <span class="pk-top"><span class="pk-rk">${'★'.repeat(d.rank)}</span><span class="pk-lv num">Lv${it.lv}</span></span>
     <span class="pk-port">${ico(itemKey(it))}</span>
     <span class="pk-name">${d.name}</span>
@@ -4770,7 +4789,8 @@ function pkDetail() {
   const T = it.kind === 'mon' ? E.traitOf(it) : null;
   const cost = E.upgradeCost(it.lv, G);
   let main = '';
-  if (room) {
+  if (it.sleep) main = `<button class="pb wide" disabled><span>眠っている：${sleepWhere(it)}が開くと目覚める</span></button>`;
+  else if (room) {
     const fits = it.kind === 'mon' ? !room.noMon : room.trapSlots > 0;
     if (!fits) main = `<button class="pb wide" disabled><span>この部屋には置けない</span></button>`;
     else if (r === P.room) main = `<button class="pb wide" data-a="pkUnplace"><span>${ui('out')}この部屋から外す</span></button>`;
@@ -4835,8 +4855,8 @@ function pkPlaceTo(id, ri) {
 }
 // 編成：部屋一覧と手持ち
 function bagSheet() {
-  const tab = flow.bagTab || (E.inventory(G).length ? 'bag' : 'rooms');
-  const tabs = `<div class="tabs"><button class="tab ${tab === 'rooms' ? 'on' : ''}" data-a="bagTab" data-v="rooms">部屋一覧</button><button class="tab ${tab === 'bag' ? 'on' : ''}" data-a="bagTab" data-v="bag">手持ち <span class="num ${bagCount() >= E.bagCap(G) ? 'full' : ''}">${E.inventory(G).length}/${E.bagCap(G)}</span></button><button class="tab" data-a="pkOpen" data-k="mon">一覧 <span class="num">${G.items.length}</span></button></div>`;
+  const tab = flow.bagTab || (bagCount() ? 'bag' : 'rooms');
+  const tabs = `<div class="tabs"><button class="tab ${tab === 'rooms' ? 'on' : ''}" data-a="bagTab" data-v="rooms">部屋一覧</button><button class="tab ${tab === 'bag' ? 'on' : ''}" data-a="bagTab" data-v="bag">手持ち <span class="num ${bagCount() >= E.bagCap(G) ? 'full' : ''}">${bagCount()}/${E.bagCap(G)}</span></button><button class="tab" data-a="pkOpen" data-k="mon">一覧 <span class="num">${G.items.length}</span></button></div>`;
   const auto = `<button class="pb green wide" data-a="autoPlace"><span>おまかせ配置<br><span style="font-size:11px;opacity:.85">模擬戦で${revealed() ? '本番の冒険者' : '本番と同じ人数・強さの冒険者'}に強い並びを探す</span></span></button>`;
   let body;
   if (tab === 'rooms') {
@@ -4968,7 +4988,9 @@ function exploreResultSheet(place, results, got) {
 }
 // 同じ種類を重ねるか（設定。チュートリアル中は重ねない）
 const mergeOn = () => OPT.merge !== false && !(typeof TUT !== 'undefined' && TUT.on);
-const bagCount = () => E.inventory(G).length;
+const bagCount = () => E.inventory(G).filter(i => !i.sleep).length;
+// 眠っている引き継ぎの子：どこが開けば目覚めるか
+const sleepWhere = it => { const p = E.placeOf(it.kind, it.type); return p.unlock < 99 ? `${p.name}（${p.unlock}周目）` : `${p.name}（地図）`; };
 // 手に入れたときの知らせ
 function gotText(r) {
   const d = itemDef(r.item);
@@ -5026,7 +5048,7 @@ function merchantHere() {
 const merchantInfo = () => MERCH[(G && G.merchant && G.merchant.type) || 'mon'];
 
 // ---- 出来事の日：ときどき朝に小さな出来事が起きる。選ぶのは自由で、日は使わない ----
-const EVENT_RATE = 0.25;
+const EVENT_RATE = 0.2;
 const evUnit = () => E.raidReward(G.cycle) * 2; // 襲来1回ぶんくらいのお金
 const evGold = k => Math.round(evUnit() * k / 5) * 5;
 // 行ける場所に出る種類から1つ（ランク指定）
@@ -5035,11 +5057,15 @@ function evPool(kind, rank) {
   for (const p of E.PLACES) if (E.isOpen(G, p)) for (const [k, t] of p.table) if (k === kind && (kind === 'mon' ? E.MONSTERS : E.TRAPS)[t].rank === rank) out.push(t);
   return out.length ? out[Math.floor(rng() * out.length)] : (kind === 'mon' ? 'slime' : 'spike');
 }
-// 配置中の罠・モンスター全員に「次のLvまでの frac」ぶんの経験値
-function evTrain(frac, monOnly) {
-  let ups = 0, n = 0;
-  for (const it of G.items) if (E.roomOf(G, it.id) >= 0 && (!monOnly || it.kind === 'mon')) { n++; ups += E.gainExp(it, Math.ceil(E.expNeed(it.lv) * frac)); }
-  return { ico: 'i_up', t: n ? `配置中の${monOnly ? 'モンスター' : '罠とモンスター'}${n}つに経験値${ups ? `（Lvアップ ${ups}回）` : ''}` : '配置中の仲間がいなかった…' };
+// 配置中の仲間で経験値を分け合う。合計は「今日の襲来で全員倒したときの経験値」の raids×8 回ぶん（多く置くほど1つあたりは少ない）
+const evPoolExp = raids => Math.round(raids * 8 * (10 + 5 * E.raidSpec(G).hi));
+function evTrain(raids, monOnly) {
+  const list = G.items.filter(it => E.roomOf(G, it.id) >= 0 && (!monOnly || it.kind === 'mon'));
+  if (!list.length) return { ico: 'i_up', t: '配置中の仲間がいなかった…' };
+  const pool = evPoolExp(raids), amt = Math.max(1, Math.round(pool / list.length));
+  let ups = 0;
+  for (const it of list) ups += E.gainExp(it, amt);
+  return { ico: 'i_up', t: `経験値${pool}を、配置中の${monOnly ? 'モンスター' : '罠とモンスター'}${list.length}つで分けた（1つ+${amt}）${ups ? `・Lvアップ ${ups}回` : ''}` };
 }
 const evGetGold = g => { G.gold += g; return { ico: 'i_gold', t: `<span class="num">${g}</span>G 手に入れた` }; };
 const evPay = g => { G.gold -= g; return { ico: 'i_gold', t: `<span class="num">${g}</span>G 支払った`, bad: true }; };
@@ -5056,9 +5082,9 @@ const EVENTS = {
     name: '迷子の見習い冒険者', scene: ['archer0'], bg: 'cave',
     text: '泣きべその見習い冒険者が、ダンジョンの通路で迷っている。「うう…出口はどこ…？」',
     ch: [
-      { l: '出口まで案内してあげる', d: () => `親方からお礼がもらえるかも（約${evGold(0.8)}G）`, f: () => ({ face: 'happy', say: '「ありがとう！ 親方に渡すよう言われてたお金、お礼にあげる！」', gains: [evGetGold(evGold(0.8))] }) },
+      { l: '出口まで案内してあげる', d: () => `親方からお礼がもらえるかも（約${evGold(0.6)}G）`, f: () => ({ face: 'happy', say: '「ありがとう！ 親方に渡すよう言われてたお金、お礼にあげる！」', gains: [evGetGold(evGold(0.6))] }) },
       { l: '話を聞き出す', d: () => (G.forecast.revealed ? 'モンスターたちの練習相手にもなる' : '本番の冒険者のうわさを知っているかも'), f: () => (G.forecast.revealed
-        ? { face: 'normal', say: '本番のことはもう知っていた。かわりにモンスターたちが追いかけっこで鍛えられた。', gains: [evTrain(0.25, true)] }
+        ? { face: 'normal', say: '本番のことはもう知っていた。かわりにモンスターたちが追いかけっこで鍛えられた。', gains: [evTrain(3, true)] }
         : { face: 'surprised', say: '「今度の本番は…ひっく…すごい人たちが来るって…」', gains: [evReveal()] }) },
     ],
   },
@@ -5068,8 +5094,8 @@ const EVENTS = {
     ch: [
       { l: '開けてみる', d: () => '何が出るかはお楽しみ', f: () => {
         const r = rng();
-        if (r < 0.5) return { face: 'happy', say: '金貨がざくざく！ 大当たりです！', gains: [evGetGold(evGold(1.5))] };
-        if (r < 0.8) return { face: 'surprised', say: '宝箱がガブッ！…ミミックでした。でもマスターを気に入ったみたい。', gains: [evItem('mon', 'mimic')] };
+        if (r < 0.45) return { face: 'happy', say: '金貨がざくざく！ 大当たりです！', gains: [evGetGold(evGold(1))] };
+        if (r < 0.65) return { face: 'surprised', say: '宝箱がガブッ！…ミミックでした。でもマスターを気に入ったみたい。', gains: [evItem('mon', 'mimic')] };
         return { face: 'worried', say: '空っぽ…と思ったら、底に転移石がひとつ。', gains: [evStone(1)] };
       } },
       { l: '罠に作り変える', d: () => '「罠の宝箱」（★★）として手持ちに入れる', f: () => ({ face: 'normal', say: '中身は見ないで、そのまま罠にしちゃいましょう！', gains: [evItem('trap', 'tchest')] }) },
@@ -5079,8 +5105,8 @@ const EVENTS = {
     name: '壊れた荷車', scene: ['mm_mon0'], bg: 'surface',
     text: '地上で、旅の商人の荷車の車輪が外れて立ち往生している。',
     ch: [
-      { l: '直してあげる', cost: () => evGold(0.6), d: () => 'お礼に品物を1つもらえる（★★）', f: () => { const kind = rng() < 0.5 ? 'mon' : 'trap'; return { face: 'happy', say: '「助かったよ！ これはお礼だ、持っていきな」', gains: [evPay(evGold(0.6)), evItem(kind, evPool(kind, 2))] }; } },
-      { l: '荷物をこっそりいただく', d: () => '転移石とお金が手に入る。でも商人の間で悪いうわさが…', f: () => { G.noMerch = G.cycle; return { face: 'worried', say: 'うう…悪いうわさが広まって、この本番までは商人が来なくなりました…', gains: [evStone(2), evGetGold(evGold(0.5)), { ico: 'i_shop', t: 'この本番まで商人が来ない', bad: true }] }; } },
+      { l: '直してあげる', cost: () => evGold(2), d: () => 'お礼に品物を1つもらえる（★★）', f: () => { const kind = rng() < 0.5 ? 'mon' : 'trap'; return { face: 'happy', say: '「助かったよ！ これはお礼だ、持っていきな」', gains: [evPay(evGold(2)), evItem(kind, evPool(kind, 2))] }; } },
+      { l: '荷物をこっそりいただく', d: () => '転移石とお金が手に入る。でも商人の間で悪いうわさが…', f: () => { G.noMerch = G.cycle; return { face: 'worried', say: 'うう…悪いうわさが広まって、この本番までは商人が来なくなりました…', gains: [evStone(1), evGetGold(evGold(0.5)), { ico: 'i_shop', t: 'この本番まで商人が来ない', bad: true }] }; } },
       { l: '見なかったことにする', d: () => '何も起きない', f: () => ({ face: 'normal', say: '…がんばってくださいね、商人さん。', gains: [] }) },
     ],
   },
@@ -5089,7 +5115,7 @@ const EVENTS = {
     text: '夜空に大きな流れ星！ ピコ「マスター、早くお願いごとを！」',
     ch: [
       { l: '「お金持ちになりたい」', d: () => `約${evGold(1)}G`, f: () => ({ face: 'happy', say: '空からキラキラした金貨が降ってきました！', gains: [evGetGold(evGold(1))] }) },
-      { l: '「みんな強くなって」', d: () => '配置中の罠とモンスターに経験値', f: () => ({ face: 'happy', say: 'ダンジョンのみんなが、星の光を浴びてやる気まんまん！', gains: [evTrain(0.35)] }) },
+      { l: '「みんな強くなって」', d: () => `配置中のみんなで経験値${evPoolExp(4)}を分け合う`, f: () => ({ face: 'happy', say: 'ダンジョンのみんなが、星の光を浴びてやる気まんまん！', gains: [evTrain(4)] }) },
       { l: '「いい出会いがありますように」', d: () => (G.charm ? 'お守りはもうある。転移石がもらえるかも' : '次の探索で候補が4つになる（幸運のお守り）'), f: () => {
         if (G.charm) return { face: 'normal', say: '流れ星のかけらが転移石になりました。', gains: [evStone(1)] };
         G.charm = 1; return { face: 'happy', say: '幸運の予感がします！', gains: [{ ico: 'i_charm', t: '幸運のお守り：次の探索は4つの候補から選べる' }] };
@@ -5101,29 +5127,29 @@ const EVENTS = {
     text: () => `野良の${E.MONSTERS[G.ev.data.type].name}が入口からこちらをのぞいている。住みたいのかな？`,
     ch: [
       { l: '仲間にする', d: () => `${stars(E.MONSTERS[G.ev.data.type].rank)} ${E.MONSTERS[G.ev.data.type].name}が手持ちに入る`, ok: () => E.canTake(G, 'mon', G.ev.data.type, mergeOn()) || '手持ちがいっぱい', f: () => ({ face: 'happy', say: 'よろしくね、新入りさん！', gains: [evItem('mon', G.ev.data.type)] }) },
-      { l: '腕試しの相手にする', d: () => '配置中のモンスターに経験値', f: () => ({ face: 'normal', say: 'いい勝負でした！ 野良モンスターは満足して帰っていきました。', gains: [evTrain(0.3, true)] }) },
+      { l: '腕試しの相手にする', d: () => '配置中のモンスターに経験値', f: () => ({ face: 'normal', say: 'いい勝負でした！ 野良モンスターは満足して帰っていきました。', gains: [evTrain(4, true)] }) },
     ],
   },
   sweets: {
     name: 'ピコのおかし作り', scene: ['pico_happy'], bg: 'room',
     text: 'ピコ「みんなにおかしを焼いてあげたいんです！ でも、うまくできるかな…」',
     ch: [
-      { l: 'いい材料を買ってあげる', cost: () => evGold(0.5), d: () => '必ずおいしく焼ける。配置中のみんなに経験値', f: () => ({ face: 'happy', say: 'ふわふわに焼けました！ みんな大よろこびです！', gains: [evPay(evGold(0.5)), evTrain(0.4)] }) },
+      { l: 'いい材料を買ってあげる', cost: () => evGold(0.5), d: () => `必ずおいしく焼ける。みんなで経験値${evPoolExp(5)}を分け合う`, f: () => ({ face: 'happy', say: 'ふわふわに焼けました！ みんな大よろこびです！', gains: [evPay(evGold(0.5)), evTrain(5)] }) },
       { l: 'そのまま焼いてもらう', d: () => '半々でうまくいく…かも', f: () => (rng() < 0.5
-        ? { face: 'happy', say: 'やった、上手に焼けました！', gains: [evTrain(0.4)] }
-        : { face: 'worried', say: 'こ、こげちゃいました…。でもモンスターたちはバリバリ食べてくれました。', gains: [evTrain(0.1, true)] }) },
+        ? { face: 'happy', say: 'やった、上手に焼けました！', gains: [evTrain(5)] }
+        : { face: 'worried', say: 'こ、こげちゃいました…。でもモンスターたちはバリバリ食べてくれました。', gains: [evTrain(1.5, true)] }) },
     ],
   },
   spy: {
     name: 'ギルドの密偵', scene: ['thief0'], bg: 'cave',
     text: '冒険者ギルドの密偵が、ダンジョンの地図を書き写しているところを捕まえた！',
     ch: [
-      { l: 'うその地図を持たせて帰す', d: () => (G.curse ? '（呪符の効き目はもうある）かわりに身代金を' : '次の本番の冒険者が迷い、最大HP -15%'), f: () => {
-        if (G.curse) return { face: 'normal', say: '本番の冒険者はもう弱っているので、身代金をもらって帰しました。', gains: [evGetGold(evGold(0.8))] };
-        G.curse = 1; return { face: 'happy', say: 'うその地図で、本番の冒険者はへとへとになるはず！', gains: [{ ico: 'i_curse', t: '次の本番の冒険者の最大HP -15%' }] };
+      { l: 'うその地図を持たせて帰す', d: () => (G.curse ? '（呪いの効き目はもうある）かわりに身代金を' : '次の本番の冒険者が道に迷い、最大HP -5%'), f: () => {
+        if (G.curse) return { face: 'normal', say: '本番の冒険者はもう弱っているので、身代金をもらって帰しました。', gains: [evGetGold(evGold(0.6))] };
+        G.curse = 0.05; return { face: 'happy', say: 'うその地図で、本番の冒険者は道に迷って疲れるはず！', gains: [{ ico: 'i_curse', t: '次の本番の冒険者の最大HP -5%' }] };
       } },
       { l: '情報を買い取る', cost: () => evGold(0.4), hide: () => G.forecast.revealed, d: () => '本番の冒険者の正体がわかる', f: () => ({ face: 'surprised', say: '「…今度の本番は、こいつらだ」', gains: [evPay(evGold(0.4)), evReveal()] }) },
-      { l: '身代金を取って帰す', d: () => `約${evGold(0.8)}G`, f: () => ({ face: 'normal', say: 'ギルドからしぶしぶお金が届きました。', gains: [evGetGold(evGold(0.8))] }) },
+      { l: '身代金を取って帰す', d: () => `約${evGold(0.6)}G`, f: () => ({ face: 'normal', say: 'ギルドからしぶしぶお金が届きました。', gains: [evGetGold(evGold(0.6))] }) },
     ],
   },
   bard: {
@@ -5131,7 +5157,7 @@ const EVENTS = {
     text: '吟遊詩人が「絶対にクリア出来ないダンジョン」の歌を作りたいと言っている。',
     ch: [
       { l: 'おひねりをはずむ', cost: () => evGold(0.6), d: () => 'うわさが広まり、ゲームオーバーでもらえるD・POINT +10', f: () => { G.dpExtra = (G.dpExtra || 0) + 10; return { face: 'happy', say: '♪おそろしきダンジョン、帰った者なし～♪ いい歌です！', gains: [evPay(evGold(0.6)), { ico: 'i_letter', t: 'ゲームオーバーでもらえるD・POINT +10' }] }; } },
-      { l: '歌だけ聞く', d: () => 'モンスターたちが元気になる', f: () => ({ face: 'normal', say: 'いい歌でした。モンスターたちも聞きほれています。', gains: [evTrain(0.15, true)] }) },
+      { l: '歌だけ聞く', d: () => 'モンスターたちが元気になる', f: () => ({ face: 'normal', say: 'いい歌でした。モンスターたちも聞きほれています。', gains: [evTrain(2, true)] }) },
     ],
   },
   spring: {
@@ -5217,7 +5243,7 @@ function doBuy(i, arg) {
   if (r.item && !r.merged) r.item.isNew = true;
   SFX.play(r.item ? (r.merged ? 'levelup' : 'item') : 'coin');
   if (r.item) toast(r.merged ? gotText(r) : `${itemDef(r.item).name}を手に入れた${r.item.kind === 'mon' ? `（特性「${E.traitOf(r.item).name}」）` : ''}。部屋をタップして配置しよう`);
-  else if (w.kind === 'map') toast(`${f.name}を手に入れた。探索先に加わった！`);
+  else if (w.kind === 'map') toast(`${f.name}を手に入れた。探索先に加わった！${r.woke ? `眠っていた引き継ぎの子が${r.woke.length}つ目覚めた！` : ''}`);
   else if (w.kind === 'letter') toast('本番の冒険者の正体がわかった！予告欄をタップしよう');
   else if (w.kind === 'tools') toast(`部屋${arg + 1}の罠の枠が1つ増えた`);
   else if (w.kind === 'charm') toast('お守りを手に入れた。次の探索は4つの候補から選べる');
@@ -5345,27 +5371,39 @@ function expandSheet() {
 }
 // 引き継ぐ候補の並び：★が高い順、同じなら強い順
 const heirOrder = (a, b) => itemDef(b).rank - itemDef(a).rank || itemPower(b) - itemPower(a);
+// 引き継ぎ：★の数だけ枠を使う（★★★は3枠）
+const heirRank = h => ((h.kind === 'trap' ? E.TRAPS : E.MONSTERS)[h.type] || { rank: 1 }).rank;
+const heirUsed = (m, kind) => (m.heir || []).filter(h => h.kind === kind).reduce((a, h) => a + heirRank(h), 0);
+const heirKey = kind => (kind === 'trap' ? 'heirTrap' : 'heirMon');
+// 強い順に、枠に入るだけ選ぶ
+function heirAutoPick(m, kind) {
+  m.heir = (m.heir || []).filter(h => h.kind !== kind);
+  let left = heirMax(kind);
+  for (const it of G.items.filter(x => x.kind === kind).sort(heirOrder)) { const c = itemDef(it).rank; if (c <= left) { left -= c; m.heir.push({ id: it.id, kind: it.kind, type: it.type, trait: it.trait || null }); } }
+}
 function heirPanel(m) {
   const chosen = m.heir || [];
   const pickedIds = new Set(chosen.map(h => h.id));
-  const cnt = kind => chosen.filter(h => h.kind === kind).length;
-  const slot = kind => { const k = kind === 'trap' ? 'heirTrap' : 'heirMon', d = E.META[k], lv = m.lv[k] || 0; return { k, d, lv, cost: lv < d.max ? d.cost(lv) : null }; };
+  const slot = kind => { const k = heirKey(kind), d = E.META[k], lv = m.lv[k] || 0; return { k, d, lv, cost: lv < d.max ? d.cost(lv) : null }; };
   const row = it => {
-    const on = pickedIds.has(it.id), full = !on && cnt(it.kind) >= heirMax(it.kind), sl = slot(it.kind);
-    const btn = on ? `<button class="pb gold" data-a="heir" data-id="${it.id}">選択中</button>`
-      : !full ? `<button class="pb" data-a="heir" data-id="${it.id}">選ぶ</button>`
-        : sl.cost != null && m.dp >= sl.cost ? `<button class="pb up-pick" data-a="heirUpPick" data-id="${it.id}"><small>枠+1して選ぶ</small><span class="num">${sl.cost}DP</span></button>`
-          : `<button class="pb" disabled><small>枠が</small>いっぱい</button>`;
-    return `<div class="row ${on ? 'picked' : ''}" data-hid="${it.id}">${ico(itemKey(it))}<div class="row-main"><b>${stars(itemDef(it).rank)} ${itemDef(it).name}${traitTag(it)}</b><span>${it.kind === 'mon' ? `特性「${E.traitOf(it).name}」：${E.traitOf(it).desc}` : itemDef(it).desc}</span></div>${btn}</div>`;
+    const on = pickedIds.has(it.id), rk = itemDef(it).rank, need = heirUsed(m, it.kind) + rk - heirMax(it.kind), sl = slot(it.kind);
+    const zz = !E.isOpen({ cycle: 1, maps: [] }, E.placeOf(it.kind, it.type));
+    let btn;
+    if (on) btn = `<button class="pb gold" data-a="heir" data-id="${it.id}">選択中</button>`;
+    else if (need <= 0) btn = `<button class="pb hb" data-a="heir" data-id="${it.id}">選ぶ<small>${rk}枠</small></button>`;
+    else if (sl.lv + need <= sl.d.max && metaAfford(m, sl.k, need).n >= need) btn = `<button class="pb up-pick" data-a="heirUpPick" data-id="${it.id}"><small>枠+${need}して選ぶ</small><span class="num">${metaCostN(m, sl.k, need)}DP</span></button>`;
+    else btn = `<button class="pb hb" disabled>枠が<small>あと${need}</small></button>`;
+    return `<div class="row ${on ? 'picked' : ''}" data-hid="${it.id}">${ico(itemKey(it))}<div class="row-main"><b>${stars(rk)} ${itemDef(it).name}${traitTag(it)}${zz ? ' <span class="tag zz">眠る</span>' : ''}</b><span>${it.kind === 'mon' ? `特性「${E.traitOf(it).name}」：${E.traitOf(it).desc}` : itemDef(it).desc}${zz ? `<br><span class="zzt">次のゲームでは${sleepWhere(it)}が開くまで眠っている</span>` : ''}</span></div>${btn}</div>`;
   };
-  const block = (kind, label, unit) => {
-    const list = G.items.filter(it => it.kind === kind).sort(heirOrder), n = heirMax(kind), sl = slot(kind);
+  const block = (kind, label) => {
+    const list = G.items.filter(it => it.kind === kind).sort(heirOrder), n = heirMax(kind), sl = slot(kind), used = heirUsed(m, kind);
     if (!list.length) return '';
-    const short = Math.min(Math.max(0, list.length - n), sl.d.max - sl.lv), all = metaCostN(m, sl.k, short), canN = metaAfford(m, sl.k, short).n;
+    const allNeed = list.reduce((a, it) => a + itemDef(it).rank, 0);
+    const short = Math.min(Math.max(0, allNeed - n), sl.d.max - sl.lv), all = metaCostN(m, sl.k, short), canN = metaAfford(m, sl.k, short).n;
     const ask = flow.metaAsk === 'heirAll' + kind;
-    return `<div class="heir-block" data-mk="${sl.k}"><div class="heir-head"><b>${label} <span class="num ${cnt(kind) >= n ? 'lv' : ''}">${cnt(kind)}/${n}${unit}</span></b>
+    return `<div class="heir-block" data-mk="${sl.k}"><div class="heir-head"><b>${label} <span class="num ${used >= n ? 'lv' : ''}">${used}/${n}枠</span></b>
       <span class="heir-btns"><button class="chip" data-a="heirAuto" data-k="${kind}">強い順に選ぶ</button><button class="chip" data-a="heirClear" data-k="${kind}">解除</button></span></div>
-      <div class="heir-up">${sl.cost == null ? `<span class="sub">枠は最大（${n}${unit}）</span>`
+      <div class="heir-up">${sl.cost == null ? `<span class="sub">枠は最大（${n}枠）</span>`
         : `<button class="pb gold slim" data-a="heirUp" data-k="${kind}" ${m.dp < sl.cost ? 'disabled' : ''}>枠 +1<span class="num">${sl.cost}DP</span></button>
         <span class="sub">${short ? `あと<b class="lv">${short}枠</b>で全部引き継げる（合計${all}DP）` : `いまの${label}は全部選べる`}</span>
         ${short >= 2 && canN >= 2 ? `<button class="chip ${ask ? 'warn' : ''}" data-a="heirUpAll" data-k="${kind}">${ask ? `もう一度で +${canN}枠（${metaCostN(m, sl.k, canN)}DP）` : `${canN === short ? '全部選べるまで' : `買えるだけ +${canN}枠`}増やす`}</button>` : ''}`}</div>
@@ -5374,10 +5412,10 @@ function heirPanel(m) {
   const lvH = m.lv.heirLv || 0, dH = E.META.heirLv, cH = lvH < dH.max ? dH.cost(lvH) : null;
   return `<h3>次のゲームに引き継ぐ</h3>
     <div class="dp-stick"><span>所持D・POINT</span><b class="num" data-dp>${m.dp}</b><span class="sub">ここで枠を増やしてから選べる</span></div>
-    <p class="sub">特性とランクはそのまま。枠（継承の書）と始まりのLv（継承の鍛錬）は、ここで直接D・POINTを使って増やせる。</p>
+    <p class="sub">★の数だけ枠を使う（★は1枠、★★★は3枠）。特性とランクはそのまま。まだ行けない土地の子は、その土地が開くまで<span class="lv">眠っている</span>（置けない）。</p>
     <div class="heir-lv" data-mk="heirLv">引き継いだ罠・モンスターは <b class="lv">Lv${1 + lvH}</b> から
       ${cH == null ? '<span class="sub">（最大）</span>' : `<button class="chip" data-a="heirLvUp" ${m.dp < cH ? 'disabled' : ''}>Lv+1（${cH}DP）</button>`}</div>
-    ${block('mon', 'モンスター', '体')}${block('trap', '罠', '個')}`;
+    ${block('mon', 'モンスター')}${block('trap', '罠')}`;
 }
 function gameOverSheet() {
   const dp = awardDP(), m = loadMeta(), days = E.totalDays(G);
@@ -5536,6 +5574,7 @@ function helpSheet() {
       <li><span style="color:var(--lime)">探索</span>：<span class="lv">転移石</span>を1つ使って行き先へ向かう。3つの候補が見つかり、その中から1つ持ち帰る。転移石は最初3つまで持てる（D・POINTで増やせる）。襲来で冒険者が落とすことがあり（4割）、本番を撃退すると2つ、探索者の商人も売っている。</li>
       <li><span style="color:var(--gold)">商人</span>：毎朝10%の確率でやって来て、その日だけ3つの品が並ぶ。来るのはモンスター商人（卵）・罠商人（罠）・探索者（地図・偵察の手紙・お守り）・魔具商人（大工道具・成長の秘薬・弱体の呪符）のどれか。地上の商人をタップしても店に入れる。罠・卵のほか、新しい探索先の地図などの特別な品も買える。</li>
       <li><span style="color:var(--gold)">今日の出来事</span>：2〜9日目の朝、ときどき（約25%）小さな出来事が起きる。上のピンクの帯から選択肢を選ぶ。日は使わない。迷子・宝箱・流れ星・密偵など9種類（同じ周に同じ出来事は1回まで）。</li>
+      <li><span style="color:var(--gold)">引き継ぎ</span>：ゲームオーバー後、罠とモンスターを次のゲームへ連れていける。★の数だけ枠を使う（★★★は3枠）。枠はD・POINTの「継承の書」で増える。まだ行けない土地の子は、その土地が開く（周が進む・地図を買う）まで眠っていて置けない。</li>
     </ul>
     <h3>本番に勝ったら部屋カード</h3>
     <p>30種の部屋カードの山から3枚が出る。1枚選んで部屋を作る。罠向き・モンスター向き・冒険者の邪魔をする部屋など、作戦に合わせて選ぼう。</p>
@@ -6328,8 +6367,9 @@ function restart() {
   const hName = h => (h.kind === 'trap' ? E.TRAPS : E.MONSTERS)[h.type].name;
   const hm = heirs.filter(h => h.kind === 'mon').length, ht = heirs.length - hm;
   const hText = heirs.length <= 3 ? `「${heirs.map(hName).join('」「')}」` : `「${heirs.slice(0, 2).map(hName).join('」「')}」など、${[hm ? `モンスター${hm}体` : '', ht ? `罠${ht}個` : ''].filter(Boolean).join('と')}`;
+  const zz = G.items.filter(it => it.sleep).length;
   if (tutForce) talk([['happy', 'チュートリアルを始めますね！ わたしの案内どおりに操作してください。']], () => startTutorial());
-  else if (m.runs) talk(STORY.introAgain(m).concat(heirs.length ? [['happy', `前のダンジョンから${hText}を連れてきました！ 手持ちに入っていますよ。`]] : []));
+  else if (m.runs) talk(STORY.introAgain(m).concat(heirs.length ? [['happy', `前のダンジョンから${hText}を連れてきました！ 手持ちに入っていますよ。`]] : [], zz ? [['normal', `そのうち${zz}つは、まだ行けない土地の子なので眠っています。その土地が開くと目覚めますよ。`]] : []));
   else if (!m.tutorial) talk(STORY.introFirst, () => startTutorial());
   else talk(STORY.introFirst);
 }
@@ -6345,6 +6385,8 @@ function finishCycle() {
   const lines = G.cycle === 2 ? STORY.cycle2 : G.cycle === 6 ? STORY.cycle6 : G.forecast.hero ? STORY.cycleHero : G.forecast.maou ? STORY.cycleMaou : G.forecast.ahero ? STORY.cycleAwaken
     : G.cycle === E.STORY_CYCLE + 1 ? STORY.endless : G.cycle === E.STORY_CYCLE * 3 + 1 ? STORY.endless2 : null;
   const nl = revealDay() === 1 ? newcomerLines() : [];
+  const wk = (G.woke || []).map(id => E.getItem(G, id)).filter(Boolean); G.woke = null;
+  if (wk.length) nl.push(['happy', `${E.placeOf(wk[0].kind, wk[0].type).name}への道が開いて、眠っていた「${wk.slice(0, 3).map(it => itemDef(it).name).join('」「')}」${wk.length > 3 ? `など${wk.length}つ` : ''}が目覚めました！ 配置できますよ。`]);
   if (lines || nl.length) setTimeout(() => talk((lines || []).concat(nl)), 400);
   else toast(`次の本番は${G.forecast.n}人組。`);
 }
@@ -6576,14 +6618,14 @@ document.addEventListener('click', ev => {
       m.heir = m.heir || [];
       const i = m.heir.findIndex(h => h.id === it.id);
       if (i >= 0) m.heir.splice(i, 1);
-      else if (m.heir.filter(h => h.kind === it.kind).length < heirMax(it.kind)) m.heir.push({ id: it.id, kind: it.kind, type: it.type, trait: it.trait || null });
+      else if (heirUsed(m, it.kind) + itemDef(it).rank <= heirMax(it.kind)) m.heir.push({ id: it.id, kind: it.kind, type: it.type, trait: it.trait || null });
       saveMeta(m); renderSheet();
       break;
     }
     case 'heirAuto': case 'heirClear': {
       const m = loadMeta(), kind = el.dataset.k;
       m.heir = (m.heir || []).filter(h => h.kind !== kind);
-      if (a === 'heirAuto') G.items.filter(it => it.kind === kind).sort(heirOrder).slice(0, heirMax(kind)).forEach(it => m.heir.push({ id: it.id, kind: it.kind, type: it.type, trait: it.trait || null }));
+      if (a === 'heirAuto') heirAutoPick(m, kind);
       saveMeta(m); renderSheet();
       break;
     }
@@ -6600,15 +6642,19 @@ document.addEventListener('click', ev => {
     case 'heirUpAll': {
       const kind = el.dataset.k, k = kind === 'trap' ? 'heirTrap' : 'heirMon', key = 'heirAll' + kind;
       if (flow.metaAsk !== key) { flow.metaAsk = key; SFX.play('click'); renderSheet(); break; }
-      const short = G.items.filter(it => it.kind === kind).length - heirMax(kind);
+      const short = G.items.filter(it => it.kind === kind).reduce((a2, it) => a2 + itemDef(it).rank, 0) - heirMax(kind);
       if (short > 0 && buyMeta(k, short)) metaRefresh();
       break;
     }
     case 'heirUpPick': {
       const it = E.getItem(G, +el.dataset.id);
-      if (!it || !buyMeta(it.kind === 'trap' ? 'heirTrap' : 'heirMon', 1)) break;
+      if (!it) break;
+      const need = heirUsed(loadMeta(), it.kind) + itemDef(it).rank - heirMax(it.kind);
+      if (need > 0 && metaAfford(loadMeta(), heirKey(it.kind), need).n < need) break;
+      if (need > 0 && !buyMeta(heirKey(it.kind), need)) break;
       const m = loadMeta(); m.heir = m.heir || [];
-      if (!m.heir.some(h => h.id === it.id) && m.heir.filter(h => h.kind === it.kind).length < heirMax(it.kind)) m.heir.push({ id: it.id, kind: it.kind, type: it.type, trait: it.trait || null });
+      if (!m.heir.some(h => h.id === it.id) && heirUsed(m, it.kind) + itemDef(it).rank <= heirMax(it.kind)) m.heir.push({ id: it.id, kind: it.kind, type: it.type, trait: it.trait || null });
+      if (!flow.metaFx) flow.metaFx = { k: heirKey(it.kind), n: 0, spent: 0, from: m.dp, to: m.dp };
       saveMeta(m); flow.metaFx.pick = it.id; metaRefresh();
       break;
     }
@@ -6786,8 +6832,8 @@ const TIPS = [
     text: '<span class="lv">探索者</span>が来ました！ 新しい探索先の<span class="lv">地図</span>・<span class="lv">転移石</span>・本番の正体がわかる<span class="lv">偵察の手紙</span>・幸運のお守りを売っています。' },
   { id: 'm_magic', when: () => merchantNow('magic'), delay: 2600, target: tipShop, face: 'happy',
     text: '<span class="lv">魔具商人</span>が来ました！ 罠の枠を増やす<span class="lv">大工道具</span>、配置中のみんなに経験値の<span class="lv">成長の秘薬</span>、本番の冒険者のHPを15%減らす<span class="lv">弱体の呪符</span>を売っています。' },
-  { id: 'bagFull', when: () => E.inventory(G).length >= E.bagCap(G), target: () => $('[data-a=bag]'), face: 'worried',
-    text: () => `手持ちがいっぱいです（${E.inventory(G).length}/${E.bagCap(G)}）。新しい種類は持ち帰れません（同じ種類なら重ねてLvアップ）。右上の袋の<span class="lv">編成</span>で、置くか売って空けましょう。` },
+  { id: 'bagFull', when: () => bagCount() >= E.bagCap(G), target: () => $('[data-a=bag]'), face: 'worried',
+    text: () => `手持ちがいっぱいです（${bagCount()}/${E.bagCap(G)}）。新しい種類は持ち帰れません（同じ種類なら重ねてLvアップ）。右上の袋の<span class="lv">編成</span>で、置くか売って空けましょう。` },
   { id: 'cards', sheet: () => expandSheet, when: () => G.cards && G.cards.length, target: () => $('#sheet-root .rcards'), face: 'happy',
     text: '本番の撃退おめでとうございます！ ごほうびの<span class="lv">部屋カード</span>から1枚選ぶと、ダンジョンの奥に新しい部屋ができます。罠向き・モンスター向き・冒険者の邪魔をする部屋など、作戦に合わせて選んでくださいね。' },
   { id: 'zkClaim', when: () => zkClaimable() > 0, target: () => $('[data-a=menu]'), face: 'happy',

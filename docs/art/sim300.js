@@ -1,7 +1,7 @@
 // 300日までの自動プレイ：どこで負けるか
 const fs=require('fs');const html=fs.readFileSync(process.argv[2],'utf8');
 const E=new Function(html.split('// ENGINE START')[1].split('// ENGINE END')[0]+';return Engine;')();
-const META=JSON.parse(process.argv[3]||'{}'), N=+(process.env.N||300), STONES=process.env.STONES!=='0';
+const META=JSON.parse(process.argv[3]||'{}'), N=+(process.env.N||300), STONES=process.env.STONES!=='0', EV=process.env.EV==='1', HEIR=+(process.env.HEIR||0);
 function mul(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 function power(it){ if(it.kind==='trap'){const d=E.trapDmg(it.type,it.lv);return E.TRAPS[it.type].target==='all'?d*2:d;} const st=E.itemStats(it); return st.hp*st.atk/10; }
 function arrange(s){ for(const it of s.items) E.unplace(s,it.id);
@@ -9,10 +9,30 @@ function arrange(s){ for(const it of s.items) E.unplace(s,it.id);
   let k=0; s.rooms.forEach((r,i)=>{ if(!r.noMon && mons[k]) { E.place(s,mons[k].id,i); k++; } });
   for(const t of traps){ for(let i=0;i<s.rooms.length;i++){ if(E.place(s,t.id,i)) break; } } }
 const sc=id=>{const R=E.ROOMS[id];return R.traps+(R.mon?2:0)+(R.trapTwice||R.monBuff||R.trapUp?1:0);};
+// 今日の出来事（UIのEVENTSを自動プレイ用に要約：無難な選択をする）
+function evPool(s,kind,rank,rng){const o=[];for(const p of E.PLACES)if(E.isOpen(s,p))for(const [k,t] of p.table)if(k===kind&&(kind==='mon'?E.MONSTERS:E.TRAPS)[t].rank===rank)o.push(t);return o.length?o[Math.floor(rng()*o.length)]:(kind==='mon'?'slime':'spike');}
+function evTrain(s,r,monOnly){const l=s.items.filter(it=>E.roomOf(s,it.id)>=0&&(!monOnly||it.kind==='mon'));if(!l.length)return;const a=Math.max(1,Math.round(r*8*(10+5*E.raidSpec(s).hi)/l.length));for(const it of l)E.gainExp(it,a);}
+function doEvent(s,rng,used){
+  if(s.day<2||s.day>=10||rng()>=EVRATE) return;
+  const pool=['lostkid','chest','cart','star','wild','sweets','spy','bard','spring'].filter(x=>!used.has(x)&&!(process.env.EVOFF||'').split(',').includes(x)&&(!process.env.EVONLY||process.env.EVONLY===x)); if(!pool.length) return;
+  const id=pool[Math.floor(rng()*pool.length)]; used.add(id); const U=E.raidReward(s.cycle)*2, g=k=>Math.round(U*k/5)*5;
+  const stone=n=>{const r=E.addStones(s,n); if(!r.got) s.gold+=g(0.15*n);};
+  if(id==='lostkid') s.gold+=g(0.6);
+  if(id==='chest'){const r=rng(); if(r<0.45) s.gold+=g(1); else if(r<0.65) E.acquire(s,'mon','mimic',rng); else stone(1);}
+  if(id==='cart'&&s.gold>=g(2)){s.gold-=g(2);const k=rng()<0.5?'mon':'trap';E.acquire(s,k,evPool(s,k,2,rng),rng);}
+  if(id==='star') evTrain(s,4);
+  if(id==='wild') E.acquire(s,'mon',evPool(s,'mon',rng()<0.2?2:1,rng),rng);
+  if(id==='sweets'){ if(s.gold>=g(0.5)){s.gold-=g(0.5);evTrain(s,5);} else (rng()<0.5?evTrain(s,5):evTrain(s,1.5,true)); }
+  if(id==='spy'){ if(!s.curse) s.curse=0.05; else s.gold+=g(0.6); }
+  if(id==='bard') evTrain(s,2,true);
+  if(id==='spring'){ if(rng()<0.6) s.rooms[Math.floor(rng()*s.rooms.length)].trapSlots++; else s.gold-=Math.min(s.gold,g(0.4)); }
+}
+const EVRATE=+(process.env.EVRATE||0.2);
 function play(seed){
-  const rng=mul(seed); const s=E.newGame(rng, META);
+  const rng=mul(seed), erng=mul(seed*7+3); const s=E.newGame(rng, META, HEIRS); let used=new Set(), uc=1; play.last=s;
   for(let guard=0; guard<400; guard++){
     arrange(s);
+    if(EV){ if(uc!==s.cycle){used=new Set();uc=s.cycle;} doEvent(s,erng,used); arrange(s); for(const it of E.inventory(s)) if(!it.sleep) E.sell(s,it.id); }
     if(s.day===10){
       const res=E.battle(s,s.forecast.members,rng,true,{traits:s.forecast.traits||[]}); E.settle(s,res,true,rng);
       if(res.breached) return s.cycle;
@@ -22,7 +42,7 @@ function play(seed){
       for(let p=0;p<picks;p++) E.expand(s,'room',c[p]);
       E.startNextCycle(s,rng); continue;
     }
-    const inv=E.inventory(s);
+    const inv=E.inventory(s).filter(i=>!i.sleep);
     const freeMon=s.rooms.some(r=>r.mon==null&&!r.noMon), freeTrap=s.rooms.some(r=>r.traps.length<r.trapSlots);
     const placed=s.items.filter(i=>E.roomOf(s,i.id)>=0);
     const cheapest=Math.min(...placed.map(i=>E.upgradeCost(i.lv,s)));
@@ -38,7 +58,11 @@ function play(seed){
   }
   return -1;
 }
-const dist={}; for(let i=0;i<N;i++){const c=play(1000+i); dist[c]=(dist[c]||0)+1;}
+let HEIRS=[];
+const RKSLOT=process.env.RKSLOT==='1', RKC=(process.env.RKC||'1,2,3').split(',').map(Number);
+const rk=i=>(i.kind==='trap'?E.TRAPS:E.MONSTERS)[i.type].rank;
+const pickHeirs=s=>{const o=[];for(const k of ['mon','trap']){let left=HEIR;for(const i of s.items.filter(i=>i.kind===k).sort((a,b)=>rk(b)-rk(a)||b.lv-a.lv)){const c=RKSLOT?RKC[rk(i)-1]:1;if(c<=left){left-=c;o.push({id:i.id,kind:i.kind,type:i.type,trait:i.trait||null});}}}return o;};
+const dist={}; for(let i=0;i<N;i++){const c=play(1000+i); dist[c]=(dist[c]||0)+1; if(HEIR) HEIRS=pickHeirs(play.last);}
 let alive=N; const out=[]; for(const k of Object.keys(dist).map(Number).sort((a,b)=>a-b)){ alive-=dist[k]; if([10,15,20,25,30,31].includes(k)||k>=29) {} }
 const reach=c=>Object.entries(dist).filter(([k])=>+k>c).reduce((a,[,v])=>a+v,0)/N*100;
 console.log(`clear100 ${reach(10).toFixed(1)}%  reach150 ${reach(15).toFixed(1)}%  clear200 ${reach(20).toFixed(1)}%  reach250 ${reach(25).toFixed(1)}%  clear300 ${reach(30).toFixed(1)}%`);

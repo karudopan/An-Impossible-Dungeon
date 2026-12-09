@@ -6,7 +6,7 @@ const fs = require('fs');
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   const p = await ctx.newPage();
   const errs = [];
-  p.on('pageerror', e => errs.push('PE ' + e.message));
+  p.on('pageerror', e => errs.push('PE ' + e.message + ' @ ' + (e.stack || '').split('\n').slice(1, 4).join(' | ')));
   p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await ctx.route('**/phaser.min.js', r => r.fulfill({ path: 'ph/package/dist/phaser.min.js', contentType: 'application/javascript' }));
   await ctx.route('https://fonts.googleapis.com/**', r => r.fulfill({ body: '', contentType: 'text/css' }));

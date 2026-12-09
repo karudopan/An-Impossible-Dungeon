@@ -5318,6 +5318,7 @@ function dungeonScene() {
     key: 'dungeon',
     create() {
       const sc = this;
+      restartScene.pending = false;
       bt.sc = sc;
       sc.time.paused = false;
       for (const k in SPR) { makeTex(sc, k, SPR[k]); makeTex(sc, k + 'w', SPR[k], '#f4f4f4'); }
@@ -5517,7 +5518,8 @@ function restartScene() {
   document.querySelectorAll('#stage .banner').forEach(b => b.remove());
   if (!game) { bootGame(); return; }
   const sc = game.scene.getScene('dungeon');
-  if (sc) sc.scene.restart();
+  // 同じフレームに2回作り直すと場面が2回作られ、戦闘の再生が二重に走るので、作り直し待ちの間は重ねない
+  if (sc && !restartScene.pending) { restartScene.pending = true; sc.scene.restart(); }
 }
 function goHome() {
   homeDirty = false;

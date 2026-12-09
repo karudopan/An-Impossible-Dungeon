@@ -883,6 +883,34 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 /* 店：買ったときのはんこ */
 .row .bought-stamp { position: absolute; right: 10px; top: 50%; z-index: 3; transform: translateY(-50%) rotate(-12deg); font-size: 18px; color: var(--red); padding: 0 6px; box-shadow: 0 0 0 2px var(--red); background: rgba(26,28,44,.85); animation: stamp .35s cubic-bezier(.2, 1.4, .4, 1) both; pointer-events: none; }
 
+/* 部屋一覧の並べ替え */
+.rr-hint { margin: 2px 0 6px; font-size: 12px; }
+.rr-wrap { display: flex; align-items: stretch; gap: 6px; }
+.rr-wrap > .roomrow { flex: 1; min-width: 0; }
+.rr-mv { display: flex; flex-direction: column; gap: 4px; flex: none; justify-content: center; }
+.rr-mv .pb.mv { width: 44px; height: 30px; padding: 0; font-size: 15px; line-height: 1; color: var(--white); display: grid; place-items: center; }
+.roomrow .rr-n { display: grid !important; opacity: 1 !important; font-size: 15px !important; }
+.rpos .rbtns { flex-direction: row; }
+.rr-fix { width: 40px; font-size: 10px; color: var(--slate); text-align: center; }
+.rr-wrap.just > .roomrow { animation: rrJust .6s ease-out; }
+@keyframes rrJust { 0% { filter: brightness(1.8); } 100% { filter: none; } }
+.rpos { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 4px 0 2px; font-size: 13px; color: var(--silver); }
+.rpos b { color: var(--gold); font-weight: 400; }
+.rpos .pb.slim { padding: 5px 10px; font-size: 13px; }
+/* 部屋カードのあと：建てる場所を選ぶ */
+.bp-card { display: flex; gap: 10px; align-items: center; padding: 6px; margin: 4px 2px 6px; background: #1e2238; box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px var(--rc); }
+.bp-card b { display: block; font-weight: 400; font-size: 16px; }
+.bp-card .sub { display: block; font-size: 12px; margin: 2px 0 0; }
+.bp-pic { width: 64px; height: 44px; flex: none; background-color: var(--rc); background-size: cover; background-position: center 70%; image-rendering: pixelated; box-shadow: 0 0 0 1px #0b0c14; }
+.bp-list { display: flex; flex-direction: column; gap: 4px; margin: 6px 2px 12px; }
+.bp-end { font-size: 11px; color: var(--slate); text-align: center; letter-spacing: .2em; }
+.bp-room { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: #1a1c2c; box-shadow: 0 0 0 2px var(--rim); opacity: .92; }
+.bp-slot { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border: 0; font: inherit; font-size: 13px; text-align: left; cursor: pointer; color: var(--gold); background: rgba(244,201,93,.06);
+  box-shadow: inset 0 0 0 2px rgba(244,201,93,.55); outline: 2px dashed transparent; transition: background .1s, transform .08s; }
+.bp-slot small { margin-left: 6px; font-size: 10px; color: var(--silver); }
+.bp-slot:active, .bp-slot.sel { background: rgba(244,201,93,.28); transform: translateY(1px); }
+@media (hover: hover) { .bp-slot:hover { background: rgba(244,201,93,.16); } }
+.bp-plus { width: 22px; height: 22px; flex: none; display: grid; place-items: center; color: var(--ink); background: var(--gold); box-shadow: 0 0 0 2px var(--rim); }
 /* 本番のあとの部屋カード：部屋の絵つきのカードを縦に並べる */
 .ex-head { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 4px; }
 .ex-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 2px 8px; color: var(--silver); background: #1a1c2c; box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 1px #3d4870; }
@@ -2489,13 +2517,35 @@ const Engine = (() => {
   }
   function nextSpecial(rng) { return drawCards(rng); }
   // 部屋を作る：入口の門は入口、最後の砦はいつも最深部の手前。それ以外は最後の砦の手前
-  function expand(s, choice, arg) {
+  // 部屋を差し込める位置の範囲 [lo, hi]（入口の門の後ろ〜最後の砦の手前）。門・砦は決まった場所だけ
+  function roomRange(s, type, rooms) {
+    const rs = rooms || s.rooms, R = ROOMS[type] || {}, n = rs.length;
+    let g = 0; while (g < n && rs[g].type === 'gate') g++;
+    let w = n; while (w > g && rs[w - 1].type === 'lastwall') w--;
+    if (R.at === 'front') return [g, g];
+    if (R.at === 'back') return [n, n];
+    return [g, w];
+  }
+  // pos を渡すとその位置（0＝入口のすぐ）に作る。範囲の外は近いほうへ寄せる
+  function expand(s, choice, arg, pos) {
     if (choice === 'widen') { s.rooms[arg].trapSlots++; return; }
-    const type = choice === 'room' ? arg : 'basic', R = ROOMS[type];
-    const room = newRoom(type);
-    if (R.at === 'front') { let i = 0; while (i < s.rooms.length && s.rooms[i].type === 'gate') i++; s.rooms.splice(i, 0, room); }
-    else if (R.at === 'back') s.rooms.push(room);
-    else { let i = s.rooms.length; while (i > 0 && s.rooms[i - 1].type === 'lastwall') i--; s.rooms.splice(i, 0, room); }
+    const type = choice === 'room' ? arg : 'basic';
+    const room = newRoom(type), [lo, hi] = roomRange(s, type);
+    const i = pos == null ? hi : Math.max(lo, Math.min(hi, Math.floor(pos)));
+    s.rooms.splice(i, 0, room);
+    return i;
+  }
+  // 部屋の場所を変える（置いた罠・モンスターもいっしょに動く）。動いた先の番号を返す。動かせなければ -1
+  const roomFixed = r => !!(ROOMS[r.type || 'basic'] || {}).at;
+  function moveRoom(s, from, to) {
+    const r = s.rooms[from];
+    if (!r || roomFixed(r)) return -1;
+    const rest = s.rooms.filter((_, k) => k !== from), [lo, hi] = roomRange(s, r.type || 'basic', rest);
+    const i = Math.max(lo, Math.min(hi, Math.floor(to)));
+    if (i === from) return -1;
+    rest.splice(i, 0, r);
+    s.rooms.splice(0, s.rooms.length, ...rest);
+    return i;
   }
   function startNextCycle(s, rng) {
     s.cycle++;
@@ -2516,7 +2566,7 @@ const Engine = (() => {
     TRAPS, MONSTERS, CLASSES, PARTY_TRAITS, PLACES, SPECIALS: ROOMS,
     bagCap, sameOf, canTake, acquire, MERCHANT_KINDS, stoneCap, stonesOf, useStone, addStones, STONE_DROP, trapDmg, monStats, itemStats, monDef, TRAITS, rollTrait, traitOf, INNATE, expNeed, upgradeCost, raidReward, bossReward,
     newGame, makeDailyParty, raidSpec, raidGoldOf, place, unplace, explore, upgrade, battle, settle, analyze,
-    nextSpecial, expand, startNextCycle, getItem, roomOf, inventory, makeAdv, gainExp, wakeHeirs, placeOf,
+    nextSpecial, expand, roomRange, moveRoom, roomFixed, startNextCycle, getItem, roomOf, inventory, makeAdv, gainExp, wakeHeirs, placeOf,
     milestone, SPECIES_SKIN, ROOMS, roomType, drawCards, simulate, guessParty, autoPlace, sellValue, sell, isOpen, makeShop, buy, SHOP_SPECIALS, exploreRoll, exploreTake, META, metaLv, totalDays, dpointOf, STORY_CYCLE,
   };
 })();
@@ -4869,9 +4919,11 @@ function syncBGM() { try { const t = sceneTrack(); if (t !== undefined) BGM.set(
 function showSurface() {
   try { const sc = game.scene.getScene('dungeon'), cam = sc.cameras.main; if (!bt || bt.mode !== 'home') return; cam.centerOn(BW / 2, SKY - 4 + cam.height / cam.zoom / 2); homeScroll = cam.scrollY; } catch (e) {}
 }
+// カメラの見える範囲の上端を y にする（ズームしているので scrollY をそのまま使うとずれる）
+function camTop(cam, y) { cam.centerOn(BW / 2, y + cam.height / cam.zoom / 2); homeScroll = cam.scrollY; }
 function focusRoom(i) {
+  try { const sc = game && game.scene.getScene('dungeon'); if (sc && bt && bt.mode === 'home') { camTop(sc.cameras.main, ceilY(i) - 6); return; } } catch (e) {}
   homeScroll = ceilY(i) - 6;
-  try { const sc = game && game.scene.getScene('dungeon'); if (sc && bt && bt.mode === 'home') sc.cameras.main.scrollY = homeScroll; } catch (e) {}
 }
 const roomName = i => `部屋${i + 1}`;
 const locTag = it => { const r = E.roomOf(G, it.id); return r >= 0 ? `<span class="loc">${roomName(r)}</span>` : `<span class="loc bag">手持ち</span>`; };
@@ -4946,6 +4998,7 @@ function roomSheet(i) {
     const n = G.rooms.length;
     return `<h2><span class="rnav"><button class="pb sq" data-a="roomNav" data-i="${(i - 1 + n) % n}" aria-label="前の部屋">◀</button></span>部屋${i + 1}<span class="tag">${RT.name}</span><span class="rnav"><button class="pb sq" data-a="roomNav" data-i="${(i + 1) % n}" aria-label="次の部屋">▶</button></span></h2>
       <p class="sub">${RT.desc}</p>
+      <div class="rpos"><span>場所 <b class="num">${i + 1}</b>/${n}番目${E.roomFixed(r) ? '（この部屋は動かせない）' : ''}</span>${E.roomFixed(r) ? '' : (() => { const [up, dn] = roomMoves(i); return `<span class="rbtns"><button class="pb slim" data-a="roomMvS" data-i="${i}" data-d="-1" ${up ? '' : 'disabled'}>▲ 手前へ</button><button class="pb slim" data-a="roomMvS" data-i="${i}" data-d="1" ${dn ? '' : 'disabled'}>▼ 奥へ</button></span>`; })()}</div>
       ${r.trapSlots ? `<h3>罠 ${r.traps.length}/${r.trapSlots}</h3><div class="list">${trapRows.join('')}</div>` : '<p class="sub">この部屋には罠を置けない。</p>'}
       ${r.noMon ? '<p class="sub">この部屋にはモンスターを置けない。</p>' : `<h3>モンスター ${r.mon != null ? 1 : 0}/1</h3><div class="list">${monRow}</div>`}
       <h3>手持ちのおすすめ（${invAll.length}個中）</h3><div class="list">${inv || '<p class="sub">置ける手持ちがない。下のボタンから、ほかの部屋のものと入れ替えることもできる。</p>'}</div>
@@ -5097,6 +5150,31 @@ function pkPlaceTo(id, ri) {
   if (ok) it.isNew = false;
   return ok;
 }
+// 部屋の小さな見出し（番号・名前・置いたもの）
+function roomMini(r, i, opt = {}) {
+  const RT = E.roomType(r);
+  const traps = Array.from({ length: r.trapSlots }, (_, k) => r.traps[k] != null ? ico(itemKey(E.getItem(G, r.traps[k])), 's') : '<span class="mini-empty"></span>').join('');
+  const mon = r.noMon ? '' : r.mon != null ? ico(itemKey(E.getItem(G, r.mon)), 'm') : '<span class="mini-empty m"></span>';
+  const empty = !opt.noWarn && ((r.trapSlots && r.traps.length < r.trapSlots) || (!r.noMon && r.mon == null));
+  return `<span class="rr-n num">${i + 1}</span><span class="rr-main"><b>${RT.name}${empty ? ' <span class="loc warn">空きあり</span>' : ''}</b><span class="rr-icons">${mon}${traps}</span></span>`;
+}
+// 部屋 i を手前・奥へ動かせるか
+function roomMoves(i) {
+  const r = G.rooms[i];
+  if (!r || E.roomFixed(r)) return [false, false];
+  const rest = G.rooms.filter((_, k) => k !== i), [lo, hi] = E.roomRange(G, r.type || 'basic', rest);
+  return [i - 1 >= lo, i + 1 <= hi];
+}
+// 部屋を動かす：画面の部屋番号も追いかける
+function doRoomMove(i, d) {
+  const to = E.moveRoom(G, i, i + d);
+  if (to < 0) return -1;
+  SFX.play('whoosh'); buzz(10);
+  homeFx.push({ t: 'moved', room: to });
+  save();
+  if (bt && bt.mode === 'home') { homeDirty = false; restartScene(); }
+  return to;
+}
 // 編成：部屋一覧と手持ち
 function bagSheet() {
   const tab = flow.bagTab || (bagCount() ? 'bag' : 'rooms');
@@ -5104,12 +5182,10 @@ function bagSheet() {
   const auto = `<button class="pb green wide" data-a="autoPlace"><span>おまかせ配置<br><span style="font-size:11px;opacity:.85">模擬戦で${revealed() ? '本番の冒険者' : '本番と同じ人数・強さの冒険者'}に強い並びを探す</span></span></button>`;
   let body;
   if (tab === 'rooms') {
-    body = `<div class="list">${G.rooms.map((r, i) => {
-      const RT = E.roomType(r);
-      const traps = Array.from({ length: r.trapSlots }, (_, k) => r.traps[k] != null ? ico(itemKey(E.getItem(G, r.traps[k])), 's') : '<span class="mini-empty"></span>').join('');
-      const mon = r.noMon ? '' : r.mon != null ? ico(itemKey(E.getItem(G, r.mon)), 'm') : '<span class="mini-empty m"></span>';
-      const empty = (r.trapSlots && r.traps.length < r.trapSlots) || (!r.noMon && r.mon == null);
-      return `<button class="pb place roomrow" data-a="openRoom" data-i="${i}"><span class="rr-n num">${i + 1}</span><span class="rr-main"><b>${RT.name}${empty ? ' <span class="loc warn">空きあり</span>' : ''}</b><span class="rr-icons">${mon}${traps}</span></span></button>`;
+    body = `<p class="sub rr-hint">▲▼で部屋の場所を入れ替えられる（置いた罠・モンスターもいっしょに動く）。冒険者は1から順に進む。</p><div class="list">${G.rooms.map((r, i) => {
+      const [up, dn] = roomMoves(i);
+      return `<div class="rr-wrap" data-ri="${i}"><button class="pb place roomrow" data-a="openRoom" data-i="${i}">${roomMini(r, i)}</button><span class="rr-mv">${E.roomFixed(r) ? '<span class="rr-fix">固定</span>'
+        : `<button class="pb mv" data-a="roomMv" data-i="${i}" data-d="-1" ${up ? '' : 'disabled'} aria-label="手前へ">▲</button><button class="pb mv" data-a="roomMv" data-i="${i}" data-d="1" ${dn ? '' : 'disabled'} aria-label="奥へ">▼</button>`}</span></div>`;
     }).join('')}</div>`;
   } else {
     const list = sortItems(E.inventory(G));
@@ -5599,13 +5675,37 @@ function roomThumb(type) {
 function roomCard(id, i) {
   const R = E.ROOMS[id], col = ROOM_COL[R.mat] || '#414f86', pic = roomThumb(id);
   const chips = `${R.traps ? `<span class="rc-chip">${ico('i_spike', 's')}罠×${R.traps}</span>` : '<span class="rc-chip no">罠なし</span>'}${R.mon ? `<span class="rc-chip">${ico('m_slime0', 's')}モンスター</span>` : '<span class="rc-chip no">モンスターなし</span>'}`;
-  const where = R.at === 'front' ? '入口のすぐ後ろに作る' : '最深部の手前に作る';
+  const where = R.at === 'front' ? '場所：いつも入口' : R.at === 'back' ? '場所：いつも最深部' : '作る場所は次に選べる';
   return `<button class="rcard" data-a="exCard" data-i="${i}" style="--rc:${col}">
     <span class="rc-pic" ${pic ? `style="background-image:url(${pic})"` : ''}><span class="rc-chips">${chips}</span><b class="rc-name">${R.name}</b></span>
     <span class="rc-body"><span class="rc-desc">${R.desc}</span><span class="rc-foot"><span>${where}</span><span class="rc-go">この部屋を作る ▶</span></span></span></button>`;
 }
+// 部屋カードの部屋を作る（pos：差し込む位置、null なら決まった場所）
+function buildCard(id, pos) {
+  const ri = E.expand(G, 'room', id, pos);
+  if (ri >= 0) homeFx.push({ t: 'build', room: ri });
+  flow.cardSel = null;
+  const at = ri >= 0 ? `（${ri + 1}番目）` : '';
+  G.cardPicks = (G.cardPicks == null ? 1 + E.metaLv(G, 'twin') : G.cardPicks) - 1;
+  if (G.cardPicks > 0 && G.cards.length > 1) { G.cards = G.cards.filter(c => c !== id); flow.cardBusy = false; save(); toast(`「${E.ROOMS[id].name}」ができた${at}！ もう1枚選べる`); sheetFresh = true; renderSheet(); return; }
+  G.cards = null; G.cardPicks = null; flow.cardBusy = false; finishCycle(); setTimeout(() => toast(`「${E.ROOMS[id].name}」ができた${at}！`), 300);
+}
+// 部屋カードを選んだあと：建てる場所を選ぶ
+function buildPosView(id) {
+  const R = E.ROOMS[id], [lo, hi] = E.roomRange(G, id), n = G.rooms.length, pic = roomThumb(id), col = ROOM_COL[R.mat] || '#414f86';
+  const slot = p => p < lo || p > hi ? '' : `<button class="bp-slot" data-a="exPos" data-p="${p}"><span class="bp-plus">＋</span><span>ここに「${R.name}」を作る${p === hi ? '<small>いちばん奥</small>' : p === lo ? '<small>入口側</small>' : ''}</span></button>`;
+  let list = `<div class="bp-end">入口</div>`;
+  for (let k = 0; k <= n; k++) { list += slot(k); if (k < n) list += `<div class="bp-room">${roomMini(G.rooms[k], k, { noWarn: true })}</div>`; }
+  list += `<div class="bp-end">最深部</div>`;
+  return `<h2>${ico('i_tools', 'm')}建てる場所を選ぶ</h2>
+    <div class="bp-card" style="--rc:${col}"><span class="bp-pic" ${pic ? `style="background-image:url(${pic})"` : ''}></span><span><b>${R.name}</b><span class="sub">${R.desc}</span></span></div>
+    <p class="sub">冒険者は入口から順に部屋を進む。部屋の場所は、あとから<span class="lv">編成 → 部屋一覧</span>の▲▼でいつでも変えられる。</p>
+    <div class="bp-list">${list}</div>
+    <button class="pb wide" data-a="exBack"><span>${ui('back')}カードを選び直す</span></button>`;
+}
 function expandSheet() {
   const cards = G.cards || [], picks = G.cardPicks == null ? 1 + E.metaLv(G, 'twin') : G.cardPicks, n = G.rooms.length;
+  if (flow.cardSel != null && cards[flow.cardSel]) return buildPosView(cards[flow.cardSel]);
   if (!(bt && bt.sc && bt.sc.textures)) setTimeout(() => { if (sheetFn === expandSheet) renderSheet(); }, 300); // 場面の準備ができたら部屋の絵を入れて描き直す
   return `<h2>${ico('i_tools', 'm')}ダンジョンを拡張する</h2>
     <div class="ex-head"><span class="ex-chip">${ico('i_gold', 's')}報酬 <b class="num">${flow.set ? flow.set.gold : 0}G</b></span><span class="ex-chip">部屋 <b class="num">${n} → ${n + 1}</b></span><span class="ex-chip gold">あと${picks}枚選べる</span></div>
@@ -5840,7 +5940,7 @@ function helpSheet() {
       <div><b>囮</b>：囮の罠は盗賊に見破られやすいが、見破られると同じ部屋のほかの罠は見破られない。強い罠と同じ部屋に</div>
     </div>
     <h3>本番に勝ったら部屋カード</h3>
-    <p>34種の部屋カードの山から3枚が出る。1枚選んで部屋を作る。罠向き・モンスター向き・冒険者の邪魔をする部屋など、作戦に合わせて選ぼう。</p>
+    <p>34種の部屋カードの山から3枚が出る。1枚選んで、建てる場所（何番目の部屋にするか）を決めて部屋を作る。部屋の場所は、編成の部屋一覧の▲▼でいつでも入れ替えられる（置いた罠・モンスターもいっしょに動く）。罠向き・モンスター向き・冒険者の邪魔をする部屋など、作戦に合わせて選ぼう。</p>
     <h3>強化はいつでも</h3>
     <p>右上の↑ボタンから、お金で罠やモンスターのレベルを上げられる。日は進まない。</p>
     <h3>配置は無料</h3>
@@ -6193,8 +6293,7 @@ function runHomeFx(sc) {
       });
     } else if (f.t === 'build') {
       const r = f.room, y0 = ceilY(r);
-      homeScroll = Math.max(0, Math.min(bt.worldH - cam.height / cam.zoom, y0 - 26));
-      cam.scrollY = homeScroll;
+      camTop(cam, y0 - 26);
       const veil = sc.add.rectangle(6, y0, BW - 12, FLOOR + 4, 0x0b0c14, 1).setOrigin(0, 0).setDepth(61);
       const fy = floorY(r);
       for (let k = 0; k < 3; k++) sc.time.delayedCall(250 + k * 160, () => { const x = 30 + Math.random() * (BW - 60); spark(x, fy - 4, 'poof', 6, 16, 420); cam.shake(90, 0.006); });
@@ -6205,6 +6304,13 @@ function runHomeFx(sc) {
       sc.tweens.add({ targets: tag, scale: 2, delay: 900, duration: 260, ease: 'Back.easeOut' });
       sc.tweens.add({ targets: tag, y: tag.y - 4, delay: 1160, duration: 300, yoyo: true, repeat: 3, ease: 'Sine.easeInOut' });
       sc.tweens.add({ targets: tag, alpha: 0, delay: 2700, duration: 300, onComplete: () => tag.destroy() });
+    } else if (f.t === 'moved') {
+      // 場所を変えた部屋：そこへカメラを寄せて、金色に光らせる
+      const r = f.room, y0 = ceilY(r);
+      camTop(cam, y0 - 26);
+      const glow = sc.add.rectangle(6, y0, BW - 12, FLOOR + 4, 0xf4c95d, 0.32).setOrigin(0, 0).setDepth(61);
+      sc.tweens.add({ targets: glow, alpha: 0, duration: 650, ease: 'Quad.easeOut', onComplete: () => glow.destroy() });
+      spark(BW / 2, y0 + FLOOR / 2, 'sparkle', 8, 46, 560);
     }
   }
 }
@@ -6932,21 +7038,27 @@ document.addEventListener('click', ev => {
       SFX.play('card'); sheetFresh = true; renderSheet(); break;
     }
     case 'exCard': {
-      const id = G.cards && G.cards[+el.dataset.i];
+      const ci = +el.dataset.i, id = G.cards && G.cards[ci];
       if (!id || flow.cardBusy) break;
       flow.cardBusy = true;
       SFX.play('choose');
       el.classList.add('sel'); el.parentElement.classList.add('chosen');
-      setTimeout(() => {
-        const before = new Set(G.rooms);
-        E.expand(G, 'room', id);
-        { const ri = G.rooms.findIndex(r => !before.has(r)); if (ri >= 0) homeFx.push({ t: 'build', room: ri }); }
-        G.cardPicks = (G.cardPicks == null ? 1 + E.metaLv(G, 'twin') : G.cardPicks) - 1;
-        if (G.cardPicks > 0 && G.cards.length > 1) { G.cards = G.cards.filter(c => c !== id); flow.cardBusy = false; save(); toast(`「${E.ROOMS[id].name}」ができた！ もう1枚選べる`); sheetFresh = true; renderSheet(); return; }
-        G.cards = null; G.cardPicks = null; finishCycle(); setTimeout(() => toast(`「${E.ROOMS[id].name}」ができた！`), 300);
-      }, 480);
+      const [lo, hi] = E.roomRange(G, id);
+      if (lo !== hi) { setTimeout(() => { flow.cardBusy = false; flow.cardSel = ci; sheetFresh = true; renderSheet(); { const sh = $('#sheet-root .sheet'); if (sh) sh.scrollTop = 0; } }, 420); break; }
+      setTimeout(() => buildCard(id, null), 480);
       break;
     }
+    case 'exBack': flow.cardSel = null; sheetFresh = true; renderSheet(); break;
+    case 'exPos': {
+      const id = G.cards && G.cards[flow.cardSel];
+      if (!id || flow.cardBusy) break;
+      flow.cardBusy = true;
+      SFX.play('choose'); el.classList.add('sel');
+      setTimeout(() => buildCard(id, +el.dataset.p), 260);
+      break;
+    }
+    case 'roomMv': { const to = doRoomMove(+el.dataset.i, +el.dataset.d); if (to >= 0) { renderSheet(); const w = $(`#sheet-root .rr-wrap[data-ri="${to}"]`); if (w) w.classList.add('just'); } break; }
+    case 'roomMvS': { const to = doRoomMove(+el.dataset.i, +el.dataset.d); if (to >= 0) { focusRoom(to); sheetFn = roomSheet(to); renderSheet(); toast(`部屋${to + 1}番目に動かした`); } break; }
     case 'gameover': {
       closeSheet();
       const days = E.totalDays(G), dp = E.dpointOf(G), clear = !!G.storyClear;
@@ -7103,7 +7215,7 @@ const TIPS = [
   { id: 'bagFull', when: () => bagCount() >= E.bagCap(G), target: () => $('[data-a=bag]'), face: 'worried',
     text: () => `手持ちがいっぱいです（${bagCount()}/${E.bagCap(G)}）。新しい種類は持ち帰れません（同じ種類なら重ねてLvアップ）。右上の袋の<span class="lv">編成</span>で、置くか売って空けましょう。` },
   { id: 'cards', sheet: () => expandSheet, when: () => G.cards && G.cards.length, target: () => $('#sheet-root .rcards'), face: 'happy',
-    text: '本番の撃退おめでとうございます！ ごほうびの<span class="lv">部屋カード</span>から1枚選ぶと、ダンジョンの奥に新しい部屋ができます。罠向き・モンスター向き・冒険者の邪魔をする部屋など、作戦に合わせて選んでくださいね。' },
+    text: '本番の撃退おめでとうございます！ ごほうびの<span class="lv">部屋カード</span>から1枚選んで、<span class="lv">建てる場所</span>を決めると新しい部屋ができます。罠向き・モンスター向き・冒険者の邪魔をする部屋など、作戦に合わせて選んでくださいね。' },
   { id: 'zkClaim', when: () => zkClaimable() > 0, target: () => $('[data-a=menu]'), face: 'happy',
     text: '図鑑の1つの場所を<span class="lv">コンプリート</span>しました！ ≡メニューの図鑑から、ごほうびのD・POINTを受け取ってくださいね。' },
 ];

@@ -32,9 +32,9 @@ const fs = require('fs');
   out.allTypes = await p.evaluate(() => Object.keys(E.ROOMS).filter(t => !roomThumb(t)).join(',') || 'ok');
   // 1枚目を選ぶ→もう1枚選べる→2枚目→周の終わり
   const n0 = await p.evaluate(() => G.rooms.length);
-  await p.click('#sheet-root [data-a=exCard] >> nth=0'); await p.waitForTimeout(900);
+  await p.click('#sheet-root [data-a=exCard] >> nth=0'); await p.waitForTimeout(700); if (await p.$('.bp-slot')) { await p.click('.bp-slot >> nth=-1'); } await p.waitForTimeout(900);
   out.afterFirst = await p.evaluate(() => ({ sheet: sheetFn === expandSheet, cards: G.cards.length, chip: (document.querySelector('.ex-chip.gold') || {}).textContent }));
-  await p.click('#sheet-root [data-a=exCard] >> nth=0'); await p.waitForTimeout(1500);
+  await p.click('#sheet-root [data-a=exCard] >> nth=0'); await p.waitForTimeout(700); if (await p.$('.bp-slot')) { await p.click('.bp-slot >> nth=-1'); } await p.waitForTimeout(1500);
   await talkAll();
   out.rooms = [n0, await p.evaluate(() => G.rooms.length)];
   out.cycle = await p.evaluate(() => G.cycle);

@@ -1038,6 +1038,35 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .up-pick { display: flex; flex-direction: column; align-items: center; line-height: 1.15; min-width: 70px; --face: #3c5a3a; --hi: #557d4e; --lo: #2a3f29; color: #d8ffc8; }
 .row.picked { filter: drop-shadow(0 0 3px rgba(255,205,117,.45)); }
 @media (prefers-reduced-motion: reduce) { .chip.warn, .row.bought { animation: none; } }
+
+/* 出来事の日（ch44） */
+.ev-banner { width: 100%; display: flex; align-items: center; gap: 8px; padding: 4px 10px 5px; margin-bottom: 6px; text-align: left;
+  --face: #4a2f5e; --hi: #6b4686; --lo: #351f45; color: #ffe2f2; animation: evPulse 1.2s steps(2) infinite; }
+.ev-banner > span:nth-child(2) { display: flex; flex-direction: column; flex: 1; line-height: 1.2; }
+.ev-banner small { font-size: 11px; color: #ffc0da; }
+.ev-banner b { font-weight: 400; font-size: 15px; }
+.ev-go { font-size: 13px; color: var(--gold); }
+@keyframes evPulse { 50% { filter: brightness(1.18); } }
+.ev-scene { position: relative; height: 96px; display: flex; align-items: flex-end; justify-content: center; gap: 18px; padding-bottom: 10px; overflow: hidden;
+  box-shadow: 0 0 0 2px #0b0c14, inset 0 0 0 2px #3d4a6b; image-rendering: pixelated; }
+.ev-scene::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 12px; background: var(--ev-floor, #2a2335); box-shadow: inset 0 2px 0 rgba(255,255,255,.08); }
+.ev-cave { background: radial-gradient(ellipse at 50% 100%, #4a3b55 0, #241c30 55%, #140f1c 100%); --ev-floor: #3a2c40; }
+.ev-surface { background: linear-gradient(180deg, #5fa0d8 0, #9cd0ee 60%, #c8ecf6 100%); --ev-floor: #4f8a3a; }
+.ev-night { background: radial-gradient(circle at 13% 27%, #fff 0 1px, transparent 2px) 0 0 / 61px 43px, radial-gradient(circle at 71% 62%, rgba(255,255,255,.6) 0 1px, transparent 2px) 0 0 / 89px 37px, radial-gradient(circle at 44% 81%, rgba(255,240,180,.7) 0 1px, transparent 2px) 0 0 / 113px 53px, linear-gradient(180deg, #0e1030 0, #29265a 100%); --ev-floor: #1b2a24; }
+.ev-room { background: linear-gradient(180deg, #5a3b2c 0, #3e2a22 100%); --ev-floor: #6b4a32; }
+.ev-sp { position: relative; z-index: 1; animation: bob 1s steps(2) infinite; filter: drop-shadow(0 2px 0 rgba(0,0,0,.4)); }
+.ev-star { position: absolute; top: 14px; left: 8%; width: 46px; height: 3px; background: linear-gradient(90deg, transparent, #fff8c0); transform: rotate(18deg); animation: evStar 1.6s steps(8) infinite; }
+.ev-star::after { content: ""; position: absolute; right: -3px; top: -3px; width: 9px; height: 9px; background: #fff8c0; box-shadow: 0 0 8px 3px #ffcd75; }
+@keyframes evStar { from { transform: translate(-20px, -10px) rotate(18deg); opacity: 0; } 30% { opacity: 1; } to { transform: translate(220px, 60px) rotate(18deg); opacity: 0; } }
+.ev-name { margin: 0; color: var(--gold); }
+.ev-text { margin: 0; line-height: 1.6; }
+.ev-ch { width: 100%; justify-content: space-between; }
+.ev-ch .ev-cost { display: inline-flex; flex-direction: row; align-items: center; gap: 3px; color: var(--gold); flex: none; white-space: nowrap; font-size: 15px; }
+.ev-res { display: flex; gap: 10px; align-items: flex-start; }
+.ev-res p { margin: 0; flex: 1; line-height: 1.6; background: #1d2136; padding: 8px 10px; box-shadow: 0 0 0 2px #0b0c14, inset 0 0 0 2px #3d4a6b; }
+.ev-gains .row.good .row-main span { color: var(--lime); }
+.ev-gains .row.bad .row-main span { color: #ff9db8; }
+@media (prefers-reduced-motion: reduce) { .ev-banner, .ev-sp, .ev-star { animation: none; } }
 </style>
 
 <div id="app">
@@ -1631,7 +1660,7 @@ const Engine = (() => {
   const totalDays = s => (s.cycle - 1) * 10 + s.day;
   // 撃退した節目：100（勇者）・200（魔王）・300（覚醒勇者）
   const milestone = s => (s.clear300 ? 300 : s.clear200 ? 200 : s.storyClear ? 100 : 0);
-  const dpointOf = s => Math.round((2 * totalDays(s) + 10 * s.bossesBeaten + (s.storyClear ? 100 : 0) + (s.clear200 ? 200 : 0) + (s.clear300 ? 300 : 0)) * (1 + 0.1 * metaLv(s, 'dpBonus')));
+  const dpointOf = s => Math.round((2 * totalDays(s) + 10 * s.bossesBeaten + (s.dpExtra || 0) + (s.storyClear ? 100 : 0) + (s.clear200 ? 200 : 0) + (s.clear300 ? 300 : 0)) * (1 + 0.1 * metaLv(s, 'dpBonus')));
 
   function place(s, id, ri) {
     const it = getItem(s, id), room = s.rooms[ri];
@@ -2263,7 +2292,7 @@ const Engine = (() => {
     TRAPS, MONSTERS, CLASSES, PARTY_TRAITS, PLACES, SPECIALS: ROOMS,
     bagCap, sameOf, canTake, acquire, MERCHANT_KINDS, stoneCap, stonesOf, useStone, addStones, STONE_DROP, trapDmg, monStats, itemStats, monDef, TRAITS, rollTrait, traitOf, INNATE, expNeed, upgradeCost, raidReward, bossReward,
     newGame, makeDailyParty, raidSpec, raidGoldOf, place, unplace, explore, upgrade, battle, settle, analyze,
-    nextSpecial, expand, startNextCycle, getItem, roomOf, inventory, makeAdv,
+    nextSpecial, expand, startNextCycle, getItem, roomOf, inventory, makeAdv, gainExp,
     milestone, SPECIES_SKIN, ROOMS, roomType, drawCards, simulate, guessParty, autoPlace, sellValue, sell, isOpen, makeShop, buy, SHOP_SPECIALS, exploreRoll, exploreTake, META, metaLv, totalDays, dpointOf, STORY_CYCLE,
   };
 })();
@@ -4266,7 +4295,8 @@ function homeBottom() {
   if (G.day >= 10) {
     return `<button class="pb red wide cta pulse" data-a="boss"><span>${G.forecast.name && (G.forecast.hero || G.forecast.maou || G.forecast.ahero) ? `${G.forecast.name}を迎え撃つ` : '本番の冒険者を迎え撃つ'}<br><span style="font-size:12px;opacity:.85">突破されたらゲームオーバー</span></span></button>`;
   }
-  return `<div class="acts">
+  const ev = eventToday();
+  return `${ev && !ev.res ? `<button class="pb ev-banner" data-a="event">${ico('pico_surprised', 'm')}<span><small>今日の出来事</small><b>${EVENTS[ev.id].name}</b></span><span class="ev-go">見る▶</span></button>` : ''}<div class="acts">
     ${(() => { const r = E.raidSpec(G); return `<button class="pb red act" data-a="raid">${ico('warrior0')}<b>襲来</b><span class="raid-n">Lv${r.lv}前後・${r.lo === r.hi ? r.lo : `${r.lo}〜${r.hi}`}人</span></button>`; })()}
     ${(() => { const n = E.stonesOf(G), cap = E.stoneCap(G); return `<button class="pb green act ${n ? '' : 'off'}" data-a="explore" ${n ? '' : 'aria-disabled="true"'}>${ico('i_bag')}<b>探索</b><span class="stone-n">${ico('i_stone', 's')}${n ? `転移石 ${n}/${cap}` : '転移石がない'}</span></button>`; })()}
     ${merchantHere()
@@ -4986,7 +5016,7 @@ function merchantHere() {
   const key = `${G.cycle}-${G.day}`;
   if (!G.merchant || G.merchant.key !== key) {
     const tutVisit = TUT.on && !TUT.hint && G.cycle === 1 && G.day === 3; // チュートリアルの3日目は必ず探索者が来る
-    const here = !!(G.shop && G.shop.key === key) || tutVisit || (!TUT.on && rng() < MERCHANT_RATE);
+    const here = !!(G.shop && G.shop.key === key) || tutVisit || (!TUT.on && G.noMerch !== G.cycle && rng() < MERCHANT_RATE);
     G.merchant = { key, here, type: tutVisit ? 'explorer' : E.MERCHANT_KINDS[Math.floor(rng() * 4)] }; save();
     if (here) setTimeout(() => { if (G && G.merchant && G.merchant.key === key) { toast(`${merchantInfo().name}がやって来た！ 今日だけ店を開いている`); SFX.play('coin'); } }, 900);
   }
@@ -4994,6 +5024,172 @@ function merchantHere() {
   return G.merchant.here;
 }
 const merchantInfo = () => MERCH[(G && G.merchant && G.merchant.type) || 'mon'];
+
+// ---- 出来事の日：ときどき朝に小さな出来事が起きる。選ぶのは自由で、日は使わない ----
+const EVENT_RATE = 0.25;
+const evUnit = () => E.raidReward(G.cycle) * 2; // 襲来1回ぶんくらいのお金
+const evGold = k => Math.round(evUnit() * k / 5) * 5;
+// 行ける場所に出る種類から1つ（ランク指定）
+function evPool(kind, rank) {
+  const out = [];
+  for (const p of E.PLACES) if (E.isOpen(G, p)) for (const [k, t] of p.table) if (k === kind && (kind === 'mon' ? E.MONSTERS : E.TRAPS)[t].rank === rank) out.push(t);
+  return out.length ? out[Math.floor(rng() * out.length)] : (kind === 'mon' ? 'slime' : 'spike');
+}
+// 配置中の罠・モンスター全員に「次のLvまでの frac」ぶんの経験値
+function evTrain(frac, monOnly) {
+  let ups = 0, n = 0;
+  for (const it of G.items) if (E.roomOf(G, it.id) >= 0 && (!monOnly || it.kind === 'mon')) { n++; ups += E.gainExp(it, Math.ceil(E.expNeed(it.lv) * frac)); }
+  return { ico: 'i_up', t: n ? `配置中の${monOnly ? 'モンスター' : '罠とモンスター'}${n}つに経験値${ups ? `（Lvアップ ${ups}回）` : ''}` : '配置中の仲間がいなかった…' };
+}
+const evGetGold = g => { G.gold += g; return { ico: 'i_gold', t: `<span class="num">${g}</span>G 手に入れた` }; };
+const evPay = g => { G.gold -= g; return { ico: 'i_gold', t: `<span class="num">${g}</span>G 支払った`, bad: true }; };
+const evStone = n => { const r = E.addStones(G, n); if (!r.got) { const g = evGold(0.15 * n); G.gold += g; return { ico: 'i_gold', t: `転移石は持ちきれないので売った（<span class="num">${g}</span>G）` }; } return { ico: 'i_stone', t: `転移石 +${r.got}（${r.now}/${E.stoneCap(G)}）` }; };
+function evItem(kind, type) {
+  const r = E.acquire(G, kind, type, rng, mergeOn());
+  if (!r) return { ico: 'i_bag', t: '手持ちがいっぱいで連れて帰れなかった…', bad: true };
+  const d = (kind === 'mon' ? E.MONSTERS : E.TRAPS)[type];
+  return { ico: itemKey(r.item), t: r.merged ? `${stars(d.rank)} ${d.name}に重ねた（Lv${r.from}→${r.item.lv}）` : `${stars(d.rank)} ${d.name}が手持ちに入った${r.item.trait ? `（特性「${E.traitOf(r.item).name}」）` : ''}` };
+}
+const evReveal = () => { G.forecast.revealed = true; return { ico: 'i_letter', t: `本番の冒険者（${G.forecast.n}人組）の正体がわかった。予告欄をタップしよう` }; };
+const EVENTS = {
+  lostkid: {
+    name: '迷子の見習い冒険者', scene: ['archer0'], bg: 'cave',
+    text: '泣きべその見習い冒険者が、ダンジョンの通路で迷っている。「うう…出口はどこ…？」',
+    ch: [
+      { l: '出口まで案内してあげる', d: () => `親方からお礼がもらえるかも（約${evGold(0.8)}G）`, f: () => ({ face: 'happy', say: '「ありがとう！ 親方に渡すよう言われてたお金、お礼にあげる！」', gains: [evGetGold(evGold(0.8))] }) },
+      { l: '話を聞き出す', d: () => (G.forecast.revealed ? 'モンスターたちの練習相手にもなる' : '本番の冒険者のうわさを知っているかも'), f: () => (G.forecast.revealed
+        ? { face: 'normal', say: '本番のことはもう知っていた。かわりにモンスターたちが追いかけっこで鍛えられた。', gains: [evTrain(0.25, true)] }
+        : { face: 'surprised', say: '「今度の本番は…ひっく…すごい人たちが来るって…」', gains: [evReveal()] }) },
+    ],
+  },
+  chest: {
+    name: '怪しい宝箱', scene: ['i_tchest'], bg: 'cave',
+    text: '朝、入口の前にぽつんと宝箱が置いてあった。誰が置いたんだろう…？',
+    ch: [
+      { l: '開けてみる', d: () => '何が出るかはお楽しみ', f: () => {
+        const r = rng();
+        if (r < 0.5) return { face: 'happy', say: '金貨がざくざく！ 大当たりです！', gains: [evGetGold(evGold(1.5))] };
+        if (r < 0.8) return { face: 'surprised', say: '宝箱がガブッ！…ミミックでした。でもマスターを気に入ったみたい。', gains: [evItem('mon', 'mimic')] };
+        return { face: 'worried', say: '空っぽ…と思ったら、底に転移石がひとつ。', gains: [evStone(1)] };
+      } },
+      { l: '罠に作り変える', d: () => '「罠の宝箱」（★★）として手持ちに入れる', f: () => ({ face: 'normal', say: '中身は見ないで、そのまま罠にしちゃいましょう！', gains: [evItem('trap', 'tchest')] }) },
+    ],
+  },
+  cart: {
+    name: '壊れた荷車', scene: ['mm_mon0'], bg: 'surface',
+    text: '地上で、旅の商人の荷車の車輪が外れて立ち往生している。',
+    ch: [
+      { l: '直してあげる', cost: () => evGold(0.6), d: () => 'お礼に品物を1つもらえる（★★）', f: () => { const kind = rng() < 0.5 ? 'mon' : 'trap'; return { face: 'happy', say: '「助かったよ！ これはお礼だ、持っていきな」', gains: [evPay(evGold(0.6)), evItem(kind, evPool(kind, 2))] }; } },
+      { l: '荷物をこっそりいただく', d: () => '転移石とお金が手に入る。でも商人の間で悪いうわさが…', f: () => { G.noMerch = G.cycle; return { face: 'worried', say: 'うう…悪いうわさが広まって、この本番までは商人が来なくなりました…', gains: [evStone(2), evGetGold(evGold(0.5)), { ico: 'i_shop', t: 'この本番まで商人が来ない', bad: true }] }; } },
+      { l: '見なかったことにする', d: () => '何も起きない', f: () => ({ face: 'normal', say: '…がんばってくださいね、商人さん。', gains: [] }) },
+    ],
+  },
+  star: {
+    name: '流れ星の夜', scene: [], bg: 'night',
+    text: '夜空に大きな流れ星！ ピコ「マスター、早くお願いごとを！」',
+    ch: [
+      { l: '「お金持ちになりたい」', d: () => `約${evGold(1)}G`, f: () => ({ face: 'happy', say: '空からキラキラした金貨が降ってきました！', gains: [evGetGold(evGold(1))] }) },
+      { l: '「みんな強くなって」', d: () => '配置中の罠とモンスターに経験値', f: () => ({ face: 'happy', say: 'ダンジョンのみんなが、星の光を浴びてやる気まんまん！', gains: [evTrain(0.35)] }) },
+      { l: '「いい出会いがありますように」', d: () => (G.charm ? 'お守りはもうある。転移石がもらえるかも' : '次の探索で候補が4つになる（幸運のお守り）'), f: () => {
+        if (G.charm) return { face: 'normal', say: '流れ星のかけらが転移石になりました。', gains: [evStone(1)] };
+        G.charm = 1; return { face: 'happy', say: '幸運の予感がします！', gains: [{ ico: 'i_charm', t: '幸運のお守り：次の探索は4つの候補から選べる' }] };
+      } },
+    ],
+  },
+  wild: {
+    name: '野良モンスターの訪問', scene: ['$wild'], bg: 'cave', setup: () => ({ type: evPool('mon', rng() < 0.2 ? 2 : 1) }),
+    text: () => `野良の${E.MONSTERS[G.ev.data.type].name}が入口からこちらをのぞいている。住みたいのかな？`,
+    ch: [
+      { l: '仲間にする', d: () => `${stars(E.MONSTERS[G.ev.data.type].rank)} ${E.MONSTERS[G.ev.data.type].name}が手持ちに入る`, ok: () => E.canTake(G, 'mon', G.ev.data.type, mergeOn()) || '手持ちがいっぱい', f: () => ({ face: 'happy', say: 'よろしくね、新入りさん！', gains: [evItem('mon', G.ev.data.type)] }) },
+      { l: '腕試しの相手にする', d: () => '配置中のモンスターに経験値', f: () => ({ face: 'normal', say: 'いい勝負でした！ 野良モンスターは満足して帰っていきました。', gains: [evTrain(0.3, true)] }) },
+    ],
+  },
+  sweets: {
+    name: 'ピコのおかし作り', scene: ['pico_happy'], bg: 'room',
+    text: 'ピコ「みんなにおかしを焼いてあげたいんです！ でも、うまくできるかな…」',
+    ch: [
+      { l: 'いい材料を買ってあげる', cost: () => evGold(0.5), d: () => '必ずおいしく焼ける。配置中のみんなに経験値', f: () => ({ face: 'happy', say: 'ふわふわに焼けました！ みんな大よろこびです！', gains: [evPay(evGold(0.5)), evTrain(0.4)] }) },
+      { l: 'そのまま焼いてもらう', d: () => '半々でうまくいく…かも', f: () => (rng() < 0.5
+        ? { face: 'happy', say: 'やった、上手に焼けました！', gains: [evTrain(0.4)] }
+        : { face: 'worried', say: 'こ、こげちゃいました…。でもモンスターたちはバリバリ食べてくれました。', gains: [evTrain(0.1, true)] }) },
+    ],
+  },
+  spy: {
+    name: 'ギルドの密偵', scene: ['thief0'], bg: 'cave',
+    text: '冒険者ギルドの密偵が、ダンジョンの地図を書き写しているところを捕まえた！',
+    ch: [
+      { l: 'うその地図を持たせて帰す', d: () => (G.curse ? '（呪符の効き目はもうある）かわりに身代金を' : '次の本番の冒険者が迷い、最大HP -15%'), f: () => {
+        if (G.curse) return { face: 'normal', say: '本番の冒険者はもう弱っているので、身代金をもらって帰しました。', gains: [evGetGold(evGold(0.8))] };
+        G.curse = 1; return { face: 'happy', say: 'うその地図で、本番の冒険者はへとへとになるはず！', gains: [{ ico: 'i_curse', t: '次の本番の冒険者の最大HP -15%' }] };
+      } },
+      { l: '情報を買い取る', cost: () => evGold(0.4), hide: () => G.forecast.revealed, d: () => '本番の冒険者の正体がわかる', f: () => ({ face: 'surprised', say: '「…今度の本番は、こいつらだ」', gains: [evPay(evGold(0.4)), evReveal()] }) },
+      { l: '身代金を取って帰す', d: () => `約${evGold(0.8)}G`, f: () => ({ face: 'normal', say: 'ギルドからしぶしぶお金が届きました。', gains: [evGetGold(evGold(0.8))] }) },
+    ],
+  },
+  bard: {
+    name: '旅の吟遊詩人', scene: ['bard0'], bg: 'surface',
+    text: '吟遊詩人が「絶対にクリア出来ないダンジョン」の歌を作りたいと言っている。',
+    ch: [
+      { l: 'おひねりをはずむ', cost: () => evGold(0.6), d: () => 'うわさが広まり、ゲームオーバーでもらえるD・POINT +10', f: () => { G.dpExtra = (G.dpExtra || 0) + 10; return { face: 'happy', say: '♪おそろしきダンジョン、帰った者なし～♪ いい歌です！', gains: [evPay(evGold(0.6)), { ico: 'i_letter', t: 'ゲームオーバーでもらえるD・POINT +10' }] }; } },
+      { l: '歌だけ聞く', d: () => 'モンスターたちが元気になる', f: () => ({ face: 'normal', say: 'いい歌でした。モンスターたちも聞きほれています。', gains: [evTrain(0.15, true)] }) },
+    ],
+  },
+  spring: {
+    name: '壁の向こうの空洞', scene: ['i_tools'], bg: 'cave',
+    text: 'モンスターが壁をたたくと、向こう側から風の音がする。何かありそうだ。',
+    ch: [
+      { l: '掘り進める', d: () => '広い空間があれば、罠の枠が増える。崩れたら修理代が…', f: () => {
+        if (rng() < 0.6) { const r = G.rooms[Math.floor(rng() * G.rooms.length)]; r.trapSlots++; return { face: 'happy', say: '広い空間が見つかりました！ 部屋が少し広くなりました。', gains: [{ ico: 'i_tools', t: `部屋${G.rooms.indexOf(r) + 1}の罠の枠 +1` }] }; }
+        const g = Math.min(G.gold, evGold(0.4)); G.gold -= g; return { face: 'worried', say: 'ガラガラ…崩れちゃいました。修理代がかかります…', gains: [{ ico: 'i_gold', t: `修理代 <span class="num">${g}</span>G`, bad: true }] };
+      } },
+      { l: 'そっとふさぐ', d: () => '何も起きない（安全）', f: () => ({ face: 'normal', say: '触らぬ神にたたりなし、ですね。', gains: [] }) },
+    ],
+  },
+};
+// 今日の出来事（その日のうちに1回だけ抽選）
+function eventToday() {
+  if (!G || G.day < 2 || G.day >= 10 || G.over) return null;
+  const key = `${G.cycle}-${G.day}`;
+  if (!G.ev || G.ev.key !== key) {
+    const used = (G.evUsed && G.evUsed.c === G.cycle) ? G.evUsed.ids : [];
+    const pool = Object.keys(EVENTS).filter(id => !used.includes(id));
+    if (TUT.on || !pool.length || rng() >= EVENT_RATE) G.ev = { key, id: null };
+    else {
+      const id = pool[Math.floor(rng() * pool.length)];
+      G.ev = { key, id, data: EVENTS[id].setup ? EVENTS[id].setup() : null };
+      G.evUsed = { c: G.cycle, ids: used.concat(id) };
+    }
+    save();
+  }
+  return G.ev.id ? G.ev : null;
+}
+const evText = d => (typeof d.text === 'function' ? d.text() : d.text);
+function evScene(ev) {
+  const d = EVENTS[ev.id];
+  const sp = d.scene.map(k => (k === '$wild' ? ico('m_' + ev.data.type + '0', 'xl ev-sp') : k.startsWith('pico_') ? bigImg(k, 2, 'ev-sp') : ico(k, 'xl ev-sp'))).join('');
+  return `<div class="ev-scene ev-${d.bg}">${d.bg === 'night' ? '<i class="ev-star"></i>' : ''}${sp}</div>`;
+}
+function eventSheet() {
+  const ev = G.ev, d = EVENTS[ev.id];
+  if (ev.res) {
+    const r = ev.res;
+    return `<h2>今日の出来事</h2>${evScene(ev)}
+      <div class="ev-res">${bigImg('pico_' + (r.face || 'normal'), 3, 'ev-pico')}<p>${r.say}</p></div>
+      ${r.gains.length ? `<div class="list ev-gains">${r.gains.map(g => `<div class="row ${g.bad ? 'bad' : 'good'}">${ico(g.ico)}<div class="row-main"><span>${g.t}</span></div></div>`).join('')}</div>` : ''}
+      <button class="pb gold wide" data-a="close">閉じる</button>`;
+  }
+  const btn = (c, i) => {
+    if (c.hide && c.hide()) return '';
+    const cost = c.cost ? c.cost() : 0, ok = c.ok ? c.ok() : true, poor = cost && G.gold < cost;
+    const why = ok !== true ? ok : poor ? `お金が足りない（あと${cost - G.gold}G）` : '';
+    return `<button class="pb place ev-ch" data-a="evPick" data-i="${i}" ${why ? 'disabled' : ''}><span><b>${c.l}</b><span>${why || c.d()}</span></span>${cost ? `<span class="ev-cost">${ico('i_gold', 's')}<span class="num">${cost}</span>G</span>` : ''}</button>`;
+  };
+  return `<h2>今日の出来事</h2>${evScene(ev)}
+    <h3 class="ev-name">${d.name}</h3>
+    <p class="ev-text">${evText(d)}</p>
+    <div class="list">${d.ch.map(btn).join('')}</div>
+    <p class="sub">出来事は日を使わない。閉じても、今日のうちなら選びなおせる。</p>`;
+}
 function shopToday() {
   const key = `${G.cycle}-${G.day}`;
   if (!G.shop || G.shop.key !== key) { merchantHere(); G.shop = { key, wares: E.makeShop(G, rng, G.merchant && G.merchant.here ? G.merchant.type : null) }; save(); }
@@ -5339,6 +5535,7 @@ function helpSheet() {
       <li><span style="color:var(--orange)">襲来</span>：無名の冒険者を呼ぶ。撃退するとお金が入る。ダンジョンに置いているモンスター全員が経験値を得る（倒した冒険者が多いほど多い。いちばん活躍したモンスターは1.5倍）。冒険者は周が進むほど、また本番の日が近づくほど強く・多くなる（ボタンに今日の強さ）。突破されてもお金がないだけ。</li>
       <li><span style="color:var(--lime)">探索</span>：<span class="lv">転移石</span>を1つ使って行き先へ向かう。3つの候補が見つかり、その中から1つ持ち帰る。転移石は最初3つまで持てる（D・POINTで増やせる）。襲来で冒険者が落とすことがあり（4割）、本番を撃退すると2つ、探索者の商人も売っている。</li>
       <li><span style="color:var(--gold)">商人</span>：毎朝10%の確率でやって来て、その日だけ3つの品が並ぶ。来るのはモンスター商人（卵）・罠商人（罠）・探索者（地図・偵察の手紙・お守り）・魔具商人（大工道具・成長の秘薬・弱体の呪符）のどれか。地上の商人をタップしても店に入れる。罠・卵のほか、新しい探索先の地図などの特別な品も買える。</li>
+      <li><span style="color:var(--gold)">今日の出来事</span>：2〜9日目の朝、ときどき（約25%）小さな出来事が起きる。上のピンクの帯から選択肢を選ぶ。日は使わない。迷子・宝箱・流れ星・密偵など9種類（同じ周に同じ出来事は1回まで）。</li>
     </ul>
     <h3>本番に勝ったら部屋カード</h3>
     <p>30種の部屋カードの山から3枚が出る。1枚選んで部屋を作る。罠向き・モンスター向き・冒険者の邪魔をする部屋など、作戦に合わせて選ぼう。</p>
@@ -6054,7 +6251,7 @@ function storyPanel() {
     <p>占いによれば、<span class="lv">100日後</span>に伝説の<span class="lv">勇者パーティー</span>が攻略にやってくる。それまでにも10日ごとに、腕利きの冒険者たちが最深部の宝玉を狙ってくる。</p>
     <p>罠とモンスターを集めて育て、ダンジョンを守り抜こう。勇者パーティーを撃退すればストーリークリア。その先は、さらに強い冒険者との終わりなき防衛が待っている。</p>
     <h3>ゲームの流れ</h3>
-    <p>1日に1つ「襲来（お金と経験値）」「探索（転移石を1つ使い、3つから1つ持ち帰る）」「商人（たまに来る。その日だけ3つの品）」を選ぶ。強化と配置はいつでも無料・日を使わない。10日ごとの本番で突破されたらゲームオーバー。</p>
+    <p>1日に1つ「襲来（お金と経験値）」「探索（転移石を1つ使い、3つから1つ持ち帰る）」「商人（たまに来る。その日だけ3つの品）」を選ぶ。強化と配置はいつでも無料・日を使わない。ときどき朝に「今日の出来事」が起きる（これも日を使わない）。10日ごとの本番で突破されたらゲームオーバー。</p>
     <h3>くり返して強くなる</h3>
     <p>ゲームオーバーになると、進んだ日数に応じて<span class="lv">D・POINT</span>が手に入る。タイトルの「D・POINTで強化」で、次のゲームに引き継がれる強化を買える。最初はなかなか100日目まで届かない。何度も挑んで、少しずつダンジョンを強くしよう。</p>
     <h3>案内役</h3>
@@ -6305,6 +6502,19 @@ document.addEventListener('click', ev => {
       break;
     }
     case 'upgrade': openSheet(upgradeSheet); break;
+    case 'event': { const ev = eventToday(); if (!ev) break; openSheet(eventSheet); break; }
+    case 'evPick': {
+      const ev = G.ev, d = ev && EVENTS[ev.id], c = d && d.ch[+el.dataset.i];
+      if (!c || ev.res) break;
+      const cost = c.cost ? c.cost() : 0;
+      if ((c.ok && c.ok() !== true) || (cost && G.gold < cost)) break;
+      const r = c.f();
+      ev.res = { face: r.face, say: r.say, gains: r.gains.map(g => ({ ico: g.ico, t: g.t, bad: !!g.bad })) };
+      save(); render();
+      SFX.play(r.gains.some(g => !g.bad) ? 'levelup' : 'click');
+      sheetFresh = true; renderSheet();
+      break;
+    }
     case 'shop': if (!merchantHere()) { toast('商人はたまにしか来ない（毎朝10%）。来た日はここで買い物ができる'); break; }
       flow.shopBought = 0; flow.toolsIdx = null; openSheet(shopSheet); break;
     case 'buy': {

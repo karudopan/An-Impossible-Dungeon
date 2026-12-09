@@ -1002,6 +1002,42 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
   .talk-msg .tx span { opacity: 1; }
 }
+
+/* D・POINT 強化（ch43） */
+.title-panel.still { animation: none; }
+.dp-stick { position: sticky; top: -14px; z-index: 3; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 0 -6px; padding: 6px 10px;
+  background: linear-gradient(180deg, #2a1f3c, #1d1a2e); box-shadow: 0 0 0 2px #0b0c14, inset 0 0 0 2px #6b3a6b, 0 4px 6px rgba(0,0,0,.35); color: var(--silver); font-size: 13px; }
+.sheet .dp-stick { top: 0; }
+.dp-stick > b { color: #ffc0da; font-size: 22px; font-weight: 400; min-width: 3ch; text-shadow: 0 2px 0 #0b0c14; }
+.dp-stick .sub { font-size: 11px; }
+.dp-fly { position: absolute; left: 92px; top: 2px; color: #ff9db8; font-size: 15px; text-shadow: 0 2px 0 #0b0c14; pointer-events: none; animation: goldpop .9s steps(9) forwards; }
+.mprog { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.mbar { display: block; height: 5px; background: #12141f; box-shadow: 0 0 0 1px #0b0c14, inset 0 0 0 1px #3d4a6b; margin: 3px 0 2px; max-width: 160px; }
+.mbar i { display: block; height: 100%; background: linear-gradient(90deg, #a05b2a, var(--gold)); }
+.mbar.big { width: 80px; margin: 0; }
+.mcats .chip { position: relative; }
+.mcats .chip:first-child:not(.on) { color: var(--gold); }
+.cb { display: inline-block; min-width: 14px; padding: 0 3px; margin-left: 2px; background: #b13e53; color: #fff; font-size: 10px; line-height: 14px; text-align: center; box-shadow: 0 0 0 1px #0b0c14; }
+.chip.on .cb { background: #6b2a3a; }
+.mrow .mbuy { display: flex; flex-direction: column; align-items: stretch; gap: 4px; flex: none; }
+.mbtn { min-width: 62px; display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.mbtn small, .up-pick small { font-size: 10px; }
+.heir-up .pb.slim .num { font-size: 12px; text-shadow: none; }
+.mrow.can { filter: drop-shadow(0 0 4px rgba(255,205,117,.55)); }
+.mrow.maxed { opacity: .72; }
+.mnext { color: var(--lime); }
+.mcat { font-size: 10px; color: var(--slate); }
+.mempty { padding: 8px 4px; }
+.chip.warn { border-image-source: var(--fs-card3); color: #ffd6f2; animation: badge .6s steps(2) infinite; }
+.row.bought { animation: rowflash2 .6s steps(6); }
+.mpop { right: 78px; top: 4px; }
+.heir-lv { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 13px; color: var(--silver); }
+.heir-up { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 4px 0 2px; font-size: 12px; }
+.heir-up .pb.slim { padding: 3px 10px 5px; display: inline-flex; gap: 6px; align-items: baseline; font-size: 13px; }
+.heir-block { position: relative; }
+.up-pick { display: flex; flex-direction: column; align-items: center; line-height: 1.15; min-width: 70px; --face: #3c5a3a; --hi: #557d4e; --lo: #2a3f29; color: #d8ffc8; }
+.row.picked { filter: drop-shadow(0 0 3px rgba(255,205,117,.45)); }
+@media (prefers-reduced-motion: reduce) { .chip.warn, .row.bought { animation: none; } }
 </style>
 
 <div id="app">
@@ -5117,20 +5153,34 @@ function heirPanel(m) {
   const chosen = m.heir || [];
   const pickedIds = new Set(chosen.map(h => h.id));
   const cnt = kind => chosen.filter(h => h.kind === kind).length;
+  const slot = kind => { const k = kind === 'trap' ? 'heirTrap' : 'heirMon', d = E.META[k], lv = m.lv[k] || 0; return { k, d, lv, cost: lv < d.max ? d.cost(lv) : null }; };
   const row = it => {
-    const on = pickedIds.has(it.id), full = !on && cnt(it.kind) >= heirMax(it.kind);
-    return `<div class="row">${ico(itemKey(it))}<div class="row-main"><b>${stars(itemDef(it).rank)} ${itemDef(it).name}${traitTag(it)}</b><span>${it.kind === 'mon' ? `特性「${E.traitOf(it).name}」：${E.traitOf(it).desc}` : itemDef(it).desc}</span></div>
-      <button class="pb ${on ? 'gold' : ''}" data-a="heir" data-id="${it.id}" ${full ? 'disabled' : ''}>${on ? '選択中' : '選ぶ'}</button></div>`;
+    const on = pickedIds.has(it.id), full = !on && cnt(it.kind) >= heirMax(it.kind), sl = slot(it.kind);
+    const btn = on ? `<button class="pb gold" data-a="heir" data-id="${it.id}">選択中</button>`
+      : !full ? `<button class="pb" data-a="heir" data-id="${it.id}">選ぶ</button>`
+        : sl.cost != null && m.dp >= sl.cost ? `<button class="pb up-pick" data-a="heirUpPick" data-id="${it.id}"><small>枠+1して選ぶ</small><span class="num">${sl.cost}DP</span></button>`
+          : `<button class="pb" disabled><small>枠が</small>いっぱい</button>`;
+    return `<div class="row ${on ? 'picked' : ''}" data-hid="${it.id}">${ico(itemKey(it))}<div class="row-main"><b>${stars(itemDef(it).rank)} ${itemDef(it).name}${traitTag(it)}</b><span>${it.kind === 'mon' ? `特性「${E.traitOf(it).name}」：${E.traitOf(it).desc}` : itemDef(it).desc}</span></div>${btn}</div>`;
   };
   const block = (kind, label, unit) => {
-    const list = G.items.filter(it => it.kind === kind).sort(heirOrder), n = heirMax(kind);
+    const list = G.items.filter(it => it.kind === kind).sort(heirOrder), n = heirMax(kind), sl = slot(kind);
     if (!list.length) return '';
-    return `<div class="heir-head"><b>${label} <span class="num ${cnt(kind) >= n ? 'lv' : ''}">${cnt(kind)}/${n}${unit}</span></b>
+    const short = Math.min(Math.max(0, list.length - n), sl.d.max - sl.lv), all = metaCostN(m, sl.k, short), canN = metaAfford(m, sl.k, short).n;
+    const ask = flow.metaAsk === 'heirAll' + kind;
+    return `<div class="heir-block" data-mk="${sl.k}"><div class="heir-head"><b>${label} <span class="num ${cnt(kind) >= n ? 'lv' : ''}">${cnt(kind)}/${n}${unit}</span></b>
       <span class="heir-btns"><button class="chip" data-a="heirAuto" data-k="${kind}">強い順に選ぶ</button><button class="chip" data-a="heirClear" data-k="${kind}">解除</button></span></div>
-      <div class="list">${list.map(row).join('')}</div>`;
+      <div class="heir-up">${sl.cost == null ? `<span class="sub">枠は最大（${n}${unit}）</span>`
+        : `<button class="pb gold slim" data-a="heirUp" data-k="${kind}" ${m.dp < sl.cost ? 'disabled' : ''}>枠 +1<span class="num">${sl.cost}DP</span></button>
+        <span class="sub">${short ? `あと<b class="lv">${short}枠</b>で全部引き継げる（合計${all}DP）` : `いまの${label}は全部選べる`}</span>
+        ${short >= 2 && canN >= 2 ? `<button class="chip ${ask ? 'warn' : ''}" data-a="heirUpAll" data-k="${kind}">${ask ? `もう一度で +${canN}枠（${metaCostN(m, sl.k, canN)}DP）` : `${canN === short ? '全部選べるまで' : `買えるだけ +${canN}枠`}増やす`}</button>` : ''}`}</div>
+      <div class="list">${list.map(row).join('')}</div></div>`;
   };
+  const lvH = m.lv.heirLv || 0, dH = E.META.heirLv, cH = lvH < dH.max ? dH.cost(lvH) : null;
   return `<h3>次のゲームに引き継ぐ</h3>
-    <p class="sub">Lvは${1 + (loadMeta().lv.heirLv || 0)}から（「継承の鍛錬」で上がる）。特性とランクはそのまま。引き継げる数はD・POINTの「継承の書（モンスター）」「継承の書（罠）」でそれぞれ最大50まで増やせる。</p>
+    <div class="dp-stick"><span>所持D・POINT</span><b class="num" data-dp>${m.dp}</b><span class="sub">ここで枠を増やしてから選べる</span></div>
+    <p class="sub">特性とランクはそのまま。枠（継承の書）と始まりのLv（継承の鍛錬）は、ここで直接D・POINTを使って増やせる。</p>
+    <div class="heir-lv" data-mk="heirLv">引き継いだ罠・モンスターは <b class="lv">Lv${1 + lvH}</b> から
+      ${cH == null ? '<span class="sub">（最大）</span>' : `<button class="chip" data-a="heirLvUp" ${m.dp < cH ? 'disabled' : ''}>Lv+1（${cH}DP）</button>`}</div>
     ${block('mon', 'モンスター', '体')}${block('trap', '罠', '個')}`;
 }
 function gameOverSheet() {
@@ -5142,7 +5192,7 @@ function gameOverSheet() {
       <dt>手に入れたD・POINT</dt><dd class="num" style="color:#ffc0da">${dp}</dd><dt>所持D・POINT</dt><dd class="num">${m.dp}</dd></dl>
     <p class="sub">最高記録：${m.bestDays}日目まで${m.clears ? `・ストーリークリア${m.clears}回` : ''}</p>
     ${heirPanel(m)}
-    <button class="pb gold wide" data-a="toMeta">D・POINTで強化する</button>
+    <button class="pb gold wide" data-a="toMeta">ほかの強化もD・POINTで買う</button>
     <button class="pb wide" data-a="restart">そのまま最初から挑戦する</button>
     <button class="pb wide" data-a="toTitle">タイトルへ</button>`;
 }
@@ -5912,28 +5962,91 @@ function awardDP() {
   save();
   return dp;
 }
-function metaPanel() {
+// D・POINT 強化：共通部品
+function metaAfford(m, k, cap = 999) {
+  const d = E.META[k]; let lv = m.lv[k] || 0, dp = m.dp, n = 0, total = 0;
+  if (d.need && !(m.lv[d.need] > 0)) return { n: 0, total: 0 };
+  while (lv < d.max && n < cap && dp >= d.cost(lv)) { dp -= d.cost(lv); total += d.cost(lv); lv++; n++; }
+  return { n, total };
+}
+function metaCostN(m, k, n) { const d = E.META[k]; let lv = m.lv[k] || 0, t = 0; for (let i = 0; i < n && lv < d.max; i++, lv++) t += d.cost(lv); return t; }
+function buyMeta(k, n = 1) {
+  const m = loadMeta(), a = metaAfford(m, k, n), d = E.META[k];
+  if (!a.n) return 0;
+  const from = m.dp;
+  for (let i = 0; i < a.n; i++) { const lv = m.lv[k] || 0; m.dp -= d.cost(lv); m.lv[k] = lv + 1; }
+  saveMeta(m);
+  flow.metaAsk = null;
+  flow.metaFx = { k, n: a.n, spent: a.total, from, to: m.dp };
+  SFX.play('levelup');
+  return a.n;
+}
+// 再描画（タイトルのパネル／シートのどちらでも）。スクロール位置を保ち、買った演出を出す
+function metaRefresh() {
+  if (flow.titlePanel === 'meta' && !sheetFn) {
+    const p = $('#title-root .title-panel'), t = p ? p.scrollTop : 0;
+    flow.metaStill = true; showTitle(); flow.metaStill = false;
+    const n = $('#title-root .title-panel'); if (n) n.scrollTop = t;
+  } else renderSheet();
+  const fx = flow.metaFx; flow.metaFx = null;
+  if (!fx) return;
+  const root = sheetFn ? $('#sheet-root .sheet') : $('#title-root .title-panel');
+  if (!root) return;
+  const row = root.querySelector(`[data-mk="${fx.k}"]`);
+  if (row) { row.classList.remove('bought'); void row.offsetWidth; row.classList.add('bought'); const pop = document.createElement('span'); pop.className = 'lvup mpop'; pop.textContent = `Lv+${fx.n}`; row.appendChild(pop); }
+  root.querySelectorAll('[data-dp]').forEach(el => {
+    const f = document.createElement('span'); f.className = 'dp-fly num'; f.textContent = `-${fx.spent}`; el.parentElement.appendChild(f);
+    setTimeout(() => f.remove(), 1000);
+    if (reduced()) return;
+    const t0 = performance.now();
+    const step = now => { const q = Math.min(1, (now - t0) / 450); if (el.isConnected) el.textContent = Math.round(fx.from + (fx.to - fx.from) * (1 - Math.pow(1 - q, 3))); if (q < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
+function metaBody() {
   const m = loadMeta();
-  const cats = [...new Set(Object.values(E.META).map(d => d.cat))];
-  const tab = cats.includes(flow.metaCat) ? flow.metaCat : cats[0];
+  const ent = Object.entries(E.META);
+  const cats = [...new Set(ent.map(([, d]) => d.cat))];
+  const canBuy = ([k, d]) => { const lv = m.lv[k] || 0; return lv < d.max && !(d.need && !(m.lv[d.need] > 0)) && m.dp >= d.cost(lv); };
+  const nCan = c => ent.filter(e => (c === '買える' || e[1].cat === c) && canBuy(e)).length;
+  const allCan = nCan('買える');
+  if (!flow.metaCat) flow.metaCat = allCan ? '買える' : cats[0];
+  const tab = flow.metaCat === '買える' || cats.includes(flow.metaCat) ? flow.metaCat : cats[0];
   let done = 0, all = 0;
-  Object.entries(E.META).forEach(([k, d]) => { done += Math.min(d.max, m.lv[k] || 0); all += d.max; });
-  const rows = Object.entries(E.META).filter(([, d]) => d.cat === tab).map(([k, d]) => {
-    const lv = m.lv[k] || 0, max = lv >= d.max, cost = d.cost(lv), locked = d.need && !(m.lv[d.need] > 0);
-    const right = max ? '<span class="soldout" style="color:var(--gold)">最大</span>'
-      : locked ? `<span class="soldout" style="color:var(--slate)">${E.META[d.need].name}が必要</span>`
-        : `<button class="pb gold" data-a="metaBuy" data-k="${k}" ${m.dp < cost ? 'disabled' : ''}><span class="num">${cost}</span><br><span style="font-size:11px">DP</span></button>`;
+  ent.forEach(([k, d]) => { done += Math.min(d.max, m.lv[k] || 0); all += d.max; });
+  // いちばん安い次の強化（買えないとき「あと○DP」の目安）
+  const next = ent.filter(([k, d]) => (m.lv[k] || 0) < d.max && !(d.need && !(m.lv[d.need] > 0))).map(([k, d]) => ({ k, d, c: d.cost(m.lv[k] || 0) })).sort((x, y) => x.c - y.c)[0];
+  const list = ent.filter(e => tab === '買える' ? canBuy(e) : e[1].cat === tab);
+  const rows = list.map(([k, d]) => {
+    const lv = m.lv[k] || 0, max = lv >= d.max, cost = d.cost(lv), locked = d.need && !(m.lv[d.need] > 0), can = !max && !locked && m.dp >= cost;
+    const af = metaAfford(m, k), ask = flow.metaAsk === k;
+    let right;
+    if (max) right = '<span class="soldout" style="color:var(--gold)">最大</span>';
+    else if (locked) right = `<span class="soldout" style="color:var(--slate)">${E.META[d.need].name}が必要</span>`;
+    else right = `<button class="pb gold mbtn" data-a="metaBuy" data-k="${k}" ${can ? '' : 'disabled'}><span class="num">${cost}</span><small>${can ? 'DP' : `あと${cost - m.dp}`}</small></button>`
+      + (af.n >= 2 ? `<button class="chip ${ask ? 'warn' : ''}" data-a="metaBulk" data-k="${k}">${ask ? `もう一度で×${af.n}<br>（${af.total}DP）` : `まとめて×${af.n}`}</button>` : '');
     const pips = d.max <= 5 ? `<span class="pips">${Array.from({ length: d.max }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</span>` : `<span class="lv">${lv}/${d.max}</span>`;
-    return `<div class="row"><div class="row-main"><b>${d.name} ${pips}</b><span>${lv || d.base ? `いま：${d.desc(lv)}` : '未取得'}${max ? '' : `<br>次：${d.desc(lv + 1)}`}</span></div>${right}</div>`;
+    const bar = d.max > 5 ? `<span class="mbar"><i style="width:${Math.round(100 * lv / d.max)}%"></i></span>` : '';
+    const now = lv || d.base ? `いま：${d.desc(lv)}` : '<span style="color:var(--slate)">未取得</span>';
+    return `<div class="row mrow ${can ? 'can' : ''} ${max ? 'maxed' : ''}" data-mk="${k}"><div class="row-main"><b>${d.name} ${pips}${tab === '買える' ? ` <span class="mcat">${d.cat}</span>` : ''}</b>${bar}<span>${now}${max ? '' : `<br><span class="mnext">▶ 次：${d.desc(lv + 1)}</span>`}</span></div><div class="mbuy">${right}</div></div>`;
   }).join('');
-  return `<div class="win title-panel">
+  const empty = tab === '買える' ? `<p class="sub mempty">いまのD・POINTで買える強化はない。${next ? `いちばん安いのは「${next.d.name}」（あと<b class="lv">${next.c - m.dp}</b>DP）。` : ''}</p>` : '';
+  return `<div class="dp-stick"><span>所持D・POINT</span><b class="num" data-dp>${m.dp}</b>
+      <span class="mprog"><span class="mbar big"><i style="width:${Math.round(100 * done / all)}%"></i></span><span class="sub">強化 ${done}/${all}</span></span></div>
+    <p class="sub" style="margin:0">ゲームオーバーで手に入る。買った強化は次からのゲームにずっと引き継がれる。<span class="lv">光っている行</span>はいま買える。</p>
+    <div class="chips mcats">${['買える', ...cats].map(c => { const n = nCan(c); return `<button class="chip nock ${c === tab ? 'on' : ''}" data-a="metaCat" data-v="${c}">${c}${n ? `<span class="cb num">${n}</span>` : ''}</button>`; }).join('')}</div>
+    <div class="list">${rows}${empty}</div>`;
+}
+function metaPanel() {
+  return `<div class="win title-panel meta-panel ${flow.metaStill ? 'still' : ''}">
     <h2 style="margin:0">D・POINTで強化</h2>
-    <div class="meta-dp">所持<b class="num">${m.dp}</b>D・POINT <span class="sub" style="margin-left:8px">強化の進み具合 ${done}/${all}</span></div>
-    <p class="sub" style="margin:0">ゲームオーバーになると、進んだ日数（と撃退した本番の数）に応じてD・POINTがもらえる。ここで買った強化は、次からのゲームにずっと引き継がれる。</p>
-    <div class="chips">${cats.map(c => `<button class="chip ${c === tab ? 'on' : ''}" data-a="metaCat" data-v="${c}">${c}</button>`).join('')}</div>
-    <div class="list">${rows}</div>
+    ${metaBody()}
     <button class="pb wide" data-a="tBack">もどる</button></div>`;
 }
+function metaSheet() {
+  return `<h2>D・POINTで強化</h2>${metaBody()}<button class="pb gold wide" data-a="goBack">引き継ぎにもどる</button>`;
+}
+metaSheet.locked = true;
 function storyPanel() {
   return `<div class="win title-panel story">
     <h2 style="margin:0">あらすじ</h2>
@@ -6245,7 +6358,8 @@ document.addEventListener('click', ev => {
     case 'tMeta': flow.titlePanel = 'meta'; showTitle(); break;
     case 'tStory': flow.titlePanel = 'story'; showTitle(); break;
     case 'tBack': flow.titlePanel = null; showTitle(); break;
-    case 'toMeta': closeSheet(); flow.titlePanel = 'meta'; showTitle(); break;
+    case 'toMeta': SFX.play('click'); flow.metaAsk = null; openSheet(metaSheet); break;
+    case 'goBack': SFX.play('click'); flow.metaAsk = null; openSheet(gameOverSheet); break;
     case 'heir': {
       const m = loadMeta(), it = E.getItem(G, +el.dataset.id);
       if (!it) break;
@@ -6263,12 +6377,29 @@ document.addEventListener('click', ev => {
       saveMeta(m); renderSheet();
       break;
     }
-    case 'metaCat': flow.metaCat = el.dataset.v; showTitle(); break;
-    case 'metaBuy': {
-      const m = loadMeta(), k = el.dataset.k, d = E.META[k], lv = m.lv[k] || 0;
-      if (lv >= d.max || m.dp < d.cost(lv) || (d.need && !(m.lv[d.need] > 0))) break;
-      m.dp -= d.cost(lv); m.lv[k] = lv + 1; saveMeta(m);
-      SFX.play('levelup'); showTitle();
+    case 'metaCat': SFX.play('click'); flow.metaCat = el.dataset.v; flow.metaAsk = null; metaRefresh(); break;
+    case 'metaBuy': if (buyMeta(el.dataset.k, 1)) metaRefresh(); break;
+    case 'metaBulk': {
+      const k = el.dataset.k;
+      if (flow.metaAsk !== k) { flow.metaAsk = k; SFX.play('click'); metaRefresh(); break; }
+      if (buyMeta(k, 999)) metaRefresh();
+      break;
+    }
+    case 'heirUp': if (buyMeta(el.dataset.k === 'trap' ? 'heirTrap' : 'heirMon', 1)) metaRefresh(); break;
+    case 'heirLvUp': if (buyMeta('heirLv', 1)) metaRefresh(); break;
+    case 'heirUpAll': {
+      const kind = el.dataset.k, k = kind === 'trap' ? 'heirTrap' : 'heirMon', key = 'heirAll' + kind;
+      if (flow.metaAsk !== key) { flow.metaAsk = key; SFX.play('click'); renderSheet(); break; }
+      const short = G.items.filter(it => it.kind === kind).length - heirMax(kind);
+      if (short > 0 && buyMeta(k, short)) metaRefresh();
+      break;
+    }
+    case 'heirUpPick': {
+      const it = E.getItem(G, +el.dataset.id);
+      if (!it || !buyMeta(it.kind === 'trap' ? 'heirTrap' : 'heirMon', 1)) break;
+      const m = loadMeta(); m.heir = m.heir || [];
+      if (!m.heir.some(h => h.id === it.id) && m.heir.filter(h => h.kind === it.kind).length < heirMax(it.kind)) m.heir.push({ id: it.id, kind: it.kind, type: it.type, trait: it.trait || null });
+      saveMeta(m); flow.metaFx.pick = it.id; metaRefresh();
       break;
     }
     case 'cardReroll': {

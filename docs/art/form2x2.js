@@ -1,0 +1,11 @@
+const {run}=require('./syn_smoke.js');
+const avg=(rooms)=>{let s=0;const P=[['warrior','thief','mage','priest'],['warrior','mage','priest'],['paladin','warrior','mage','priest'],['warrior','warrior','mage','priest','thief']];for(let i=0;i<400;i++)s+=run(rooms,P[i%4],i*7+1);return s/400*100;};
+const X=(a,b,mk,n='rock',m='rock')=>{const v=[[a,b],[n,b],[a,m],[n,m]].map(([x,y])=>avg(mk(x,y)));return `組む ${v[0].toFixed(0)}% / 後だけ ${v[1].toFixed(0)}% / 前だけ ${v[2].toFixed(0)}% / なし ${v[3].toFixed(0)}%  → 相乗 ${(v[0]-v[1]-v[2]+v[3]).toFixed(0)}`;};
+const tail=[{traps:['spike'],mon:'goblin'},{traps:['rock'],mon:'orc'}];
+const one=(x,y)=>[{traps:[x,y],mon:'slime'},...tail];
+console.log('入れ替え→断頭台', X('minecart','guillotine',one));
+console.log('引きずり→石筍', X('whipvine','stalag',one));
+console.log('毒→どんぐり', X('swampgas','acorn',one));
+console.log('とどめ→ボウガン', X('pit','crossbow',(x,y)=>[{traps:[x],mon:'slime'},{traps:[y],mon:'slime'},...tail]));
+console.log('囮→断頭台', X('gempile','guillotine',one));
+console.log('罠の数→回転ノコ(連鎖)', X('arrow','saw',(x,y)=>[{type:'corridor',traps:[x,'spike',y]},...tail],'arrow','rock'));

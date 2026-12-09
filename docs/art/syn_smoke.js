@@ -9,6 +9,7 @@ function run(rooms, party, seed=1, show){
   const res=E.battle(s,party.map(c=>({cls:c,lv:12})),mul(seed),false);
   if(show) res.events.forEach(e=>console.log(e.type,e.st.join('|'),e.text));
   const tot=res.party.reduce((a,p)=>a+p.maxhp,0), d=res.party.reduce((a,p)=>a+p.maxhp-Math.max(0,p.hp),0);
+  if (process.env.WIN) return res.breached ? 0 : 1;
   return d/tot;
 }
 module.exports={run};

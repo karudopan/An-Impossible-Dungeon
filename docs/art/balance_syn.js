@@ -11,8 +11,8 @@ const ADV_LV = { 1: 9, 2: 13, 3: 18 };
 const RMUL = { 1: 1.0, 2: 1.25, 3: 1.55 };
 const N = +(process.env.N || 16);
 // 組み合わせの文脈：試す罠・モンスターの前に、状態異常をかける弱い罠を置く（なし×2＋7種）
-const CTX = [null, null, 'poison', 'burn', 'chill', 'sleep', 'weak', 'vuln', 'bleed'];
-const CTX_FLAG = { poison: 'poison', burn: 'burn', chill: 'chill', sleep: 'sleep', weak: 'weaken', vuln: 'vuln', bleed: 'bleed' };
+const CTX = [null, null, 'poison', 'burn', 'chill', 'sleep', 'weak', 'vuln', 'bleed', 'pull', 'room'];
+const CTX_FLAG = { poison: 'poison', burn: 'burn', chill: 'chill', sleep: 'sleep', weak: 'weaken', vuln: 'vuln', bleed: 'bleed', pull: 'pull', room: '_plain' };
 function ctxTraps(s, c) {
   if (!c) return [];
   E.TRAPS.__ctx = { name: '文脈', ch: '文', rank: 1, target: 'all', base: 3, grow: 1.2, undetectable: true, [CTX_FLAG[c]]: true };
@@ -61,7 +61,7 @@ function trapDungeon(rng, type, pos, rank, cls, c) {
   const s = newState();
   for (let i = 0; i < 4; i++) {
     const r = addIt(s, 'mon', '__ref');
-    const room = { traps: i === 0 ? ctxTraps(s, c) : [], trapSlots: 4, mon: r.id, special: null };
+    const room = { traps: (c === 'room' ? i === pos : i === 0) ? ctxTraps(s, c) : [], trapSlots: 4, mon: r.id, special: null };
     if (type && i === pos) room.traps.push(addIt(s, 'trap', type).id);
     s.rooms.push(room);
   }

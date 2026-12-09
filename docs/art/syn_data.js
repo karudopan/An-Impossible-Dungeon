@@ -9,45 +9,45 @@ const SN = { poison: '毒', burn: 'やけど', chill: '凍え', sleep: '眠り',
 // 罠：target/shots は残し、それ以外の効果をすべて置きかえる
 const TR = {
   thorn: 'bleed', log: 'wakeHit fresh', beehive: 'poison', snare: 'stuck bleed', acorn: 'pay:poison:0.8',
-  sleepshroom: 'sleep', fallentree: 'stuck pay:bleed:0.8', whipvine: 'weaken spread', oldroot: 'stuck payAny:0.3',
-  spike: '', rock: 'pay:vuln:0.8', arrow: 'bleed', minecart: 'fresh', torchtrap: 'burn',
-  pit: 'execute:0.31', saw: 'pay:bleed:0.8', barrel: 'ignite crowd', cavein: 'vuln crowd',
-  icicle: 'shatter', stalag: 'pay:weak:0.8', batswarm: 'pay:chill:0.6', cobweb: 'stuck', moss: 'weaken',
+  sleepshroom: 'sleep', fallentree: 'stuck pay:bleed:0.8', whipvine: 'pull', oldroot: 'stuck payAny:0.3',
+  spike: '', rock: 'pay:vuln:0.8', arrow: 'bleed', minecart: 'swap', torchtrap: 'burn',
+  pit: 'execute:0.31', saw: 'chain:0.35', barrel: 'ignite crowd', cavein: 'vuln crowd',
+  icicle: 'shatter', stalag: 'payMoved:0.8', batswarm: 'pay:chill:0.6', cobweb: 'stuck', moss: 'weaken',
   blade: 'bleed', spikewall: 'shatter', darkness: 'chill undetectable', gpendulum: 'payAny:0.35',
   glue: 'stuck', quicksand: 'execute:0.26', swampgas: 'poison', blowdart: 'poison', leechpond: 'bleed',
   flower: 'sleep', vine: 'pay:poison:0.8', acid: 'vuln', toxicfog: 'detonate poison',
-  curse: 'undetectable pay:weak:0.6', poison: 'poison', gravehand: 'stuck chill', coffin: 'undetectable wakeHit', onibi: 'burn undetectable',
-  mirror: 'percent', scythe: 'execute:0.29', bell: 'weaken healcut', hellgate: 'undetectable percent payAny:0.3',
-  ice: 'chill', portcullis: 'stuck', spearwall: 'bleed', chandelier: 'fresh', crossbow: 'pay:vuln:0.8',
+  curse: 'undetectable perKill:0.35', poison: 'poison', gravehand: 'stuck chill', coffin: 'undetectable wakeHit', onibi: 'burn undetectable',
+  mirror: 'percent', scythe: 'execute:0.29 perKill:0.3', bell: 'weaken healcut', hellgate: 'undetectable percent perKill:0.4',
+  ice: 'chill', portcullis: 'stuck', spearwall: 'bleed', chandelier: 'fresh', crossbow: 'perKill:0.4',
   bolt: 'payAny:0.3', tchest: 'undetectable', cannon: 'shatter', guillotine: 'execute:0.5',
   fire: 'burn', lavapool: 'burn', volcbomb: 'pay:burn:0.8', steam: 'weaken', hotfloor: 'entry',
   eruption: 'ignite', firepillar: 'burn', magmarain: 'vuln', furnace: 'ignite burn',
-  magiccircle: 'amp', poisonapple: 'sleep', lostfog: 'chill entry', pumpkinbomb: 'burn', stardust: 'payAny:0.2',
+  magiccircle: 'amp', poisonapple: 'sleep', lostfog: 'chill entry', pumpkinbomb: 'burn', stardust: 'chain:0.25',
   incense: 'sleep undetectable', thundercloud: 'wakeHit', shadowhand: 'spread', grandcurse: 'weaken payAny:0.3',
-  stonearrow: 'bleed', sandpit: 'execute:0.3', boulder: 'crowd', tablet: 'vuln undetectable', scarabnest: 'poison entry',
-  laser: 'burn percent', bladecorridor: 'payAny:0.3', crushceiling: 'fresh crowd', ancienteye: 'undetectable pay:vuln:1.0',
-  scalefloor: 'vuln', bonestake: 'bleed', gempile: 'stuck', breathvent: 'burn', scalearrow: 'pay:bleed:0.6',
-  dragontail: 'pay:vuln:0.8', goldslide: 'stuck entry', roar: 'weaken chill', kingflame: 'ignite burn',
+  stonearrow: 'bleed', sandpit: 'execute:0.3', boulder: 'shuffle crowd', tablet: 'vuln undetectable', scarabnest: 'poison entry',
+  laser: 'burn percent', bladecorridor: 'chain:0.35', crushceiling: 'fresh crowd', ancienteye: 'undetectable pay:vuln:1.0',
+  scalefloor: 'vuln', bonestake: 'bleed', gempile: 'bait', breathvent: 'burn', scalearrow: 'pay:bleed:0.6',
+  dragontail: 'payMoved:0.8', goldslide: 'shuffle entry', roar: 'weaken chill', kingflame: 'ignite burn',
   soulchain: 'weaken spread', demonmaw: 'execute:0.31 bleed', abyssrift: 'undetectable percent payAny:0.3',
-  blackflame: 'burn poison', execblade: 'payAny:0.4 execute:0.12', doomclock: 'sleep wakeHit',
+  blackflame: 'burn poison', execblade: 'perKill:0.4 execute:0.12', doomclock: 'sleep wakeHit',
   holylight: 'percent undetectable vuln', angelfeather: 'sleep', judgment: 'payAny:0.35 vuln',
 };
 // モンスター：体の能力は残し、状態異常まわりと「誰と組むか」の能力を置きかえる
-const MON_DROP = ['poisonAtk', 'weakAtk', 'armorbreak', 'vs', 'trapper', 'cheer', 'pay', 'payAny', 'shatter', 'wakeHit', 'detonate', 'ignite', 'spread', 'amp', 'burnAtk', 'chillAtk', 'bleedAtk', 'frost'];
+const MON_DROP = ['drag', 'jumble', 'knock', 'payMoved', 'perKill', 'trapBoost', 'poisonAtk', 'weakAtk', 'armorbreak', 'vs', 'trapper', 'cheer', 'pay', 'payAny', 'shatter', 'wakeHit', 'detonate', 'ignite', 'spread', 'amp', 'burnAtk', 'chillAtk', 'bleedAtk', 'frost'];
 const MO = {
-  goblin: 'ai:random wakeHit', wolf: 'bleedAtk -execute', grizzly: 'bleedAtk -crit', hornet: 'poisonAtk', treant: 'amp',
-  rat: 'armorbreak', kobold: 'burnAtk', minerghost: 'chillAtk', rockworm: 'pay:vuln:0.6 -stare', crystalgolem: 'shatter -thorns',
-  spider: 'poisonAtk', slug: 'weakAtk', lizardman: 'pay:weak:0.6', cavefrog: 'ai:random chillAtk', eye: 'frost -stare', basilisk: 'chillAtk',
+  goblin: 'ai:random wakeHit', wolf: 'perKill:0.35 -execute', grizzly: 'bleedAtk -crit', hornet: 'poisonAtk', treant: 'amp',
+  rat: 'armorbreak', kobold: 'trapBoost:0.15', minerghost: 'chillAtk', rockworm: 'pay:vuln:0.6 -stare', crystalgolem: 'shatter -thorns',
+  spider: 'poisonAtk', slug: 'weakAtk', lizardman: 'payMoved:0.6', cavefrog: 'ai:random chillAtk', eye: 'frost -stare', basilisk: 'chillAtk',
   leech: 'pay:bleed:0.6', poisonslime: 'poisonAtk', croc: 'pay:poison:0.8 -execute', wisp: 'burnAtk', swampsnake: 'detonate', hydra: 'poisonAtk',
-  ghost: 'chillAtk', ghoul: 'weakAtk', skelarcher: 'wakeHit -crit', vampire: 'pay:bleed:0.6 -intimidate', mummy: 'weakAtk', banshee: 'weakAtk',
-  imp: 'ai:back burnAtk', cursedoll: 'weakAtk', candleghost: 'burnAtk', jester: 'ai:random payAny:0.3', darkknight: 'armorbreak',
+  ghost: 'chillAtk', ghoul: 'perKill:0.3', skelarcher: 'wakeHit -crit', vampire: 'pay:bleed:0.6 -intimidate', mummy: 'weakAtk', banshee: 'weakAtk',
+  imp: 'ai:back burnAtk', cursedoll: 'weakAtk', candleghost: 'burnAtk', jester: 'ai:random jumble', darkknight: 'armorbreak',
   salamander: 'burnAtk', hellhound: 'pay:burn:0.6', ifrit: 'burnAtk', lavagolem: 'ignite', phoenix: 'burnAtk',
   blackcat: 'payAny:0.25 -crit', owl: 'wakeHit -execute', broom: 'ai:random spread', cauldron: 'poisonAtk amp', witch: 'weakAtk payAny:0.25',
   dryad: 'lullaby', nightmare: 'wakeHit',
-  stonesoldier: 'pay:vuln:0.5', mummycat: 'weakAtk', sandsnake: 'poisonAtk', guardianorb: 'amp', sphinx: 'payAny:0.25', pharaoh: 'spread',
+  stonesoldier: 'pay:vuln:0.5', mummycat: 'weakAtk', sandsnake: 'poisonAtk', guardianorb: 'trapBoost:0.2', sphinx: 'payAny:0.25', pharaoh: 'spread',
   dragonfly: 'bleedAtk', dragonewt: 'ai:random pay:burn:0.6', gemlizard: 'payAny:0.2', wyvern: 'poisonAtk', dragonking: 'ignite',
-  abysshound: 'bleedAtk -crit', archimp: 'weakAtk', stonegargoyle: 'chillAtk', shadowlord: 'weakAtk payAny:0.3 -crit',
-  valkyrie: 'payAny:0.3', skygolem: 'frost',
+  abysshound: 'perKill:0.3 -crit', archimp: 'weakAtk', stonegargoyle: 'chillAtk', shadowlord: 'weakAtk payAny:0.3 -crit',
+  valkyrie: 'payAny:0.3', skygolem: 'frost', mole: 'drag', shadow: 'drag', gargoyle: 'payMoved:0.6', titan: 'knock', earthdragon: 'knock', crow: 'perKill:0.3', ancientweapon: 'trapBoost:0.2', cartmimic: 'trapBoost:0.15',
 };
 function parse(spec, o) {
   for (const t of spec.split(/\s+/).filter(Boolean)) {
@@ -72,6 +72,17 @@ function payText(o) {
   if (o.ignite) out.push('やけどの相手にはやけど4回分を一気に与える（やけどは消える）');
   if (o.spread) out.push('当たった相手の状態異常を、ほかの冒険者全員にうつす');
   if (o.amp) out.push('この部屋の状態異常の効き目が2倍');
+  if (o.payMoved) out.push(`並びを崩された相手に${(1 + o.payMoved).toFixed(1).replace(/\.0$/, '')}倍`);
+  if (o.perKill) out.push(`倒れた冒険者1人につきダメージ+${Math.round(o.perKill * 100)}%`);
+  if (o.chain) out.push(`この部屋で先に罠が当たった回数1回につき威力+${Math.round(o.chain * 100)}%`);
+  if (o.trapBoost) out.push(`この部屋で罠が当たった回数1回につき攻撃+${Math.round(o.trapBoost * 100)}%`);
+  if (o.swap) out.push('当たったあと、先頭と最後尾を入れ替える');
+  if (o.pull) out.push('当たったあと、最後尾の冒険者を先頭へ引きずり出す');
+  if (o.shuffle) out.push('当たったあと、冒険者の並びをばらばらにする');
+  if (o.drag) out.push('出会った瞬間、最後尾の冒険者を先頭へ引きずり出す');
+  if (o.jumble) out.push('出会った瞬間、冒険者の並びをばらばらにする');
+  if (o.knock) out.push('攻撃した相手を最後尾へ吹き飛ばす');
+  if (o.bait) out.push('囮：盗賊に見破られやすいが、見破られるとこの部屋のほかの罠は見破られなくなる');
   return out;
 }
 function hint(gives, o, extra) {
@@ -84,6 +95,11 @@ function hint(gives, o, extra) {
   if (u.length) h.push(`${u.map(V).join('・')}仲間のあと`);
   if (o.payAny) h.push('状態異常を重ねたあと');
   if (o.spread || o.amp) h.push('状態異常をかける仲間と組む');
+  if (o.swap || o.pull || o.shuffle || o.drag || o.jumble || o.knock) h.push('先頭・最後尾をねらう仲間と組む');
+  if (o.payMoved) h.push('並びを崩す仲間のあと');
+  if (o.perKill) h.push('とどめを刺す仲間のあと');
+  if (o.chain || o.trapBoost) h.push('罠をたくさん置ける部屋');
+  if (o.bait) h.push('同じ部屋に強い罠を置く');
   return [...new Set([...h, ...extra])].slice(0, 2).join('、');
 }
 function trapDesc(o) {
@@ -160,7 +176,7 @@ function monDesc(o) {
   const hn = hint([...new Set(gives)], o, extra);
   return (s.length ? s.join('。') : '特別な能力はない') + (hn ? `（得意：${hn}）` : '');
 }
-const TRAP_DROP = ['poison', 'burn', 'chill', 'sleep', 'weaken', 'vuln', 'bleed', 'freeze', 'stuck', 'healcut', 'percent', 'execute', 'undetectable', 'wounded', 'fresh', 'crowd', 'lone', 'entry', 'deep', 'pay', 'payAny', 'shatter', 'wakeHit', 'detonate', 'ignite', 'spread', 'amp'];
+const TRAP_DROP = ['swap', 'pull', 'shuffle', 'bait', 'chain', 'payMoved', 'perKill', 'poison', 'burn', 'chill', 'sleep', 'weaken', 'vuln', 'bleed', 'freeze', 'stuck', 'healcut', 'percent', 'execute', 'undetectable', 'wounded', 'fresh', 'crowd', 'lone', 'entry', 'deep', 'pay', 'payAny', 'shatter', 'wakeHit', 'detonate', 'ignite', 'spread', 'amp'];
 const ORDER_T = ['name', 'ch', 'desc', 'rank', 'place', 'target', 'shots', 'vis', 'base', 'grow'];
 let nT = 0, nM = 0;
 for (const [k, T] of Object.entries(E.TRAPS)) {

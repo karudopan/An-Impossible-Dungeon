@@ -1790,7 +1790,7 @@ const Engine = (() => {
     monPow: { cat: '育成', name: '魔物の血統', max: 15, cost: l => 60 * (l + 1), desc: l => `戦闘でモンスターのHP・攻撃 +${2 * l}%` },
     cache: { cat: '育成', name: '秘蔵の卵', max: 1, cost: () => 80, desc: () => 'はじめに★★のモンスターを1体もらえる' },
     shop: { cat: '探索と商人', name: '商人のよしみ', max: 3, cost: l => 25 * (l + 1), desc: l => `商人の値段 -${10 * l}%` },
-    stones: { cat: '探索と商人', name: '転移石の袋', max: 3, cost: l => 40 * (l + 1), desc: l => `転移石を${3 + l}つまで持てる` },
+    stones: { cat: '探索と商人', name: '転移石の袋', max: 3, cost: l => 40 * (l + 1), desc: l => `転移石を${5 + l}つまで持てる` },
     bag: { cat: '探索と商人', name: '大きな袋', max: 5, cost: l => 30 * (l + 1), desc: l => `手持ち（置いていない罠・モンスター）の上限 ${8 + 4 * l}` },
     wares: { cat: '探索と商人', name: '大きな荷車', max: 1, cost: () => 120, desc: () => '商人の品が4つになる' },
     eye: { cat: '探索と商人', name: '目利き', max: 1, cost: () => 150, desc: () => '探索の候補がいつも4つになる' },
@@ -1866,7 +1866,7 @@ const Engine = (() => {
 
   // 転移石：探索に1つ使う。襲来で冒険者が落とす（4割）・本番を撃退すると2つ・探索者が売る
   const STONE_DROP = 0.4;
-  const stoneCap = s => 3 + metaLv(s, 'stones');
+  const stoneCap = s => 5 + metaLv(s, 'stones');
   const stonesOf = s => (s.stones == null ? stoneCap(s) : s.stones);
   function useStone(s) { const n = stonesOf(s); if (n <= 0) return false; s.stones = n - 1; return true; }
   function addStones(s, n) { const before = stonesOf(s), after = Math.min(stoneCap(s), before + n); s.stones = after; return { got: after - before, lost: n - (after - before), now: after }; }
@@ -3384,7 +3384,8 @@ const trapX = (r, k, n) => startX(r) + dirOf(r) * (n === 1 ? 64 : 36 + k * (60 /
 const monX = r => startX(r) + dirOf(r) * 122;
 
 let bt = null;
-const speedPref = { daily: 1, boss: 0 };
+// 戦闘の速さ：選んだ倍率は襲来・本番で共通、設定に保存して勝手に変えない
+const speedPref = () => Math.max(0, Math.min(SPEEDS.length - 1, OPT.speed == null ? 1 : +OPT.speed || 0));
 const SPEEDS = [1, 2, 4];
 
 function hexNum(c) { return parseInt(PAL[c].slice(1), 16); }
@@ -6226,7 +6227,7 @@ function helpSheet() {
     <h3>1日に1つ、行動を選ぶ</h3>
     <ul>
       <li><span style="color:var(--orange)">襲来</span>：無名の冒険者を呼ぶ。撃退するとお金が入る。ダンジョンに置いているモンスター全員が経験値を得る（倒した冒険者が多いほど多い。いちばん活躍したモンスターは1.5倍）。冒険者は周が進むほど、また本番の日が近づくほど強く・多くなる（ボタンに今日の強さ）。突破されてもお金がないだけ。</li>
-      <li><span style="color:var(--lime)">探索</span>：<span class="lv">転移石</span>を1つ使って行き先へ向かう。3つの候補が見つかり、その中から1つ持ち帰る。転移石は最初3つまで持てる（D・POINTで増やせる）。襲来で冒険者が落とすことがあり（4割）、本番を撃退すると2つ、探索者の商人も売っている。</li>
+      <li><span style="color:var(--lime)">探索</span>：<span class="lv">転移石</span>を1つ使って行き先へ向かう。3つの候補が見つかり、その中から1つ持ち帰る。転移石は最初5つまで持てる（D・POINTで増やせる）。襲来で冒険者が落とすことがあり（4割）、本番を撃退すると2つ、探索者の商人も売っている。</li>
       <li><span style="color:var(--gold)">商人</span>：毎朝20%の確率でやって来て、その日だけ3つの品が並ぶ。来るのはモンスター商人（卵）・罠商人（罠）・探索者（地図・偵察の手紙・お守り）・魔具商人（大工道具・成長の秘薬・弱体の呪符）のどれか。地上の商人をタップしても店に入れる。罠・卵のほか、新しい探索先の地図などの特別な品も買える。</li>
       <li><span style="color:var(--gold)">今日の出来事</span>：2〜9日目の朝、ときどき（約25%）小さな出来事が起きる。上のピンクの帯から選択肢を選ぶ。日は使わない。迷子・宝箱・流れ星・密偵など9種類（同じ周に同じ出来事は1回まで）。</li>
       <li><span style="color:var(--gold)">引き継ぎ</span>：ゲームオーバー後、罠とモンスターを次のゲームへ連れていける。★の数だけ枠を使う（★★★は3枠）。枠はD・POINTの「継承の書」で増える。まだ行けない土地の子は、その土地が開く（周が進む・地図を買う）まで眠っていて置けない。</li>
@@ -6665,13 +6666,13 @@ function goBoss() {
 function startBattle(spec, isBoss) {
   closeSheet();
   const res = E.battle(G, spec, rng, isBoss, { traits: isBoss ? (G.forecast.traits || []) : [] });
-  bt = newState('battle', { res, isBoss, speed: speedPref[isBoss ? 'boss' : 'daily'] });
+  bt = newState('battle', { res, isBoss, speed: speedPref() });
   render();
   restartScene();
 }
 function setSpeed(i) {
   bt.speed = i;
-  speedPref[bt.isBoss ? 'boss' : 'daily'] = i;
+  OPT.speed = i; saveOpt();
   render();
 }
 function skipBattle() {
@@ -7429,7 +7430,7 @@ const TUT_STEPS = [
   { id: 'stage', target: () => $('#stage'), face: 'normal', wait: 'tap', text: 'ここがマスターのダンジョンです。冒険者は上から入ってきて、部屋を順に進み、いちばん奥の<span class="lv">宝玉</span>を狙います。' },
   { id: 'fc', target: () => $('#info .fc'), face: 'worried', wait: 'tap', text: 'これは予告欄。<span class="lv">10日目</span>に強い「本番の冒険者」がやってきます。宝玉まで行かれたらゲームオーバーです！' },
   { id: 'explore', target: () => $('[data-a=explore]'), face: 'happy', done: () => sheetFn === exploreSheet, text: 'まずは罠とモンスターを集めましょう。<span class="lv">「探索」</span>をタップしてください。ボタンの下の数字は<span class="lv">転移石</span>の数です。' },
-  { id: 'stone', target: () => $('#sheet-root .stone-use'), face: 'normal', wait: 'tap', text: '探索には<span class="lv">転移石</span>を1つ使います。持てるのは3つまで。なくなると探索に行けないので、大事に使ってくださいね。' },
+  { id: 'stone', target: () => $('#sheet-root .stone-use'), face: 'normal', wait: 'tap', text: '探索には<span class="lv">転移石</span>を1つ使います。持てるのは5つまで。なくなると探索に行けないので、大事に使ってくださいね。' },
   { id: 'go', target: () => $('#sheet-root .areas'), done: () => sheetFn === pickSheet, text: '行き先を1つ選んでください。場所によって見つかるものが違います。右上に「地図」とある場所は、商人から地図を買って行けるようになった場所です。' },
   { id: 'take', target: () => $('#sheet-root .cards'), done: () => !G.pick, text: '見つけた中から<span class="lv">1つだけ</span>持ち帰れます。★が多いほど強いですよ。<span class="lv">NEW</span>は初めて見る種類。図鑑に記録されます。' },
   { id: 'next1', target: () => $('#sheet-root [data-a=nextday]'), face: 'happy', done: () => G.day >= 2, text: '手に入れました！ 1日に行動できるのは1回だけ。<span class="lv">「次の日へ」</span>で2日目に進みます。' },

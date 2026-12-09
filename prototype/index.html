@@ -923,6 +923,24 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .wp-final > span { font-size: 12px; color: var(--silver); }
 .wp-btns { display: flex; gap: 8px; } .wp-btns .pb { flex: 1; padding: 10px; font-size: 15px; }
 @keyframes wpShake { 25% { transform: translateX(-4px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-2px); } }
+/* 本番のごほうび */
+.bcards { display: flex; flex-direction: column; gap: 10px; margin: 8px 2px 10px; }
+.bcard { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 0; font: inherit; color: var(--white); text-align: left; cursor: pointer; background: linear-gradient(180deg, #2b3150, #222741);
+  box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px var(--gold), 0 4px 0 2px var(--rim); }
+.bcard:active { transform: translateY(3px); }
+.scrim.enter .bcard { animation: flipIn .5s cubic-bezier(.2, 1.2, .4, 1) both; }
+.scrim.enter .bcard:nth-child(2) { animation-delay: .1s; } .scrim.enter .bcard:nth-child(3) { animation-delay: .2s; } .scrim.enter .bcard:nth-child(4) { animation-delay: .3s; }
+.bc-ico { width: 44px; height: 44px; flex: none; display: grid; place-items: center; background: #1a1c2c; box-shadow: 0 0 0 2px var(--rim); }
+.bc-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.bc-main b { font-weight: 400; font-size: 16px; color: var(--gold); }
+.bc-main span { font-size: 12px; line-height: 1.5; color: var(--silver); }
+.bn-plus { flex: none; font-size: 12px !important; color: var(--gold); opacity: 1 !important; }
+/* 秘境 */
+.secret-banner { display: flex; flex-direction: column; gap: 2px; margin: 0 2px 8px; padding: 8px 12px; text-align: center; color: #2a1a12; background: linear-gradient(90deg, #f4c95d, #fff3b0, #f4c95d); background-size: 200% 100%;
+  box-shadow: 0 0 0 2px var(--rim), 0 0 16px rgba(244,201,93,.6); animation: secretShine 1.6s linear infinite; }
+.secret-banner b { font-weight: 400; font-size: 18px; letter-spacing: .1em; }
+.secret-banner span { font-size: 12px; }
+@keyframes secretShine { to { background-position: -200% 0; } }
 /* 部屋一覧の並べ替え */
 .rr-hint { margin: 2px 0 6px; font-size: 12px; }
 .rr-wrap { display: flex; align-items: stretch; gap: 6px; }
@@ -1498,8 +1516,8 @@ const Engine = (() => {
   function bossSpec(cycle) {
     const table = [null, [2, 5], [3, 8], [3, 11], [3, 14], [4, 18], [4, 22], [4, 27], [5, 32], [5, 37], [5, 44]];
     if (cycle <= 10) return { n: table[cycle][0], lv: table[cycle][1] };
-    // 200日目より先は1周ごとに +10（引き継ぎがそろった終盤も手ごたえが残るように）
-    return { n: Math.min(6, 5 + Math.floor((cycle - 10) / 3)), lv: 44 + 7 * (cycle - 10) + 5 * Math.max(0, cycle - 20) };
+    // 200日目より先は1周ごとに +16（引き継ぎがそろった終盤も手ごたえが残るように）
+    return { n: Math.min(6, 5 + Math.floor((cycle - 10) / 3)), lv: 44 + 7 * (cycle - 10) + 9 * Math.max(0, cycle - 20) };
   }
   const classPool = cycle => (cycle >= 3 ? ['warrior', 'thief', 'mage', 'priest'] : ['warrior', 'thief', 'mage'])
     .concat(Object.keys(CLASSES).filter(k => CLASSES[k].from && !CLASSES[k].boss && cycle >= CLASSES[k].from));
@@ -1756,14 +1774,14 @@ const Engine = (() => {
     luck: { cat: '探索と商人', name: '宝探しの勘', max: 5, cost: l => 45 * (l + 1), desc: l => `探索で★★が${8 * l}%・★★★が${10 * l}%見つかりやすい` },
     rooms: { cat: 'ダンジョン', name: '増築の設計図', max: 4, cost: l => 60 * (l + 1), desc: l => `はじめから部屋が${l}つ多い` },
     slots: { cat: 'ダンジョン', name: '広い床', max: 1, cost: () => 100, desc: () => 'はじめから全部屋の罠の枠 +1' },
-    planner: { cat: 'ダンジョン', name: '設計士の勘', max: 1, cost: () => 150, desc: () => '部屋カードが4枚出る（その中から1枚）' },
-    reroll: { cat: 'ダンジョン', name: '引き直しの砂時計', max: 2, cost: l => 80 * (l + 1), desc: l => `本番に勝つたび、部屋カードを${l}回引き直せる` },
+    planner: { cat: 'ダンジョン', name: '設計士の勘', max: 1, cost: () => 150, desc: () => '部屋カード・本番のごほうびが4枚出る（その中から1枚）' },
+    reroll: { cat: 'ダンジョン', name: '引き直しの砂時計', max: 2, cost: l => 80 * (l + 1), desc: l => `本番に勝つたび、部屋カードかごほうびを${l}回引き直せる` },
     scout: { cat: '本番', name: '偵察網', max: 1, cost: () => 40, desc: () => '本番の冒険者の正体が4日目にわかる' },
     oracle: { cat: '本番', name: '千里眼', max: 1, cost: () => 120, need: 'scout', desc: () => '本番の冒険者の正体が1日目からわかる（偵察網が必要）' },
     ward: { cat: '本番', name: '宝玉の結界', max: 5, cost: l => 50 * (l + 1), desc: l => `本番の冒険者のHP -${6 * l}%` },
     abyssLv: { cat: '100日の先へ', name: '深淵の書', max: 10, cost: l => 80 * (l + 1), desc: l => `本番の冒険者のレベル -${2 * l}` },
     kingGold: { cat: '100日の先へ', name: '魔王の財宝', max: 5, cost: l => 60 * (l + 1), desc: l => `100日目より後の戦いの報酬 +${20 * l}%` },
-    twin: { cat: '100日の先へ', name: '双子の設計図', max: 1, cost: () => 500, desc: () => '本番に勝つと、部屋カードを2枚選んで部屋を2つ作れる' },
+    twin: { cat: '100日の先へ', name: '双子の設計図', max: 1, cost: () => 500, desc: () => '部屋カードが出たとき（30日ごと）、2枚選んで部屋を2つ作れる' },
     heirMon: { cat: '引き継ぎ', name: '継承の書（モンスター）', max: 49, base: true, cost: l => 40 + 30 * l, desc: l => `モンスターの引き継ぎ枠：${1 + l}枠（★の数だけ枠を使う）` },
     heirTrap: { cat: '引き継ぎ', name: '継承の書（罠）', max: 49, base: true, cost: l => 40 + 30 * l, desc: l => `罠の引き継ぎ枠：${1 + l}枠（★の数だけ枠を使う）` },
     heirLv: { cat: '引き継ぎ', name: '継承の鍛錬', max: 20, cost: l => 40 * (l + 1), desc: l => `引き継いだ罠・モンスターが Lv${1 + l} から始まる` },
@@ -1829,6 +1847,7 @@ const Engine = (() => {
   const stonesOf = s => (s.stones == null ? stoneCap(s) : s.stones);
   function useStone(s) { const n = stonesOf(s); if (n <= 0) return false; s.stones = n - 1; return true; }
   function addStones(s, n) { const before = stonesOf(s), after = Math.min(stoneCap(s), before + n); s.stones = after; return { got: after - before, lost: n - (after - before), now: after }; }
+  const SECRET_RATE = 0.04, SECRET_STAR3 = 0.1;
   // 探索：選んだ場所で候補を引く（同じ種類は重ならない。お守りがあれば4つ）。1つだけ持ち帰る
   function exploreRoll(s, placeId, rng) {
     const p = PLACES.find(x => x.id === placeId);
@@ -1841,6 +1860,18 @@ const Engine = (() => {
     const charm = !!s.charm;
     s.charm = 0;
     const n = 3 + (charm || metaLv(s, 'eye') ? 1 : 0) + (charm && metaLv(s, 'eye') ? 1 : 0), cands = [];
+    // ごくまれに秘境：候補は全部★★以上、それぞれ1割で★★★
+    if (rng() < SECRET_RATE) {
+      const rk = e => (e[0] === 'trap' ? TRAPS : MONSTERS)[e[1]].rank;
+      const by = { 2: pool.filter(e => rk(e) === 2), 3: pool.filter(e => rk(e) === 3) };
+      while (cands.length < n && (by[2].length || by[3].length)) {
+        let r = rng() < SECRET_STAR3 ? 3 : 2;
+        if (!by[r].length) r = 5 - r;
+        const e = by[r].splice(Math.floor(rng() * by[r].length), 1)[0];
+        cands.push({ kind: e[0], type: e[1] });
+      }
+      return { place: placeId, cands, charm, secret: true };
+    }
     while (cands.length < n && pool.length) {
       const total = pool.reduce((a, e) => a + e[2], 0);
       let roll = rng() * total, k = 0;
@@ -1866,7 +1897,8 @@ const Engine = (() => {
 
 
   // ---- 商人 ----
-  const isOpen = (s, p) => s.cycle >= p.unlock || (s.maps || []).includes(p.id);
+  // はじめの4か所のほかは、探索者から地図を買わないと行けない
+  const isOpen = (s, p) => p.unlock <= 1 || (s.maps || []).includes(p.id);
   const RANK_PRICE = { 1: 70, 2: 150, 3: 320 };
   const SHOP_SPECIALS = {
     letter: { name: '偵察の手紙', desc: '本番の冒険者の職業とレベルが、今すぐわかる' },
@@ -1922,6 +1954,11 @@ const Engine = (() => {
       const mine = type === 'explorer' ? ['map', 'letter', 'charm', 'stone'] : ['tools', 'elixir', 'curse'];
       const sp = specials.filter(w => mine.includes(w.kind));
       wares = type === 'explorer' && fresh ? [fresh] : [];
+      // 探索者は地図を必ず1つ持ってくる（近い場所＝周の早い場所から）
+      if (type === 'explorer' && !fresh) {
+        const maps = sp.filter(w => w.kind === 'map'), tierOf = w => { const pl = PLACES.find(p => p.id === w.place); return pl.unlock < 99 ? pl.unlock : pl.tier + 1; };
+        if (maps.length) { const lo = Math.min(...maps.map(tierOf)), cand = maps.filter(w => tierOf(w) === lo), w = cand[Math.floor(rng() * cand.length)]; sp.splice(sp.indexOf(w), 1); wares.push(w); }
+      }
       // 品の種類を等確率で選んでから、その中の1つ（地図ばかりにならないように）
       while (wares.length < n && sp.length) {
         const kinds = [...new Set(sp.map(w => w.kind))], k = kinds[Math.floor(rng() * kinds.length)];
@@ -2587,6 +2624,43 @@ const Engine = (() => {
     s.rooms.splice(0, s.rooms.length, ...rest);
     return i;
   }
+  // 本番3回（30日）に1回は部屋カード、それ以外の本番のあとは「ごほうび」を3つから1つ
+  const ROOM_EVERY = 3;
+  const roomTurn = s => s.bossesBeaten > 0 && s.bossesBeaten % ROOM_EVERY === 0;
+  const nextRoomDay = s => (Math.floor(s.bossesBeaten / ROOM_EVERY) + 1) * ROOM_EVERY * 10;
+  const boonGold = s => Math.round(bossReward(s.cycle) * 0.8 / 10) * 10;
+  const BOONS = {
+    tools: { name: '大工道具', icon: 'i_tools', desc: () => '選んだ部屋の罠の枠を1つ増やす', room: true },
+    purse: { name: '軍資金', icon: 'i_gold', desc: s => `${boonGold(s)}G もらえる` },
+    elixir: { name: '成長の秘薬', icon: 'i_elixir', desc: () => '配置中の罠とモンスター全部に経験値（次のLvまでの6割）' },
+    egg: { name: '掘り出し物', icon: 'i_tchest', desc: () => '行ける場所の★★の罠かモンスターを1つ（1割で★★★）' },
+    travel: { name: '旅じたく', icon: 'i_stone', desc: () => '転移石2つ（持てる数まで）と幸運のお守り（次の探索は候補が1つ多い）' },
+    curse: { name: '弱体の呪符', icon: 'i_curse', desc: () => '次の本番の冒険者の最大HPを15%下げる' },
+  };
+  function drawBoons(s, rng, n = 3) {
+    const pool = Object.keys(BOONS).filter(k => (k !== 'curse' || !s.curse) && (k !== 'tools' || s.rooms.some(r => ROOMS[r.type || 'basic'].traps > 0)) && (k !== 'travel' || stonesOf(s) < stoneCap(s) || !s.charm));
+    const out = [];
+    while (out.length < n && pool.length) out.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
+    return out;
+  }
+  // 戻り値：結果の要約（失敗は null）
+  function applyBoon(s, id, arg, rng, merge = true) {
+    if (id === 'tools') { const r = s.rooms[arg]; if (!r || !(ROOMS[r.type || 'basic'].traps > 0)) return null; r.trapSlots++; return { room: arg }; }
+    if (id === 'purse') { const g = boonGold(s); s.gold += g; return { gold: g }; }
+    if (id === 'elixir') { let ups = 0, n = 0; for (const it of s.items) if (roomOf(s, it.id) >= 0) { n++; ups += gainExp(it, Math.ceil(expNeed(it.lv) * 0.6)); } return { ups, n }; }
+    if (id === 'egg') {
+      const want = rng() < 0.1 ? 3 : 2, o = [];
+      for (const p of PLACES) if (isOpen(s, p)) for (const [k, t] of p.table) if (k !== 'gold' && (k === 'trap' ? TRAPS : MONSTERS)[t].rank === want) o.push([k, t]);
+      if (!o.length) return null;
+      const [k, t] = o[Math.floor(rng() * o.length)];
+      const r = acquire(s, k, t, rng, merge);
+      if (!r) { const g = boonGold(s); s.gold += g; return { gold: g, full: true, kind: k, type: t }; }
+      return { item: r.item, merged: r.merged, from: r.from };
+    }
+    if (id === 'travel') { const st = addStones(s, 2); s.charm = 1; return { stones: st }; }
+    if (id === 'curse') { s.curse = 1; return {}; }
+    return null;
+  }
   function startNextCycle(s, rng) {
     s.cycle++;
     s.curse = 0;
@@ -2606,7 +2680,7 @@ const Engine = (() => {
     TRAPS, MONSTERS, CLASSES, PARTY_TRAITS, PLACES, SPECIALS: ROOMS,
     bagCap, sameOf, canTake, acquire, MERCHANT_KINDS, stoneCap, stonesOf, useStone, addStones, STONE_DROP, trapDmg, monStats, itemStats, monDef, TRAITS, rollTrait, traitOf, INNATE, expNeed, upgradeCost, raidReward, bossReward,
     newGame, makeDailyParty, raidSpec, raidGoldOf, place, unplace, explore, upgrade, battle, settle, analyze,
-    nextSpecial, expand, roomRange, moveRoom, roomFixed, startNextCycle, getItem, roomOf, inventory, makeAdv, gainExp, wakeHeirs, placeOf,
+    nextSpecial, expand, roomRange, moveRoom, roomFixed, ROOM_EVERY, roomTurn, nextRoomDay, BOONS, drawBoons, applyBoon, boonGold, SECRET_RATE, startNextCycle, getItem, roomOf, inventory, makeAdv, gainExp, wakeHeirs, placeOf,
     milestone, SPECIES_SKIN, ROOMS, roomType, drawCards, simulate, guessParty, autoPlace, sellValue, sell, isOpen, makeShop, buy, SHOP_SPECIALS, exploreRoll, exploreTake, META, metaLv, totalDays, dpointOf, STORY_CYCLE,
   };
 })();
@@ -5341,7 +5415,7 @@ const rareOf = p => p.table.filter(e => e[0] !== 'gold' && (e[0] === 'trap' ? E.
 function exploreSheet() {
   const offer = exploreOffer();
   const open = E.PLACES.filter(p => E.isOpen(G, p)).length;
-  const next = E.PLACES.filter(p => !E.isOpen(G, p) && !p.map).sort((a, b) => a.unlock - b.unlock)[0];
+  const locked = E.PLACES.filter(p => !E.isOpen(G, p)).length;
   return `<h2>${ico('i_bag', 'm')}どこを探索する？</h2>
     <p class="sub">今日行けるのは${offer.length}か所。見つけた候補から<span class="lv">1つ</span>持ち帰れる。</p>
     <div class="stone-use">${ico('i_stone', 'm')}<span>転移石を<b>1つ</b>使って向かう</span><span class="num">残り ${E.stonesOf(G)} → ${E.stonesOf(G) - 1}</span></div>
@@ -5349,7 +5423,7 @@ function exploreSheet() {
       <img class="area-bg" src="${areaBG(p.id)}" alt=""><span class="area-name">${p.name}</span>${p.req ? '<span class="area-tag">地図</span>' : ''}</button>
       <span class="area-rare">${stars(3)} ${rareOf(p)}</span></div>`).join('')}</div>
     ${G.charm ? '<div class="note good">幸運のお守り：今日の探索は4つの候補から選べる</div>' : ''}
-    <p class="sub">${next ? `次の解放：${next.name}（${next.unlock}周目から）。` : ''}たまに来る商人の地図があれば、新しい探索先にすぐ行ける。</p>
+    <p class="sub">${locked ? `まだ行けない場所が${locked}か所。新しい探索先は、<span class="lv">探索者</span>（商人）から地図を買うと行けるようになる。` : 'すべての探索先に行ける。'}ごくまれに<span class="lv">秘境</span>が見つかることも。</p>
     <button class="pb wide" data-a="close">やめる</button>`;
 }
 function exploreResultSheet(place, results, got) {
@@ -5366,7 +5440,7 @@ function exploreResultSheet(place, results, got) {
 const mergeOn = () => OPT.merge !== false && !(typeof TUT !== 'undefined' && TUT.on);
 const bagCount = () => E.inventory(G).filter(i => !i.sleep).length;
 // 眠っている引き継ぎの子：どこが開けば目覚めるか
-const sleepWhere = it => { const p = E.placeOf(it.kind, it.type); return p.unlock < 99 ? `${p.name}（${p.unlock}周目）` : `${p.name}（地図）`; };
+const sleepWhere = it => { const p = E.placeOf(it.kind, it.type); return `${p.name}（探索者の地図）`; };
 // 手に入れたときの知らせ
 function gotText(r) {
   const d = itemDef(r.item);
@@ -5391,7 +5465,7 @@ function pickSheet() {
       <span class="cd-name">${d.name}${c.kind === 'mon' && !same ? '<small>の卵</small>' : ''}</span>${ok ? '' : '<span class="cd-full">いっぱい</span>'}</button>
       <span class="cd-stat">${stat}</span><span class="cd-desc">${eff}</span>${good ? `<span class="cd-good">得意：${good}</span>` : ''}</div>`;
   }).join('');
-  return `<h2>${ico(PLACE_ICON[place.id], 'm')}${place.name}で見つけた</h2>
+  return `${pk.secret ? `<div class="secret-banner"><b>秘境を見つけた！</b><span>${place.name}の奥に、めったに見つからない場所が。候補はすべて★★以上！</span></div>` : ''}<h2>${ico(PLACE_ICON[place.id], 'm')}${place.name}${pk.secret ? 'の秘境' : ''}で見つけた</h2>
     <p class="sub">${pk.cands.length}つの中から<span class="lv">1つだけ</span>持ち帰れる。${merge ? '手持ちにある種類は<span class="lv">重ねてLv+1</span>（数は増えない）。' : ''}</p>
     ${pk.charm ? '<div class="note good">幸運のお守りの効果で、候補が1つ増えた！</div>' : ''}
     ${full ? `<div class="note">手持ちがいっぱい（${bagCount()}/${cap}）。新しい種類を持ち帰るには、部屋に置くか売って空きを作ろう。</div><button class="pb wide" data-a="pickBag"><span>${ui('out')}手持ちを整理する</span></button>` : `<p class="sub">手持ち ${bagCount()}/${cap}</p>`}
@@ -5400,8 +5474,8 @@ function pickSheet() {
 pickSheet.locked = true;
 const SHOP_ICON = { stone: 'i_stone', map: 'i_map', letter: 'i_letter', tools: 'i_tools', charm: 'i_charm', elixir: 'i_elixir', curse: 'i_curse' };
 // 今日の品（日が変わるまで固定）
-// 商人は毎朝 10% の確率でやって来る（その日のうちは変わらない。読み込み直しても同じ）
-const MERCHANT_RATE = 0.1;
+// 商人は毎朝 20% の確率でやって来る（その日のうちは変わらない。読み込み直しても同じ）
+const MERCHANT_RATE = 0.2;
 // 商人は4種類。来た朝にどれが来るか決まる
 const MERCH = {
   mon: { name: 'モンスター商人', spr: 'mm_mon', say: '卵、いいのが入ってるよ！ ちゃんと孵るからね。', sells: 'モンスターの卵' },
@@ -5604,7 +5678,7 @@ function wareInfo(w) {
   }
   if (w.kind === 'map') {
     const p = E.PLACES.find(x => x.id === w.place);
-    return { icon: 'i_map', name: `地図「${p.name}」`, desc: `探索先に${p.name}が加わる${p.map ? '（地図でしか行けない）' : ''}。${p.desc}`, special: true };
+    return { icon: 'i_map', name: `地図「${p.name}」`, desc: `探索先に${p.name}が加わる（新しい探索先は地図でしか行けない）。${p.desc}`, special: true };
   }
   const sp = E.SHOP_SPECIALS[w.kind];
   return { icon: SHOP_ICON[w.kind], name: sp.name, desc: sp.desc, special: true };
@@ -5690,7 +5764,7 @@ function resultSheet() {
   const win = !res.breached;
   const title = win ? (isBoss ? '本番の冒険者を撃退！' : '撃退成功！') : (isBoss ? 'ダンジョンは攻略された…' : '突破された…');
   const btn = isBoss && !win ? '<button class="pb red wide" data-a="gameover">結果を見る</button>'
-    : isBoss ? '<button class="pb gold wide cta" data-a="expandOpen"><span>ダンジョンを拡張する</span></button>'
+    : isBoss ? `<button class="pb gold wide cta" data-a="expandOpen"><span>${G.boons && G.boons.length ? 'ごほうびを選ぶ' : 'ダンジョンを拡張する'}</span></button>`
       : '<button class="pb gold wide cta" data-a="nextday"><span>次の日へ</span></button>';
   const party = res.party.map(a => ico(advKey(a.cls), a.hp > 0 ? '' : 'dim')).join('');
   return `<div class="res-head ${win ? (isBoss ? 'boss' : '') : 'lose'}"><div class="hero ${win ? (isBoss ? 'clear' : 'good') : 'lose'}" ${title.length > 8 ? 'style="font-size:24px"' : ''}>${title}</div>
@@ -5760,7 +5834,39 @@ function buildPosView(id) {
     <div class="bp-list">${list}</div>
     <button class="pb wide" data-a="exBack"><span>${ui('back')}カードを選び直す</span></button>`;
 }
+// 部屋カードの出ない本番のあと：ごほうびを3つから1つ
+function boonView() {
+  const b = G.boons, nd = E.nextRoomDay(G), left = nd - E.totalDays(G);
+  if (flow.boonRoom) {
+    const rows = G.rooms.map((r, i) => { const RT = E.roomType(r); return RT.traps > 0 ? `<button class="pb place roomrow" data-a="boonRoom" data-i="${i}">${roomMini(r, i, { noWarn: true })}<span class="bn-plus">罠の枠 ${r.trapSlots}→${r.trapSlots + 1}</span></button>` : ''; }).join('');
+    return `<h2>${ico('i_tools', 'm')}どの部屋を広げる？</h2><p class="sub">選んだ部屋の罠の枠が1つ増える。</p><div class="list">${rows}</div>
+      <button class="pb wide" data-a="boonBack"><span>${ui('back')}ごほうびを選び直す</span></button>`;
+  }
+  const card = (id, i) => { const B = E.BOONS[id]; return `<button class="bcard" data-a="boonPick" data-i="${i}"><span class="bc-ico">${ico(B.icon, 'l')}</span><span class="bc-main"><b>${B.name}</b><span>${B.desc(G)}</span></span><span class="rc-go">これにする ▶</span></button>`; };
+  return `<h2>${ico('i_gold', 'm')}本番のごほうび</h2>
+    <div class="ex-head"><span class="ex-chip">${ico('i_gold', 's')}報酬 <b class="num">${flow.set ? flow.set.gold : 0}G</b></span><span class="ex-chip gold">1つ選べる</span></div>
+    <p class="sub">部屋が増えるのは<span class="lv">30日に1回</span>（次は<b class="lv num">${nd}日目</b>の本番のあと・あと${left}日）。今回はごほうびを1つ選ぶ。</p>
+    <div class="bcards">${b.map(card).join('')}</div>
+    <div class="ex-foot">${G.cardRerolls ? `<button class="pb" data-a="cardReroll"><span>引き直す（残り${G.cardRerolls}回）</span></button>` : ''}<p class="sub">ごほうびは全${Object.keys(E.BOONS).length}種から${b.length}つ。</p></div>`;
+}
+function takeBoon(id, arg) {
+  const r = E.applyBoon(G, id, arg, rng, mergeOn());
+  if (!r) { toast('選べなかった'); return; }
+  const B = E.BOONS[id];
+  let msg = `「${B.name}」を受け取った！`;
+  if (r.gold && !r.full) msg = `軍資金 +${r.gold}G！`;
+  if (r.full) msg = `手持ちがいっぱいだったので、${r.gold}G に替えた`;
+  if (r.item) msg = r.merged ? `${itemDef(r.item).name}を重ねた！ Lv${r.from}→${r.item.lv}` : `${stars(itemDef(r.item).rank)} ${itemDef(r.item).name}を手に入れた！`;
+  if (r.room != null) { msg = `部屋${r.room + 1}の罠の枠が増えた！`; homeFx.push({ t: 'moved', room: r.room }); }
+  if (r.ups != null) msg = `${r.n}体に経験値！${r.ups ? `（Lvアップ ${r.ups}回）` : ''}`;
+  if (r.stones) msg = `転移石 +${r.stones.got}・幸運のお守り`;
+  if (id === 'curse') msg = '次の本番の冒険者は最大HP-15%';
+  SFX.play(r.ups ? 'levelup' : 'coin');
+  G.boons = null; flow.boonRoom = false; finishCycle();
+  setTimeout(() => toast(msg), 300);
+}
 function expandSheet() {
+  if (G.boons && G.boons.length) return boonView();
   const cards = G.cards || [], picks = G.cardPicks == null ? 1 + E.metaLv(G, 'twin') : G.cardPicks, n = G.rooms.length;
   if (flow.cardSel != null && cards[flow.cardSel]) return buildPosView(cards[flow.cardSel]);
   if (!(bt && bt.sc && bt.sc.textures)) setTimeout(() => { if (sheetFn === expandSheet) renderSheet(); }, 300); // 場面の準備ができたら部屋の絵を入れて描き直す
@@ -6028,7 +6134,7 @@ function helpSheet() {
     <ul>
       <li><span style="color:var(--orange)">襲来</span>：無名の冒険者を呼ぶ。撃退するとお金が入る。ダンジョンに置いているモンスター全員が経験値を得る（倒した冒険者が多いほど多い。いちばん活躍したモンスターは1.5倍）。冒険者は周が進むほど、また本番の日が近づくほど強く・多くなる（ボタンに今日の強さ）。突破されてもお金がないだけ。</li>
       <li><span style="color:var(--lime)">探索</span>：<span class="lv">転移石</span>を1つ使って行き先へ向かう。3つの候補が見つかり、その中から1つ持ち帰る。転移石は最初3つまで持てる（D・POINTで増やせる）。襲来で冒険者が落とすことがあり（4割）、本番を撃退すると2つ、探索者の商人も売っている。</li>
-      <li><span style="color:var(--gold)">商人</span>：毎朝10%の確率でやって来て、その日だけ3つの品が並ぶ。来るのはモンスター商人（卵）・罠商人（罠）・探索者（地図・偵察の手紙・お守り）・魔具商人（大工道具・成長の秘薬・弱体の呪符）のどれか。地上の商人をタップしても店に入れる。罠・卵のほか、新しい探索先の地図などの特別な品も買える。</li>
+      <li><span style="color:var(--gold)">商人</span>：毎朝20%の確率でやって来て、その日だけ3つの品が並ぶ。来るのはモンスター商人（卵）・罠商人（罠）・探索者（地図・偵察の手紙・お守り）・魔具商人（大工道具・成長の秘薬・弱体の呪符）のどれか。地上の商人をタップしても店に入れる。罠・卵のほか、新しい探索先の地図などの特別な品も買える。</li>
       <li><span style="color:var(--gold)">今日の出来事</span>：2〜9日目の朝、ときどき（約25%）小さな出来事が起きる。上のピンクの帯から選択肢を選ぶ。日は使わない。迷子・宝箱・流れ星・密偵など9種類（同じ周に同じ出来事は1回まで）。</li>
       <li><span style="color:var(--gold)">引き継ぎ</span>：ゲームオーバー後、罠とモンスターを次のゲームへ連れていける。★の数だけ枠を使う（★★★は3枠）。枠はD・POINTの「継承の書」で増える。まだ行けない土地の子は、その土地が開く（周が進む・地図を買う）まで眠っていて置けない。</li>
     </ul>
@@ -6051,8 +6157,9 @@ function helpSheet() {
       <div><b>罠の連鎖</b>：「先に罠が当たった回数で威力が上がる」罠や「罠が当たった回数で攻撃が上がる」モンスターは、罠をたくさん置ける部屋（罠の回廊・仕掛け工房・連動仕掛けの間など）で</div>
       <div><b>囮</b>：囮の罠は盗賊に見破られやすいが、見破られると同じ部屋のほかの罠は見破られない。強い罠と同じ部屋に</div>
     </div>
-    <h3>本番に勝ったら部屋カード</h3>
-    <p>34種の部屋カードの山から3枚が出る。1枚選んで、建てる場所（何番目の部屋にするか）を決めて部屋を作る。部屋の場所は、編成の部屋一覧の▲▼でいつでも入れ替えられる（置いた罠・モンスターもいっしょに動く）。罠向き・モンスター向き・冒険者の邪魔をする部屋など、作戦に合わせて選ぼう。</p>
+    <h3>本番に勝ったら：30日ごとに部屋カード</h3>
+    <p>部屋が増えるのは<span class="lv">30日に1回</span>（30・60・90…日目の本番のあと）。それ以外の本番のあとは、<span class="lv">ごほうび</span>（大工道具・軍資金・成長の秘薬・掘り出し物・旅じたく・弱体の呪符）から1つを選ぶ。</p>
+    <p>部屋カードは34種の山から3枚が出る。1枚選んで、建てる場所（何番目の部屋にするか）を決めて部屋を作る。部屋の場所は、編成の部屋一覧の▲▼でいつでも入れ替えられる（置いた罠・モンスターもいっしょに動く）。罠向き・モンスター向き・冒険者の邪魔をする部屋など、作戦に合わせて選ぼう。</p>
     <h3>強化はいつでも</h3>
     <p>右上の↑ボタンから、お金で罠やモンスターのレベルを上げられる。日は進まない。</p>
     <h3>配置は無料</h3>
@@ -6615,7 +6722,7 @@ const STORY = {
     ['worried', '勇者は罠のダメージを3割減らしてしまいます。モンスターの力も大事ですよ。'],
     ['happy', 'ここを守り抜けば、このダンジョンは本当に「絶対にクリア出来ないダンジョン」です。マスター、信じてます！'],
   ],
-  cycle2: [['happy', 'やりましたね、マスター！ はじめての本番、撃退です！'], ['normal', '新しい部屋にも、罠とモンスターを置いてくださいね。'], ['normal', '部屋カードは全部で34種類。どれが出るかは毎回ちがいますよ！']],
+  cycle2: [['happy', 'やりましたね、マスター！ はじめての本番、撃退です！'], ['normal', '本番に勝つと、ごほうびを1つ選べます。部屋が増えるのは30日に1回。それまでは今の部屋を強くしていきましょう。'], ['normal', '部屋カードは全部で34種類。どれが出るかは毎回ちがいますよ！']],
   cycle6: [['happy', 'もう50日です！ 勇者パーティーまで、あと半分ですよ！']],
   cycleHero: [
     ['worried', 'マスター……ついに、次の本番は勇者パーティーです。'],
@@ -6631,7 +6738,7 @@ const STORY = {
   endless: [
     ['normal', 'ここから先は、勇者よりも強い冒険者たちが、うわさを聞いてやってきます。'],
     ['worried', 'それに……勇者が負けたと聞いて、魔界の「魔王」がこのダンジョンに興味を持ったみたいなんです。'],
-    ['surprised', '200日目、魔王軍が攻めてきます！ お店に「魔界の門」の地図が出ているので、強い仲間を集めましょう！'],
+    ['surprised', '200日目、魔王軍が攻めてきます！ 探索者が「魔界の門」の地図を持ってくるので、強い仲間を集めましょう！'],
   ],
   cycleMaou: [
     ['worried', 'マスター……次の本番は、魔王軍です。'],
@@ -6645,7 +6752,7 @@ const STORY = {
   endingMaou: [
     ['surprised', '魔王が……ひざをついています！'],
     ['happy', '魔王軍、撤退です！ マスターのダンジョンは魔王にも負けませんでした！'],
-    ['normal', '主のいなくなった「魔王城」への地図が、お店に並ぶはずです。'],
+    ['normal', '主のいなくなった「魔王城」への地図を、探索者が持ってくるはずです。'],
     ['worried', '……でも、勇者たちが「女神の力」を手に入れたといううわさが。300日目、覚醒した勇者が来ます。'],
   ],
   cycleAwaken: [
@@ -6661,7 +6768,7 @@ const STORY = {
     ['surprised', '……光が、消えていきます。覚醒勇者パーティー、撤退です！'],
     ['happy', 'マスター……ついに、ついにやりました！ 勇者も、魔王も、覚醒勇者も、だれもクリア出来ませんでした！'],
     ['happy', 'このダンジョンは、正真正銘の「絶対にクリア出来ないダンジョン」です！'],
-    ['normal', '雲の上の「天空の神殿」の地図がお店に出ています。ここから先は、マスターの伝説のつづきです！'],
+    ['normal', '雲の上の「天空の神殿」の地図を、探索者が持ってきます。ここから先は、マスターの伝説のつづきです！'],
   ],
   endless2: [['normal', 'ここから先は、終わりなき防衛です。どこまで記録をのばせるか、挑戦しましょう！']],
   gameOver: (days, dp, clear) => clear ? [
@@ -7024,6 +7131,7 @@ document.addEventListener('click', ev => {
       save();
       closeSheet(); render();
       openSheet(pickSheet); revealSfx();
+      if (G.pick.secret) { SFX.play('combo'); buzz([20, 30, 20]); }
       break;
     }
     case 'take': {
@@ -7053,7 +7161,7 @@ document.addEventListener('click', ev => {
       sheetFresh = true; renderSheet();
       break;
     }
-    case 'shop': if (!merchantHere()) { toast('商人はたまにしか来ない（毎朝10%）。来た日はここで買い物ができる'); break; }
+    case 'shop': if (!merchantHere()) { toast('商人はたまにしか来ない（毎朝20%）。来た日はここで買い物ができる'); break; }
       flow.shopBought = 0; flow.toolsIdx = null; openSheet(shopSheet); break;
     case 'buy': {
       const i = +el.dataset.i, w = shopToday()[i];
@@ -7080,7 +7188,9 @@ document.addEventListener('click', ev => {
       if (!isBoss && !res.breached) G.raidWon = (G.raidWon || 0) + 1;
       if (res.events && res.events.some(e => e.combo)) gflag('combo');
       if (isBoss && !res.breached) {
-        G.bossesBeaten++; G.cards = E.drawCards(rng, 3 + E.metaLv(G, 'planner')); G.cardRerolls = E.metaLv(G, 'reroll');
+        G.bossesBeaten++; G.cardRerolls = E.metaLv(G, 'reroll');
+        if (E.roomTurn(G)) G.cards = E.drawCards(rng, 3 + E.metaLv(G, 'planner'));
+        else G.boons = E.drawBoons(G, rng, 3 + E.metaLv(G, 'planner'));
         if (G.forecast.hero && !G.storyClear) {
           G.storyClear = true; flow.storyEnd = 100;
           const m = loadMeta(); m.clears = (m.clears || 0) + 1; saveMeta(m);
@@ -7159,7 +7269,7 @@ document.addEventListener('click', ev => {
     }
     case 'cardReroll': {
       if (!G.cardRerolls || flow.cardBusy) break;
-      G.cardRerolls--; G.cards = E.drawCards(rng, G.cards.length); save();
+      G.cardRerolls--; if (G.boons && G.boons.length) G.boons = E.drawBoons(G, rng, G.boons.length); else G.cards = E.drawCards(rng, G.cards.length); save();
       SFX.play('card'); sheetFresh = true; renderSheet(); break;
     }
     case 'exCard': {
@@ -7173,6 +7283,9 @@ document.addEventListener('click', ev => {
       setTimeout(() => buildCard(id, null), 480);
       break;
     }
+    case 'boonPick': { const id = G.boons && G.boons[+el.dataset.i]; if (!id) break; SFX.play('choose'); if (E.BOONS[id].room) { flow.boonRoom = true; renderSheet(); break; } takeBoon(id); break; }
+    case 'boonRoom': { const id = (G.boons || []).find(k => E.BOONS[k].room); if (id) takeBoon(id, +el.dataset.i); break; }
+    case 'boonBack': flow.boonRoom = false; renderSheet(); break;
     case 'exBack': flow.cardSel = null; sheetFresh = true; renderSheet(); break;
     case 'exPos': {
       const id = G.cards && G.cards[flow.cardSel];
@@ -7192,7 +7305,7 @@ document.addEventListener('click', ev => {
     }
     case 'toTitle': closeSheet(); showTitle(); break;
     case 'tContinue': hideTitle(); SFX.play('start');
-      if (!loadMeta().tutorial && !TUT.on && G.cycle === 1 && G.day <= 3) setTimeout(() => startTutorial(G.day === 1 ? (G.pick ? 'take' : 'explore') : G.day === 2 ? 'room' : 'merchant'), 500); if (G.cards && G.cards.length) { openSheet(expandSheet); break; } if (G.pick && G.pick.key === `${G.cycle}-${G.day}`) openSheet(pickSheet); break;
+      if (!loadMeta().tutorial && !TUT.on && G.cycle === 1 && G.day <= 3) setTimeout(() => startTutorial(G.day === 1 ? (G.pick ? 'take' : 'explore') : G.day === 2 ? 'room' : 'merchant'), 500); if ((G.cards && G.cards.length) || (G.boons && G.boons.length)) { openSheet(expandSheet); break; } if (G.pick && G.pick.key === `${G.cycle}-${G.day}`) openSheet(pickSheet); break;
     case 'tNew': if (G && !G.over && (G.day > 1 || G.cycle > 1)) { flow.confirmNew = true; showTitle(); } else { hideTitle(); SFX.play('start'); restart(); } break;
     case 'tNewYes': hideTitle(); SFX.play('start'); restart(); break;
     case 'tNewNo': flow.confirmNew = false; showTitle(); break;
@@ -7219,10 +7332,10 @@ const TUT_STEPS = [
   { id: 'result', target: () => $('[data-a=btResult]'), done: () => sheetFn === resultSheet, text: '戦いが終わりました。<span class="lv">「結果を見る」</span>をタップ。' },
   { id: 'stoneGot', target: () => $('#sheet-root .stone-got'), skip: () => !$('#sheet-root .stone-got'), face: 'happy', wait: 'tap', text: '冒険者が<span class="lv">転移石</span>を落としていきました！ 襲来で撃退すると、ときどき（4割）拾えます。本番を撃退すれば2つです。' },
   { id: 'next2', target: () => $('#sheet-root [data-a=nextday]'), face: 'happy', done: () => G.day >= 3 && !sheetFn, text: 'お金と経験値が入りました。活躍した罠やモンスターもここでわかります。<span class="lv">「次の日へ」</span>。' },
-  { id: 'merchant', target: () => $('[data-a=shop]'), skip: () => !merchantHere(), enter: () => { closeSheet(); showSurface(); }, face: 'surprised', done: () => sheetFn === shopSheet, text: 'あっ、地上から<span class="lv">商人</span>が歩いてきました！ 商人は毎朝10%しか来ない、めずらしいお客さんです。<span class="lv">「商人」</span>をタップしてください。' },
+  { id: 'merchant', target: () => $('[data-a=shop]'), skip: () => !merchantHere(), enter: () => { closeSheet(); showSurface(); }, face: 'surprised', done: () => sheetFn === shopSheet, text: 'あっ、地上から<span class="lv">商人</span>が歩いてきました！ 商人は毎朝20%しか来ない、めずらしいお客さんです。<span class="lv">「商人」</span>をタップしてください。' },
   { id: 'shopIn', target: () => $('#sheet-root .mc-talk'), skip: () => sheetFn !== shopSheet, enter: () => tipSeen('m_' + G.merchant.type), wait: 'tap', text: '商人は<span class="lv">4種類</span>。モンスター商人（卵）・罠商人（罠）・探索者（地図・転移石など）・魔具商人（大工道具・秘薬・呪符）。来る商人で品ぞろえが変わります。' },
   { id: 'shopClose', target: () => $('#sheet-root .btns [data-a=close]'), skip: () => sheetFn !== shopSheet, done: () => !sheetFn, text: '品物は1日だけ。地図や転移石は商人でしか買えないので、来た日はお金と相談してくださいね。今日は<span class="lv">「やめる」</span>で閉じましょう。' },
-  { id: 'shop', target: () => $('[data-a=shop]'), skip: () => !!(G.merchant && G.merchant.here && G.merchant.key === `${G.cycle}-${G.day}`), wait: 'tap', text: '<span class="lv">商人</span>はたまにしか来ません（毎朝10%）。来るのは4種類のどれか。地図や転移石など、商人でしか買えない品もあります。見逃さないでくださいね。' },
+  { id: 'shop', target: () => $('[data-a=shop]'), skip: () => !!(G.merchant && G.merchant.here && G.merchant.key === `${G.cycle}-${G.day}`), wait: 'tap', text: '<span class="lv">商人</span>はたまにしか来ません（毎朝20%）。来るのは4種類のどれか。地図や転移石など、商人でしか買えない品もあります。見逃さないでくださいね。' },
   { id: 'up', target: () => $('[data-a=upgrade]'), face: 'normal', enter: () => { closeSheet(); TUT.up0 = G.upN || 0; }, done: () => sheetFn === upgradeSheet, text: '襲来でお金が入りましたね。右上の↑は<span class="lv">強化</span>。お金で罠やモンスターのLvを上げられます。さっそく<span class="lv">↑</span>をタップ！' },
   { id: 'upDo', target: () => $('#sheet-root [data-a=up]:not([disabled])'), skip: () => sheetFn !== upgradeSheet || !$('#sheet-root [data-a=up]:not([disabled])'), done: () => (G.upN || 0) > (TUT.up0 || 0), text: '右の<span class="lv">Lv2</span>のボタンで強化します。部屋に置いている子が上に並んでいます。' },
   { id: 'upClose', target: () => $('#sheet-root .pb.wide[data-a=close]'), skip: () => sheetFn !== upgradeSheet, done: () => !sheetFn, face: 'happy', text: '強くなりました！ 強化は<span class="lv">日が進まない</span>ので、お金があるときにいつでもどうぞ。置いた子は戦うたびに経験値でも育ちます。閉じましょう。' },
@@ -7230,7 +7343,7 @@ const TUT_STEPS = [
   { id: 'zukan', target: () => $('[data-a=menu]'), face: 'happy', wait: 'tap', text: '≡の<span class="lv">メニュー</span>には<span class="lv">モンスター図鑑</span>と<span class="lv">罠図鑑</span>。手に入れたものが記録されて、1つの場所をコンプリートするとD・POINTのごほうびがもらえます。' },
   { id: 'fc2', target: () => $('#info .fc'), face: 'worried', wait: 'tap', text: '7日目に本番の冒険者の正体がわかります。予告欄をタップすると、今の配置での<span class="lv">勝率の予想</span>も見られます。' },
   { id: 'goals', target: () => $('#goal'), skip: () => !$('#goal'), face: 'happy', wait: 'tap', text: 'これから何をすればいいかは、左上の<span class="lv">目標</span>にまとめておきました。達成すると<span class="lv">ごほうびのお金</span>！ タップすると、やり方も案内しますよ。' },
-  { id: 'end', target: () => null, face: 'happy', wait: 'tap', text: '本番に勝つと<span class="lv">部屋カード</span>でダンジョンを広げられます。目標は100日目の<span class="lv">勇者パーティー</span>の撃退！ 困ったらメニューの「遊び方」を見てくださいね。' },
+  { id: 'end', target: () => null, face: 'happy', wait: 'tap', text: '本番に勝つとごほうび、<span class="lv">30日ごと</span>には<span class="lv">部屋カード</span>でダンジョンを広げられます。目標は100日目の<span class="lv">勇者パーティー</span>の撃退！ 困ったらメニューの「遊び方」を見てくださいね。' },
 ];
 const TUT = { on: false, i: 0, timer: null, shownAt: 0, steps: TUT_STEPS, hint: null };
 function roomRect(r) {
@@ -7346,7 +7459,7 @@ const GOALS = [
   { ch: 2, id: 'shop', name: '商人から買い物をする', gold: 30, prog: () => [gf('shop') ? 1 : 0, 1],
     target: () => $('[data-a=shop]'), text: '<span class="lv">商人</span>はときどき朝にやってきます。地図・転移石・強い卵や罠など、商人でしか買えない品も。来た日は見逃さないで！' },
   { ch: 2, id: 'boss2', name: '2回目の本番を撃退する', gold: 60, prog: () => [G.bossesBeaten, 2],
-    target: () => $('#info .fc'), text: '本番の冒険者は周ごとに強くなります。部屋カードで増えた部屋も埋めて、コンボで迎え撃ちましょう。' },
+    target: () => $('#info .fc'), text: '本番の冒険者は周ごとに強くなります。ごほうびで部屋を強くして、コンボで迎え撃ちましょう。' },
 ];
 const goalCh = () => (G && G.goalOn && !G.over ? (G.cycle === 1 ? 1 : G.cycle === 2 ? 2 : 0) : 0);
 const goalList = () => GOALS.filter(g => g.ch === goalCh());
@@ -7420,6 +7533,8 @@ const TIPS = [
     text: '<span class="lv">魔具商人</span>が来ました！ 罠の枠を増やす<span class="lv">大工道具</span>、配置中のみんなに経験値の<span class="lv">成長の秘薬</span>、本番の冒険者のHPを15%減らす<span class="lv">弱体の呪符</span>を売っています。' },
   { id: 'bagFull', when: () => bagCount() >= E.bagCap(G), target: () => $('[data-a=bag]'), face: 'worried',
     text: () => `手持ちがいっぱいです（${bagCount()}/${E.bagCap(G)}）。新しい種類は持ち帰れません（同じ種類なら重ねてLvアップ）。右上の袋の<span class="lv">編成</span>で、置くか売って空けましょう。` },
+  { id: 'boons', sheet: () => expandSheet, when: () => G.boons && G.boons.length && !flow.boonRoom, target: () => $('#sheet-root .bcards'), face: 'happy',
+    text: '本番の撃退おめでとうございます！ ごほうびを<span class="lv">1つ</span>選んでください。部屋が増えるのは<span class="lv">30日に1回</span>なので、それまでは罠の枠を増やしたり、育てたりして今の部屋を強くしましょう。' },
   { id: 'cards', sheet: () => expandSheet, when: () => G.cards && G.cards.length, target: () => $('#sheet-root .rcards'), face: 'happy',
     text: '本番の撃退おめでとうございます！ ごほうびの<span class="lv">部屋カード</span>から1枚選んで、<span class="lv">建てる場所</span>を決めると新しい部屋ができます。罠向き・モンスター向き・冒険者の邪魔をする部屋など、作戦に合わせて選んでくださいね。' },
   { id: 'reveal', when: () => G.cycle === 1 && G.day < 10 && revealed() && !gf('fc'), target: () => $('#info .fc'), face: 'surprised', delay: 1200,
@@ -7430,7 +7545,7 @@ const TIPS = [
     text: '今日は<span class="lv">本番</span>！ 下のボタンが本番に変わりました。強化や配置の見直しが済んだら、迎え撃ちましょう。宝玉まで行かれたらゲームオーバーです。' },
   { id: 'combo', when: () => G.items.some(it => /仲間/.test(splitDesc(itemDef(it).desc)[1])), target: () => $('[data-a=bag]'), face: 'happy', delay: 1500,
     text: '説明に<span class="lv">得意：</span>と書かれた子が来ました！ 書かれた相手と組むと強くなる<span class="lv">コンボ</span>です。冒険者は入口から順に進むので、毒や凍えなどを<span class="lv">かける役を手前の部屋</span>に、活かす役を奥に置きましょう。' },
-  { id: 'goal2', when: () => goalCh() === 2 && !G.cards, target: () => $('#goal'), face: 'happy', delay: 1500,
+  { id: 'goal2', when: () => goalCh() === 2 && !G.cards && !G.boons, target: () => $('#goal'), face: 'happy', delay: 1500,
     text: '新しい<span class="lv">目標</span>が届きました！ 2周目は、コンボや部屋の順番など<span class="lv">作戦</span>を覚える目標です。' },
   { id: 'zkClaim', when: () => zkClaimable() > 0, target: () => $('[data-a=menu]'), face: 'happy',
     text: '図鑑の1つの場所を<span class="lv">コンプリート</span>しました！ ≡メニューの図鑑から、ごほうびのD・POINTを受け取ってくださいね。' },

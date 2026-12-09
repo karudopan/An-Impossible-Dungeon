@@ -1,4 +1,4 @@
-// 300日までの自動プレイ：どこで負けるか
+// 300日までの自動プレイ：どこで負けるか（MERCH=商人の来る確率・既定0.2。探索者の地図を買う／BOONPRI=ごほうびの優先順）
 const fs=require('fs');const html=fs.readFileSync(process.argv[2],'utf8');
 const E=new Function(html.split('// ENGINE START')[1].split('// ENGINE END')[0]+';return Engine;')();
 const META=JSON.parse(process.argv[3]||'{}'), N=+(process.env.N||300), STONES=process.env.STONES!=='0', EV=process.env.EV==='1', HEIR=+(process.env.HEIR||0);
@@ -27,10 +27,13 @@ function doEvent(s,rng,used){
   if(id==='bard') evTrain(s,2,true);
   if(id==='spring'){ if(rng()<0.6) s.rooms[Math.floor(rng()*s.rooms.length)].trapSlots++; else s.gold-=Math.min(s.gold,g(0.4)); }
 }
+const MERCH=+(process.env.MERCH??0.2), BOONPRI=(process.env.BOONPRI||'tools,curse,elixir,egg,purse,travel').split(','), BSTAT={}, MSTAT={map:0};
 const EVRATE=+(process.env.EVRATE||0.2);
 function play(seed){
   const rng=mul(seed), erng=mul(seed*7+3); const s=E.newGame(rng, META, HEIRS); let used=new Set(), uc=1; play.last=s;
   for(let guard=0; guard<400; guard++){
+    if(MERCH&&s.day<10&&rng()<MERCH){ const type=E.MERCHANT_KINDS[Math.floor(rng()*4)]; s.shop={wares:E.makeShop(s,rng,type)}; if(!Array.isArray(s.shop.wares)) s.shop=s.shop.wares;
+      s.shop.wares.forEach((w,i)=>{ if(w.kind==='map'&&s.gold>=w.price){ E.buy(s,i); MSTAT.map++; } }); s.shop=null; }
     arrange(s);
     if(EV){ if(uc!==s.cycle){used=new Set();uc=s.cycle;} doEvent(s,erng,used); arrange(s); for(const it of E.inventory(s)) if(!it.sleep) E.sell(s,it.id); }
     if(s.day===10){
@@ -38,8 +41,12 @@ function play(seed){
       if(res.breached) return s.cycle;
       if(s.forecast.hero) s.storyClear=true; if(s.forecast.maou) s.clear200=true; if(s.forecast.ahero) { s.clear300=true; return 31; }
       s.bossesBeaten++;
-      const picks=1+(E.metaLv(s,'twin')||0); let c=E.drawCards(rng,3+(E.metaLv(s,'planner')||0)); c.sort((a,b)=>sc(b)-sc(a));
-      for(let p=0;p<picks;p++) E.expand(s,'room',c[p]);
+      const picks=1+(E.metaLv(s,'twin')||0);
+      if(!E.roomTurn||E.roomTurn(s)){ let c=E.drawCards(rng,3+(E.metaLv(s,'planner')||0)); c.sort((a,b)=>sc(b)-sc(a));
+        for(let p=0;p<picks;p++) E.expand(s,'room',c[p]); }
+      else { const b=E.drawBoons(s,rng,3+(E.metaLv(s,'planner')||0)); const pick=BOONPRI.find(x=>b.includes(x))||b[0];
+        let arg=null; if(pick==='tools'){ arg=s.rooms.map((r,i)=>[i,r.trapSlots]).sort((a,b)=>b[1]-a[1])[0][0]; }
+        E.applyBoon(s,pick,arg,rng); BSTAT[pick]=(BSTAT[pick]||0)+1; }
       E.startNextCycle(s,rng); continue;
     }
     const inv=E.inventory(s).filter(i=>!i.sleep);
@@ -67,3 +74,4 @@ let alive=N; const out=[]; for(const k of Object.keys(dist).map(Number).sort((a,
 const reach=c=>Object.entries(dist).filter(([k])=>+k>c).reduce((a,[,v])=>a+v,0)/N*100;
 console.log(`clear100 ${reach(10).toFixed(1)}%  reach150 ${reach(15).toFixed(1)}%  clear200 ${reach(20).toFixed(1)}%  reach250 ${reach(25).toFixed(1)}%  clear300 ${reach(30).toFixed(1)}%`);
 console.log('lost at:', JSON.stringify(dist));
+console.log('boons',JSON.stringify(BSTAT),'maps',MSTAT.map/N);

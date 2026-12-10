@@ -91,6 +91,7 @@ img.ico.dim { opacity: .35; }
 .bt-title.boss { color: var(--orange); }
 .speed { display: flex; gap: 6px; }
 .speed .pb { padding: 6px 8px; font-size: 13px; }
+.speed .pb.lock { opacity: .45; position: relative; } .speed .pb.lock::after { content: ""; position: absolute; right: 2px; top: 2px; width: 5px; height: 4px; background: #94b0c2; box-shadow: 0 0 0 1px #0b0c14; }
 
 /* 情報欄（予告・字幕） */
 .info { height: 84px; flex: none; padding-block: 2px 8px; }
@@ -1195,9 +1196,53 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .mbtn small, .up-pick small { font-size: 10px; }
 .heir-up .pb.slim .num { font-size: 12px; text-shadow: none; }
 .mrow.can { filter: drop-shadow(0 0 4px rgba(255,205,117,.55)); }
-.mrow.maxed { opacity: .72; }
+.mrow.maxed { opacity: .8; }
 .mnext { color: var(--lime); }
 .mcat { font-size: 10px; color: var(--slate); }
+/* ch62：D・POINT強化の画面 */
+.m-title { display: flex; align-items: center; gap: 10px; }
+.m-title h2 { margin: 0; font-size: 20px; color: var(--gold); text-shadow: 0 2px 0 #0b0c14; }
+.m-title small { display: block; font-size: 11px; color: var(--slate); }
+.m-title img { flex: none; animation: bob 1s steps(2) infinite; }
+.m-title { flex: none; }
+.mhead { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: linear-gradient(180deg, #3a2350, #1d1a2e); box-shadow: 0 0 0 2px #0b0c14, inset 0 0 0 2px #8f4a8f, inset 0 0 0 4px #2a1f3c, 0 4px 6px rgba(0,0,0,.35); }
+.dp-gem { width: 22px; height: 26px; flex: none; background: linear-gradient(135deg, #ffd6f2 0 30%, #ff9db8 30% 55%, #b13e53 55%); clip-path: polygon(50% 0, 100% 35%, 50% 100%, 0 35%); filter: drop-shadow(0 0 6px rgba(255,157,184,.7)); animation: gemPulse 1.6s steps(4) infinite; }
+@keyframes gemPulse { 50% { filter: drop-shadow(0 0 10px rgba(255,157,184,1)) brightness(1.15); } }
+.mh-l { position: relative; display: flex; flex-direction: column; line-height: 1.05; }
+.mh-l small { font-size: 10px; color: #c9a3d9; letter-spacing: .1em; }
+.mh-l > b { color: #ffc0da; font-size: 26px; font-weight: 400; text-shadow: 0 2px 0 #0b0c14; }
+.mh-l .dp-fly { left: auto; right: -48px; top: 10px; }
+.mh-p { font-size: 11px; color: var(--silver); } .mh-p b { color: var(--gold); font-size: 16px; font-weight: 400; }
+.mprog { flex-direction: column; align-items: flex-end; gap: 3px; }
+.mprog .mbar.big { width: 110px; height: 7px; }
+.mcats { flex: none; flex-wrap: nowrap !important; overflow-x: auto; overflow-y: hidden; padding: 4px 2px 8px; gap: 6px !important; scrollbar-width: thin; }
+.mtab { flex: none; display: inline-flex !important; align-items: center; gap: 4px; padding-left: 6px !important; }
+.mtab .ico { flex: none; }
+.mcat-d { flex: none; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--silver); padding: 0 2px; margin-top: -2px; }
+.mcat-d .num { color: var(--gold); }
+.mlist { gap: 8px; }
+.mrow { align-items: center; gap: 10px; }
+.mtile { position: relative; flex: none; width: 48px; height: 48px; display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, #33395e, #171a2c 75%); box-shadow: 0 0 0 2px #0b0c14, inset 0 0 0 2px #3d4a6b;
+  clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 5px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 5px 100%, 0 calc(100% - 5px), 0 5px); }
+.mtile .ico { max-width: 40px; max-height: 40px; }
+.mtl { position: absolute; left: 0; right: 0; bottom: 0; font-size: 9px; line-height: 12px; text-align: center; color: #fff4d6; background: rgba(11,12,20,.8); }
+.mrow.can .mtile { background: radial-gradient(circle at 50% 40%, #6b4a2a, #2a1d1f 75%); box-shadow: 0 0 0 2px #0b0c14, inset 0 0 0 2px var(--gold); }
+.mrow.maxed .mtile { background: radial-gradient(circle at 50% 40%, #ffe08a, #ef7d57 80%); box-shadow: 0 0 0 2px #0b0c14, inset 0 0 0 2px #fff4d6; }
+.mrow.maxed .mtl { background: #b13e53; }
+.mrow.locked .mtile .ico { filter: brightness(.25); }
+.mname { display: block; font-size: 15px; font-weight: 400; color: #fff4d6; }
+.mrow.can .mname { color: var(--gold); }
+.mgauge { display: flex; align-items: center; gap: 6px; margin: 2px 0 3px; }
+.mgauge .mbar { flex: 1; margin: 0; }
+.mlvn { font-size: 10px; color: var(--slate); }
+.mdesc { display: flex; flex-direction: column; gap: 1px; font-size: 12px; line-height: 1.4; }
+.mnow, .mnext { display: flex; align-items: flex-start; }
+.mdesc i { flex: none; margin-top: 2px; display: inline-block; min-width: 2.6em; margin-right: 4px; padding: 0 3px; font-style: normal; font-size: 10px; text-align: center; box-shadow: 0 0 0 1px currentColor; }
+.mnow { color: var(--slate); }
+.mnext { color: var(--lime); }
+.mstamp { display: inline-block; padding: 4px 8px; font-size: 13px; color: #fff4d6; background: #b13e53; box-shadow: 0 0 0 2px #0b0c14, inset 0 0 0 2px #ef7d57; transform: rotate(-6deg); letter-spacing: .1em; }
+.mlock { font-size: 10px; color: var(--slate); text-align: center; line-height: 1.3; }
+.mempty { display: flex; align-items: center; gap: 8px; }
 .mempty { padding: 8px 4px; }
 .chip.warn { border-image-source: var(--fs-card3); color: #ffd6f2; animation: badge .6s steps(2) infinite; }
 .row.bought { animation: rowflash2 .6s steps(6); }
@@ -1859,6 +1904,9 @@ const Engine = (() => {
   const inventory = s => s.items.filter(i => roomOf(s, i.id) < 0);
 
   // 引き継ぎ強化（D・POINT）
+  // ch62：同じモンスターとの殴り合いが長引くと、モンスターが疲れて受けるダメージが上がっていく（僧侶の回復との終わらない戦いを防ぐ）
+  const TIRE = { from: 5, step: 0.35 };
+  const tireMul = round => (round >= TIRE.from ? 1 + TIRE.step * (round - TIRE.from + 1) : 1);
   const META = {
     gold: { cat: '資金', name: '軍資金', max: 10, cost: l => 20 * (l + 1), desc: l => `最初のお金 +${100 * l}G` },
     raidGold: { cat: '資金', name: '取り立て上手', max: 5, cost: l => 25 * (l + 1), desc: l => `襲来で勝ったときの報酬 +${6 * l}%` },
@@ -2533,6 +2581,7 @@ const Engine = (() => {
         for (let round = 0; round < 40 && mon.hp > 0 && alive().length; round++) {
           hook(r, { mon, st });
           if (!alive().length) break;
+          if (round === TIRE.from) ev('trait', `戦いが長引いて、${M.name}は疲れてきた……（受けるダメージが少しずつ増える）`, r, mon);
           if (M.slow && round % 2 === 1) {
             ev('rest', `${M.name}は力をためている…`, r, mon);
           } else {
@@ -2595,11 +2644,13 @@ const Engine = (() => {
             if (M.armor) total = Math.max(1, Math.round(total * (1 - M.armor)));
             const guarded = TT.guard && firstCounter;
             if (guarded) total = Math.max(1, Math.round(total / 2));
+            const tm = tireMul(round), base0 = total; // トゲの反射などは疲れる前のダメージで計算する
+            if (tm > 1) total = Math.round(total * tm);
             firstCounter = false;
             mon.hp = Math.max(0, mon.hp - total);
-            let note = M.armor ? '（ダメージ軽減）' : guarded ? '（守りの構えで半減）' : '';
+            let note = (M.armor ? '（ダメージ軽減）' : guarded ? '（守りの構えで半減）' : '') + (tm > 1 ? `（疲れ×${+tm.toFixed(2)}）` : '');
             if (TT.thorns) {
-              const f = fighters[0], rd = Math.min(f.hp, Math.max(1, Math.round(total * TT.thorns)));
+              const f = fighters[0], rd = Math.min(f.hp, Math.max(1, Math.round(base0 * TT.thorns)));
               f.hp -= rd; credit(key, nm, 'mon', rd, f.hp <= 0); if (f.hp <= 0) kills++;
               note += `。トゲで${f.name}に${rd}ダメージ${f.hp <= 0 ? `。${f.name}は倒れた` : ''}`;
             }
@@ -2873,7 +2924,7 @@ const Engine = (() => {
     bagCap, sameOf, canTake, acquire, MERCHANT_KINDS, stoneCap, stonesOf, useStone, addStones, STONE_DROP, trapDmg, monStats, itemStats, monDef, TRAITS, rollTrait, traitOf, INNATE, expNeed, upgradeCost, itemRank, RANK_GROW, raidReward, bossReward,
     newGame, makeDailyParty, raidSpec, raidGoldOf, place, unplace, explore, upgrade, battle, settle, analyze,
     nextSpecial, expand, roomRange, moveRoom, roomFixed, ROOM_EVERY, roomTurn, nextRoomDay, BOONS, drawBoons, applyBoon, boonGold, SECRET_RATE, startNextCycle, getItem, roomOf, inventory, makeAdv, gainExp, wakeHeirs, nextMap, openMap, placeOf,
-    milestone, isBossCycle, bossDay, cycDay, daysToBoss, ARMY_TITLE, STACK, STACKABLE, AURA_NAME, auraOf, stackCap, SPELLS, SPELL_CAP, spellPrice, spellsOf, spellCount, addSpell, useSpell, randSpell, seeded, SPECIES_SKIN, ROOMS, roomType, drawCards, simulate, guessParty, autoPlace, sellValue, sell, isOpen, makeShop, buy, SHOP_SPECIALS, exploreRoll, exploreTake, META, metaLv, totalDays, dpointOf, STORY_CYCLE,
+    milestone, TIRE, tireMul, isBossCycle, bossDay, cycDay, daysToBoss, ARMY_TITLE, STACK, STACKABLE, AURA_NAME, auraOf, stackCap, SPELLS, SPELL_CAP, spellPrice, spellsOf, spellCount, addSpell, useSpell, randSpell, seeded, SPECIES_SKIN, ROOMS, roomType, drawCards, simulate, guessParty, autoPlace, sellValue, sell, isOpen, makeShop, buy, SHOP_SPECIALS, exploreRoll, exploreTake, META, metaLv, totalDays, dpointOf, STORY_CYCLE,
   };
 })();
 // ENGINE END
@@ -3566,8 +3617,11 @@ const monX = r => startX(r) + dirOf(r) * 122;
 
 let bt = null;
 // 戦闘の速さ：選んだ倍率は襲来・本番で共通、設定に保存して勝手に変えない
-const speedPref = () => Math.max(0, Math.min(SPEEDS.length - 1, OPT.speed == null ? 1 : +OPT.speed || 0));
 const SPEEDS = [1, 2, 4];
+// ×4は100日目を越えてから（ストーリークリアしたことがあるか、このゲームで100日目を越えた）
+const speed4Open = () => !!(G && G.storyClear) || (loadMeta().clears || 0) > 0;
+const speedMax = () => (speed4Open() ? 2 : 1);
+const speedPref = () => Math.max(0, Math.min(speedMax(), OPT.speed == null ? 1 : +OPT.speed || 0));
 
 function hexNum(c) { return parseInt(PAL[c].slice(1), 16); }
 
@@ -5034,8 +5088,8 @@ function homeBottom() {
 function battleTop() {
   const nR = G.rooms.length, r = bt.room == null || bt.room < 0 ? 0 : Math.min(bt.room + 1, nR);
   return `<div class="bt-title ${bt.isBoss ? 'boss' : ''}">${bt.isBoss ? '本番の襲来' : '冒険者の襲来'}<small class="num">部屋 ${r}/${nR}</small></div>
-    <div class="speed">${SPEEDS.map((s, i) => `<button class="pb ${bt.speed === i ? 'on' : ''}" data-a="speed" data-i="${i}">×${s}</button>`).join('')}
-    ${bt.done ? '' : `<button class="pb ${bt.paused ? 'on' : ''}" data-a="pause" aria-label="一時停止">${ui(bt.paused ? 'play' : 'pause')}</button><button class="pb" data-a="skip" aria-label="スキップ">${ui('skip')}</button>`}</div>`;
+    <div class="speed">${SPEEDS.map((s, i) => i <= speedMax() ? `<button class="pb ${bt.speed === i ? 'on' : ''}" data-a="speed" data-i="${i}">×${s}</button>` : `<button class="pb lock" data-a="speedLock" aria-label="×${s}（100日目を越えると使える）">×${s}</button>`).join('')}
+    ${bt.done ? '' : `<button class="pb ${bt.paused ? 'on' : ''}" data-a="pause" aria-label="一時停止">${ui(bt.paused ? 'play' : 'pause')}</button>`}</div>`;
 }
 function battleBottom() {
   if (bt.done) return '<button class="pb gold wide cta" data-a="btResult"><span>結果を見る</span></button>';
@@ -6338,7 +6392,6 @@ function menuSheet() {
       <button class="pb place" data-a="bgmVol"><span><b>BGMの音量</b></span><span class="sw on">${['小', '中', '大'][OPT.bgmVol == null ? 1 : OPT.bgmVol]}</span></button>
       ${tg('sfx', '効果音', SFX.on)}
       ${tg('optVib', '振動', OPT.vibrate)}
-      ${tg('optRaid', '襲来は結果だけ', OPT.raidSkip)}
       ${tg('optMerge', '同じ種類は重ねる', OPT.merge !== false)}
       ${tg('optTips', 'ピコのヒント', OPT.tips !== false)}
       <button class="pb place" data-a="optText"><span><b>会話の文字送り</b></span><span class="sw on">${sp}</span></button>
@@ -6572,7 +6625,7 @@ function helpSheet() {
       <li>戦闘中は ❚❚ で一時停止。結果画面で戦闘の記録を読み返せる。</li>
     </ul>
     <details class="fold"><summary>キーボード操作（パソコン）</summary>
-      <p class="sub">1・2・3：襲来・探索・商人／B：編成／U：強化／F：予告／M：メニュー／Enter：決定・本番・会話を進める／Esc：閉じる／戦闘中 P：一時停止・S：スキップ</p></details>
+      <p class="sub">1・2・3：襲来・探索・商人／B：編成／U：強化／F：予告／M：メニュー／Enter：決定・本番・会話を進める／Esc：閉じる／戦闘中 P：一時停止・1〜3：速さ</p></details>
     <details class="fold"><summary>特性の一覧（${Object.keys(E.TRAITS).length}種）</summary>
       <div class="trait-list">${Object.values(E.TRAITS).map(t => `<div><span class="trait">${t.name}</span> ${t.desc}</div>`).join('')}</div></details>
     <button class="pb gold wide" data-a="close">はじめる</button></div>`;
@@ -6971,6 +7024,7 @@ function startBattle(spec, isBoss) {
   restartScene();
 }
 function setSpeed(i) {
+  i = Math.max(0, Math.min(speedMax(), i));
   bt.speed = i;
   OPT.speed = i; saveOpt();
   render();
@@ -7580,6 +7634,12 @@ function metaRefresh() {
     requestAnimationFrame(step);
   });
 }
+// D・POINT強化の画面：アイコンのタイル・いま→次・カテゴリのタブ
+const META_ICO = { gold: 'i_gold', raidGold: 'i_bag', bossGold: 'i_charm', smith: 'i_tools', dpBonus: 'sp_book', train: 'm_slime0', exp: 'sp_rally', trapPow: 'i_spike', monPow: 'm_dragon0', cache: 'm_golem0',
+  shop: 'i_shop', stones: 'i_stone', bag: 'i_bag', wares: 'mm_mon0', eye: 'i_map', luck: 'mm_explorer0', rooms: 'i_tools', slots: 'i_spikewall', planner: 'i_letter', reroll: 'sp_silence',
+  scout: 'ninja0', oracle: 'sp_curse', ward: 'i_charm', abyssLv: 'sp_thunder', kingGold: 'maou0', twin: 'sp_collapse', heirMon: 'm_slime0', heirTrap: 'i_spike', heirLv: 'sp_rally' };
+const META_CAT = { '買える': ['i_up', 'いまのD・POINTで買える強化'], '資金': ['i_gold', 'お金とD・POINTを増やす'], '育成': ['sp_rally', '罠とモンスターを強く育てる'], '探索と商人': ['i_map', '探索・商人・手持ちを便利にする'],
+  'ダンジョン': ['i_tools', '部屋と部屋カードを増やす'], '本番': ['i_charm', '本番の冒険者を早く知る・弱らせる'], '100日の先へ': ['maou0', '100日目より後の戦いのために'], '引き継ぎ': ['sp_book', '次のゲームへ罠とモンスターを連れていく'] };
 function metaBody() {
   const m = loadMeta();
   const ent = Object.entries(E.META);
@@ -7591,36 +7651,43 @@ function metaBody() {
   const tab = flow.metaCat === '買える' || cats.includes(flow.metaCat) ? flow.metaCat : cats[0];
   let done = 0, all = 0;
   ent.forEach(([k, d]) => { done += Math.min(d.max, m.lv[k] || 0); all += d.max; });
+  const pct = Math.round(100 * done / all);
   // いちばん安い次の強化（買えないとき「あと○DP」の目安）
   const next = ent.filter(([k, d]) => (m.lv[k] || 0) < d.max && !(d.need && !(m.lv[d.need] > 0))).map(([k, d]) => ({ k, d, c: d.cost(m.lv[k] || 0) })).sort((x, y) => x.c - y.c)[0];
   const list = ent.filter(e => tab === '買える' ? canBuy(e) : e[1].cat === tab);
+  const catDone = c => { let a = 0, b = 0; ent.forEach(([k, d]) => { if (d.cat === c) { a += Math.min(d.max, m.lv[k] || 0); b += d.max; } }); return [a, b]; };
   const rows = list.map(([k, d]) => {
     const lv = m.lv[k] || 0, max = lv >= d.max, cost = d.cost(lv), locked = d.need && !(m.lv[d.need] > 0), can = !max && !locked && m.dp >= cost;
-    const af = metaAfford(m, k), ask = flow.metaAsk === k;
+    const af = metaAfford(m, k), ask = flow.metaAsk === k, ik = META_ICO[k] || 'i_up';
     let right;
-    if (max) right = '<span class="soldout" style="color:var(--gold)">最大</span>';
-    else if (locked) right = `<span class="soldout" style="color:var(--slate)">${E.META[d.need].name}が必要</span>`;
+    if (max) right = '<span class="mstamp">MAX</span>';
+    else if (locked) right = `<span class="mlock">${E.META[d.need].name}<br>が必要</span>`;
     else right = `<button class="pb gold mbtn" data-a="metaBuy" data-k="${k}" ${can ? '' : 'disabled'}><span class="num">${cost}</span><small>${can ? 'DP' : `あと${cost - m.dp}`}</small></button>`
       + (af.n >= 2 ? `<button class="chip ${ask ? 'warn' : ''}" data-a="metaBulk" data-k="${k}">${ask ? `もう一度で×${af.n}<br>（${af.total}DP）` : `まとめて×${af.n}`}</button>` : '');
-    const pips = d.max <= 5 ? `<span class="pips">${Array.from({ length: d.max }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</span>` : `<span class="lv">${lv}/${d.max}</span>`;
-    const bar = d.max > 5 ? `<span class="mbar"><i style="width:${Math.round(100 * lv / d.max)}%"></i></span>` : '';
-    const now = lv || d.base ? `いま：${d.desc(lv)}` : '';
-    return `<div class="row mrow ${can ? 'can' : ''} ${max ? 'maxed' : ''}" data-mk="${k}"><div class="row-main"><b>${d.name} ${pips}${tab === '買える' ? ` <span class="mcat">${d.cat}</span>` : ''}</b>${bar}<span>${now}${max ? '' : `${now ? '<br>' : ''}<span class="mnext">▶ 次：${d.desc(lv + 1)}</span>`}</span></div><div class="mbuy">${right}</div></div>`;
+    const gauge = d.max <= 5 ? `<span class="pips">${Array.from({ length: d.max }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</span>` : `<span class="mbar"><i style="width:${Math.round(100 * lv / d.max)}%"></i></span><span class="mlvn num">${lv}/${d.max}</span>`;
+    const now = lv || d.base ? `<span class="mnow"><i>いま</i>${d.desc(lv)}</span>` : '';
+    const nx = max ? '' : `<span class="mnext"><i>次</i>${d.desc(lv + 1)}</span>`;
+    return `<div class="row mrow ${can ? 'can' : ''} ${max ? 'maxed' : ''} ${locked ? 'locked' : ''}" data-mk="${k}">
+      <div class="mtile">${ico(ik, '')}<span class="mtl num">${max ? 'MAX' : 'Lv' + lv}</span></div>
+      <div class="row-main"><b class="mname">${d.name}${tab === '買える' ? ` <span class="mcat">${d.cat}</span>` : ''}</b><span class="mgauge">${gauge}</span><span class="mdesc">${now}${nx}</span></div>
+      <div class="mbuy">${right}</div></div>`;
   }).join('');
-  const empty = tab === '買える' ? `<p class="sub mempty">いまのD・POINTで買える強化はない。${next ? `いちばん安いのは「${next.d.name}」（あと<b class="lv">${next.c - m.dp}</b>DP）。` : ''}</p>` : '';
-  return `<div class="dp-stick"><span>所持D・POINT</span><b class="num" data-dp>${m.dp}</b>
-      <span class="mprog"><span class="mbar big"><i style="width:${Math.round(100 * done / all)}%"></i></span><span class="sub">強化 ${done}/${all}</span></span></div>
-    <div class="chips mcats">${['買える', ...cats].map(c => { const n = nCan(c); return `<button class="chip nock ${c === tab ? 'on' : ''}" data-a="metaCat" data-v="${c}">${c}${n ? `<span class="cb num">${n}</span>` : ''}</button>`; }).join('')}</div>
-    <div class="list">${rows}${empty}</div>`;
+  const empty = tab === '買える' ? `<p class="sub mempty">${ico('pico_worried', '')}<span>いまのD・POINTで買える強化はない。${next ? `いちばん安いのは「${next.d.name}」（あと<b class="lv">${next.c - m.dp}</b>DP）。` : ''}</span></p>` : '';
+  const [cd, ca] = tab === '買える' ? [0, 0] : catDone(tab);
+  return `<div class="dp-stick mhead"><span class="dp-gem" aria-hidden="true"></span><span class="mh-l"><small>所持 D・POINT</small><b class="num" data-dp>${m.dp}</b></span>
+      <span class="mprog"><span class="mh-p"><b class="num">${pct}</b>%</span><span class="mbar big"><i style="width:${pct}%"></i></span><span class="sub">強化 ${done}/${all}</span></span></div>
+    <div class="chips mcats" role="tablist">${['買える', ...cats].map(c => { const n = nCan(c); return `<button class="chip nock mtab ${c === tab ? 'on' : ''}" role="tab" data-a="metaCat" data-v="${c}">${ico(META_CAT[c] ? META_CAT[c][0] : 'i_up', 'm')}<span>${c}</span>${n ? `<span class="cb num">${n}</span>` : ''}</button>`; }).join('')}</div>
+    <div class="mcat-d"><span>${META_CAT[tab] ? META_CAT[tab][1] : ''}</span>${ca ? `<span class="num">${cd}/${ca}</span>` : allCan ? `<span class="num">${allCan}こ</span>` : ''}</div>
+    <div class="list mlist">${rows}${empty}</div>`;
 }
 function metaPanel() {
   return `<div class="win title-panel meta-panel ${flow.metaStill ? 'still' : ''}">
-    <h2 style="margin:0">D・POINTで強化</h2>
+    <div class="m-title">${bigImg('pico_happy', 1.7)}<div><h2>D・POINTで強化</h2><small>強化は次のゲームからずっと続く</small></div></div>
     ${metaBody()}
     <button class="pb wide" data-a="tBack">もどる</button></div>`;
 }
 function metaSheet() {
-  return `<h2>D・POINTで強化</h2>${metaBody()}<button class="pb gold wide" data-a="goBack">引き継ぎにもどる</button>`;
+  return `<div class="m-title">${bigImg('pico_happy', 1.7)}<div><h2>D・POINTで強化</h2><small>強化は次のゲームからずっと続く</small></div></div>${metaBody()}<button class="pb gold wide" data-a="goBack">引き継ぎにもどる</button>`;
 }
 metaSheet.locked = true;
 function storyPanel() {
@@ -7647,7 +7714,7 @@ function storyClearSheet() {
   return `<div class="res-head boss"><div class="hero clear">${T[0]}</div><div class="party-res">${ico('pico_happy', 'l')}</div></div>
     <p>${T[1]}</p>
     <dl class="kv"><dt>撃退した本番</dt><dd class="num">${G.bossesBeaten}回</dd><dt>守り抜いた日数</dt><dd class="num">${E.totalDays(G)}日</dd></dl>
-    <div class="note good">${T[2]}ゲームオーバー時のD・POINTに +${lv} のボーナス。</div>
+    <div class="note good">${T[2]}ゲームオーバー時のD・POINTに +${lv} のボーナス。</div>${lv === 100 ? '<div class="note">戦いの速さ <b class="lv">×4</b> が使えるようになった。</div>' : ''}
     <button class="pb gold wide cta" data-a="expandOpen"><span>ダンジョンを拡張して続ける</span></button>`;
 }
 
@@ -7827,7 +7894,6 @@ document.addEventListener('click', ev => {
     case 'bgm': OPT.bgm = OPT.bgm === false; saveOpt(); BGM.refreshVolume(); renderSheet(); syncBGM(); break;
     case 'bgmVol': OPT.bgmVol = ((OPT.bgmVol == null ? 1 : OPT.bgmVol) + 1) % 3; saveOpt(); BGM.refreshVolume(); renderSheet(); break;
     case 'optVib': OPT.vibrate = !OPT.vibrate; saveOpt(); buzz(20); renderSheet(); break;
-    case 'optRaid': OPT.raidSkip = !OPT.raidSkip; saveOpt(); renderSheet(); break;
     case 'optText': OPT.textSpeed = { normal: 'fast', fast: 'instant', instant: 'normal' }[OPT.textSpeed]; saveOpt(); renderSheet(); break;
     case 'zukan': flow.zkKind = el.dataset.v || 'mon'; flow.zkSel = null; flow.zkRank = 0; openSheet(zukanSheet); break;
     case 'tZukan': flow.titlePanel = 'zk'; flow.zkKind = flow.zkKind || 'mon'; flow.zkSel = null; flow.zkRank = 0; showTitle(); break;
@@ -7909,7 +7975,7 @@ document.addEventListener('click', ev => {
     case 'bossGo': closeSheet(); goBoss(); break;
     case 'autoBoss': doAutoPlace(); closeSheet(); setTimeout(goBoss, 250); break;
     case 'unplace': E.unplace(G, +el.dataset.id); refreshHome(); renderSheet(); break;
-    case 'raid': { const sp = E.makeDailyParty(G, rng); closeSheet(); wipe(() => { startBattle(sp, false); if (OPT.raidSkip) setTimeout(() => { if (bt && bt.mode === 'battle' && !bt.done) skipBattle(); }, 60); }); break; }
+    case 'raid': { const sp = E.makeDailyParty(G, rng); closeSheet(); wipe(() => startBattle(sp, false)); break; }
     case 'boss': if (placeable().length || G.rooms.some(r => !r.traps.length && r.mon == null)) openSheet(bossCheckSheet); else goBoss(); break;
     case 'explore': if (E.stonesOf(G) <= 0) { toast(STONE_HOW); break; } openSheet(exploreSheet); break;
     case 'go': {
@@ -7976,7 +8042,7 @@ document.addEventListener('click', ev => {
     } break;
     case 'speed': setSpeed(+el.dataset.i); break;
     case 'cast': castSpell(el.dataset.v); break;
-    case 'skip': skipBattle(); break;
+    case 'speedLock': toast('×4は、100日目の勇者パーティーを撃退すると使えるようになる'); break;
     case 'btResult': {
       const { res, isBoss } = bt;
       const set = E.settle(G, res, isBoss, TUT.on && !TUT.hint && G.cycle === 1 && !isBoss ? () => 0 : rng); // チュートリアルの襲来では必ず転移石を落とす
@@ -8124,7 +8190,7 @@ const TUT_STEPS = [
   { id: 'place', target: () => $('#sheet-root [data-a=place]'), done: () => !E.inventory(G).some(it => it.isNew), text: '<span class="lv">「置く」</span>をタップ。罠は部屋に入った冒険者に、モンスターは冒険者と戦ってダメージを与えます。' },
   { id: 'close', target: () => $('#sheet-root .pb.wide[data-a=close]'), done: () => !sheetFn, text: '配置は<span class="lv">無料</span>で、いつでも置き換えられます。閉じましょう。' },
   { id: 'raid', target: () => $('[data-a=raid]'), face: 'surprised', done: () => bt && bt.mode === 'battle', text: '準備ができたら試してみましょう。<span class="lv">「襲来」</span>で冒険者を呼ぶと、勝てばお金とモンスターの経験値が手に入ります。' },
-  { id: 'watch', tip: true, done: () => bt && bt.mode === 'battle' && bt.done, text: '冒険者が部屋を進んでいきます。右上の<span class="lv">×2・×4</span>で早送り、「スキップ」で結果まで飛ばせます。' },
+  { id: 'watch', tip: true, done: () => bt && bt.mode === 'battle' && bt.done, text: '冒険者が部屋を進んでいきます。右上の<span class="lv">×2</span>で早送りできます（100日目を越えると×4も使えます）。' },
   { id: 'result', target: () => $('[data-a=btResult]'), done: () => sheetFn === resultSheet, text: '戦いが終わりました。<span class="lv">「結果を見る」</span>をタップ。' },
   { id: 'stoneGot', target: () => $('#sheet-root .stone-got'), skip: () => !$('#sheet-root .stone-got'), face: 'happy', wait: 'tap', text: '冒険者が<span class="lv">転移石</span>を落としていきました！ 襲来で撃退すると、ときどき（4割）拾えます。本番を撃退すれば2つです。' },
   { id: 'next2', target: () => $('#sheet-root [data-a=nextday]'), face: 'happy', done: () => G.day >= 3 && !sheetFn, text: 'お金と経験値が入りました。活躍した罠やモンスターもここでわかります。<span class="lv">「次の日へ」</span>。' },
@@ -8407,7 +8473,6 @@ document.addEventListener('keydown', ev => {
   }
   if (bt && bt.mode === 'battle') {
     if (k === 'p' || k === ' ') press('[data-a=pause]');
-    else if (k === 's') press('[data-a=skip]');
     else if (k === 'enter') press('[data-a=btResult]');
     else if (k === '1' || k === '2' || k === '3') press(`[data-a=speed][data-i="${+k - 1}"]`);
     return;

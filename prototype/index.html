@@ -551,6 +551,15 @@ body { background: radial-gradient(120% 80% at 50% 0%, #20243c 0%, #12131d 70%) 
 @media (min-width: 700px) { .title-stage { height: 150px; } .title-menu { width: 380px; } .title-pico { font-size: 13px; } }
 @media (max-height: 700px) { .title-stage { height: 104px; } .tl-big { font-size: clamp(30px, 8.6vw, 54px); } .tl-xl { font-size: clamp(36px, 10.4vw, 64px); } .title-top { padding-top: 8px; } .title-pico { display: none; } }
 @media (prefers-reduced-motion: reduce) { .title-logo, .tl-f, .tl-spk, .md.on .md-c { animation: none !important; } }
+/* ch63：タイトルを静かに。ロゴは浮かせず、きらめきなし。光の筋はたまに。メダルは点滅しない。メニューの下は透けない */
+.title-logo { animation: logoIn .9s cubic-bezier(.2, 1.5, .4, 1) both; }
+.tl-spk { display: none; }
+.tl-f { animation-duration: 11s; }
+.tl-big::after { text-shadow: 0 0 18px rgba(239,125,87,.3); }
+.md.on .md-c { animation: none; }
+.title-menu { background: linear-gradient(180deg, #232842 0%, #171a2b 100%); }
+.title-menu .pb.cta::before { animation-duration: 6s; }
+.title-pico { max-width: min(210px, 58vw); padding: 6px 10px; font-size: 11px; box-shadow: 0 0 0 2px #1a1c2c, 0 3px 0 2px rgba(0,0,0,.3); }
 
 .pb.gold:disabled, .pb.red:disabled, .pb.green:disabled, .pb.on:disabled { --face: #2a2f43; --hi: #343b55; --lo: #1e2232; --tx: #6c7896; color: var(--tx); text-shadow: none; }
 .top .bt-title { font-size: 16px; white-space: nowrap; min-width: 0; }
@@ -7080,7 +7089,9 @@ function taLayout() {
   const L = { S, W, H, gy, gx, wide, rows: Math.max(1, Math.ceil((H - gy - 10) / 34)) };
   L.gemRow = Math.max(0, Math.floor((H - gy - 10) / 34) - 1); L.gemX = wide ? Math.round(W * 0.15) : Math.round(W / 2);
   cv.width = W; cv.height = H;
-  const key = [S, W, H, gy, gx].join(',');
+  let key = [S, W, H, gy, gx].join(',');
+  const lg = root.querySelector('.title-logo');
+  if (lg) { const b = lg.getBoundingClientRect(); L.logo = [b.left / S - 4, b.top / S - 3, b.right / S + 4, b.bottom / S + 4]; key += ',' + L.logo.map(Math.round).join(','); }
   if (TA.key !== key || !TA.bg) { TA.bg = taBuild(L); TA.key = key; TA.L = L; }
   TA.cv = cv;
   // ピコの吹き出しを、絵のピコの頭の上に合わせる
@@ -7102,15 +7113,16 @@ function taBuild(L) {
     let col = SKY[t - i > b ? Math.min(i + 1, SKY.length - 1) : i];
     const mix = (c2, g, n) => { const q = g * n, k = Math.floor(q) + (q - Math.floor(q) > b ? 1 : 0), f = k / n; return k ? [col[0] + (c2[0] - col[0]) * f, col[1] + (c2[1] - col[1]) * f, col[2] + (c2[2] - col[2]) * f] : col; };
     const gd = Math.hypot((X - dcx) / (W * 0.34), (y - gy) / (gy * 0.5));
-    if (gd < 1) col = mix(RED2, (1 - gd) ** 1.6 * 0.8, 4);
+    if (gd < 1) col = mix(RED2, (1 - gd) ** 1.6 * 0.55, 4);
     const hd = Math.hypot(X - mx, y - my) - mr;
-    if (hd > 0 && hd < 12) col = mix(HALO, (1 - hd / 12) ** 2 * 0.7, 3);
+    if (hd > 0 && hd < 9) col = mix(HALO, (1 - hd / 9) ** 2 * 0.4, 3);
     const k = (y * W + X) * 4; d[k] = col[0]; d[k + 1] = col[1]; d[k + 2] = col[2]; d[k + 3] = 255;
   }
   x.putImageData(img, 0, 0);
   const px = (col, X, Y, w = 1, h = 1) => { x.fillStyle = col; x.fillRect(X, Y, w, h); };
   // 遠くの星（動かない）
-  for (let i = 0; i < W * gy / 90; i++) px(R() < 0.7 ? '#3d4a7a' : '#566c86', Math.floor(R() * W), Math.floor(R() * gy * 0.8));
+  const inLogo = (X, Y) => L.logo && X >= L.logo[0] && X <= L.logo[2] && Y >= L.logo[1] && Y <= L.logo[3];
+  for (let i = 0; i < W * gy / 200; i++) { const X = Math.floor(R() * W), Y = Math.floor(R() * gy * 0.8), c = R() < 0.75 ? '#2c3666' : '#3d4a7a'; if (!inLogo(X, Y)) px(c, X, Y); }
   // 月：満月にクレーターと影
   for (let yy = -mr; yy <= mr; yy++) for (let xx = -mr; xx <= mr; xx++) {
     const dd = Math.hypot(xx, yy); if (dd > mr + 0.3) continue;
@@ -7184,8 +7196,8 @@ function taBuild(L) {
   for (let k = 0; k < L.rows; k++) { const fy = uy + 34 * (k + 1) - 3; [0.24, 0.76].forEach(f => { const tx = Math.round(W * f) + (k % 2 ? 6 : -6); px('#333c57', tx, fy - 17, 1, 3); px('#566c86', tx - 1, fy - 17, 3, 1); L.torches.push([tx, fy - 17, 0]); }); }
   L.uy = uy; L.gemY = gyF - 7; L.mx = mx; L.my = my; L.dcx = dcx; L.dby = dbase; L.hcx = hcx; L.hby = hb;
   // 動く星
-  L.stars = []; for (let i = 0; i < Math.round(W * gy / 260); i++) L.stars.push([Math.floor(R() * W), Math.floor(R() * gy * 0.72), R() * 6.28, 1 + R() * 2, R() < 0.18]);
-  L.flies = []; for (let i = 0; i < Math.round(W / 14); i++) L.flies.push([R() * W, R() * 6.28, 0.5 + R()]);
+  L.stars = []; for (let i = 0; i < Math.round(W * gy / 650); i++) { const st = [Math.floor(R() * W), Math.floor(R() * gy * 0.72), R() * 6.28, 0.5 + R(), R() < 0.1]; if (!inLogo(st[0], st[1])) L.stars.push(st); }
+  L.flies = []; for (let i = 0; i < Math.round(W / 32); i++) L.flies.push([R() * W, R() * 6.28, 0.4 + R() * 0.6]);
   return c;
 }
 function taFrame(now) {
@@ -7198,11 +7210,11 @@ function taFrame(now) {
   // またたく星
   for (const [sx, sy, ph, sp, big] of L.stars) {
     const a = Math.sin(t * sp + ph); if (a < -0.2) continue;
-    const col = a > 0.6 ? '#f4f4f4' : '#94b0c2'; px(col, sx, sy);
-    if (big && a > 0.5) { px('#566c86', sx - 1, sy); px('#566c86', sx + 1, sy); px('#566c86', sx, sy - 1); px('#566c86', sx, sy + 1); }
+    const col = a > 0.7 ? '#dfe6f2' : '#7d8fae'; px(col, sx, sy);
+    if (big && a > 0.6) { px('#3d4a7a', sx - 1, sy); px('#3d4a7a', sx + 1, sy); px('#3d4a7a', sx, sy - 1); px('#3d4a7a', sx, sy + 1); }
   }
-  // 流れ星（7秒に1回）
-  { const P = 7, n = Math.floor(t / P), u = (t % P) / P; if (u < 0.1) { const r = E.seeded(n * 31 + 5), sx = r() * W * 0.7, sy = r() * gy * 0.35, k = u / 0.1; for (let i = 0; i < 8; i++) { const q = k * 40 - i; if (q < 0) continue; px(i === 0 ? '#ffffff' : i < 3 ? '#c2d1e0' : '#566c86', sx + q, sy + q * 0.45); } } }
+  // 流れ星（16秒に1回）
+  { const P = 16, n = Math.floor(t / P), u = (t % P) / P; if (u < 0.1) { const r = E.seeded(n * 31 + 5), sx = r() * W * 0.7, sy = r() * gy * 0.35, k = u / 0.1; for (let i = 0; i < 8; i++) { const q = k * 40 - i; if (q < 0) continue; px(i === 0 ? '#ffffff' : i < 3 ? '#c2d1e0' : '#566c86', sx + q, sy + q * 0.45); } } }
   // 雲（ゆっくり流れる）
   x.globalAlpha = 0.55;
   [[0.15, 0.32, 1.6, 22], [0.55, 0.18, 1.1, 30], [0.85, 0.42, 2.1, 18]].forEach(([fx, fy, sp, w]) => {
@@ -7211,30 +7223,30 @@ function taFrame(now) {
   });
   x.globalAlpha = 1;
   // 魔王の城のまわりを飛ぶコウモリ
-  for (let i = 0; i < 3; i++) { const a = t * (0.7 + i * 0.2) + i * 2.1, bx = L.dcx + Math.cos(a) * (10 + i * 5), by = L.dby - 26 + Math.sin(a * 1.7) * 5 - i * 3, f = Math.floor(t * 8 + i) % 2; px('#0b0610', bx, by); if (f) { px('#0b0610', bx - 2, by - 1, 2, 1); px('#0b0610', bx + 1, by - 1, 2, 1); } else { px('#0b0610', bx - 2, by + 1, 2, 1); px('#0b0610', bx + 1, by + 1, 2, 1); } }
+  for (let i = 0; i < 2; i++) { const a = t * (0.5 + i * 0.2) + i * 2.1, bx = L.dcx + Math.cos(a) * (10 + i * 5), by = L.dby - 26 + Math.sin(a * 1.7) * 5 - i * 3, f = Math.floor(t * 8 + i) % 2; px('#0b0610', bx, by); if (f) { px('#0b0610', bx - 2, by - 1, 2, 1); px('#0b0610', bx + 1, by - 1, 2, 1); } else { px('#0b0610', bx - 2, by + 1, 2, 1); px('#0b0610', bx + 1, by + 1, 2, 1); } }
   // 人間の城の旗と窓のまたたき
   px(Math.floor(t * 3) % 2 ? '#b13e53' : '#ef7d57', L.hcx + 1 + (Math.floor(t * 3) % 2), L.hby - 33, 2, 1);
   if (Math.sin(t * 2.3) > 0.7) px('#ef7d57', L.hcx - 9, L.hby - 15);
   // 地平線のもや
-  x.globalAlpha = 0.28;
-  for (let X = 0; X < W; X += 2) { const h = 2 + Math.round(1.5 + 1.5 * Math.sin(X * 0.08 + t * 0.6)); px('#3a3f86', X + (Math.floor(t * 2) % 2), gy - 3 - h, 1, h); }
+  x.globalAlpha = 0.14;
+  for (let X = 0; X < W; X += 2) { const h = 2 + Math.round(1.5 + 1.5 * Math.sin(X * 0.08 + t * 0.25)); px('#3a3f86', X, gy - 3 - h, 1, h); }
   x.globalAlpha = 1;
   // たいまつ（ゆらぐ火と明かり）
   L.torches.forEach(([tx, ty, out], i) => {
-    const f = Math.floor(t * 9 + i * 3) % 3, fl = 0.85 + 0.15 * Math.sin(t * 13 + i);
+    const f = Math.floor(t * 4 + i * 3) % 3, fl = 1;
     x.globalAlpha = (out ? 0.16 : 0.12) * fl; x.fillStyle = '#ef7d57'; x.beginPath(); x.arc(tx, ty - 2, out ? 11 : 9, 0, 7); x.fill();
     x.globalAlpha = 0.14 * fl; x.beginPath(); x.arc(tx, ty - 2, out ? 6 : 5, 0, 7); x.fill(); x.globalAlpha = 1;
     px('#b13e53', tx - 1, ty - 2, 3, 2); px('#ef7d57', tx - 1 + (f === 1 ? 1 : 0), ty - 4, 2, 2); px('#ffcd75', tx + (f === 2 ? -1 : 0), ty - 3 - (f ? 2 : 1), 1, f ? 2 : 1);
   });
   // 入口のたいまつの火の粉
-  for (let i = 0; i < 6; i++) { const u = (t * 0.6 + i / 6) % 1, s = i % 2 ? 1 : -1; px(u < 0.5 ? '#ffcd75' : '#ef7d57', gx + s * 10 + Math.sin(u * 9 + i) * 2, gy - 14 - u * 16); }
+  for (let i = 0; i < 2; i++) { const u = (t * 0.4 + i / 2) % 1, s = i % 2 ? 1 : -1; px(u < 0.5 ? '#ffcd75' : '#ef7d57', gx + s * 10 + Math.sin(u * 9 + i) * 2, gy - 14 - u * 16); }
   // 地下：モンスターと宝玉
   const uy = L.uy;
   for (let k = 0; k < L.rows; k++) {
     const fy = uy + 34 * (k + 1) - 3, mons = TA_MONS[k % TA_MONS.length];
-    mons.forEach(([key, f], j) => { if (k === L.gemRow && Math.abs(W * f - L.gemX) < 22) return; const fr = Math.floor(t * 2 + j + k) % 2; taSpr(x, key + fr, W * f, fy - (fr ? 1 : 0), f > 0.5); });
+    mons.forEach(([key, f], j) => { if (k === L.gemRow && Math.abs(W * f - L.gemX) < 22) return; const fr = Math.floor(t * 1.2 + j + k) % 2; taSpr(x, key + fr, W * f, fy - (fr ? 1 : 0), f > 0.5); });
   }
-  { const cx = L.gemX, gyy = L.gemY, p = 0.5 + 0.5 * Math.sin(t * 2.4);
+  { const cx = L.gemX, gyy = L.gemY, p = 0.5 + 0.5 * Math.sin(t * 1.4);
     x.fillStyle = '#73eff7'; x.globalAlpha = 0.08 + 0.06 * p; x.beginPath(); x.arc(cx + 0.5, gyy - 5, 10 + p * 2, 0, 7); x.fill(); x.globalAlpha = 0.12 + 0.1 * p; x.beginPath(); x.arc(cx + 0.5, gyy - 5, 5 + p, 0, 7); x.fill(); x.globalAlpha = 1;
     const by = gyy - 2 - Math.round(p * 2);
     ['..x..', '.xyx.', 'xyyzx', 'xyzzx', '.xzx.', '..x..'].forEach((r, yy) => [...r].forEach((ch, xx) => { if (ch !== '.') px(ch === 'x' ? '#3b5dc9' : ch === 'y' ? '#73eff7' : '#41a6f6', cx - 2 + xx, by - 6 + yy); }));

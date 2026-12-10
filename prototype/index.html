@@ -706,8 +706,8 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .pk-rk { color: var(--gold); letter-spacing: -1px; }
 .pk-card.r2 .pk-rk { color: #73eff7; } .pk-card.r3 .pk-rk { color: #ff8ad8; }
 .pk-lv { color: var(--silver); }
-.pk-name { font-size: 11px; line-height: 1.25; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pk-sub { font-size: 10px; color: #ffc0da; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk-name { font-size: 11px; line-height: 1.2; max-width: 100%; overflow-wrap: anywhere; text-align: center; } /* ch67: 名前は折り返す */
+.pk-sub { font-size: 10px; line-height: 1.2; color: #ffc0da; max-width: 100%; overflow-wrap: anywhere; text-align: center; }
 .pk-room, .pk-new, .pk-n { position: absolute; font-size: 9px; padding: 0 3px; box-shadow: 0 0 0 1px var(--rim); }
 .pk-room { left: -2px; top: 16px; color: var(--ink); background: var(--cyan); }
 .pk-room.here { background: var(--gold); }
@@ -884,7 +884,7 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .list { gap: 8px; }
 .row-main b { font-size: 14px; }
 .row-main span { font-size: 11.5px; color: #8f9cbc; }
-.row-main .l1 { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-main .l1 { display: block; white-space: normal; overflow-wrap: anywhere; } /* ch67: 説明は折り返して全部見せる */
 .row-main .trait-d { color: #d9a3bf; display: block; }
 .pb.place b > span { display: inline !important; }
 .row-tap { font-style: normal; margin-left: 6px; color: var(--slate); font-size: 10px; }
@@ -942,8 +942,8 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .pk-detail.empty { border-image-source: var(--fs-soft); border-width: 6px; border-image-slice: 3 fill; border-image-width: 6px; }
 .pk-portrait { width: 52px; height: 52px; }
 .pk-d-main b { font-size: 14px; }
-.pk-desc, .pk-trait { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 11.5px; }
-.pk-detail > .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
+.pk-desc, .pk-trait { font-size: 11.5px; } /* ch67: 説明は全部見せる（2行で切らない） */
+.pk-detail > .sub { font-size: 11px; }
 .pk-x { width: 30px !important; height: 30px !important; }
 .pk-cmd .pb { font-size: 12.5px; }
 /* カード（部屋カード）やチップも少し軽く */
@@ -1128,6 +1128,13 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .cd-stat { font-size: 11px; color: var(--gold); line-height: 1.3; }
 .cd-desc { font-size: 10px; line-height: 1.45; color: #c2d1e0; }
 .cd-good { font-size: 10px; line-height: 1.45; color: var(--lime); }
+/* ch67: 掘り出し物で手に入ったもの */
+.cards.solo { grid-template-columns: minmax(0, 150px); justify-content: center; margin: 6px 0 4px; }
+.cards.solo .cd { cursor: default; }
+.got-info { display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; margin: 2px 4px 12px; }
+.got-info b { font-size: 15px; color: var(--white); }
+.got-info .cd-stat { font-size: 12px; } .got-info .cd-good { font-size: 11px; }
+.got-desc { font-size: 12px; line-height: 1.5; color: #c2d1e0; }
 .scrim.enter .cd-cell { animation: flipIn .45s cubic-bezier(.2, 1.2, .4, 1) both; }
 .scrim.enter .cd-cell:nth-child(2) { animation-delay: .08s; } .scrim.enter .cd-cell:nth-child(3) { animation-delay: .16s; } .scrim.enter .cd-cell:nth-child(4) { animation-delay: .24s; }
 /* 図鑑 */
@@ -1910,7 +1917,7 @@ const Engine = (() => {
   }
   const getItem = (s, id) => s.items.find(i => i.id === id);
   // ---- 手に入れ方：同じ種類は「重ねて」Lv+1。手持ち（置いていないもの）には上限がある ----
-  const bagCap = s => 8 + 4 * metaLv(s, 'bag');
+  const bagCap = s => Infinity;   // ch67: 手持ちの上限はなし
   // 重ねる相手は「手持ち（置いていない）」の同じ種類だけ。全部配置中なら、新しい1体として手に入る
   const sameOf = (s, kind, type) => s.items.filter(i => i.kind === kind && i.type === type && roomOf(s, i.id) < 0)
     .sort((a, b) => b.lv - a.lv)[0] || null;
@@ -1943,7 +1950,6 @@ const Engine = (() => {
     cache: { cat: (EN ? 'Training' : '育成'), name: (EN ? 'Treasured Egg' : '秘蔵の卵'), max: 1, cost: () => 80, desc: () => (EN ? 'Start with one ★★ monster' : 'はじめに★★のモンスターを1体もらえる') },
     shop: { cat: (EN ? 'Explore & Merchants' : '探索と商人'), name: (EN ? 'Merchant\'s Favor' : '商人のよしみ'), max: 3, cost: l => 25 * (l + 1), desc: l => (EN ? `Merchant prices -${10 * l}%` : `商人の値段 -${10 * l}%`) },
     stones: { cat: (EN ? 'Explore & Merchants' : '探索と商人'), name: (EN ? 'Warp Stone Pouch' : '転移石の袋'), max: 3, cost: l => 40 * (l + 1), desc: l => (EN ? `Carry up to ${5 + l} Warp Stones` : `転移石を${5 + l}つまで持てる`) },
-    bag: { cat: (EN ? 'Explore & Merchants' : '探索と商人'), name: (EN ? 'Big Bag' : '大きな袋'), max: 5, cost: l => 30 * (l + 1), desc: l => (EN ? `Bag limit (unplaced traps and monsters): ${8 + 4 * l}` : `手持ち（置いていない罠・モンスター）の上限 ${8 + 4 * l}`) },
     wares: { cat: (EN ? 'Explore & Merchants' : '探索と商人'), name: (EN ? 'Big Cart' : '大きな荷車'), max: 1, cost: () => 120, desc: () => (EN ? 'Merchants offer 4 items' : '商人の品が4つになる') },
     eye: { cat: (EN ? 'Explore & Merchants' : '探索と商人'), name: (EN ? 'Keen Eye' : '目利き'), max: 1, cost: () => 150, desc: () => (EN ? 'Explorations always offer 4 choices' : '探索の候補がいつも4つになる') },
     luck: { cat: (EN ? 'Explore & Merchants' : '探索と商人'), name: (EN ? 'Treasure Sense' : '宝探しの勘'), max: 5, cost: l => 45 * (l + 1), desc: l => (EN ? `★★ finds +${8 * l}% and ★★★ finds +${10 * l}% when exploring` : `探索で★★が${8 * l}%・★★★が${10 * l}%見つかりやすい`) },
@@ -4989,7 +4995,6 @@ const ui = (name, cls = '', k = 2) => { const src = UI_ICONS[name], dpr = window
 function nextHint() {
   const inv = E.inventory(G);
   const fits = it => G.rooms.findIndex(r => it.kind === 'trap' ? r.traps.length < r.trapSlots : (r.mon == null && !r.noMon));
-  if (inv.length >= E.bagCap(G)) return { t: (EN ? `Bag full (${inv.length}/${E.bagCap(G)}). Place items, or sell them in Arrange` : `手持ちがいっぱい（${inv.length}/${E.bagCap(G)}）。置くか、編成で売ろう`), go: 'bag' };
   const fit = inv.map(fits).find(i => i >= 0);
   if (fit != null) return { t: (EN ? `You have ${inv.length} item(s) in your bag. Place them in Room ${fit + 1}` : `手持ちが${inv.length}つある。部屋${fit + 1}に置こう`), go: 'room', i: fit };
   const empty = G.rooms.findIndex(r => !r.traps.length && r.mon == null);
@@ -5714,7 +5719,7 @@ function doRoomMove(i, d) {
 // 編成：部屋一覧と手持ち
 function bagSheet() {
   const tab = flow.bagTab || (bagCount() ? 'bag' : 'rooms');
-  const tabs = (EN ? `<div class="tabs"><button class="tab ${tab === 'rooms' ? 'on' : ''}" data-a="bagTab" data-v="rooms">Rooms</button><button class="tab ${tab === 'bag' ? 'on' : ''}" data-a="bagTab" data-v="bag">Bag <span class="num ${bagCount() >= E.bagCap(G) ? 'full' : ''}">${bagCount()}/${E.bagCap(G)}</span></button><button class="tab" data-a="pkOpen" data-k="mon">All <span class="num">${G.items.length}</span></button></div>` : `<div class="tabs"><button class="tab ${tab === 'rooms' ? 'on' : ''}" data-a="bagTab" data-v="rooms">部屋一覧</button><button class="tab ${tab === 'bag' ? 'on' : ''}" data-a="bagTab" data-v="bag">手持ち <span class="num ${bagCount() >= E.bagCap(G) ? 'full' : ''}">${bagCount()}/${E.bagCap(G)}</span></button><button class="tab" data-a="pkOpen" data-k="mon">一覧 <span class="num">${G.items.length}</span></button></div>`);
+  const tabs = (EN ? `<div class="tabs"><button class="tab ${tab === 'rooms' ? 'on' : ''}" data-a="bagTab" data-v="rooms">Rooms</button><button class="tab ${tab === 'bag' ? 'on' : ''}" data-a="bagTab" data-v="bag">Bag <span class="num">${bagCount()}</span></button><button class="tab" data-a="pkOpen" data-k="mon">All <span class="num">${G.items.length}</span></button></div>` : `<div class="tabs"><button class="tab ${tab === 'rooms' ? 'on' : ''}" data-a="bagTab" data-v="rooms">部屋一覧</button><button class="tab ${tab === 'bag' ? 'on' : ''}" data-a="bagTab" data-v="bag">手持ち <span class="num">${bagCount()}</span></button><button class="tab" data-a="pkOpen" data-k="mon">一覧 <span class="num">${G.items.length}</span></button></div>`);
   const auto = (EN ? `<button class="pb green wide" data-a="autoPlace"><span>Auto-Arrange</span></button>` : `<button class="pb green wide" data-a="autoPlace"><span>おまかせ配置</span></button>`);
   let body;
   if (tab === 'rooms') {
@@ -5734,7 +5739,7 @@ function bagSheet() {
       return itemRow(it, (EN ? `<div class="rbtns"><button class="pb gold" data-a="pickRoom" data-id="${it.id}">Place</button>${sellBtn}</div>` : `<div class="rbtns"><button class="pb gold" data-a="pickRoom" data-id="${it.id}">置く</button>${sellBtn}</div>`));
     }).join('') || (EN ? '<p class="sub">Everything is placed.</p>' : '<p class="sub">すべて配置済み。</p>')}</div>`;
   }
-  const back = flow.returnPick && G.pick ? (EN ? `<button class="pb gold wide" data-a="backPick"><span>${ui('back')}Back to your finds (bag ${bagCount()}/${E.bagCap(G)})</span></button>` : `<button class="pb gold wide" data-a="backPick"><span>${ui('back')}見つけたものを選びに戻る（手持ち ${bagCount()}/${E.bagCap(G)}）</span></button>`) : (EN ? '<button class="pb wide" data-a="close">Close</button>' : '<button class="pb wide" data-a="close">閉じる</button>');
+  const back = flow.returnPick && G.pick ? (EN ? `<button class="pb gold wide" data-a="backPick"><span>${ui('back')}Back to your finds (bag ${bagCount()})</span></button>` : `<button class="pb gold wide" data-a="backPick"><span>${ui('back')}見つけたものを選びに戻る（手持ち ${bagCount()}）</span></button>`) : (EN ? '<button class="pb wide" data-a="close">Close</button>' : '<button class="pb wide" data-a="close">閉じる</button>');
   return (EN ? `<h2>${ico('i_bag', 'm')}Arrange</h2>${tabs}${flow.returnPick ? '' : auto}${body}${back}` : `<h2>${ico('i_bag', 'm')}編成</h2>${tabs}${flow.returnPick ? '' : auto}${body}${back}`);
 }
 // 手持ちの1つを置く部屋を選ぶ
@@ -5969,11 +5974,11 @@ function pickSheet() {
       <span class="cd-stat">${stat}</span><span class="cd-desc">${eff}</span></div>`);
   }).join('');
   return (EN ? `${pk.secret ? (EN ? `<div class="secret-banner"><b>Hidden grounds found!</b><span>Everything is ★★ or better</span></div>` : `<div class="secret-banner"><b>秘境を見つけた！</b><span>すべて★★以上</span></div>`) : ''}<h2>${ico(PLACE_ICON[place.id], 'm')}Found in ${place.name}${pk.secret ? (EN ? '\'s Hidden Grounds' : 'の秘境') : ''}</h2>
-    <p class="sub">Pick <span class="lv">1</span> · Bag ${bagCount()}/${cap}</p>
+    <p class="sub">Pick <span class="lv">1</span> · Bag ${bagCount()}</p>
     ${pk.charm ? (EN ? '<div class="note good">+1 choice from your charm</div>' : '<div class="note good">お守りで候補+1</div>') : ''}
     ${full ? (EN ? `<div class="note">Your bag is full. Place or sell something to make room.</div><button class="pb wide" data-a="pickBag"><span>${ui('out')}Sort your bag</span></button>` : `<div class="note">手持ちがいっぱい。置くか売って空きを作ろう。</div><button class="pb wide" data-a="pickBag"><span>${ui('out')}手持ちを整理する</span></button>`) : ''}
     <div class="cards">${rows}</div>` : `${pk.secret ? (EN ? `<div class="secret-banner"><b>Hidden grounds found!</b><span>Everything is ★★ or better</span></div>` : `<div class="secret-banner"><b>秘境を見つけた！</b><span>すべて★★以上</span></div>`) : ''}<h2>${ico(PLACE_ICON[place.id], 'm')}${place.name}${pk.secret ? (EN ? '\'s Hidden Grounds' : 'の秘境') : ''}で見つけた</h2>
-    <p class="sub"><span class="lv">1つ</span>選ぶ・手持ち ${bagCount()}/${cap}</p>
+    <p class="sub"><span class="lv">1つ</span>選ぶ・手持ち ${bagCount()}</p>
     ${pk.charm ? (EN ? '<div class="note good">+1 choice from your charm</div>' : '<div class="note good">お守りで候補+1</div>') : ''}
     ${full ? (EN ? `<div class="note">Your bag is full. Place or sell something to make room.</div><button class="pb wide" data-a="pickBag"><span>${ui('out')}Sort your bag</span></button>` : `<div class="note">手持ちがいっぱい。置くか売って空きを作ろう。</div><button class="pb wide" data-a="pickBag"><span>${ui('out')}手持ちを整理する</span></button>`) : ''}
     <div class="cards">${rows}</div>`);
@@ -6234,13 +6239,13 @@ function shopToday() {
 function wareInfo(w) {
   if (w.kind === 'trap' || w.kind === 'mon') {
     const d = w.kind === 'trap' ? E.TRAPS[w.type] : E.MONSTERS[w.type];
-    return { icon: typeKey(w.kind, w.type), name: `${w.find ? (EN ? '<span class="tag">Bargain</span> ' : '<span class="tag">掘り出し物</span> ') : ''}${stars(d.rank)} ${w.kind === 'mon' ? (EN ? `${d.name} Egg` : `${d.name}の卵`) : d.name}`, desc: w.kind === 'mon' ? (EN ? `${d.desc}. Hatches as soon as you buy it` : `${d.desc}。買うとすぐ孵る`) : d.desc };
+    return { icon: typeKey(w.kind, w.type), name: `${w.find ? (EN ? '<span class="tag">Bargain</span> ' : '<span class="tag">掘り出し物</span> ') : ''}${stars(d.rank)} ${w.kind === 'mon' ? (EN ? `${d.name} Egg` : `${d.name}の卵`) : d.name}`, desc: w.kind === 'mon' ? (EN ? `${d.desc.replace(/\.$/, '')}. Hatches as soon as you buy it` : `${d.desc}。買うとすぐ孵る`) : d.desc };
   }
   if (w.kind === 'map') {
     const p = E.PLACES.find(x => x.id === w.place);
     return { icon: 'i_map', name: (EN ? `Map "${p.name}"` : `地図「${p.name}」`), desc: (EN ? `Adds ${p.name} to your exploration areas (new areas can only be reached with maps). ${p.desc}` : `探索先に${p.name}が加わる（新しい探索先は地図でしか行けない）。${p.desc}`), special: true };
   }
-  if (w.kind === 'spell') { const S = E.SPELLS[w.spell]; return { icon: 'sp_' + w.spell, name: (EN ? `Spell "${S.name}"` : `呪文「${S.name}」`), desc: (EN ? `${S.desc}. Usable once during a Boss Raid (you have ${E.spellsOf(G)[w.spell] || 0}, up to ${E.SPELL_CAP} total)` : `${S.desc}。本番の戦闘中に1回使える（持っている数 ${E.spellsOf(G)[w.spell] || 0}・全部で${E.SPELL_CAP}つまで）`), special: true }; }
+  if (w.kind === 'spell') { const S = E.SPELLS[w.spell]; return { icon: 'sp_' + w.spell, name: (EN ? `Spell "${S.name}"` : `呪文「${S.name}」`), desc: (EN ? `${S.desc.replace(/\.$/, '')}. Usable once during a Boss Raid (you have ${E.spellsOf(G)[w.spell] || 0}, up to ${E.SPELL_CAP} total)` : `${S.desc}。本番の戦闘中に1回使える（持っている数 ${E.spellsOf(G)[w.spell] || 0}・全部で${E.SPELL_CAP}つまで）`), special: true }; }
   const sp = E.SHOP_SPECIALS[w.kind];
   return { icon: SHOP_ICON[w.kind], name: sp.name, desc: sp.desc, special: true };
 }
@@ -6468,9 +6473,31 @@ function takeBoon(id, arg) {
   if (id === 'curse') msg = (EN ? 'Next boss party max HP -15%' : '次の本番の冒険者は最大HP-15%');
   if (r.spells) msg = r.spells.length ? (EN ? `Learned the spell "${r.spells.map(x => E.SPELLS[x].name).join((EN ? '", "' : '」「'))}"! Usable during Boss Raids` : `呪文「${r.spells.map(x => E.SPELLS[x].name).join((EN ? '", "' : '」「'))}」を覚えた！ 本番の戦闘中に使える`) : (EN ? `You can only hold ${E.SPELL_CAP} spells` : `呪文は${E.SPELL_CAP}つまでしか持てない`);
   SFX.play(r.ups ? 'levelup' : 'coin');
-  G.boons = null; flow.boonRoom = false; finishCycle();
+  G.boons = null; flow.boonRoom = false;
+  // ch67: 持ち物が手に入るごほうび（掘り出し物）は、何が手に入ったかを画面で見せる
+  if (r.item) { flow.boonGot = { boon: id, id: r.item.id, merged: !!r.merged, from: r.from }; openSheet(boonGotSheet); SFX.play(itemDef(r.item).rank >= 3 ? 'levelup' : 'choose'); return; }
+  finishCycle();
   setTimeout(() => toast(msg), 300);
 }
+function boonGotSheet() {
+  const g = flow.boonGot || {}, it = E.getItem(G, g.id), B = E.BOONS[g.boon] || E.BOONS.egg;
+  if (!it) return `<button class="pb gold wide" data-a="boonDone"><span>OK</span></button>`;
+  const d = itemDef(it), [eff, good] = splitDesc(d.desc);
+  const stat = it.kind === 'mon' ? (st => (EN ? `HP ${st.hp} · ATK ${st.atk}` : `HP${st.hp}・攻撃${st.atk}`))(E.itemStats(it)) : trapPow(it.type, it.lv);
+  const place = E.placeOf(it.kind, it.type);
+  const head = g.merged ? (EN ? `Stacked onto your ${d.name}! <b class="lv">Lv${g.from}→${it.lv}</b>` : `手持ちの${d.name}に重ねた！ <b class="lv">Lv${g.from}→${it.lv}</b>`)
+    : (EN ? `You got ${it.kind === 'mon' ? 'a monster' : 'a trap'}! It's waiting in your bag.` : `${it.kind === 'mon' ? 'モンスター' : '罠'}を手に入れた！ 手持ちに入っている。`);
+  const card = `<div class="cd-cell" style="--i:0;--d:.35s"><div class="cd r${d.rank}${g.merged ? ' stack' : ''}">
+      <span class="cd-back"></span><span class="cd-bg abg-${place ? place.id : ''}"></span>${ico(itemKey(it), 'xl cd-spr')}
+      <span class="cd-rk">${stars(d.rank)}</span>${g.merged ? `<span class="cd-badge stack">Lv${g.from}→${it.lv}</span>` : ''}
+      <span class="cd-name">${d.name}</span></div></div>`;
+  return `<h2>${ico(B.icon, 'm')}${B.name}</h2>
+    <p class="sub">${head}</p>
+    <div class="cards solo">${card}</div>
+    <div class="got-info"><b>${stars(d.rank)} ${d.name}</b><span class="cd-stat">${stat}</span><span class="got-desc">${eff}</span>${good ? `<span class="cd-good">${good}</span>` : ''}</div>
+    <button class="pb gold wide" data-a="boonDone"><span>${EN ? 'Got it' : '受け取る'}</span></button>`;
+}
+boonGotSheet.locked = true;
 function expandSheet() {
   if (G.boons && G.boons.length) return boonView();
   const cards = G.cards || [], picks = G.cardPicks == null ? 1 + E.metaLv(G, 'twin') : G.cardPicks, n = G.rooms.length;
@@ -7711,6 +7738,8 @@ function loadMeta() {
   try { m = Object.assign(d, JSON.parse(localStorage.getItem(META_KEY)) || {}); } catch (e) { m = d; }
   // 旧「継承の書」（モンスター・罠共通）→ モンスター用・罠用の両方に同じ段数
   if (m.lv && m.lv.heir) { const h = m.lv.heir; m.lv.heirMon = Math.max(m.lv.heirMon || 0, h); m.lv.heirTrap = Math.max(m.lv.heirTrap || 0, h); delete m.lv.heir; }
+  // ch67: 「大きな袋」は廃止（手持ち上限なし）→ 使ったD・POINTを返す
+  if (m.lv && m.lv.bag) { let r = 0; for (let l = 0; l < m.lv.bag; l++) r += 30 * (l + 1); m.dp = (m.dp || 0) + r; delete m.lv.bag; m.bagRefund = r; saveMeta(m); }
   return m;
 }
 function saveMeta(m) { try { localStorage.setItem(META_KEY, JSON.stringify(m)); } catch (e) {} }
@@ -8545,6 +8574,7 @@ document.addEventListener('click', ev => {
     case 'boonPick': { const id = G.boons && G.boons[+el.dataset.i]; if (!id) break; SFX.play('choose'); if (E.BOONS[id].room) { flow.boonRoom = true; renderSheet(); break; } takeBoon(id); break; }
     case 'boonRoom': { const id = (G.boons || []).find(k => E.BOONS[k].room); if (id) takeBoon(id, +el.dataset.i); break; }
     case 'boonBack': flow.boonRoom = false; renderSheet(); break;
+    case 'boonDone': { const g = flow.boonGot; SFX.play('choose'); finishCycle(); break; }
     case 'exBack': flow.cardSel = null; sheetFresh = true; renderSheet(); break;
     case 'exPos': {
       const id = G.cards && G.cards[flow.cardSel];
@@ -8794,8 +8824,6 @@ const TIPS = [
     text: (EN ? 'An <span class="lv">Explorer</span> is here! They sell <span class="lv">Maps</span> to new places, <span class="lv">Warp Stones</span>, <span class="lv">Scouting Letters</span> that reveal the boss party, and lucky charms.' : '<span class="lv">探索者</span>が来ました！ 新しい探索先の<span class="lv">地図</span>・<span class="lv">転移石</span>・本番の正体がわかる<span class="lv">偵察の手紙</span>・幸運のお守りを売っています。') },
   { id: 'm_magic', when: () => merchantNow('magic'), delay: 2600, target: tipShop, face: 'happy',
     text: (EN ? 'An <span class="lv">Artificer</span> is here! They sell <span class="lv">Carpentry Tools</span> that add trap slots, <span class="lv">Growth Elixirs</span> that give EXP to everyone placed, and <span class="lv">Weakening Charms</span> that cut the boss party\'s HP by 15%.' : '<span class="lv">魔具商人</span>が来ました！ 罠の枠を増やす<span class="lv">大工道具</span>、配置中のみんなに経験値の<span class="lv">成長の秘薬</span>、本番の冒険者のHPを15%減らす<span class="lv">弱体の呪符</span>を売っています。') },
-  { id: 'bagFull', when: () => bagCount() >= E.bagCap(G), target: () => $('[data-a=bag]'), face: 'worried',
-    text: () => (EN ? `Your bag is full (${bagCount()}/${E.bagCap(G)}). You can't bring home new kinds (same kinds stack and level up). Use <span class="lv">Arrange</span> in the bag at the top right to place or sell things and make room.` : `手持ちがいっぱいです（${bagCount()}/${E.bagCap(G)}）。新しい種類は持ち帰れません（同じ種類なら重ねてLvアップ）。右上の袋の<span class="lv">編成</span>で、置くか売って空けましょう。`) },
   { id: 'boons', sheet: () => expandSheet, when: () => G.boons && G.boons.length && !flow.boonRoom, target: () => $('#sheet-root .bcards'), face: 'happy',
     text: (EN ? 'Congrats on repelling the Boss Raid! Choose <span class="lv">one</span> reward. Add trap slots, train up, learn a spell... pick what fits your plan for the next 10 days.' : '本番の撃退おめでとうございます！ ごほうびを<span class="lv">1つ</span>選んでください。罠の枠を増やしたり、育てたり、呪文を覚えたり。次の本番までの10日の作戦に合わせて選びましょう。') },
   { id: 'cards', sheet: () => expandSheet, when: () => G.cards && G.cards.length, target: () => $('#sheet-root .rcards'), face: 'happy',

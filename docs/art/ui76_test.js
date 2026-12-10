@@ -1,4 +1,5 @@
 // ch76 テスト：探索の候補カード・図鑑で背景が目立ちすぎない（暗く・淡く・コントラスト低め）、キャラのふちの明かり、名前がはみ出さない
+// ch77: 森の係数は新しい背景で .18 → .19 になった（どちらも通す）
 const { chromium } = require('playwright'); const fs = require('fs');
 const FILE = process.argv[2] || '/home/user/An-Impossible-Dungeon/prototype/index.html';
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log('NG', m); } };
@@ -24,7 +25,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
       for (const p of E.PLACES) { const t = document.createElement('span'); t.className = 'cd-bg abg-' + p.id; document.body.appendChild(t); const f = getComputedStyle(t).filter; t.remove(); out.push([p.id, await stat(areaBG(p.id), 'brightness(.5) saturate(.85)'), await stat(areaBG(p.id), f)]); }
       return { now, after, spr, out };
     });
-    ok(/contrast\(0\.8\)/.test(st.now) && /brightness\(0\.18\)/.test(st.now) && /saturate\(0\.4\)/.test(st.now), lang + ' card bg filter ' + st.now);
+    ok(/contrast\(0\.8\)/.test(st.now) && /brightness\(0\.1[89]\)/.test(st.now) && /saturate\(0\.4\)/.test(st.now), lang + ' card bg filter ' + st.now);
     ok(/radial-gradient/.test(st.after), lang + ' dark plate and floor shadow behind the sprite');
     ok((st.spr.match(/drop-shadow/g) || []).length === 4, lang + ' sprite rim light ' + st.spr);
     if (lang === 'ja') console.log(st.out.map(([id, a, c]) => id + ' ' + a.map(v => v.toFixed(3)) + ' → ' + c.map(v => v.toFixed(3))).join('\n'));
@@ -63,7 +64,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
       return r;
     });
     ok(/brightness\(0\.\d+\)/.test(zk.bg) && /contrast\(0\.8\)/.test(zk.bg) && /drop-shadow/.test(zk.rim), lang + ' bestiary tile ' + zk.bg);
-    ok(!/255, 246, 220/.test(zk.noRim) && /brightness\(0\.18\)/.test(zk.noBg), lang + ' undiscovered tile stays a silhouette (no warm rim) ' + zk.noRim);
+    ok(!/255, 246, 220/.test(zk.noRim) && /brightness\(0\.1[89]\)/.test(zk.noBg), lang + ' undiscovered tile stays a silhouette (no warm rim) ' + zk.noRim);
     ok(/rgba\(11, 12, 20, 0\.(6|7)\d*\)/.test(zk.hero) && /drop-shadow/.test(zk.heroImg), lang + ' bestiary detail dimmed + rim ' + zk.hero.slice(-60) + ' / ' + zk.heroImg.slice(0, 40));
     // 4) 探索の流れはそのまま動く（行く→選ぶ→結果）
     const flowOk = await p.evaluate(async () => {

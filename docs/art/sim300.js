@@ -14,7 +14,7 @@ function evPool(s,kind,rank,rng){const o=[];for(const p of E.PLACES)if(E.isOpen(
 function evTrain(s,r,monOnly){const l=s.items.filter(it=>E.roomOf(s,it.id)>=0&&(!monOnly||it.kind==='mon'));if(!l.length)return;const a=Math.max(1,Math.round(r*8*(10+5*E.raidSpec(s).hi)/l.length));for(const it of l)E.gainExp(it,a);}
 function doEvent(s,rng,used){
   if(s.day<2||s.day>=10||rng()>=EVRATE) return;
-  const pool=['lostkid','chest','cart','star','wild','sweets','spy','bard','spring'].filter(x=>!used.has(x)&&!(process.env.EVOFF||'').split(',').includes(x)&&(!process.env.EVONLY||process.env.EVONLY===x)); if(!pool.length) return;
+  const pool=['lostkid','chest','cart','star','wild','sweets','spy','bard','spring','oldmap'].filter(x=>(x!=='oldmap'||E.nextMap(s,rng))&&!used.has(x)&&!(process.env.EVOFF||'').split(',').includes(x)&&(!process.env.EVONLY||process.env.EVONLY===x)); if(!pool.length) return;
   const id=pool[Math.floor(rng()*pool.length)]; used.add(id); const U=E.raidReward(s.cycle)*2, g=k=>Math.round(U*k/5)*5;
   const stone=n=>{const r=E.addStones(s,n); if(!r.got) s.gold+=g(0.15*n);};
   if(id==='lostkid') s.gold+=g(0.6);
@@ -25,6 +25,7 @@ function doEvent(s,rng,used){
   if(id==='sweets'){ if(s.gold>=g(0.5)){s.gold-=g(0.5);evTrain(s,5);} else (rng()<0.5?evTrain(s,5):evTrain(s,1.5,true)); }
   if(id==='spy'){ if(!s.curse) s.curse=0.05; else s.gold+=g(0.6); }
   if(id==='bard') evTrain(s,2,true);
+  if(id==='oldmap'){const m=E.nextMap(s,rng); if(m){E.openMap(s,m); MSTAT.evmap=(MSTAT.evmap||0)+1;}}
   if(id==='spring'){ if(rng()<0.6) s.rooms[Math.floor(rng()*s.rooms.length)].trapSlots++; else s.gold-=Math.min(s.gold,g(0.4)); }
 }
 const MERCH=+(process.env.MERCH??0.2), BOONPRI=(process.env.BOONPRI||'tools,curse,elixir,egg,purse,travel').split(','), BSTAT={}, MSTAT={map:0};

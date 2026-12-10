@@ -2009,7 +2009,7 @@ const Engine = (() => {
     s.gold -= w.price;
     w.sold = true;
     if (w.kind === 'trap' || w.kind === 'mon') { const r = acquire(s, w.kind, w.type, null, merge); return { ware: w, item: r.item, merged: r.merged, from: r.from }; }
-    if (w.kind === 'map') { (s.maps = s.maps || []).push(w.place); const woke = wakeHeirs(s); if (woke.length) return { ware: w, woke }; }
+    if (w.kind === 'map') { const woke = openMap(s, w.place); if (woke.length) return { ware: w, woke }; }
     if (w.kind === 'letter') s.forecast.revealed = true;
     if (w.kind === 'tools') s.rooms[arg].trapSlots++;
     if (w.kind === 'charm') s.charm = 1;
@@ -2697,6 +2697,20 @@ const Engine = (() => {
   }
   // 引き継いだ子のうち、行き先が開いた土地の子が目覚める
   const placeOf = (kind, type) => PLACES.find(p => p.id === (kind === 'trap' ? TRAPS : MONSTERS)[type].place);
+  // 今手に入る地図（まだ行けない・節目を越えた場所）の中で、いちばん近い場所（周の早い場所）。出来事の地図に使う
+  const mapTier = p => (p.unlock < 99 ? p.unlock : p.tier + 1);
+  function nextMap(s, rng) {
+    const c = PLACES.filter(p => !isOpen(s, p) && (!p.req || milestone(s) >= p.req));
+    if (!c.length) return null;
+    const lo = Math.min(...c.map(mapTier)), low = c.filter(p => mapTier(p) === lo);
+    return low[Math.floor((rng ? rng() : Math.random()) * low.length)].id;
+  }
+  // 地図を手に入れる：探索先に加わり、その土地で眠っていた引き継ぎの子が目覚める
+  function openMap(s, id) {
+    if ((s.maps = s.maps || []).includes(id)) return [];
+    s.maps.push(id);
+    return wakeHeirs(s);
+  }
   function wakeHeirs(s) {
     const w = [];
     for (const it of s.items) if (it.sleep && isOpen(s, placeOf(it.kind, it.type))) { delete it.sleep; w.push(it.id); }
@@ -2707,7 +2721,7 @@ const Engine = (() => {
     TRAPS, MONSTERS, CLASSES, PARTY_TRAITS, PLACES, SPECIALS: ROOMS,
     bagCap, sameOf, canTake, acquire, MERCHANT_KINDS, stoneCap, stonesOf, useStone, addStones, STONE_DROP, trapDmg, monStats, itemStats, monDef, TRAITS, rollTrait, traitOf, INNATE, expNeed, upgradeCost, itemRank, RANK_GROW, raidReward, bossReward,
     newGame, makeDailyParty, raidSpec, raidGoldOf, place, unplace, explore, upgrade, battle, settle, analyze,
-    nextSpecial, expand, roomRange, moveRoom, roomFixed, ROOM_EVERY, roomTurn, nextRoomDay, BOONS, drawBoons, applyBoon, boonGold, SECRET_RATE, startNextCycle, getItem, roomOf, inventory, makeAdv, gainExp, wakeHeirs, placeOf,
+    nextSpecial, expand, roomRange, moveRoom, roomFixed, ROOM_EVERY, roomTurn, nextRoomDay, BOONS, drawBoons, applyBoon, boonGold, SECRET_RATE, startNextCycle, getItem, roomOf, inventory, makeAdv, gainExp, wakeHeirs, nextMap, openMap, placeOf,
     milestone, SPECIES_SKIN, ROOMS, roomType, drawCards, simulate, guessParty, autoPlace, sellValue, sell, isOpen, makeShop, buy, SHOP_SPECIALS, exploreRoll, exploreTake, META, metaLv, totalDays, dpointOf, STORY_CYCLE,
   };
 })();
@@ -2891,6 +2905,8 @@ const SP_PAL = {
   'D': '#d4f07a', 'd': '#8cc84a', 'z': '#4c8a40', 'Z': '#2e5238',
   '5': '#c8dcb0', '6': '#94b68a', '7': '#62806a', '8': '#3c5050', '9': '#ffc0da', '0': '#f27aaa',
   '1': '#fff6b0', '2': '#ffc040', '3': '#f06830', '4': '#b02838',
+  // ピコ用の追加色（docs/art/pico2.py）：髪の淡いつや・髪の中間の影・肌の中間・瞳の下の光・ほお・ドレスの中間・白いつや
+  '%': '#ffe4f0', '&': '#d2548c', '~': '#f7c49c', '^': '#f2b8ff', '*': '#ff8f9c', '=': '#9a5ad0', '+': '#ffeef4',
 };
 const SPR16 = {
   i_stone: ["................", ".......##.......", "......#Cc#......", ".....#CWcj#.....", "....#CWCccj#....", "...#cCPPPcjJ#...", "...#CPcCcPjJ#...", "..#cCPCWcPjJJ#..", "..#cCPcccPjJJ#..", "...#cCPPPjjJ#...", "...#jcccjjJJ#...", "....#jjjJJJ#....", ".....#jJJJ#.....", "......#JJ#......", ".......##.......", "................"],
@@ -3338,12 +3354,12 @@ const SPR16 = {
   i_goldslide: ['NNNNNNNNNNNNNNNN', 'nmnnmnnmnnmnnmnn', '.##############.', '#LLLLLLLLLLLLLL#', '#tYyoYyYoyYyoYt#', '.#yYoyYyoYyYoy#.', '..#oY#yo#Yo#o#..', '...#y##Y###y#...', '....#..#...#....', '................', '................', '................', '................', '................', '................', '................'],
   i_roar: ['................', '................', '................', '................', '................', '................', '.....####.......', '....#EEEe#......', '...#EeReeE##....', '..#EeeeeeeEE#...', '..#EKeeEEeeeE#..', '...#eFeFeFeF#...', '..#FFFFFFFFFF#..', '...##########...', 'mnnmnnmnnmnnmnnm', 'NNNNNNNNNNNNNNNN'],
   i_kingflame: ['................', '................', '................', '................', '................', '................', '................', '................', '................', '.#.##.####.##.#.', '#Y#yo#YyoY#oy#Y#', '#yoQ2QoyoyQ2Qoy#', '#OOOOOOOOOOOOOO#', '.##############.', 'mnnmnnmnnmnnmnnm', 'NNNNNNNNNNNNNNNN'],
-  pico_normal: ['.......##..............##.......', '......#uu#............#uu#......', '.......#uu#.########.#uu#.......', '.......#Uuu#9999999q#uuU#.......', '........#uV000000000qVu#........', '.......#0V00099909900qV0#.......', '......#00099000000009900q#......', '.....#9009000000000000900q#.....', '.....#9000000000000000000q#.....', '....#900000000000000000000q#....', '....#900000000000000000000q#....', '...#rr00000000000000000000qr#...', '..#0090000Q000QQ0000Q00000q00#..', '.#00q9000QsQ0QssQ00QsQ0Q00q00q#.', '.#00q900QsSsQQSSsQQsSsQsQ0q00q#.', '.#00q00QsKKKKKSSSsKKKKKSQ0q00q#.', '.#00q00QSSuWWuSSSSuWWuSSQ0q00q#.', '.#00q00QSSuWuuSSSSuWuuSSQ0q00q#.', '#900q00QSSuppuSSSSuppuSSQ0q900q#', '#900q00QSSpPPpSSSSpPPpSSQ0q900q#', '#900q00qQSKPPKSSSSKPPKSQ00q900q#', '#q00q0qq0#SSSSSSSSSSSS#0qqq900q#', '.#00q099#.#SSSSkSkSSS#.#99000q#.', '#VQ0000q#..###ssqW###..#90000qV#', 'u#90000QV#####SSSS#####V90000q#u', '##q0000QVPPuXwrRrrwXPPuVq0000q##', '..#q00q##PppuXwrRwXpppu##q00q#..', '...#00##PppppuXwwXpppppu##00#...', '....##.#PpppppuXXppppppu#.##....', '......#PpppppppPPpppppppu#......', '......#Pppppppppppppppppu#......', '......#uuuuuuuuuuuuuuuuuu#......'],
-  pico_happy: ['.......##..............##.......', '......#uu#............#uu#......', '.......#uu#.########.#uu#.......', '.......#Uuu#9999999q#uuU#.......', '........#uV000000000qVu#........', '.......#0V00099909900qV0#.......', '......#00099000000009900q#......', '.....#9009000000000000900q#.....', '.....#9000000000000000000q#.....', '....#900000000000000000000q#....', '....#900000000000000000000q#....', '...#rr00000000000000000000qr#...', '..#0090000Q000QQ0000Q00000q00#..', '.#00q9000QsQ0QssQ00QsQ0Q00q00q#.', '.#00q900QsSsQQSSsQQsSsQsQ0q00q#.', '.#00q00QsSSSssSSSssSSSsSQ0q00q#.', '.#00q00QSSSSSSSSSSSSSSSSQ0q00q#.', '.#00q00QSSSSSSSSSSSSSSSSQ0q00q#.', '#900q00QSSSKKSSSSSSKKSSSQ0q900q#', '#900q00QSSKSSKSSSSKSSKSSQ0q900q#', '#900q00qQSSSSSSSSSSSSSSQ00q900q#', '#q00q0qq0#SSSSSSSSSSSS#0qqq900q#', '.#00q099#.#SSSqqqWSSS#.#99000q#.', '#VQ0000q#..###qrrq###..#90000qV#', 'u#90000QV#####SSSS#####V90000q#u', '##q0000QVPPuXwrRrrwXPPuVq0000q##', '..#q00q##PppuXwrRwXpppu##q00q#..', '...#00##PppppuXwwXpppppu##00#...', '....##.#PpppppuXXppppppu#.##....', '......#PpppppppPPpppppppu#......', '......#Pppppppppppppppppu#......', '......#uuuuuuuuuuuuuuuuuu#......'],
-  pico_worried: ['.......##..............##.......', '......#uu#............#uu#......', '.......#uu#.########.#uu#.......', '.......#Uuu#9999999q#uuU#.......', '........#uV000000000qVu#........', '.......#0V00099909900qV0#.......', '......#00099000000009900q#......', '.....#9009000000000000900q#.....', '.....#9000000000000000000q#.....', '....#900000000000000000000q#....', '....#900000000000000000000q#....', '...#rr00000000000000000000qr#...', '..#0090000Q000QQ0000Q00000C00#..', '.#00q9000QkQ0QssQ00QkQ0Q00C00q#.', '.#00q900QsSsQQSSsQQsSsQsQCc00q#.', '.#00q00QsKKKKKSSSsKKKKKSQ0q00q#.', '.#00q00QSSuuWuSSSSuuWuSSQ0q00q#.', '.#00q00QSSuWuuSSSSuWuuSSQ0q00q#.', '#900q00QSSuppuSSSSuppuSSQ0q900q#', '#900q00QSSpPPpSSSSpPPpSSQ0q900q#', '#900q00qQSKPPKSSSSKPPKSQ00q900q#', '#q00q0qq0#SSSSSSSSSSSS#0qqq900q#', '.#00q099#.#SSSSqSqSSS#.#99000q#.', '#VQ0000q#..###qsqs###..#90000qV#', 'u#90000QV#####SSSS#####V90000q#u', '##q0000QVPPuXwrRrrwXPPuVq0000q##', '..#q00q##PppuXwrRwXpppu##q00q#..', '...#00##PppppuXwwXpppppu##00#...', '....##.#PpppppuXXppppppu#.##....', '......#PpppppppPPpppppppu#......', '......#Pppppppppppppppppu#......', '......#uuuuuuuuuuuuuuuuuu#......'],
-  pico_surprised: ['.......##..............##.......', '......#uu#............#uu#......', '.......#uu#.########.#uu#.......', '.......#Uuu#9999999q#uuU#.......', '........#uV000000000qVu#........', '.......#0V00099909900qV0#.......', '......#00099000000009900q#......', '.....#9009000000000000900q#.....', '.....#9000000000000000000q#.....', '....#900000000000000000000q#....', '....#900000000000000000000q#....', '...#rr00000000000000000000qr#...', '..#0090000Q000QQ0000Q00000q00#..', '.#00q9000QsQ0QssQ00QsQ0Q00q00q#.', '.#00q900QsSsQQSSsQQsSsQsQ0q00q#.', '.#00q00QsKSKKsSSSssKKSKSQ0q00q#.', '.#00q00QSSKWWKSSSSKWWKSSQ0q00q#.', '.#00q00QSSKWuKSSSSKWuKSSQ0q00q#.', '#900q00QSSKupKSSSSKupKSSQ0q900q#', '#900q00QSSKppKSSSSKppKSSQ0q900q#', '#900q00qQSSKKSSSSSSKKSSQ00q900q#', '#q00q0qq0#SSSSSSSSSSSS#0qqq900q#', '.#00q099#.#SSSSQQSSSS#.#99000q#.', '#VQ0000q#..###sQQs###..#90000qV#', 'u#90000QV#####SSSS#####V90000q#u', '##q0000QVPPuXwrRrrwXPPuVq0000q##', '..#q00q##PppuXwrRwXpppu##q00q#..', '...#00##PppppuXwwXpppppu##00#...', '....##.#PpppppuXXppppppu#.##....', '......#PpppppppPPpppppppu#......', '......#Pppppppppppppppppu#......', '......#uuuuuuuuuuuuuuuuuu#......'],
-  pico0: ['....#.####.#....', '...#u#999q#u#...', '...#9900000q#...', '..#900990900q#..', '..#900000000q#..', '.#99Q00QQ00Qq0#.', '#00QSQQSSQQSQ00#', 'V0QSSKSSSSKSSQ0V', '#0QSSpSSSSpSSQ0#', '#00Q9SSkSkS9Q0q#', '#000VSSSqSSV00q#', '#00VuUUUUUUuV00#', 'u####PpWrpu####u', '#...#Pppppu#...#', '....#uuuuuu#....', '.....######.....'],
-  pico1: ['................', '...#u#999q#u#...', '...#9900000q#...', '..#900990900q#..', '..#900000000q#..', '.#99Q00QQ00Qq0#.', '#00QSQQSSQQSQ00#', '#0QSSKSSSSKSSQ0#', '#0QSSpSSSSpSSQ0#', '#00Q9SSkSkS9Q0q#', '#000VSSSqSSV00q#', '#00VuUUUUUUuV00#', 'u####PpWrpu####u', '#...#Pppppu#...#', '....#uuuuuu#....', '.....######.....'],
+  pico_normal: ['............##....................##............', '...........#UU#..................#uu#...........', '..........#PU#....................#uU#..........', '..........#Pu#........####........#uU#..........', '..........#PpU#...####0000####...#PPU#..........', '..........#Puu####999900000000####PuU#..........', '..........#uuUV999999990000000000VPuU#..........', '..........#uUV999999%%90000%%00000VUU#..........', '...........#V99%%999990000099900000V#...........', '.....#.....#99999999990000000009990&#.....#.....', '....#r#.#.#9999999999000000000000099&#.#.#q#....', '....#rr#r#Q999999999900000000000000&9Q#r#rq#....', '....#rqrqQrQ99999999000000000000000&QqQqrrq#....', '....#qqQQ0QQ&99999900&00&00&000000&&QQ0QQqq#....', '...#0QQQ000Q&9999&000&00&00&000&00&&Q00&QQQ&#...', '..#0000Q0000&9900&00&000&000&00&00&&000&Q0&&&#..', '..#0000Q0000&&00&000&000&000&000&&&&000&Q0&&&#..', '..#0000Q0000&&00&000q000q000q000&&&&000&Q0&0&#..', '..#0000Qq00&&9&0q9&&0&&&&0&&000&q&&&&&0&Q0&0&#..', '.#00000Qq00&&9&s0&&ss&ssss&ss0&&s&&&&&0&Q0&0&q#.', '.#00000Qq00&q&&ss&sSSsSSSSsSSs&ss&&&q&0&Q0&0&q#.', '.#00000Qq00&K&sSSsSSSSSSSSSSSSs~~s&K0&0&Q0&0&q#.', '.#00000Qq00&&KKKKKKKKSSSSSSKKKKKKKK&0&0&Q0&&0q#.', '.#00000Qq00&&sKUUUUUKSSSSSSKUUUUUKs&0&0&Q0&&0q#.', '.#00000Qq00&&sUuWWuuUSSSSSSUuuWWuUs&0&0&Q0&&0q#.', '.#00000Q0q0&&sUuWWuuUSSSSSSUuuWWuUs&0&0qQ0&&0q#.', '#&00000Q0q0&&supUUupuSSSSSSupuUUpus&0&0qQ0&&0qq#', '#&00000Q0q0&&sppUUpppSSSSSSpppUUpps&0&0qQ0&&0qq#', '#&00000Q0q0&&spPpppWpSSSSS~pWpppPps&0&0qQ0&&0qq#', '#&00000Q0q0&&QP^PPP^PSS~S~~P^PPP^PQ&0&0qQ0&&0qq#', '#&00000Q0q0&Q&Q^^^^^SSS~~~~~^^^^^Q&Q0&0qQ0&&0qq#', '#&0000##000&QqqQ*9SSSK~~~K~~~~*9QqqQ0&&&##&&0qq#', '#&0000#.#00&#qqqQSSS~~KKK~~~~~~Qqqq#0&&#.#&&0qq#', '#&0000#.#00&##qqqQQ~~~~W~~~~~QQqqq##0&&#.#&0&qq#', '.#0000#.#00&#.##qqqQ~~~~~~~~Qqqq##.#00&#.#Q0QQ#.', '.#0000#.#&0&#...#qqqQkkkkkkQqqq#...#&&&##PpQpu#.', '.#0000#..##&#....###Q~~~~~sQ###....#&##.#WWppu#.', '.#0000#....#........#~~~~~s#........#...#Wppuu#.', '..#000#.......###..##~~~~~s##..###.......#puu#..', '..#0000#....##ppp##x#ssssss#w##PPp##....#0QuQ#..', '..#0000#...#PPpuUUwXrUUUUUUqXwUU===u#...#QpuQ#..', '...#000#...#P==UWWwXrrRrrRrqXwwxU=pp#...#Quu#...', '....#00&#.#pP==UxwwXqqrrqqrqXxxxU=puu#.#0Qu#....', '.....#0#...#====UUxXqXXqqXXqXxUUP==u#...#uu#....', '......#....#P=====UUXxUUUUxXUUP====p#.##uu#.....', '..........#PP=======UUqUyqUUP=======u#puu#......', '..........#ppppppppppUqUUqUppppppppppUuu#.......', '.........#PPPPPPPPPPPPPPyPPPPPPPPPPPPP##........'],
+  pico_happy: ['............##....................##............', '...........#UU#..................#uu#...........', '..........#PU#....................#uU#..........', '..........#Pu#........####........#uU#..........', '..........#PpU#...####0000####...#PPU#..........', '..........#Puu####999900000000####PuU#....Y.....', '..........#uuUV999999990000000000VPuU#...YWY....', '..........#uUV999999%%90000%%00000VUU#....Y.....', '.....Y.....#V99%%999990000099900000V#...........', '....YWY....#99999999990000000009990&#.....#.....', '....#Y#.#.#9999999999000000000000099&#.#.#q#....', '....#rr#r#Q999999999900000000000000&9Q#r#rq#....', '....#rqrqQrQ99999999000000000000000&QqQqrrq#....', '....#qqQQ0QQ&99999900&00&00&000000&&QQ0QQqq#....', '...#0QQQ000Q&9999&000&00&00&000&00&&Q00&QQQ&#...', '..#0000Q0000&9900&00&000&000&00&00&&000&Q0&&&#..', '..#0000Q0000&&00&000&000&000&000&&&&000&Q0&&&#..', '..#0000Q0000&&00&000q000q000q000&&&&000&Q0&0&#..', '..#0000Qq00&&9&0q9&&0&&&&0&&000&q&&&&&0&Q0&0&#..', '.#00000Qq00&&9&s0&&ss&ssss&ss0&&s&&&&&0&Q0&0&q#.', '.#00000Qq00&q&&ss&sSSsSSSSsSSs&ss&&&q&0&Q0&0&q#.', '.#00000Qq00&&&sSSsSSSSSSSSSSSSs~~s&&0&0&Q0&0&q#.', '.#00000Qq00&&&sSSSSSSSSSSSSSSSS~~s&&0&0&Q0&&0q#.', '.#00000Qq00&&sSSSSSSSSSSSSSSSS~~~~s&0&0&Q0&&0q#.', '.#00000Qq00&&sSSSSSSSSSSSSSSS~~~~~s&0&0&Q0&&0q#.', '.#00000Q0q0&&sSSKKKSSSSSSSSSSKKK~~s&0&0qQ0&&0q#.', '#&00000Q0q0&&sSKSSSKSSSSSSSSK~~~K~s&0&0qQ0&&0qq#', '#&00000Q0q0&&sKSSSSSKSSSSSSK~~~~~Ks&0&0qQ0&&0qq#', '#&00000Q0q0&&sSSSSSSSSSSSS~~~~~~~~s&0&0qQ0&&0qq#', '#&00000Q0q0&&QSSSSSSSSS~S~~~~~~~~~Q&0&0qQ0&&0qq#', '#&00000Q0q0&Q&Q**SSSSSS~~~~~~~~**Q&Q0&0qQ0&&0qq#', '#&0000##000&QqqQ*9SSKKKKKKK~~~*9QqqQ0&&&##&&0qq#', '#&0000#.#00&#qqqQSSSKWqqqqK~~~~Qqqq#0&&#.#&&0qq#', '#&0000#.#00&##qqqQQ~~KrrrK~~~QQqqq##0&&#.#&0&qq#', '.#0000#.#00&#.##qqqQ~~KKK~~~Qqqq##.#00&#.#Q0QQ#.', '.#0000#.#&0&#...#qqqQkkkkkkQqqq#...#&&&##PpQpu#.', '.#0000#..##&#....###Q~~~~~sQ###....#&##.#WWppu#.', '.#0000#....#........#~~~~~s#........#...#Wppuu#.', '..#000#.......###..##~~~~~s##..###.......#puu#..', '..#0000#....##ppp##x#ssssss#w##PPp##....#0QuQ#..', '..#0000#...#PPpuUUwXrUUUUUUqXwUU===u#...#QpuQ#..', '...#000#...#P==UWWwXrrRrrRrqXwwxU=pp#...#Quu#...', '....#00&#.#pP==UxwwXqqrrqqrqXxxxU=puu#.#0Qu#....', '.....#0#...#====UUxXqXXqqXXqXxUUP==u#...#uu#....', '......#....#P=====UUXxUUUUxXUUP====p#.##uu#.....', '..........#PP=======UUqUyqUUP=======u#puu#......', '..........#ppppppppppUqUUqUppppppppppUuu#.......', '.........#PPPPPPPPPPPPPPyPPPPPPPPPPPPP##........'],
+  pico_worried: ['............##....................##............', '...........#UU#..................#uu#...........', '..........#PU#....................#uU#..........', '..........#Pu#........####........#uU#..........', '..........#PpU#...####0000####...#PPU#..........', '..........#Puu####999900000000####PuU#..........', '..........#uuUV999999990000000000VPuU#..........', '..........#uUV999999%%90000%%00000VUU#..........', '...........#V99%%999990000099900000V#...........', '.....#.....#99999999990000000009990&#.....#.....', '....#r#.#.#9999999999000000000000099&#.#.#q#....', '....#rr#r#Q999999999900000000000000&9Q#r#rq#....', '....#rqrqQrQ99999999000000000000000&QqQqrrq#....', '....#qqQQ0QQ&99999900&00&00&000000&&QQ0QQqq#....', '...#0QQQ000Q&9999&000&00&00&000&00&&Q00&QQQ&#...', '..#0000Q0000&9900&00&000&000&00&00&&000&Q0&&&#..', '..#0000Q0000&&00&000&000&000&000&&&&000&Q0&&&#..', '..#0000Q0000&&00&000q000q000q000&&&&000&Q0&0&#..', '..#0000Qq00&&9&0q9&&0&&&&0&&000&q&&&&&0&Q0&0&#..', '.#00000Qq00&&9&s0&&ss&ssss&ss0&&s&&&&&0&Q0&0&q#.', '.#00000Qq00&q&&ss&sSSsSSSSsSSs&ss&&&q&0&Q0&0&q#.', '.#00000Qq00&K&sSSsSSSSSSSSSSSSs~~s&K0&c&Q0&0&q#.', '.#00000Qq00&&KKKKKKKKSSSSSSKKKKKKKK&0cCcQ0&&0q#.', '.#00000Qq00&&sKUUUUUKSSSSSSKUUUUUKs&0cWcQ0&&0q#.', '.#00000Qq00&&sUuuWWuUSSSSSSUuWWuuUs&0&c&Q0&&0q#.', '.#00000Q0q0&&sUuuWWuUSSSSSSUuWWuuUs&0&0qQ0&&0q#.', '#&00000Q0q0&&suupUUpuSSSSSSupUUpuus&0&0qQ0&&0qq#', '#&00000Q0q0&&spppUUppSSSSSSppUUppps&0&0qQ0&&0qq#', '#&00000Q0q0&&spPpppWpSSSSS~pWpppPps&0&0qQ0&&0qq#', '#&00000Q0q0&&QP^PPP^PSS~S~~P^PPP^PQ&0&0qQ0&&0qq#', '#&00000Q0q0&Q&Q^^^^^SSS~~~~~^^^^^Q&Q0&0qQ0&&0qq#', '#&0000##000&QqqQ*9SSSS~~~~~~~~*9QqqQ0&&&##&&0qq#', '#&0000#.#00&#qqqQSSS~~KKK~~~~~~Qqqq#0&&#.#&&0qq#', '#&0000#.#00&##qqqQQ~~K~~~K~~~QQqqq##0&&#.#&0&qq#', '.#0000#.#00&#.##qqqQ~~~~~~~~Qqqq##.#00&#.#Q0QQ#.', '.#0000#.#&0&#...#qqqQkkkkkkQqqq#...#&&&##PpQpu#.', '.#0000#..##&#....###Q~~~~~sQ###....#&##.#WWppu#.', '.#0000#....#........#~~~~~s#........#...#Wppuu#.', '..#000#.......###..##~~~~~s##..###.......#puu#..', '..#0000#....##ppp##x#ssssss#w##PPp##....#0QuQ#..', '..#0000#...#PPpuUUwXrUUUUUUqXwUU===u#...#QpuQ#..', '...#000#...#P==UWWwXrrRrrRrqXwwxU=pp#...#Quu#...', '....#00&#.#pP==UxwwXqqrrqqrqXxxxU=puu#.#0Qu#....', '.....#0#...#====UUxXqXXqqXXqXxUUP==u#...#uu#....', '......#....#P=====UUXxUUUUxXUUP====p#.##uu#.....', '..........#PP=======UUqUyqUUP=======u#puu#......', '..........#ppppppppppUqUUqUppppppppppUuu#.......', '.........#PPPPPPPPPPPPPPyPPPPPPPPPPPPP##........'],
+  pico_surprised: ['............##....................##............', '...........#UU#..................#uu#...........', '..........#PU#....................#uU#..........', '..........#Pu#........####........#uU#..........', '..........#PpU#...####0000####...#PPU#..........', '..........#Puu####999900000000####PuU#...Y......', '..........#uuUV999999990000000000VPuU#....Y.....', '..........#uUV999999%%90000%%00000VUU#..........', '...........#V99%%999990000099900000V#.......YY..', '.....#.....#99999999990000000009990&#.....#.....', '....#r#.#.#9999999999000000000000099&#.#.#q#....', '....#rr#r#Q999999999900000000000000&9Q#r#rqY....', '....#rqrqQrQ99999999000000000000000&QqQqrrq#Y...', '....#qqQQ0QQ&99999900&00&00&000000&&QQ0QQqq#....', '...#0QQQ000Q&9999&000&00&00&000&00&&Q00&QQQ&#...', '..#0000Q0000&9900&00&000&000&00&00&&000&Q0&&&#..', '..#0000Q0000&&00&000&000&000&000&&&&000&Q0&&&#..', '..#0000Q0000&&00&000q000q000q000&&&&000&Q0&0&#..', '..#0000Qq00&&9&0q9&&0&&&&0&&000&q&&&&&0&Q0&0&#..', '.#00000Qq00&&9&s0&&ss&ssss&ss0&&s&&&&&0&Q0&0&q#.', '.#00000Qq00&K&&ss&sSSsSSSSsSSs&ss&&Kq&0&Q0&0&q#.', '.#00000Qq00&&KsKKKKKSSSSSSSSKKKKKsK&0&0&Q0&0&q#.', '.#00000Qq00&&&KUUUUUKSSSSSSKUUUUUK&&0&0&Q0&&0q#.', '.#00000Qq00&&sUuuuuuUSSSSSSUuuuuuUs&0&0&Q0&&0q#.', '.#00000Qq00&&suuWUuuuSSSSSSuuuUWuus&0&0&Q0&&0q#.', '.#00000Q0q0&&sppUUUppSSSSSSppUUUpps&0&0qQ0&&0q#.', '#&00000Q0q0&&sppUUUppSSSSSSppUUUpps&0&0qQ0&&0qq#', '#&00000Q0q0&&spPpppPpSSSSSSpPpppPps&0&0qQ0&&0qq#', '#&00000Q0q0&&sP^PPP^PSSSSS~P^PPP^Ps&0&0qQ0&&0qq#', '#&00000Q0q0&&QS^^^^^SSS~S~~~^^^^^~Q&0&0qQ0&&0qq#', '#&00000Q0q0&Q&QSSSSSSSS~~~~~~~~~~Q&Q0&0qQ0&&0qq#', '#&0000##000&QqqQSSSSSSKKK~~~~~~~QqqQ0&&&##&&0qq#', '#&0000#.#00&#qqqQSSS~KqqqK~~~~~Qqqq#0&&#.#&&0qq#', '#&0000#.#00&##qqqQQ~~KrrrK~~~QQqqq##0&&#.#&0&qq#', '.#0000#.#00&#.##qqqQ~~KKK~~~Qqqq##.#00&#.#Q0QQ#.', '.#0000#.#&0&#...#qqqQkkkkkkQqqq#...#&&&##PpQpu#.', '.#0000#..##&#....###Q~~~~~sQ###....#&##.#WWppu#.', '.#0000#....#........#~~~~~s#........#...#Wppuu#.', '..#000#.......###..##~~~~~s##..###.......#puu#..', '..#0000#....##ppp##x#ssssss#w##PPp##....#0QuQ#..', '..#0000#...#PPpuUUwXrUUUUUUqXwUU===u#...#QpuQ#..', '...#000#...#P==UWWwXrrRrrRrqXwwxU=pp#...#Quu#...', '....#00&#.#pP==UxwwXqqrrqqrqXxxxU=puu#.#0Qu#....', '.....#0#...#====UUxXqXXqqXXqXxUUP==u#...#uu#....', '......#....#P=====UUXxUUUUxXUUP====p#.##uu#.....', '..........#PP=======UUqUyqUUP=======u#puu#......', '..........#ppppppppppUqUUqUppppppppppUuu#.......', '.........#PPPPPPPPPPPPPPyPPPPPPPPPPPPP##........'],
+  pico0: ['....#U#......#U#....', '....#U#......#u#....', '...#uu########UU#...', '....#VV999990VV#....', '....#9999900000#....', '..##099%%00000&&##..', '.#q#Q0000000000Q#q#.', '.#QQ90000000000&QQ#.', '.#&Q&0&&&&&&0&0&Q&#.', '.#&Q&s&ssssss&s0Q&#.', '#0Q0&KKKSSSSKKK0&Q&#', '#&Q0&sWpSSSSWps&&Q&#', '#QQQ&sp^SSSSp^s&QQQ#', '#PPU&QSSSKKS~~QSSuu#', '#uppUQQ~~~W~~QQS~uu#', '.#upuuUUwrrwUUuuuu#.', '.#uuuUPP====puUuuu#.', '..###UP=====puU###..', '.....#pppppppu#.....', '.....#uuuuuuuu#.....'],
+  pico1: ['....#U#......#u#....', '...#uu########UU#...', '....#VV999990VV#....', '....#9999900000#....', '..##099%%00000&&##..', '.#q#Q0000000000Q#q#.', '.#QQ90000000000&QQ#.', '.#&Q&0&&&&&&0&0&Q&#.', '.#&Q&s&ssssss&s0Q&#.', '#uQ0&KKKSSSSKKK0&Qu#', '#PU0&sWpSSSSWps&SSu#', '#PpU&sp^SSSSp^s&S~u#', '#PpU&QSSSKKS~~Q&Uuu#', '#uppUuQ~~~W~~QPUuuu#', '.#upuuUUwrrwUUuuuu#.', '.#uuuUPP====puUuuu#.', '..###UP=====puU###..', '.....#P=====pu#.....', '.....#pppppppu#.....', '.....#uuuuuuuu#.....'],
   hero0: ['................', '............#...', '...........#W#..', '....#####..#W#..', '...#tTTTt#.#W#..', '..#TtYYYtl##w#..', '..#tlyBytl#yyy#.', '...#kSKSKs#.t#..', '..##ksKSKs##t#..', '.#r#lsssss#sS#..', '.#r#bBBBb##ss#..', '.#rr#yYyy##.....', '.#rq#bBBb#......', '..#q#bbvv#......', '...####l#l#.....', '.....#######....'],
   hero1: ['................', '................', '............#...', '...........#W#..', '....#####..#W#..', '...#tTTTt#.#W#..', '..#TtYYYtl##w#..', '..#tlyBytl#yyy#.', '...#kSKSKs#.t#..', '..##ksKSKs##t#..', '.#r#lsssss#sS#..', '.#r#bBBBb##ss#..', '.#rr#yYyy##.....', '.#rq#bBBb#......', '..#q#bbvv#......', '...###########..'],
 };
@@ -4813,7 +4829,7 @@ function homeBottom() {
     return `<button class="pb red wide cta pulse" data-a="boss"><span>${G.forecast.name && (G.forecast.hero || G.forecast.maou || G.forecast.ahero) ? `${G.forecast.name}を迎え撃つ` : '本番の冒険者を迎え撃つ'}<br><span style="font-size:12px;opacity:.85">突破されたらゲームオーバー</span></span></button>`;
   }
   const ev = eventToday();
-  return `${ev && !ev.res ? `<button class="pb ev-banner" data-a="event">${ico('pico_surprised', 'm')}<span><small>今日の出来事</small><b>${EVENTS[ev.id].name}</b></span><span class="ev-go">見る▶</span></button>` : ''}<div class="acts">
+  return `${ev && !ev.res ? `<button class="pb ev-banner" data-a="event">${ico('pico_surprised', 'm')}<span><small>イベント発生</small><b>${EVENTS[ev.id].name}</b></span><span class="ev-go">見る▶</span></button>` : ''}<div class="acts">
     ${(() => { const r = E.raidSpec(G); return `<button class="pb red act" data-a="raid">${ico('warrior0')}<b>襲来</b><span class="raid-n">Lv${r.lv}</span></button>`; })()}
     ${(() => { const n = E.stonesOf(G), cap = E.stoneCap(G); return `<button class="pb green act ${n ? '' : 'off'}" data-a="explore" ${n ? '' : 'aria-disabled="true"'}>${ico('i_bag')}<b>探索</b><span class="stone-n">${ico('i_stone', 's')}${n}/${cap}</span></button>`; })()}
     ${merchantHere()
@@ -5626,6 +5642,15 @@ function evItem(kind, type) {
   return { ico: itemKey(r.item), t: r.merged ? `${stars(d.rank)} ${d.name}に重ねた（Lv${r.from}→${r.item.lv}）` : `${stars(d.rank)} ${d.name}が手持ちに入った${r.item.trait ? `（特性「${E.traitOf(r.item).name}」）` : ''}` };
 }
 const evReveal = () => { G.forecast.revealed = true; return { ico: 'i_letter', t: `本番の冒険者（${G.forecast.n}人組）の正体がわかった。予告欄をタップしよう` }; };
+// 出来事の地図：用意した場所がもう開いていたら、ほかの近い場所に
+const evMapId = () => { const d = G.ev && G.ev.data, p = d && d.place && E.PLACES.find(x => x.id === d.place); return p && !E.isOpen(G, p) ? p.id : E.nextMap(G, rng); };
+const evMapName = () => { const id = evMapId(), p = id && E.PLACES.find(x => x.id === id); return p ? p.name : '？？？'; };
+const evMap = id => {
+  const p = E.PLACES.find(x => x.id === id), woke = E.openMap(G, id);
+  const g = [{ ico: 'i_map', t: `地図「${p.name}」：探索先に加わった` }];
+  if (woke.length) g.push({ ico: 'i_letter', t: `眠っていた引き継ぎの子が${woke.length}体目覚めた` });
+  return g;
+};
 const EVENTS = {
   lostkid: {
     name: '迷子の見習い冒険者', scene: ['archer0'], bg: 'cave',
@@ -5709,6 +5734,24 @@ const EVENTS = {
       { l: '歌だけ聞く', d: () => 'モンスターたちが元気になる', f: () => ({ face: 'normal', say: 'いい歌でした。モンスターたちも聞きほれています。', gains: [evTrain(2, true)] }) },
     ],
   },
+  oldmap: {
+    name: '迷子の探検家', scene: ['mm_explorer0'], bg: 'surface',
+    // 手に入る地図があるときだけ起きる
+    cond: () => !!E.nextMap(G, rng), setup: () => ({ place: E.nextMap(G, rng) }),
+    text: '地上で、探検家が地図の束を抱えたまま途方に暮れている。「近道を探していたら、自分の居場所がわからなくなって…」',
+    ch: [
+      { l: '道案内をしてあげる', d: () => `お礼に地図「${evMapName()}」をもらえる（探索先に加わる）`, f: () => {
+        const id = evMapId();
+        if (!id) return { face: 'normal', say: '「地図はもう全部持っているみたいだね。かわりにこれを」', gains: [evStone(1)] };
+        return { face: 'happy', say: '「助かったよ！ お礼にこの地図をあげよう。まだ誰も知らない場所さ」', gains: evMap(id) };
+      } },
+      { l: '地図を1枚買い取る', cost: () => evGold(0.6), d: () => `地図「${evMapName()}」と、転移石1つもいっしょに`, f: () => {
+        const id = evMapId();
+        return { face: 'happy', say: '「商売上手だね。石もおまけしておくよ」', gains: [evPay(evGold(0.6)), ...(id ? evMap(id) : []), evStone(1)] };
+      } },
+      { l: '出口の方角だけ教える', d: () => `お礼に約${evGold(0.5)}G`, f: () => ({ face: 'normal', say: '「ありがとう、自分でなんとかしてみるよ」', gains: [evGetGold(evGold(0.5))] }) },
+    ],
+  },
   spring: {
     name: '壁の向こうの空洞', scene: ['i_tools'], bg: 'cave',
     text: 'モンスターが壁をたたくと、向こう側から風の音がする。何かありそうだ。',
@@ -5721,13 +5764,13 @@ const EVENTS = {
     ],
   },
 };
-// 今日の出来事（その日のうちに1回だけ抽選）
+// イベント発生（その日のうちに1回だけ抽選）
 function eventToday() {
   if (!G || G.day < 2 || G.day >= 10 || G.over) return null;
   const key = `${G.cycle}-${G.day}`;
   if (!G.ev || G.ev.key !== key) {
     const used = (G.evUsed && G.evUsed.c === G.cycle) ? G.evUsed.ids : [];
-    const pool = Object.keys(EVENTS).filter(id => !used.includes(id));
+    const pool = Object.keys(EVENTS).filter(id => !used.includes(id) && (!EVENTS[id].cond || EVENTS[id].cond()));
     if (TUT.on || !pool.length || rng() >= EVENT_RATE) G.ev = { key, id: null };
     else {
       const id = pool[Math.floor(rng() * pool.length)];
@@ -5748,7 +5791,7 @@ function eventSheet() {
   const ev = G.ev, d = EVENTS[ev.id];
   if (ev.res) {
     const r = ev.res;
-    return `<h2>今日の出来事</h2>${evScene(ev)}
+    return `<h2>イベント発生</h2>${evScene(ev)}
       <div class="ev-res">${bigImg('pico_' + (r.face || 'normal'), 3, 'ev-pico')}<p>${r.say}</p></div>
       ${r.gains.length ? `<div class="list ev-gains">${r.gains.map(g => `<div class="row ${g.bad ? 'bad' : 'good'}">${ico(g.ico)}<div class="row-main"><span>${g.t}</span></div></div>`).join('')}</div>` : ''}
       <button class="pb gold wide" data-a="close">閉じる</button>`;
@@ -5759,11 +5802,11 @@ function eventSheet() {
     const why = ok !== true ? ok : poor ? `お金が足りない（あと${cost - G.gold}G）` : '';
     return `<button class="pb place ev-ch" data-a="evPick" data-i="${i}" ${why ? 'disabled' : ''}><span><b>${c.l}</b><span>${why || c.d()}</span></span>${cost ? `<span class="ev-cost">${ico('i_gold', 's')}<span class="num">${cost}</span>G</span>` : ''}</button>`;
   };
-  return `<h2>今日の出来事</h2>${evScene(ev)}
+  return `<h2>イベント発生</h2>${evScene(ev)}
     <h3 class="ev-name">${d.name}</h3>
     <p class="ev-text">${evText(d)}</p>
     <div class="list">${d.ch.map(btn).join('')}</div>
-    <p class="sub">出来事は日を使わない。閉じても、今日のうちなら選びなおせる。</p>`;
+    <p class="sub">イベントは日を使わない。閉じても、今日のうちなら選びなおせる。</p>`;
 }
 function shopToday() {
   const key = `${G.cycle}-${G.day}`;
@@ -6232,7 +6275,7 @@ function helpSheet() {
       <li><span style="color:var(--orange)">襲来</span>：無名の冒険者を呼ぶ。撃退するとお金が入る。ダンジョンに置いているモンスター全員が経験値を得る（倒した冒険者が多いほど多い。いちばん活躍したモンスターは1.5倍）。冒険者は周が進むほど、また本番の日が近づくほど強く・多くなる（ボタンに今日の強さ）。突破されてもお金がないだけ。</li>
       <li><span style="color:var(--lime)">探索</span>：<span class="lv">転移石</span>を1つ使って行き先へ向かう。3つの候補が見つかり、その中から1つ持ち帰る。転移石は最初5つまで持てる（D・POINTで増やせる）。襲来で冒険者が落とすことがあり（4割）、本番を撃退すると2つ、探索者の商人も売っている。</li>
       <li><span style="color:var(--gold)">商人</span>：毎朝20%の確率でやって来て、その日だけ3つの品が並ぶ。来るのはモンスター商人（卵）・罠商人（罠）・探索者（地図・偵察の手紙・お守り）・魔具商人（大工道具・成長の秘薬・弱体の呪符）のどれか。地上の商人をタップしても店に入れる。罠・卵のほか、新しい探索先の地図などの特別な品も買える。</li>
-      <li><span style="color:var(--gold)">今日の出来事</span>：2〜9日目の朝、ときどき（約25%）小さな出来事が起きる。上のピンクの帯から選択肢を選ぶ。日は使わない。迷子・宝箱・流れ星・密偵など9種類（同じ周に同じ出来事は1回まで）。</li>
+      <li><span style="color:var(--gold)">イベント発生</span>：2〜9日目の朝、ときどき（約20%）イベントが起きる。上のピンクの帯から選択肢を選ぶ。日は使わない。迷子・宝箱・流れ星・密偵・地図をくれる探検家など10種類（同じ周に同じイベントは1回まで）。</li>
       <li><span style="color:var(--gold)">引き継ぎ</span>：ゲームオーバー後、罠とモンスターを次のゲームへ連れていける。★の数だけ枠を使う（★★★は3枠）。枠はD・POINTの「継承の書」で増える。まだ行けない土地の子は、その土地が開く（周が進む・地図を買う）まで眠っていて置けない。</li>
     </ul>
     <h3>状態異常と組み合わせ</h3>
@@ -6760,7 +6803,9 @@ function loadMeta() {
 function saveMeta(m) { try { localStorage.setItem(META_KEY, JSON.stringify(m)); } catch (e) {} }
 // 大きい絵（顔）を整数倍で
 function bigImg(key, k, cls = '') {
-  const rows = SPR16[key], w = rows[0].length, h = rows.length, dpr = window.devicePixelRatio || 1, n = Math.max(1, Math.round(k * dpr));
+  const rows = SPR16[key], w = rows[0].length, h = rows.length, dpr = window.devicePixelRatio || 1;
+  if (w > 32) k = (k * 32) / w; // 48ドットの顔（ピコ）も、32ドットのときと同じ大きさで
+  const n = Math.max(1, Math.round(k * dpr));
   return `<img class="${cls}" src="${pxURL(key)}" alt="" style="width:${(w * n) / dpr}px;height:${(h * n) / dpr}px">`;
 }
 let talkQ = [], talkDone = null;
@@ -6979,7 +7024,7 @@ function storyPanel() {
     <p>占いによれば、<span class="lv">100日後</span>に伝説の<span class="lv">勇者パーティー</span>が攻略にやってくる。それまでにも10日ごとに、腕利きの冒険者たちが最深部の宝玉を狙ってくる。</p>
     <p>罠とモンスターを集めて育て、ダンジョンを守り抜こう。勇者パーティーを撃退すればストーリークリア。その先は、さらに強い冒険者との終わりなき防衛が待っている。</p>
     <h3>ゲームの流れ</h3>
-    <p>1日に1つ「襲来（お金と経験値）」「探索（転移石を1つ使い、3つから1つ持ち帰る）」「商人（たまに来る。その日だけ3つの品）」を選ぶ。強化と配置はいつでも無料・日を使わない。ときどき朝に「今日の出来事」が起きる（これも日を使わない）。10日ごとの本番で突破されたらゲームオーバー。</p>
+    <p>1日に1つ「襲来（お金と経験値）」「探索（転移石を1つ使い、3つから1つ持ち帰る）」「商人（たまに来る。その日だけ3つの品）」を選ぶ。強化と配置はいつでも無料・日を使わない。ときどき朝に「イベント発生」がある（これも日を使わない）。10日ごとの本番で突破されたらゲームオーバー。</p>
     <h3>くり返して強くなる</h3>
     <p>ゲームオーバーになると、進んだ日数に応じて<span class="lv">D・POINT</span>が手に入る。タイトルの「D・POINTで強化」で、次のゲームに引き継がれる強化を買える。最初はなかなか100日目まで届かない。何度も挑んで、少しずつダンジョンを強くしよう。</p>
     <h3>案内役</h3>

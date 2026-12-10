@@ -81,7 +81,8 @@ const sprites = p => p.evaluate(KEYS => {
   const sk0 = await A.p.evaluate(sk => sk.map(([id, base]) => JSON.stringify(SPR16['i_' + id] || SPR16['m_' + id + '0'])), all.skins);
   const sk1 = await B.p.evaluate(sk => sk.map(([id, base]) => JSON.stringify(SPR16['i_' + id] || SPR16['m_' + id + '0'])), all.skins);
   const src = fs.readFileSync(FILE, 'utf8'), own = id => new RegExp('\\n  (i_' + id + '|m_' + id + '0): ').test(src);
-  all.skins.forEach(([id, base], i) => own(id) ? ok(sk0[i] === sk1[i], 'skin ' + id + ' keeps its own art') : ok(sk0[i] !== sk1[i], 'skin ' + id + ' follows new ' + base));
+  const REDRAWN74 = ['oldroot', 'cavein', 'gpendulum', 'toxicfog', 'hellgate', 'guillotine', 'furnace', 'grandcurse', 'ancienteye', 'kingflame', 'abyssrift', 'doomclock', 'judgment'];   // ch74 で描き直した
+  all.skins.forEach(([id, base], i) => own(id) ? ok(REDRAWN74.includes(id) ? sk0[i] !== sk1[i] : sk0[i] === sk1[i], 'skin ' + id + (REDRAWN74.includes(id) ? ' redrawn in ch74' : ' keeps its own art')) : ok(sk0[i] !== sk1[i], 'skin ' + id + ' follows new ' + base));
   console.log('skins following redrawn bases:', all.skins.map(s => s.join('<')).join(' '));
   // 4) 箱・図鑑で開いても落ちない
   await B.p.evaluate(() => { G.inventory = G.inventory || []; });

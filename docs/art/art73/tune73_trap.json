@@ -1,0 +1,54 @@
+{
+ "fairyring": [
+  10.7,
+  6.4
+ ],
+ "drill": [
+  18.6,
+  10.2
+ ],
+ "frozenlake": [
+  17.1,
+  10.1
+ ],
+ "bogmaw": [
+  30.8,
+  16.9
+ ],
+ "cursedgrave": [
+  9.2,
+  5.1
+ ],
+ "ironmaiden": [
+  31.7,
+  17.4
+ ],
+ "lavageyser": [
+  18.3,
+  10.1
+ ],
+ "lunarcircle": [
+  18.7,
+  11.2
+ ],
+ "sandvortex": [
+  14.3,
+  8.6
+ ],
+ "scalestorm": [
+  4.1,
+  2.3
+ ],
+ "hellfire": [
+  8.5,
+  5
+ ],
+ "blacklightning": [
+  14.3,
+  8.6
+ ],
+ "skyhammer": [
+  28.1,
+  15.3
+ ]
+}

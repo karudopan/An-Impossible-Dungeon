@@ -1,0 +1,95 @@
+{
+ "mon": [
+  {
+   "id": "forestlord",
+   "before": 0.588,
+   "after": 0.611,
+   "target": 0.611,
+   "k": 1.11
+  },
+  {
+   "id": "centipede",
+   "before": 0.492,
+   "after": 0.609,
+   "target": 0.611,
+   "k": 1.33
+  },
+  {
+   "id": "arachne",
+   "before": 0.421,
+   "after": 0.625,
+   "target": 0.611,
+   "k": 2.02
+  },
+  {
+   "id": "toadking",
+   "before": 0.432,
+   "after": 0.608,
+   "target": 0.611,
+   "k": 1.85
+  },
+  {
+   "id": "dullahan",
+   "before": 0.509,
+   "after": 0.609,
+   "target": 0.611,
+   "k": 1.32
+  },
+  {
+   "id": "puppetmaster",
+   "before": 0.481,
+   "after": 0.62,
+   "target": 0.611,
+   "k": 1.39
+  },
+  {
+   "id": "firegiant",
+   "before": 0.448,
+   "after": 0.62,
+   "target": 0.611,
+   "k": 1.67
+  },
+  {
+   "id": "archwitch",
+   "before": 0.51,
+   "after": 0.61,
+   "target": 0.611,
+   "k": 1.33
+  },
+  {
+   "id": "jackal",
+   "before": 0.478,
+   "after": 0.595,
+   "target": 0.611,
+   "k": 1.25
+  },
+  {
+   "id": "frostwyrm",
+   "before": 0.593,
+   "after": 0.62,
+   "target": 0.611,
+   "k": 1.04
+  },
+  {
+   "id": "succubus",
+   "before": 0.421,
+   "after": 0.595,
+   "target": 0.611,
+   "k": 1.76
+  },
+  {
+   "id": "deathknight",
+   "before": 0.503,
+   "after": 0.597,
+   "target": 0.611,
+   "k": 1.48
+  },
+  {
+   "id": "thunderbird",
+   "before": 0.577,
+   "after": 0.603,
+   "target": 0.611,
+   "k": 1.09
+  }
+ ]
+}

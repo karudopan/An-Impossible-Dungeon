@@ -1,0 +1,96 @@
+# ch73 新しい★★★（各探索先に罠1・モンスター1）のデータ
+import json
+TR = [
+ ('fairyring', 'forest', '妖精の輪', 'Fairy Ring', '妖', 'all', 'curse', 10, 6, dict(sleep=True, wakeHit=True),
+  '全員にダメージ。眠らせる（モンスターに殴られるまで反撃できない）。眠っている相手に2.5倍（起こしてしまう）（得意：眠りを活かす仲間と組む、大人数）',
+  'Hits everyone. Puts to sleep (no counterattacks until a monster hits them). ×2.5 vs. sleeping targets (wakes them up). (Best: with allies that exploit Sleep, vs. large parties)'),
+ ('drill', 'mine', '大穿孔機', 'Rock Drill', '穿', 'front2', 'saw', 20, 11, dict(bleed=True, vuln=True),
+  '前の2人にダメージ。出血を2重ね（攻撃を受けるたびに追加ダメージ）・もろさを2重ね（1重ねにつき受けるダメージ+10%）（得意：出血・もろさを活かす仲間と組む）',
+  'Hits the front 2 adventurers. Applies 2 Bleed stacks (extra damage whenever hit) and 2 Brittle stacks (+10% damage taken per stack). (Best: with allies that exploit Bleed or Brittle)'),
+ ('frozenlake', 'cave', '凍てつく地底湖', 'Frozen Lake', '凍', 'all', 'ice', 11, 6.5, dict(shatter=True, chill=True),
+  '全員にダメージ。凍った相手に2.5倍・凍えた相手に1.6倍（氷は砕ける）。そのあと凍えさせる（2回で凍りつき、反撃も回復もできない）（得意：凍えにする仲間と組む、大人数）',
+  'Hits everyone. ×2.5 vs. Frozen, ×1.6 vs. Chilled (shatters the ice). Then chills (freezes solid after 2: no counterattacks or healing). (Best: with allies that inflict Chill, vs. large parties)'),
+ ('bogmaw', 'swamp', '底なし沼の大口', 'Bog Maw', '沼', 'weakest', 'pit', 40, 22, dict(pay={'poison': 0.8}, execute=0.25),
+  'HPが一番低い相手にダメージ。毒の相手に1.8倍（重ねるごとに+20%）。HPが25%以下になった相手にとどめを刺す（得意：毒にする仲間のあと、弱った相手のとどめ）',
+  'Hits the adventurer with the lowest HP. ×1.8 vs. Poisoned targets (+20% per stack). Finishes off anyone at 25% HP or less. (Best: after allies that inflict Poison, for finishing off weakened foes)'),
+ ('cursedgrave', 'grave', '呪いの墓標', 'Cursed Gravestone', '墓', 'all', 'curse', 9, 5, dict(weaken=True, vuln=True, undetectable=True),
+  '全員にダメージ。弱体を2重ね（1重ねにつき反撃-10%）・もろさを2重ね（1重ねにつき受けるダメージ+10%）。盗賊に見破られない（得意：弱体・もろさを活かす仲間と組む、大人数）',
+  'Hits everyone. Applies 2 Weak stacks (counterattack -10% per stack) and 2 Brittle stacks (+10% damage taken per stack). Thieves can\'t detect it. (Best: with allies that exploit Weak or Brittle, vs. large parties)'),
+ ('ironmaiden', 'castle', '鉄の処女', 'Iron Maiden', '鉄', 'strongest', 'spikewall', 40, 22, dict(fresh=True, bleed=True),
+  'HPが一番高い相手にダメージ。無傷の相手に1.6倍。出血を2重ね（攻撃を受けるたびに追加ダメージ）（得意：出血を活かす仲間と組む、最初の一撃）',
+  'Hits the adventurer with the highest HP. ×1.6 vs. unhurt targets. Applies 2 Bleed stacks (extra damage whenever hit). (Best: with allies that exploit Bleed, on the opening strike)'),
+ ('lavageyser', 'volcano', '溶岩の間欠泉', 'Lava Geyser', '泉', 'back2', 'fire', 20, 11, dict(burn=True, vuln=True),
+  '後ろの2人にダメージ。やけどを2重ね（ターンごとにダメージ。1重ねずつ減る）・もろさを2重ね（1重ねにつき受けるダメージ+10%）（得意：やけど・もろさを活かす仲間と組む、後ろの魔法使い・僧侶）',
+  'Hits the back 2 adventurers. Applies 2 Burn stacks (damage every turn; loses 1 stack each turn) and 2 Brittle stacks (+10% damage taken per stack). (Best: with allies that exploit Burn or Brittle, vs. Mages and Priests at the back)'),
+ ('lunarcircle', 'witchwood', '月の魔法陣', 'Lunar Circle', '月', 'all', 'curse', 10, 6, dict(chill=True, weaken=True),
+  '全員にダメージ。凍えさせる（2回で凍りつき、反撃も回復もできない）。弱体を2重ね（1重ねにつき反撃-10%）（得意：凍え・弱体を活かす仲間と組む、大人数）',
+  'Hits everyone. Chills (freezes solid after 2: no counterattacks or healing) and applies 2 Weak stacks (counterattack -10% per stack). (Best: with allies that exploit Chill or Weak, vs. large parties)'),
+ ('sandvortex', 'ruins', '砂の大渦', 'Sand Vortex', '渦', 'all', 'pit', 10, 6, dict(payMoved=0.8, stuck=True, shuffle=True),
+  '全員にダメージ。並びを崩された相手に1.8倍。足止めし、この部屋のモンスターの最初の攻撃を1回増やす。当たったあと、冒険者の並びをばらばらにする（得意：並びを崩す仲間と組む、モンスターと組む）',
+  'Hits everyone. ×1.8 vs. Disordered targets. Snares them: this room\'s monster gets 1 extra first attack. Then scrambles the adventurers\' order. (Best: with allies that scramble formation, with monsters)'),
+ ('scalestorm', 'dragonnest', '逆鱗の嵐', 'Scale Tempest', '逆', 'multi', 'arrow', 6, 3.4, dict(shots=6, bleed=True),
+  'ランダムに6回ダメージ。当たるたび出血を1重ね（攻撃を受けるたびに追加ダメージ）（得意：出血を活かす仲間と組む）',
+  'Hits 6 times at random. Each hit applies 1 Bleed stack (extra damage whenever hit). (Best: with allies that exploit Bleed)'),
+ ('hellfire', 'abyssgate', '魔界の業火', 'Hellfire', '業', 'all', 'fire', 11, 6.5, dict(burn=True, perKill=0.35),
+  '全員にダメージ。やけどを2重ね（ターンごとにダメージ。1重ねずつ減る）。倒れた冒険者1人につきダメージ+35%（得意：やけどを活かす仲間と組む、とどめを刺す仲間のあと）',
+  'Hits everyone. Applies 2 Burn stacks (damage every turn; loses 1 stack each turn). +35% damage per fallen adventurer. (Best: with allies that exploit Burn, after allies that finish foes off)'),
+ ('blacklightning', 'demoncastle', '黒い雷', 'Black Lightning', '黒', 'all', 'bolt', 10, 6, dict(chain=0.35, vuln=True),
+  '全員にダメージ。この部屋で先に罠が当たった回数1回につき威力+35%。もろさを2重ね（1重ねにつき受けるダメージ+10%）（得意：罠をたくさん置ける部屋、もろさを活かす仲間と組む）',
+  'Hits everyone. +35% power for each trap that already hit in this room. Applies 2 Brittle stacks (+10% damage taken per stack). (Best: in rooms with many trap slots, with allies that exploit Brittle)'),
+ ('skyhammer', 'skytemple', '天の雷槌', 'Heaven\'s Hammer', '槌', 'front2', 'blade', 22, 12, dict(payAny=0.35, wakeHit=True),
+  '前の2人にダメージ。相手の状態異常1種類につきダメージ+35%。眠っている相手に2.5倍（起こしてしまう）（得意：状態異常の種類を増やしたあと、眠りにする仲間のあと）',
+  'Hits the front 2 adventurers. +35% damage per kind of ailment on the target. ×2.5 vs. sleeping targets (wakes them up). (Best: after stacking up many kinds of ailments, after allies that inflict Sleep)'),
+]
+MO = [
+ ('forestlord', 'forest', '森の主', 'Forest Lord', '森', 60, 9, 'front', dict(hits=2, bleedAtk=True, opener=True),
+  '先頭の相手を狙う。1ターンに2回攻撃。攻撃のたび出血を1重ね（攻撃を受けるたびに追加ダメージ）。最初のターンの攻撃が2倍（得意：出血を活かす仲間と組む、最初の一撃）',
+  'Targets the front. Attacks twice every turn. Each attack applies 1 Bleed stack (extra damage whenever hit). First-turn attacks ×2. (Best: with allies that exploit Bleed, on the opening strike)'),
+ ('centipede', 'mine', '大ムカデ', 'Giant Centipede', 'ム', 55, 8, 'back', dict(hits=2, surprise=True, poisonAtk=True),
+  '最後尾の相手を狙う。1ターンに2回攻撃。最初の一撃は3倍の不意打ち。攻撃のたび毒を1重ね（部屋に入るたびダメージ）（得意：毒を活かす仲間と組む、後ろの魔法使い・僧侶）',
+  'Targets the rearmost foe. Attacks twice every turn. First strike is a ×3 ambush. Each attack applies 1 Poison stack (damage on entering each room). (Best: with allies that exploit Poison, vs. Mages and Priests at the back)'),
+ ('arachne', 'cave', '女郎蜘蛛', 'Widow Queen', '女', 60, 10, 'weakest', dict(sticky=True, poisonAtk=True, weakAtk=True),
+  'HPが一番低い相手を狙う。冒険者を足止め（最初の攻撃+1回）。攻撃のたび毒を1重ね（部屋に入るたびダメージ）・弱体を1重ね（1重ねにつき反撃-10%）（得意：毒・弱体を活かす仲間と組む）',
+  'Targets the lowest HP. Snares adventurers (+1 first attack). Each attack applies 1 Poison stack (damage on entering each room) and 1 Weak stack (counterattack -10% per stack). (Best: with allies that exploit Poison or Weak)'),
+ ('toadking', 'swamp', '蝦蟇大王', 'Toad King', '蝦', 75, 11, 'random', dict(drag=True, poisonAtk=True, detonate=True, armor=0.2),
+  '出会った瞬間、最後尾の冒険者を先頭へ引きずり出す。毒の相手には毒4回分を一気に与える（重ねが多いほど大きい。毒は消える）。攻撃のたび毒を1重ね（部屋に入るたびダメージ）。受けるダメージを2割減らす（得意：毒にする仲間と組む、攻撃の強い相手）',
+  'On meeting, drags the last adventurer to the front. Poisoned targets take 4 rounds of Poison at once (more stacks, more damage; Poison is cleared). Each attack applies 1 Poison stack (damage on entering each room). Takes 20% less damage. (Best: with allies that inflict Poison, vs. hard-hitting foes)'),
+ ('dullahan', 'grave', '首なし騎士', 'Dullahan', '首', 70, 12, 'random', dict(surprise=True, execute=0.2, armor=0.2),
+  '最初の一撃は3倍の不意打ち。HPが20%以下の相手にとどめ。受けるダメージを2割減らす（得意：弱った相手のとどめ、最初の一撃）',
+  'First strike is a ×3 ambush. Finishes off anyone at 20% HP or less. Takes 20% less damage. (Best: for finishing off weakened foes, on the opening strike)'),
+ ('puppetmaster', 'castle', '人形遣い', 'Puppet Master', '人', 60, 9, 'random', dict(hits=2, jumble=True, payMoved=0.6),
+  '1ターンに2回攻撃。出会った瞬間、冒険者の並びをばらばらにする。並びを崩された相手に1.6倍（得意：先頭・最後尾をねらう仲間と組む）',
+  'Attacks twice every turn. On meeting, scrambles the adventurers\' order. ×1.6 vs. Disordered targets. (Best: with allies that target the front or back)'),
+ ('firegiant', 'volcano', '炎の巨人', 'Fire Giant', '巨', 80, 11, 'random', dict(frenzy=True, burnAtk=True, armor=0.3),
+  '攻撃のたびやけどを1重ね（ターンごとにダメージ。1重ねずつ減る）。ターンごとに攻撃+15%。受けるダメージを3割減らす（得意：やけどを活かす仲間と組む、長い戦い）',
+  'Each attack applies 1 Burn stack (damage every turn; loses 1 stack each turn). Attack +15% every turn. Takes 30% less damage. (Best: with allies that exploit Burn, in long fights)'),
+ ('archwitch', 'witchwood', '大魔女', 'Archwitch', '妃', 50, 8, 'all', dict(weakAtk=True, spread=True, evade=0.2),
+  '全員を同時に攻撃する。攻撃のたび弱体を1重ね（1重ねにつき反撃-10%）。当たった相手の状態異常を、重ねた数ごとほかの冒険者全員にうつす。2割の確率で反撃をかわす（得意：状態異常をかける仲間と組む、大人数）',
+  'Attacks everyone at once. Each attack applies 1 Weak stack (counterattack -10% per stack). Spreads the target\'s ailments, stacks and all, to every other adventurer. 20% chance to dodge counterattacks. (Best: with allies that inflict ailments, vs. large parties)'),
+ ('jackal', 'ruins', '黄金の番犬像', 'Golden Jackal', '番', 70, 10, 'weakest', dict(hits=2, trapBoost=0.15, armor=0.3),
+  'HPが一番低い相手を狙う。1ターンに2回攻撃。この部屋で罠が当たった回数1回につき攻撃+15%。受けるダメージを3割減らす（得意：罠をたくさん置ける部屋、攻撃の強い相手）',
+  'Targets the lowest HP. Attacks twice every turn. +15% Attack for each trap that hit in this room. Takes 30% less damage. (Best: in rooms with many trap slots, vs. hard-hitting foes)'),
+ ('frostwyrm', 'dragonnest', '氷竜', 'Frost Wyrm', '氷', 55, 9, 'all', dict(fly=True, frost=True, chillAtk=True, shatter=True),
+  '全員を同時に攻撃する。出会った瞬間、全員を凍えさせる（2回で凍りつく）。攻撃で凍えさせる。凍った相手に2.5倍・凍えた相手に1.6倍（氷は砕ける）（得意：凍えを活かす仲間と組む、大人数）',
+  'Attacks everyone at once. On meeting, chills everyone (freezes solid after 2). Attacks Chill. ×2.5 vs. Frozen, ×1.6 vs. Chilled (shatters the ice). (Best: with allies that exploit Chill, vs. large parties)'),
+ ('succubus', 'abyssgate', '夢魔の女王', 'Dream Queen', '夢', 60, 11, 'random', dict(fly=True, lullaby=True, wakeHit=True, drain=True),
+  '出会った瞬間、1人を眠らせる。眠っている相手に2.5倍（起こしてしまう）。与えたダメージの半分を回復（得意：眠りを活かす仲間と組む、長い戦い）',
+  'On meeting, puts an adventurer to sleep. ×2.5 vs. sleeping targets (wakes them up). Heals half the damage dealt. (Best: with allies that exploit Sleep, in long fights)'),
+ ('deathknight', 'demoncastle', '死霊騎士団長', 'Death Knight', '死', 70, 10, 'front', dict(hits=2, perKill=0.35, armor=0.3, guard=True),
+  '先頭の相手を狙う。1ターンに2回攻撃。倒れた冒険者1人につきダメージ+35%。受けるダメージを3割減らす。最初の反撃のダメージ半分（得意：とどめを刺す仲間のあと、攻撃の強い相手）',
+  'Targets the front. Attacks twice every turn. +35% damage per fallen adventurer. Takes 30% less damage. First counterattack deals half damage. (Best: after allies that finish foes off, vs. hard-hitting foes)'),
+ ('thunderbird', 'skytemple', '雷鳥', 'Thunderbird', '雷', 50, 9, 'all', dict(fly=True, opener=True, evade=0.25),
+  '全員を同時に攻撃する。最初のターンの攻撃が2倍。25%の確率で反撃をかわす（得意：大人数、最初の一撃）',
+  'Attacks everyone at once. First-turn attacks ×2. 25% chance to dodge counterattacks. (Best: vs. large parties, on the opening strike)'),
+]
+def js(v):
+    return json.dumps(v, ensure_ascii=False)
+def line_trap(t, base=None, grow=None):
+    id_, pl, ja, en, ch, tg, vis, b, g, fl, dj, de = t
+    b = base if base is not None else b; g = grow if grow is not None else g
+    ex = ''.join(f', {js(k)}: {js(v)}' for k, v in fl.items())
+    return f'    {id_}: {{"name": (EN ? {js(en)} : {js(ja)}), "ch": {js(ch)}, "desc": (EN ? {js(de)} : {js(dj)}), "rank": 3, "place": {js(pl)}, "target": {js(tg)}, "vis": {js(vis)}, "base": {b}, "grow": {g}{ex}}},'
+def line_mon(m, hp=None, atk=None):
+    id_, pl, ja, en, ch, h, a, ai, fl, dj, de = m
+    h = hp if hp is not None else h; a = atk if atk is not None else a
+    ex = ''.join(f', {js(k)}: {js(v)}' for k, v in fl.items())
+    return f'    {id_}: {{"name": (EN ? {js(en)} : {js(ja)}), "ch": {js(ch)}, "desc": (EN ? {js(de)} : {js(dj)}), "rank": 3, "place": {js(pl)}, "hp": {h}, "atk": {a}, "ai": {js(ai)}{ex}}},'

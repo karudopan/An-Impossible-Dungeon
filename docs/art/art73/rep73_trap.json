@@ -1,0 +1,95 @@
+{
+ "trap": [
+  {
+   "id": "fairyring",
+   "before": 0.122,
+   "after": 0.123,
+   "target": 0.124,
+   "k": 1.07
+  },
+  {
+   "id": "drill",
+   "before": 0.132,
+   "after": 0.124,
+   "target": 0.124,
+   "k": 0.93
+  },
+  {
+   "id": "frozenlake",
+   "before": 0.077,
+   "after": 0.12,
+   "target": 0.124,
+   "k": 1.55
+  },
+  {
+   "id": "bogmaw",
+   "before": 0.155,
+   "after": 0.125,
+   "target": 0.124,
+   "k": 0.77
+  },
+  {
+   "id": "cursedgrave",
+   "before": 0.121,
+   "after": 0.125,
+   "target": 0.124,
+   "k": 1.02
+  },
+  {
+   "id": "ironmaiden",
+   "before": 0.153,
+   "after": 0.124,
+   "target": 0.124,
+   "k": 0.79
+  },
+  {
+   "id": "lavageyser",
+   "before": 0.141,
+   "after": 0.124,
+   "target": 0.124,
+   "k": 0.91
+  },
+  {
+   "id": "lunarcircle",
+   "before": 0.066,
+   "after": 0.12,
+   "target": 0.124,
+   "k": 1.87
+  },
+  {
+   "id": "sandvortex",
+   "before": 0.09,
+   "after": 0.124,
+   "target": 0.124,
+   "k": 1.43
+  },
+  {
+   "id": "scalestorm",
+   "before": 0.167,
+   "after": 0.126,
+   "target": 0.124,
+   "k": 0.69
+  },
+  {
+   "id": "hellfire",
+   "before": 0.143,
+   "after": 0.125,
+   "target": 0.124,
+   "k": 0.77
+  },
+  {
+   "id": "blacklightning",
+   "before": 0.092,
+   "after": 0.126,
+   "target": 0.124,
+   "k": 1.43
+  },
+  {
+   "id": "skyhammer",
+   "before": 0.096,
+   "after": 0.123,
+   "target": 0.124,
+   "k": 1.28
+  }
+ ]
+}

@@ -32,7 +32,8 @@ for (const k of OLD3) {
   else ok(t[t.length - 1].replace(/\./g, '').length >= 6 || E.TRAPS[k].vis === 'mirror', k + ' stands on floor');
 }
 // 3) ほかの絵は変わっていない・エンジンも同じ
-const changed = Object.keys(S).filter(k => !OLD3.some(o => k === 't_' + o || k === 'i_' + o || k === 't_' + o + '_on') && JSON.stringify(S[k]) !== JSON.stringify(SO[k]));
+const R2 = Object.keys(E.TRAPS).filter(k => E.TRAPS[k].rank === 2);   // ch75 で★★の罠も描き直した
+const changed = Object.keys(S).filter(k => !OLD3.concat(R2).some(o => k === 't_' + o || k === 'i_' + o || k === 't_' + o + '_on') && JSON.stringify(S[k]) !== JSON.stringify(SO[k]));
 ok(changed.length === 0, 'other sprites unchanged ' + changed.slice(0, 5));
 ok(Object.keys(SO).every(k => k in S), 'no sprite removed');
 ok(h.split('// ENGINE START')[1].split('// ENGINE END')[0] === ho.split('// ENGINE START')[1].split('// ENGINE END')[0], 'engine unchanged');

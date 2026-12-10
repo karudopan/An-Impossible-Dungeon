@@ -133,6 +133,8 @@ img.ico.dim { opacity: .35; }
 .act b { font-weight: 400; font-size: 16px; }
 .act span { font-size: 11px; opacity: .85; }
 .watch { text-align: center; color: var(--silver); padding: 12px; }
+/* ch69: 戦闘中にカメラを動かしたときの「冒険者を追う」 */
+.cam-follow { display: block; align-self: center; margin: 0 auto 6px; font-size: 13px; padding: 4px 14px; white-space: nowrap; }
 /* 魔王の呪文（本番の戦闘中） */
 .spellbar small { display: flex; justify-content: space-between; font-size: 11px; color: #c47ae0; margin: 0 2px 4px; }
 .spellbar .sp-wait { color: var(--gold); animation: spBlink .8s steps(2) infinite; }
@@ -371,7 +373,8 @@ body { background: radial-gradient(120% 80% at 50% 0%, #20243c 0%, #12131d 70%) 
 .pty .hpb { flex: 1; height: 6px; background: #12131d; box-shadow: 0 0 0 1px var(--rim); position: relative; overflow: hidden; }
 .pty .hpb i { position: absolute; inset: 0 auto 0 0; background: var(--green); transition: width .25s steps(4); }
 .pty .hpb i.mid { background: var(--gold); }
-.pty .hpb i.low { background: var(--red); animation: now .6s steps(2) infinite; }
+.pty .hpb i.low { background: var(--red); animation: lowPulse 1.6s ease-in-out infinite; } /* ch69: 点滅ではなく、ゆっくり明暗 */
+@keyframes lowPulse { 50% { opacity: .55; } }
 .pty .pc.hit { animation: shakeX .25s steps(4); }
 .pty .pcr { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .pty .pcr .hpb { flex: none; width: 100%; }
@@ -430,7 +433,7 @@ body { background: radial-gradient(120% 80% at 50% 0%, #20243c 0%, #12131d 70%) 
 .cutin .stripe.a { animation: stripeL 1.9s linear both; }
 .cutin .stripe.b { animation: stripeR 1.9s linear both; }
 .cutin .band { width: 100%; padding: 12px 0 14px; text-align: center; background: linear-gradient(180deg, #3a1424, #1a0c16); box-shadow: inset 0 2px 0 var(--red), inset 0 -2px 0 var(--red); animation: bandIn 1.9s both; }
-.cutin .band small { display: block; color: var(--orange); letter-spacing: .5em; font-size: 13px; animation: blink .4s steps(2) 4; }
+.cutin .band small { display: block; color: var(--orange); letter-spacing: .5em; font-size: 13px; animation: blinkSoft 1.2s ease-in-out 2; }
 .cutin .band b { display: block; font-weight: 400; color: var(--white); font-size: 30px; text-shadow: 3px 3px 0 var(--red), 0 3px 0 var(--rim); letter-spacing: .06em; }
 .cutin .mem { display: flex; justify-content: center; gap: 6px; margin-top: 6px; }
 .cutin .mem img { animation: memIn .3s steps(3) both; }
@@ -952,6 +955,28 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .pk-port { height: 56px; }
 .pk-count { margin: -6px 2px 0 auto; text-align: right; }
 .pk-chips, .pk-bar { -webkit-mask: linear-gradient(90deg, #000 0, #000 calc(100% - 24px), transparent); mask: linear-gradient(90deg, #000 0, #000 calc(100% - 24px), transparent); padding-right: 20px; }
+/* ch69: 一覧の上の操作をまとめて、折り返す（横スクロールで隠れない） */
+.pk-row1 { display: flex; gap: 6px; align-items: center; margin: 4px 0 2px; }
+.pk-row1 .pk-search { flex: 1; min-width: 0; }
+.pk-row1 .sel { flex: none; width: 104px; }
+.pk-row1 .sel select { width: 100%; max-width: 100%; }
+.pk-chips { flex-wrap: wrap !important; overflow: visible !important; -webkit-mask: none !important; mask: none !important; padding-right: 0 !important; row-gap: 4px; }
+.pk-chips .sel { flex: none; width: 138px; max-width: 138px; }
+.pk-chips .sel select { width: 100%; font-size: 12px; }
+.pk-chips .chip-sep { width: 2px; margin: 0; }
+.pk-chips .chip { padding: 0 4px 1px; }
+.pk-chips .chip.rk1, .pk-chips .chip.rk2, .pk-chips .chip.rk3 { letter-spacing: -2px; padding-right: 6px; }
+.pk-chips .chip.rk1.on::before, .pk-chips .chip.rk2.on::before, .pk-chips .chip.rk3.on::before { display: none; } /* ★は色で on/off がわかるので、チェックは省く */
+.pk-chips .chip.rk1:not(.on), .pk-chips .chip.rk2:not(.on), .pk-chips .chip.rk3:not(.on) { opacity: .55; }
+.pk-chips .pk-count { margin: 0 2px 0 auto; align-self: center; }
+.pk-card .pk-check { position: absolute; right: -4px; bottom: -4px; z-index: 3; width: 20px; height: 20px; line-height: 19px; text-align: center; font-size: 16px; color: #0b0c14; background: rgba(26,28,44,.55); box-shadow: 0 0 0 2px #94b0c2; }
+.pk-card.picked .pk-check { background: var(--lime); box-shadow: 0 0 0 2px #0b0c14; }
+.pk-card.picked { --fc: var(--fm-cardsel); filter: none; }
+.pk-multi { gap: 6px; animation: none !important; } /* 選ぶたびに描き直すので、出てくる動きはなし（ちらつかない） */
+.pk-multi .pm-t { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; color: var(--silver); }
+.pk-multi .pm-t b { color: var(--gold); font-weight: 400; font-size: 15px; }
+.pk-multi .pm-b { display: flex; gap: 6px; }
+.pk-multi .pm-b .pb { flex: 1; font-size: 13px; padding: 5px 6px; }
 .xbtn .uic, .pk-x .uic { display: block; }
 .stackb { font-size: 10px; padding: 0 4px; color: #2a1a12; background: var(--gold); box-shadow: 0 0 0 1px #0b0c14; white-space: nowrap; }
 .place .stackb { display: inline !important; opacity: 1 !important; font-size: 10px !important; }
@@ -1043,6 +1068,19 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .rr-mv .pb.mv { width: 44px; height: 30px; padding: 0; font-size: 15px; line-height: 1; color: var(--white); display: grid; place-items: center; }
 .roomrow .rr-n { display: grid !important; opacity: 1 !important; font-size: 15px !important; }
 .rpos .rbtns { flex-direction: row; }
+/* ch69: 部屋の「まとめて強化」「全部外す」と、行の強化ボタン */
+.room-acts { display: flex; gap: 6px; margin: 6px 0 2px; }
+/* ch69: 強化画面。上の操作は画面の上に残る */
+.up-head { position: sticky; top: 0; z-index: 5; margin: -6px -8px 0; padding: 6px 8px 8px; background: #1e2237; box-shadow: 0 6px 8px -4px rgba(0,0,0,.6); display: flex; flex-direction: column; gap: 4px; }
+.up-sort { margin-left: auto; }
+.up-sort select { font: inherit; font-size: 12px; color: var(--white); -webkit-appearance: none; appearance: none; border: 6px solid transparent; border-image: var(--fs-panel) 3 fill / 6px stretch; background: none; padding: 0 22px 1px 4px; }
+.up-chips { gap: 4px; align-items: center; }
+.up-chips small { font-size: 11px; color: var(--silver); margin-right: 2px; }
+.up-chips .chip-sep { width: 6px; }
+h3.up-h { display: flex; align-items: center; gap: 6px; }
+.room-acts .pb { flex: 1; font-size: 13px; padding: 5px 6px; white-space: normal; min-width: 0; }
+.room-acts .pb:last-child { flex: 0 0 auto; }
+.up-b small { margin-left: 4px; font-size: 11px; }
 .rr-fix { width: 40px; font-size: 10px; color: var(--slate); text-align: center; }
 .rr-wrap.just > .roomrow { animation: rrJust .6s ease-out; }
 @keyframes rrJust { 0% { filter: brightness(1.8); } 100% { filter: none; } }
@@ -4273,11 +4311,26 @@ async function hitstop(ms) {
 
 // ---- 演出 ----
 function fx(fn) { if (!bt.skipping) fn(); }
-function shake(power) { fx(() => bt.sc.cameras.main.shake(D(150), power)); }
+// ch69: 画面の揺れ・光の強さ（設定）。弱め＝はじめから / なし / 強め（前と同じ）
+const FX_LEVELS = ['low', 'off', 'high'];
+function fxLevel() { try { const v = localStorage.getItem('impossible-dungeon-fx'); return FX_LEVELS.includes(v) ? v : 'low'; } catch (e) { return 'low'; } }
+const FX_NAME = { low: (EN ? 'Gentle' : '弱め'), off: (EN ? 'Off' : 'なし'), high: (EN ? 'Strong' : '強め') };
+const fxShakeMul = () => ({ low: 0.3, off: 0, high: 1 })[fxLevel()];
+const fxFlashMul = () => ({ low: 0.3, off: 0, high: 1 })[fxLevel()];
+function shake(power) { const m = fxShakeMul(); if (m) fx(() => bt.sc.cameras.main.shake(D(150), power * m)); }
 // 罠・部屋の仕掛けの揺れとフラッシュは控えめに（強さを抑え、短く）
 const TRAP_SHAKE = 0.35, TRAP_FLASH = 0.3;
-function trapShake(power) { fx(() => bt.sc.cameras.main.shake(D(110), power * TRAP_SHAKE)); }
-function camFlash(ms, r, g, b, alpha = TRAP_FLASH) { fx(() => { const c = bt.sc.cameras.main; c.flashEffect.alpha = alpha; c.flash(ms, r, g, b, true); }); }
+function trapShake(power) { const m = fxShakeMul(); if (m) fx(() => bt.sc.cameras.main.shake(D(110), power * TRAP_SHAKE * m)); }
+// 弱めのときは、光をうすく・ゆっくり（最大でも 0.25）
+function camFlash(ms, r, g, b, alpha = TRAP_FLASH) { const m = fxFlashMul(); if (!m) return; fx(() => { const c = bt.sc.cameras.main; const lo = m < 1; c.flashEffect.alpha = lo ? Math.min(0.25, alpha * m * 1.5) : alpha; c.flash(lo ? Math.round(ms * 1.6) : ms, r, g, b, true); }); }
+// ch69: 戦闘中にカメラを自分で動かしたら「冒険者を追う」ボタンを出す
+function setCamFree(on) {
+  if (!bt || bt.mode !== 'battle') return;
+  if (bt.free === !!on) return;
+  bt.free = !!on;
+  const bo = $('#bottom'); if (bo) bo.innerHTML = battleBottom();
+}
+const camFollowBtn = () => bt && bt.free && !bt.done ? `<button class="pb cam-follow" id="camFollow" data-a="camFollow">${EN ? '▼ Follow the party' : '▼ 冒険者を追う'}</button>` : '';
 function popNum(x, y, val, color) {
   fx(() => {
     const img = bt.sc.add.image(Math.round(x), Math.round(y), numTex(bt.sc, val, color)).setOrigin(0.5, 1).setDepth(60);
@@ -4301,7 +4354,8 @@ function puff(x, y, key = 'poof', n = 4) {
     }
   });
 }
-function flash(a) { a.flashUntil = bt.sc.time.now + 110; }
+// 当たったときの白い点滅：強めのときだけ。弱め・なしは、少し赤くするだけ（チカチカしない）
+function flash(a) { a.flashUntil = bt.sc.time.now + (fxLevel() === 'high' ? 110 : 160); }
 
 // ---- 登場人物 ----
 const alive = () => (bt.order ? bt.order.map(i => bt.actors[i]) : bt.actors).filter(a => a && !a.dead);
@@ -5129,7 +5183,8 @@ function battleTop() {
     <div class="speed">${SPEEDS.map((s, i) => i <= speedMax() ? `<button class="pb ${bt.speed === i ? 'on' : ''}" data-a="speed" data-i="${i}">×${s}</button>` : (EN ? `<button class="pb lock" data-a="speedLock" aria-label="×${s} (unlocks after day 100)">×${s}</button>` : `<button class="pb lock" data-a="speedLock" aria-label="×${s}（100日目を越えると使える）">×${s}</button>`)).join('')}
     ${bt.done ? '' : (EN ? `<button class="pb ${bt.paused ? 'on' : ''}" data-a="pause" aria-label="Pause">${ui(bt.paused ? 'play' : 'pause')}</button>` : `<button class="pb ${bt.paused ? 'on' : ''}" data-a="pause" aria-label="一時停止">${ui(bt.paused ? 'play' : 'pause')}</button>`)}</div>`);
 }
-function battleBottom() {
+function battleBottom() { return camFollowBtn() + battleBottom0(); }
+function battleBottom0() {
   if (bt.done) return (EN ? '<button class="pb gold wide cta" data-a="btResult"><span>See Results</span></button>' : '<button class="pb gold wide cta" data-a="btResult"><span>結果を見る</span></button>');
   const own = E.spellsOf(G), ids = Object.keys(E.SPELLS).filter(id => own[id] > 0);
   const wait = (bt.casts || []).filter(c => !c.shown).map(c => c.id);
@@ -5208,6 +5263,12 @@ function toast(msg) {
   toast.t2 = setTimeout(() => { $('#toast-root').innerHTML = ''; }, 2720);
 }
 const itemRow = (it, right, stat) => `<div class="row" data-row="${it.id}">${ico(itemKey(it))}<div class="row-main"><b>${stars(itemDef(it).rank)} ${itemDef(it).name} <span class="lv">Lv${it.lv}</span>${traitTag(it)}${it.heir ? (EN ? ' <span class="tag">Legacy</span>' : ' <span class="tag">引き継ぎ</span>') : ''}${it.sleep ? (EN ? ' <span class="tag zz">Asleep</span>' : ' <span class="tag zz">眠り</span>') : ''}${newTag(it)}</b><span>${it.sleep ? (EN ? `Awakens when ${sleepWhere(it)} opens` : `${sleepWhere(it)}が開くと目覚める`) : stat || itemStat(it)}</span></div>${it.sleep ? '' : right || ''}</div>`;
+// ch69: 部屋・一覧などで使う「強化」ボタン（お金が足りないときは押せない）
+function upBtn(it, cls = 'gold') {
+  if (!it) return '';
+  const cost = E.upgradeCost(it.lv, G, E.itemRank(it));
+  return `<button class="pb ${cls} up-b" data-a="up" data-id="${it.id}" ${G.gold < cost ? 'disabled' : ''} aria-label="${EN ? 'Upgrade' : '強化'}">${ui('up')}Lv${it.lv + 1}<small class="num">${cost}G</small></button>`;
+}
 function upgradePreview(it) {
   const up = s => `<span style="color:var(--lime)">${s}</span>`;
   if (it.kind === 'trap') { const pc = E.TRAPS[it.type].percent ? '%' : ''; return (EN ? `Damage ${E.trapDmg(it.type, it.lv)}${pc} → ${up(E.trapDmg(it.type, it.lv + 1) + pc)}` : `ダメージ ${E.trapDmg(it.type, it.lv)}${pc} → ${up(E.trapDmg(it.type, it.lv + 1) + pc)}`); }
@@ -5494,11 +5555,11 @@ function roomSheet(i) {
     for (let k = 0; k < r.trapSlots; k++) {
       const id = r.traps[k];
       trapRows.push(id != null
-        ? itemRow(E.getItem(G, id), (EN ? `<button class="pb" data-a="unplace" data-id="${id}">${ui('out')}Remove</button>` : `<button class="pb" data-a="unplace" data-id="${id}">${ui('out')}外す</button>`))
+        ? itemRow(E.getItem(G, id), `<div class="rbtns">${upBtn(E.getItem(G, id))}${EN ? `<button class="pb" data-a="unplace" data-id="${id}">${ui('out')}Remove</button>` : `<button class="pb" data-a="unplace" data-id="${id}">${ui('out')}外す</button>`}</div>`)
         : (EN ? `<div class="row"><span class="slot-empty"></span><div class="row-main"><span>Empty trap slot</span></div><button class="pb gold" data-a="pkOpen" data-k="trap" data-i="${i}">${ui('plus')}Choose</button></div>` : `<div class="row"><span class="slot-empty"></span><div class="row-main"><span>罠の空き枠</span></div><button class="pb gold" data-a="pkOpen" data-k="trap" data-i="${i}">${ui('plus')}選ぶ</button></div>`));
     }
     const monRow = r.mon != null
-      ? itemRow(E.getItem(G, r.mon), (EN ? `<div class="rbtns"><button class="pb green" data-a="pkOpen" data-k="mon" data-i="${i}">${ui('swap')}Swap</button><button class="pb" data-a="unplace" data-id="${r.mon}">${ui('out')}Remove</button></div>` : `<div class="rbtns"><button class="pb green" data-a="pkOpen" data-k="mon" data-i="${i}">${ui('swap')}入替</button><button class="pb" data-a="unplace" data-id="${r.mon}">${ui('out')}外す</button></div>`))
+      ? itemRow(E.getItem(G, r.mon), (EN ? `<div class="rbtns">${upBtn(E.getItem(G, r.mon))}<button class="pb green" data-a="pkOpen" data-k="mon" data-i="${i}">${ui('swap')}Swap</button><button class="pb" data-a="unplace" data-id="${r.mon}">${ui('out')}Remove</button></div>` : `<div class="rbtns">${upBtn(E.getItem(G, r.mon))}<button class="pb green" data-a="pkOpen" data-k="mon" data-i="${i}">${ui('swap')}入替</button><button class="pb" data-a="unplace" data-id="${r.mon}">${ui('out')}外す</button></div>`))
       : (EN ? `<div class="row"><span class="slot-empty" style="border-radius:50%"></span><div class="row-main"><span>Empty monster slot</span></div><button class="pb gold" data-a="pkOpen" data-k="mon" data-i="${i}">${ui('plus')}Choose</button></div>` : `<div class="row"><span class="slot-empty" style="border-radius:50%"></span><div class="row-main"><span>モンスターの空き枠</span></div><button class="pb gold" data-a="pkOpen" data-k="mon" data-i="${i}">${ui('plus')}選ぶ</button></div>`);
     const fits = it => it.kind === 'trap' ? r.trapSlots > 0 : !r.noMon;
     const weakest = () => r.traps.map(id => E.getItem(G, id)).sort((a2, b2) => itemPower(a2) - itemPower(b2))[0];
@@ -5511,9 +5572,12 @@ function roomSheet(i) {
       return itemRow(it, btn);
     }).join('');
     const n = G.rooms.length;
+    const inRoom = [...r.traps, r.mon].filter(x => x != null), rp = bulkPlan(it => E.roomOf(G, it.id) === i);
+    const roomActs = inRoom.length ? `<div class="room-acts"><button class="pb green" data-a="upBulk" data-i="${i}" ${rp.n ? '' : 'disabled'}><span>${ui('up')}${EN ? `Upgrade all ×${rp.n} (${rp.spent}G)` : `まとめて強化 ×${rp.n}（${rp.spent}G）`}</span></button><button class="pb" data-a="roomClear" data-i="${i}"><span>${ui('out')}${EN ? 'Remove all' : '全部外す'}</span></button></div>` : '';
     return (EN ? `<h2><span class="rnav"><button class="pb sq" data-a="roomNav" data-i="${(i - 1 + n) % n}" aria-label="Previous room">◀</button></span>Room ${i + 1}<span class="tag">${RT.name}</span><span class="rnav"><button class="pb sq" data-a="roomNav" data-i="${(i + 1) % n}" aria-label="Next room">▶</button></span></h2>
       ${RT === E.ROOMS.basic ? '' : `<p class="sub">${RT.desc}</p>`}
       <div class="rpos"><span>Position <b class="num">${i + 1}</b>/${n}${E.roomFixed(r) ? (EN ? ' (fixed)' : '（固定）') : ''}</span>${E.roomFixed(r) ? '' : (() => { const [up, dn] = roomMoves(i); return (EN ? `<span class="rbtns"><button class="pb slim" data-a="roomMvS" data-i="${i}" data-d="-1" ${up ? '' : 'disabled'}>▲ Forward</button><button class="pb slim" data-a="roomMvS" data-i="${i}" data-d="1" ${dn ? '' : 'disabled'}>▼ Deeper</button></span>` : `<span class="rbtns"><button class="pb slim" data-a="roomMvS" data-i="${i}" data-d="-1" ${up ? '' : 'disabled'}>▲ 手前へ</button><button class="pb slim" data-a="roomMvS" data-i="${i}" data-d="1" ${dn ? '' : 'disabled'}>▼ 奥へ</button></span>`); })()}</div>
+      ${roomActs}
       ${r.trapSlots ? (EN ? `<h3>Traps ${r.traps.length}/${r.trapSlots}</h3><div class="list">${trapRows.join('')}</div>` : `<h3>罠 ${r.traps.length}/${r.trapSlots}</h3><div class="list">${trapRows.join('')}</div>`) : (EN ? '<p class="sub">Traps can\'t be placed in this room.</p>' : '<p class="sub">この部屋には罠を置けない。</p>')}
       ${r.noMon ? (EN ? '<p class="sub">Monsters can\'t be placed in this room.</p>' : '<p class="sub">この部屋にはモンスターを置けない。</p>') : (EN ? `<h3>Monster ${r.mon != null ? 1 : 0}/1</h3><div class="list">${monRow}</div>` : `<h3>モンスター ${r.mon != null ? 1 : 0}/1</h3><div class="list">${monRow}</div>`)}
       ${inv ? (EN ? `<h3>Bag</h3><div class="list">${inv}</div>` : `<h3>手持ち</h3><div class="list">${inv}</div>`) : ''}
@@ -5521,6 +5585,7 @@ function roomSheet(i) {
       <button class="pb wide" data-a="close">Close</button>` : `<h2><span class="rnav"><button class="pb sq" data-a="roomNav" data-i="${(i - 1 + n) % n}" aria-label="前の部屋">◀</button></span>部屋${i + 1}<span class="tag">${RT.name}</span><span class="rnav"><button class="pb sq" data-a="roomNav" data-i="${(i + 1) % n}" aria-label="次の部屋">▶</button></span></h2>
       ${RT === E.ROOMS.basic ? '' : `<p class="sub">${RT.desc}</p>`}
       <div class="rpos"><span><b class="num">${i + 1}</b>/${n}番目${E.roomFixed(r) ? (EN ? ' (fixed)' : '（固定）') : ''}</span>${E.roomFixed(r) ? '' : (() => { const [up, dn] = roomMoves(i); return (EN ? `<span class="rbtns"><button class="pb slim" data-a="roomMvS" data-i="${i}" data-d="-1" ${up ? '' : 'disabled'}>▲ Forward</button><button class="pb slim" data-a="roomMvS" data-i="${i}" data-d="1" ${dn ? '' : 'disabled'}>▼ Deeper</button></span>` : `<span class="rbtns"><button class="pb slim" data-a="roomMvS" data-i="${i}" data-d="-1" ${up ? '' : 'disabled'}>▲ 手前へ</button><button class="pb slim" data-a="roomMvS" data-i="${i}" data-d="1" ${dn ? '' : 'disabled'}>▼ 奥へ</button></span>`); })()}</div>
+      ${roomActs}
       ${r.trapSlots ? (EN ? `<h3>Traps ${r.traps.length}/${r.trapSlots}</h3><div class="list">${trapRows.join('')}</div>` : `<h3>罠 ${r.traps.length}/${r.trapSlots}</h3><div class="list">${trapRows.join('')}</div>`) : (EN ? '<p class="sub">Traps can\'t be placed in this room.</p>' : '<p class="sub">この部屋には罠を置けない。</p>')}
       ${r.noMon ? (EN ? '<p class="sub">Monsters can\'t be placed in this room.</p>' : '<p class="sub">この部屋にはモンスターを置けない。</p>') : (EN ? `<h3>Monster ${r.mon != null ? 1 : 0}/1</h3><div class="list">${monRow}</div>` : `<h3>モンスター ${r.mon != null ? 1 : 0}/1</h3><div class="list">${monRow}</div>`)}
       ${inv ? (EN ? `<h3>Bag</h3><div class="list">${inv}</div>` : `<h3>手持ち</h3><div class="list">${inv}</div>`) : ''}
@@ -5565,7 +5630,8 @@ function pkCard({ it, n }) {
   const pc = (v, m) => Math.max(4, Math.round(v / m * 100));
   const mini = it.kind === 'mon' ? (st => `<i class="h"><b style="width:${pc(st.hp, pkMax.hp)}%"></b></i><i class="a"><b style="width:${pc(st.atk, pkMax.atk)}%"></b></i>`)(E.itemStats(it))
     : `<i class="d"><b style="width:${pc(trapScore(it), pkMax.dmg)}%"></b></i>`;
-  return `<button class="pk-card r${d.rank} ${P.sel === it.id ? 'on' : ''} ${r >= 0 ? 'placed' : ''} ${it.sleep ? 'zz' : ''}" data-a="pkSel" data-id="${it.id}" aria-label="${d.name} Lv${it.lv}">
+  const picked = P.multi && (P.picked || []).includes(it.id);
+  return `<button class="pk-card r${d.rank} ${!P.multi && P.sel === it.id ? 'on' : ''} ${picked ? 'picked' : ''} ${r >= 0 ? 'placed' : ''} ${it.sleep ? 'zz' : ''}" data-a="pkSel" data-id="${it.id}" aria-label="${d.name} Lv${it.lv}">${P.multi ? `<span class="pk-check">${picked ? '✓' : ''}</span>` : ''}
     <span class="pk-top"><span class="pk-rk">${'★'.repeat(d.rank)}</span><span class="pk-lv num">Lv${it.lv}</span></span>
     <span class="pk-port">${ico(itemKey(it))}</span>
     <span class="pk-name">${d.name}</span>
@@ -5573,6 +5639,13 @@ function pkCard({ it, n }) {
     <span class="pk-sub">${T && T.name ? T.name : (EN ? `Power ${pkPower(it)}` : `戦力${pkPower(it)}`)}</span>
     ${r >= 0 ? `<span class="pk-room ${here ? 'here' : ''}">${here ? (EN ? 'Here' : 'ここ') : (EN ? 'Room ' : '部屋') + (r + 1)}</span>` : ''}${it.isNew ? '<span class="pk-new">NEW</span>' : ''}${n > 1 ? `<span class="pk-n">×${n}</span>` : ''}
   </button>`;
+}
+// ch69: 選んで売る（まとめて売る）
+function pkMultiBar() {
+  const P = flow.pk, ids = (P.picked || []).filter(id => E.getItem(G, id)), g = ids.reduce((a, id) => a + E.sellValue(E.getItem(G, id)), 0), placed = ids.filter(id => E.roomOf(G, id) >= 0).length;
+  return `<div class="pk-detail pk-multi"><div class="pm-t"><b class="num">${EN ? `${ids.length} selected` : `${ids.length}つ選択中`}</b><span>${EN ? `Sells for <b class="num">${g}G</b>` : `売ると <b class="num">${g}G</b>`}${placed ? (EN ? ` · ${placed} placed` : `・うち配置中 ${placed}`) : ''}</span></div>
+    <div class="pm-b"><button class="pb" data-a="pkPickAll">${EN ? 'Select all shown' : '表示中を全部選ぶ'}</button><button class="pb" data-a="pkPickNone" ${ids.length ? '' : 'disabled'}>${EN ? 'Clear' : '選択を外す'}</button></div>
+    <div class="pm-b"><button class="pb ${P.multiAsk ? 'red' : 'gold'}" data-a="pkMultiSell" ${ids.length ? '' : 'disabled'}><span>${ui('coin')}${P.multiAsk ? (EN ? `Really sell ${ids.length}? (+${g}G)` : `本当に${ids.length}つ売る？（+${g}G）`) : (EN ? `Sell ${ids.length}` : `${ids.length}つ売る`)}</span></button><button class="pb" data-a="pkMulti">${EN ? 'Done' : 'やめる'}</button></div></div>`;
 }
 function pkGridHTML() {
   const list = pkList();
@@ -5648,26 +5721,20 @@ function pickerSheet() {
   const title = room ? (EN ? `Place in Room ${P.room + 1}${P.kind === 'mon' ? (EN ? 'Monsters' : 'モンスター') : (EN ? 'Traps' : '罠')}` : `部屋${P.room + 1}に置く${P.kind === 'mon' ? (EN ? 'Monsters' : 'モンスター') : (EN ? 'Traps' : '罠')}`) : (EN ? 'Monsters & Traps' : 'モンスター・罠の一覧');
   return (EN ? `<h2>${title}</h2>
     <div class="tabs"><button class="tab ${P.kind === 'mon' ? 'on' : ''}" data-a="pkKind" data-v="mon">${ico('m_slime0', 's')}Monsters <span class="num">${G.items.filter(i => i.kind === 'mon').length}</span></button><button class="tab ${P.kind === 'trap' ? 'on' : ''}" data-a="pkKind" data-v="trap">${ico('i_spike', 's')}Traps <span class="num">${G.items.filter(i => i.kind === 'trap').length}</span></button></div>
-    <div class="pk-search"><input id="pk-q" type="search" placeholder="Search by name or effect (e.g. poison, front)" value="${esc(P.q)}" autocomplete="off"></div>
+    <div class="pk-row1"><div class="pk-search"><input id="pk-q" type="search" placeholder="Search by name or effect (e.g. poison, front)" value="${esc(P.q)}" autocomplete="off"></div><span class="sel"><select id="pk-sort" aria-label="Sort">${Object.entries(PK_SORTS).filter(([k]) => P.kind === 'mon' || (k !== 'hp')).map(([k, v]) => `<option value="${k}" ${P.sort === k ? 'selected' : ''}>${k === 'atk' && P.kind === 'trap' ? (EN ? 'By Damage' : 'ダメージ順') : v}</option>`).join('')}</select></span></div>
     <div class="chips pk-chips">${chip('pkStatus', 'all', (EN ? 'All' : 'すべて'), P.status === 'all')}${chip('pkStatus', 'bag', (EN ? 'In bag' : '手持ち'), P.status === 'bag')}${chip('pkStatus', 'placed', (EN ? 'Placed' : '配置中'), P.status === 'placed')}
-      <span class="chip-sep"></span>${[1, 2, 3].map(k => chip('pkRank', k, '★'.repeat(k), P.ranks.includes(k)).replace('class="chip', `class="chip rk${k}`)).join('')}</div>
-    <div class="pk-bar"><span class="sel"><select id="pk-sort" aria-label="Sort">${Object.entries(PK_SORTS).filter(([k]) => P.kind === 'mon' || (k !== 'hp')).map(([k, v]) => `<option value="${k}" ${P.sort === k ? 'selected' : ''}>${k === 'atk' && P.kind === 'trap' ? (EN ? 'By Damage' : 'ダメージ順') : v}</option>`).join('')}</select></span>
-      <span class="sel"><select id="pk-place" aria-label="Area"><option value="">All areas</option>${places.map(pl => `<option value="${pl.id}" ${P.place === pl.id ? 'selected' : ''}>${pl.name}</option>`).join('')}</select></span>
-      ${chip('pkGroup', 1, (EN ? `${ui('group')}Group` : `${ui('group')}まとめる`), P.group).replace('class="chip', 'class="chip nock')}</div>
-    <div class="pk-count num" id="pk-count">${pkCountText()}</div>
+      <span class="chip-sep"></span>${[1, 2, 3].map(k => chip('pkRank', k, '★'.repeat(k), P.ranks.includes(k)).replace('class="chip', `class="chip rk${k}`)).join('')}
+      <span class="chip-sep"></span><span class="sel"><select id="pk-place" aria-label="Area"><option value="">All areas</option>${places.map(pl => `<option value="${pl.id}" ${P.place === pl.id ? 'selected' : ''}>${pl.name}</option>`).join('')}</select></span>${chip('pkGroup', 1, (EN ? `${ui('group')}Group` : `${ui('group')}まとめる`), P.group).replace('class="chip', 'class="chip nock')}${chip('pkMulti', 1, (EN ? 'Select to sell' : '選んで売る'), P.multi).replace('class="chip', 'class="chip nock')}<span class="pk-count num" id="pk-count">${pkCountText()}</span></div>
     <div class="pk-grid" id="pk-grid">${pkGridHTML()}</div>
-    ${pkDetail()}
+    ${P.multi ? pkMultiBar() : pkDetail()}
     <button class="pb wide" data-a="pkBack"><span>${ui('back')}${room ? (EN ? `Back to Room ${P.room + 1}` : `部屋${P.room + 1}に戻る`) : (EN ? 'Back' : '戻る')}</span></button>` : `<h2>${title}</h2>
     <div class="tabs"><button class="tab ${P.kind === 'mon' ? 'on' : ''}" data-a="pkKind" data-v="mon">${ico('m_slime0', 's')}モンスター <span class="num">${G.items.filter(i => i.kind === 'mon').length}</span></button><button class="tab ${P.kind === 'trap' ? 'on' : ''}" data-a="pkKind" data-v="trap">${ico('i_spike', 's')}罠 <span class="num">${G.items.filter(i => i.kind === 'trap').length}</span></button></div>
-    <div class="pk-search"><input id="pk-q" type="search" placeholder="名前・特性で探す（例：毒、先頭）" value="${esc(P.q)}" autocomplete="off"></div>
+    <div class="pk-row1"><div class="pk-search"><input id="pk-q" type="search" placeholder="名前・特性で探す（例：毒、先頭）" value="${esc(P.q)}" autocomplete="off"></div><span class="sel"><select id="pk-sort" aria-label="並べ替え">${Object.entries(PK_SORTS).filter(([k]) => P.kind === 'mon' || (k !== 'hp')).map(([k, v]) => `<option value="${k}" ${P.sort === k ? 'selected' : ''}>${k === 'atk' && P.kind === 'trap' ? (EN ? 'By Damage' : 'ダメージ順') : v}</option>`).join('')}</select></span></div>
     <div class="chips pk-chips">${chip('pkStatus', 'all', (EN ? 'All' : 'すべて'), P.status === 'all')}${chip('pkStatus', 'bag', (EN ? 'In bag' : '手持ち'), P.status === 'bag')}${chip('pkStatus', 'placed', (EN ? 'Placed' : '配置中'), P.status === 'placed')}
-      <span class="chip-sep"></span>${[1, 2, 3].map(k => chip('pkRank', k, '★'.repeat(k), P.ranks.includes(k)).replace('class="chip', `class="chip rk${k}`)).join('')}</div>
-    <div class="pk-bar"><span class="sel"><select id="pk-sort" aria-label="並べ替え">${Object.entries(PK_SORTS).filter(([k]) => P.kind === 'mon' || (k !== 'hp')).map(([k, v]) => `<option value="${k}" ${P.sort === k ? 'selected' : ''}>${k === 'atk' && P.kind === 'trap' ? (EN ? 'By Damage' : 'ダメージ順') : v}</option>`).join('')}</select></span>
-      <span class="sel"><select id="pk-place" aria-label="探索先"><option value="">すべての探索先</option>${places.map(pl => `<option value="${pl.id}" ${P.place === pl.id ? 'selected' : ''}>${pl.name}</option>`).join('')}</select></span>
-      ${chip('pkGroup', 1, (EN ? `${ui('group')}Group` : `${ui('group')}まとめる`), P.group).replace('class="chip', 'class="chip nock')}</div>
-    <div class="pk-count num" id="pk-count">${pkCountText()}</div>
+      <span class="chip-sep"></span>${[1, 2, 3].map(k => chip('pkRank', k, '★'.repeat(k), P.ranks.includes(k)).replace('class="chip', `class="chip rk${k}`)).join('')}
+      <span class="chip-sep"></span><span class="sel"><select id="pk-place" aria-label="探索先"><option value="">すべての探索先</option>${places.map(pl => `<option value="${pl.id}" ${P.place === pl.id ? 'selected' : ''}>${pl.name}</option>`).join('')}</select></span>${chip('pkGroup', 1, (EN ? `${ui('group')}Group` : `${ui('group')}まとめる`), P.group).replace('class="chip', 'class="chip nock')}${chip('pkMulti', 1, (EN ? 'Select to sell' : '選んで売る'), P.multi).replace('class="chip', 'class="chip nock')}<span class="pk-count num" id="pk-count">${pkCountText()}</span></div>
     <div class="pk-grid" id="pk-grid">${pkGridHTML()}</div>
-    ${pkDetail()}
+    ${P.multi ? pkMultiBar() : pkDetail()}
     <button class="pb wide" data-a="pkBack"><span>${ui('back')}${room ? (EN ? `Back to Room ${P.room + 1}` : `部屋${P.room + 1}に戻る`) : (EN ? 'Back' : '戻る')}</span></button>`);
 }
 function pkBack() {
@@ -6304,11 +6371,11 @@ function shopSheet() {
     <div class="btns">${flow.shopBought ? '' : (EN ? '<button class="pb" data-a="close">Cancel</button>' : '<button class="pb" data-a="close">やめる</button>')}
       <button class="pb gold" data-a="shopDone" ${flow.shopBought ? '' : 'disabled'}>店を出て次の日へ</button></div>`);
 }
-function bulkPlan() {
-  // 配置中のものを安い順に、お金が尽きるまで強化した場合
+function bulkPlan(only) {
+  // 配置中のもの（only があればその条件のもの）を安い順に、お金が尽きるまで強化した場合
   let gold = G.gold, n = 0;
   const lv = {}; G.items.forEach(it => { lv[it.id] = it.lv; });
-  const placed = G.items.filter(it => E.roomOf(G, it.id) >= 0);
+  const placed = G.items.filter(only || (it => E.roomOf(G, it.id) >= 0));
   for (;;) {
     const c = placed.filter(it => E.upgradeCost(lv[it.id], G, E.itemRank(it)) <= gold).sort((a, b) => lv[a.id] - lv[b.id])[0];
     if (!c) break;
@@ -6317,22 +6384,29 @@ function bulkPlan() {
   return { n, spent: G.gold - gold };
 }
 function upgradeSheet() {
-  const placedFirst = (a, b) => (E.roomOf(G, a.id) < 0) - (E.roomOf(G, b.id) < 0);
-  const items = sortItems([...G.items]).sort(placedFirst);
-  const rows = items.map(it => {
-    const cost = E.upgradeCost(it.lv, G, E.itemRank(it));
-    return itemRow(it, `<button class="pb gold" data-a="up" data-id="${it.id}" ${G.gold < cost ? 'disabled' : ''}>Lv${it.lv + 1}<br><span class="num">${cost}G</span></button>`, `${locTag(it)} ${upgradePreview(it)}`);
-  }).join('');
-  const bp = bulkPlan();
-  return (EN ? `<h2>${ico('i_up', 'm')}Upgrade</h2>
-    <button class="pb green wide" data-a="upBulk" ${bp.n ? '' : 'disabled'}><span>Upgrade All ×${bp.n} (${bp.spent}G)</span></button>
-    ${filterBar('up')}
-    <div class="list">${rows}</div>
-    <button class="pb wide" data-a="close">Close</button>` : `<h2>${ico('i_up', 'm')}強化</h2>
-    <button class="pb green wide" data-a="upBulk" ${bp.n ? '' : 'disabled'}><span>まとめて強化 ×${bp.n}（${bp.spent}G）</span></button>
-    ${filterBar('up')}
-    <div class="list">${rows}</div>
-    <button class="pb wide" data-a="close">閉じる</button>`);
+  // ch69: 部屋ごとに並べる・絞り込み（種類・置き場所）・並べ替え（安い順も）。上の操作は画面の上に残る
+  const F = listFilter, st = F.upSt || 'all', cost = it => E.upgradeCost(it.lv, G, E.itemRank(it));
+  let items = sortItems([...G.items]);
+  if (F.sort === 'cheap') items.sort((a, b) => cost(a) - cost(b) || b.lv - a.lv);
+  if (st === 'placed') items = items.filter(it => E.roomOf(G, it.id) >= 0);
+  else if (st === 'bag') items = items.filter(it => E.roomOf(G, it.id) < 0);
+  const row = it => itemRow(it, upBtn(it), upgradePreview(it));
+  const groups = [];
+  G.rooms.forEach((r, i) => { const l = items.filter(it => E.roomOf(G, it.id) === i); if (l.length) groups.push({ h: `${EN ? `Room ${i + 1}` : `部屋${i + 1}`}<span class="tag">${E.roomType(r).name}</span>`, l }); });
+  const bag = items.filter(it => E.roomOf(G, it.id) < 0);
+  if (bag.length) groups.push({ h: EN ? 'Bag (not placed)' : '手持ち（置いていない）', l: bag });
+  const rows = groups.map(g => `<h3 class="up-h">${g.h}</h3><div class="list">${g.l.map(row).join('')}</div>`).join('') || `<p class="sub">${EN ? 'Nothing matches.' : '条件に合うものがない。'}</p>`;
+  const ids = items.map(it => it.id), bp = bulkPlan(it => ids.includes(it.id));
+  const chip = (a, v, label, on) => `<button class="chip nock ${on ? 'on' : ''}" data-a="${a}" data-v="${v}">${label}</button>`;
+  const head = `<div class="up-head">
+    <button class="pb green wide" data-a="upBulk" data-ids="${ids.join(',')}" ${bp.n ? '' : 'disabled'}><span>${EN ? `Upgrade shown ×${bp.n} (${bp.spent}G)` : `表示中をまとめて強化 ×${bp.n}（${bp.spent}G）`}</span></button>
+    <div class="chips up-chips">${chip('fKind', 'all', EN ? 'All' : '全部', F.kind === 'all')}${chip('fKind', 'trap', EN ? 'Traps' : '罠', F.kind === 'trap')}${chip('fKind', 'mon', EN ? 'Monsters' : 'モンスター', F.kind === 'mon')}<span class="sel up-sort"><select id="up-sort" aria-label="${EN ? 'Sort' : '並べ替え'}">${[['rank', EN ? 'By ★' : '★順'], ['lv', EN ? 'By Lv' : 'Lv順'], ['cheap', EN ? 'Cheapest' : '安い順'], ['new', EN ? 'Newest' : '新しい順']].map(([k, v]) => `<option value="${k}" ${F.sort === k ? 'selected' : ''}>${v}</option>`).join('')}</select></span></div>
+    <div class="chips up-chips">${chip('fUpSt', 'all', EN ? 'Everywhere' : 'どこでも', st === 'all')}${chip('fUpSt', 'placed', EN ? 'Placed' : '配置中', st === 'placed')}${chip('fUpSt', 'bag', EN ? 'Bag' : '手持ち', st === 'bag')}</div>
+    </div>`;
+  return `<h2>${ico('i_up', 'm')}${EN ? 'Upgrade' : '強化'}</h2>
+    ${head}
+    ${rows}
+    <button class="pb wide" data-a="close">${EN ? 'Close' : '閉じる'}</button>`;
 }
 function resultSheet() {
   const { res, set, isBoss } = flow;
@@ -6611,6 +6685,7 @@ function menuSheet() {
     <h3>Settings</h3>
     <div class="list">
       <button class="pb place" data-a="tLang"><span><b>${EN ? 'Language' : '言語 / Language'}</b></span><span class="sw on">${EN ? 'English' : '日本語'}</span></button>
+      <button class="pb place" data-a="tFx"><span><b>${EN ? 'Screen Shake & Flashes' : '画面の揺れ・光'}</b><span>${EN ? 'In battle. Tap to change' : '戦闘中の演出。タップで切りかえ'}</span></span><span class="sw ${fxLevel() === 'off' ? '' : 'on'}">${FX_NAME[fxLevel()]}</span></button>
       ${tg('bgm', 'BGM', OPT.bgm !== false)}
       <button class="pb place" data-a="bgmVol"><span><b>BGM Volume</b></span><span class="sw on">${[(EN ? 'Low' : '小'), (EN ? 'Mid' : '中'), (EN ? 'High' : '大')][OPT.bgmVol == null ? 1 : OPT.bgmVol]}</span></button>
       ${tg('sfx', (EN ? 'Sound Effects' : '効果音'), SFX.on)}
@@ -6639,6 +6714,7 @@ function menuSheet() {
     <h3>設定</h3>
     <div class="list">
       <button class="pb place" data-a="tLang"><span><b>${EN ? 'Language' : '言語 / Language'}</b></span><span class="sw on">${EN ? 'English' : '日本語'}</span></button>
+      <button class="pb place" data-a="tFx"><span><b>${EN ? 'Screen Shake & Flashes' : '画面の揺れ・光'}</b><span>${EN ? 'In battle. Tap to change' : '戦闘中の演出。タップで切りかえ'}</span></span><span class="sw ${fxLevel() === 'off' ? '' : 'on'}">${FX_NAME[fxLevel()]}</span></button>
       ${tg('bgm', 'BGM', OPT.bgm !== false)}
       <button class="pb place" data-a="bgmVol"><span><b>BGMの音量</b></span><span class="sw on">${[(EN ? 'Low' : '小'), (EN ? 'Mid' : '中'), (EN ? 'High' : '大')][OPT.bgmVol == null ? 1 : OPT.bgmVol]}</span></button>
       ${tg('sfx', (EN ? 'Sound Effects' : '効果音'), SFX.on)}
@@ -6913,9 +6989,11 @@ function helpSheet() {
     <ul>
       <li><span class="lv">Arrange</span> (the bag at top right): room list, place directly from your bag, sell, and <span class="lv">Auto-Arrange</span>.</li>
       <li>Use ◀▶ on a room's screen to move between rooms. Even in a full room, "Swap" trades items.</li>
-      <li>"Upgrade All" upgrades everything placed, cheapest first.</li>
+      <li>"Upgrade shown" upgrades everything currently shown (use the filters), cheapest first. Items are listed by room.</li>
       <li>Tap the forecast to see the boss party's <span class="lv">classes and traits</span> (from day 7) and how to counter them.</li>
       <li>Pause battles with ❚❚. You can reread the battle log on the results screen.</li>
+      <li>During battle, drag the dungeon (or use the mouse wheel) to look around. Tap "Follow the party" to go back. Screen shake and flashes can be changed under Settings (Gentle / Off / Strong).</li>
+      <li>On a room's screen you can upgrade what's placed there, or "Remove all" at once. In the Monsters & Traps list, "Select to sell" sells several at once.</li>
     </ul>
     <details class="fold"><summary>Keyboard Controls (PC)</summary>
       <p class="sub">1/2/3: Raid/Explore/Merchant · B: Arrange · U: Upgrade · F: Forecast · M: Menu · Enter: confirm/Boss Raid/advance dialogue · Esc: close · In battle: P pause, 1–3 speed</p></details>
@@ -6979,9 +7057,11 @@ function helpSheet() {
     <ul>
       <li><span class="lv">編成</span>（右上の袋）：部屋一覧・手持ちから直接置く・売る・<span class="lv">おまかせ配置</span>。</li>
       <li>部屋の画面の◀▶でほかの部屋へ。いっぱいの部屋でも「入替」で交換できる。</li>
-      <li>強化の「まとめて強化」で、配置中のものを安い順に一気に強化。</li>
+      <li>強化の「表示中をまとめて強化」で、表示しているもの（絞り込みで選べる）を安い順に一気に強化。部屋ごとに並ぶ。</li>
       <li>予告欄をタップすると、本番の冒険者の<span class="lv">職業と性質</span>（7日目から）と、その対策がわかる。</li>
       <li>戦闘中は ❚❚ で一時停止。結果画面で戦闘の記録を読み返せる。</li>
+      <li>戦闘中は、ダンジョンを指でドラッグ（パソコンはホイール）して自由に見回せる。「冒険者を追う」で元に戻る。画面の揺れ・光の強さは、メニューの設定で変えられる（弱め・なし・強め）。</li>
+      <li>部屋の画面で、置いている罠・モンスターをその場で強化したり、「全部外す」で一度に手持ちへ戻したりできる。モンスター・罠の一覧の「選んで売る」で、まとめて売れる。</li>
     </ul>
     <details class="fold"><summary>キーボード操作（パソコン）</summary>
       <p class="sub">1・2・3：襲来・探索・商人／B：編成／U：強化／F：予告／M：メニュー／Enter：決定・本番・会話を進める／Esc：閉じる／戦闘中 P：一時停止・1〜3：速さ</p></details>
@@ -7139,6 +7219,16 @@ function dungeonScene() {
           return { spr, key: p.cls, cls: p.cls, hp: p.maxhp, maxhp: p.maxhp, flashUntil: 0 };
         });
         cam.centerOn(BW / 2, GROUND - 40 + cam.height / cam.zoom / 2);
+        bt.free = false;
+        sc.input.on('pointerdown', p => { bt.drag = { y: p.y, sy: cam.scrollY, moved: false }; });
+        sc.input.on('pointermove', p => {
+          if (!p.isDown || !bt.drag) return;
+          const dy = p.y - bt.drag.y;
+          if (!bt.drag.moved && Math.abs(dy) > 6) { bt.drag.moved = true; bt.drag.y = p.y; bt.drag.sy = cam.scrollY; setCamFree(true); return; }
+          if (bt.drag.moved) cam.scrollY = bt.drag.sy - dy / PX;
+        });
+        sc.input.on('pointerup', () => { bt.drag = null; });
+        sc.input.on('wheel', (p, o, dx, dy) => { setCamFree(true); cam.scrollY += dy / PX / 2; });
         renderParty();
         playAll();
       }
@@ -7148,9 +7238,11 @@ function dungeonScene() {
       for (const a of bt.actors.concat(bt.monList)) {
         if (a.dead || !a.spr.visible) continue;
         const f = a.isMon ? Math.floor(time / 420) % 2 : (a.moving || a.climb) ? Math.floor(time / 140) % 2 : 0;
-        const key = a.key + f + (bt.sc.time.now < a.flashUntil ? 'w' : '');
+        const hit = bt.sc.time.now < a.flashUntil, white = hit && fxLevel() === 'high';
+        const key = a.key + f + (white ? 'w' : '');
         if (a.spr.texture.key !== key) a.spr.setTexture(key);
-        if (!a.isMon) { const fz = !!(a.st && a.st.includes('凍')); if (fz !== !!a.fzTint) { a.fzTint = fz; if (fz) a.spr.setTint(0x9fd8ff); else a.spr.clearTint(); } }
+        const fz = !a.isMon && !!(a.st && a.st.includes('凍')), tint = hit && !white ? 'hit' : fz ? 'fz' : '';
+        if (tint !== (a.tintK || '')) { a.tintK = tint; if (tint === 'hit') a.spr.setTint(0xffb0a8); else if (tint === 'fz') a.spr.setTint(0x9fd8ff); else a.spr.clearTint(); }
       }
       const g = bt.bars;
       g.clear();
@@ -7186,7 +7278,7 @@ function dungeonScene() {
         bt.gem.y = bt.gemY + (Math.sin(time / 500) > 0.3 ? -1 : 0);
         bt.glow.fillStyle(0x73eff7, 0.07 + 0.04 * Math.sin(time / 300)).fillCircle(bt.gem.x, bt.gem.y - 6, 11);
       }
-      if (bt.mode === 'battle') {
+      if (bt.mode === 'battle' && !bt.free) {
         const cam = bt.sc.cameras.main, l = leader();
         const f = bt.focus || (l ? { x: BW / 2, y: l.spr.y - 24 } : null);
         if (f) {
@@ -7318,10 +7410,10 @@ function runHomeFx(sc) {
       camTop(cam, y0 - 26);
       const veil = sc.add.rectangle(6, y0, BW - 12, FLOOR + 4, 0x0b0c14, 1).setOrigin(0, 0).setDepth(61);
       const fy = floorY(r);
-      for (let k = 0; k < 3; k++) sc.time.delayedCall(250 + k * 160, () => { const x = 30 + Math.random() * (BW - 60); spark(x, fy - 4, 'poof', 6, 16, 420); cam.shake(90, 0.006); });
+      for (let k = 0; k < 3; k++) sc.time.delayedCall(250 + k * 160, () => { const x = 30 + Math.random() * (BW - 60); spark(x, fy - 4, 'poof', 6, 16, 420); if (fxShakeMul()) cam.shake(90, 0.006 * fxShakeMul()); });
       sc.time.delayedCall(250, () => SFX.play('build'));
       sc.tweens.add({ targets: veil, alpha: 0, delay: 720, duration: 520, onComplete: () => veil.destroy() });
-      sc.time.delayedCall(720, () => { cam.flash(220, 255, 240, 154); spark(BW / 2, y0 + FLOOR / 2, 'sparkle', 12, 60, 800); });
+      sc.time.delayedCall(720, () => { if (fxFlashMul()) { cam.flashEffect.alpha = fxFlashMul() < 1 ? 0.3 : 1; cam.flash(220, 255, 240, 154, true); } spark(BW / 2, y0 + FLOOR / 2, 'sparkle', 12, 60, 800); });
       const tag = sc.add.image(BW / 2, y0 + 18, numTex(sc, 'NEW!', '5')).setDepth(63).setScale(0).setOrigin(0.5, 1);
       sc.tweens.add({ targets: tag, scale: 2, delay: 900, duration: 260, ease: 'Back.easeOut' });
       sc.tweens.add({ targets: tag, y: tag.y - 4, delay: 1160, duration: 300, yoyo: true, repeat: 3, ease: 'Sine.easeInOut' });
@@ -8359,7 +8451,13 @@ document.addEventListener('click', ev => {
     case 'pkStatus': flow.pk.status = el.dataset.v; renderSheet(); break;
     case 'pkRank': { const k = +el.dataset.v, R = flow.pk.ranks; flow.pk.ranks = R.includes(k) ? (R.length > 1 ? R.filter(x => x !== k) : R) : R.concat(k); renderSheet(); break; }
     case 'pkGroup': flow.pk.group = !flow.pk.group; renderSheet(); break;
-    case 'pkSel': { const id = +el.dataset.id; flow.pk.sel = flow.pk.sel === id ? null : id; flow.pk.sellAsk = null; renderSheet(); if (flow.pk.sel != null) { const d = $('#sheet-root .pk-detail'); if (d && d.getBoundingClientRect().top > innerHeight - 120) d.scrollIntoView({ block: 'end' }); } break; }
+    case 'pkMulti': { const P = flow.pk; P.multi = !P.multi; P.picked = []; P.multiAsk = false; P.sel = null; renderSheet(); break; }
+    case 'pkPickAll': { const P = flow.pk; P.picked = [...new Set([...(P.picked || []), ...pkList().flatMap(g => P.group ? G.items.filter(x => x.kind === P.kind && x.type === g.it.type).map(x => x.id) : [g.it.id])])]; P.multiAsk = false; renderSheet(); break; }
+    case 'pkPickNone': flow.pk.picked = []; flow.pk.multiAsk = false; renderSheet(); break;
+    case 'pkMultiSell': { const P = flow.pk, ids = (P.picked || []).filter(id => E.getItem(G, id)); if (!ids.length) break; if (!P.multiAsk) { P.multiAsk = true; renderSheet(); break; }
+      let g = 0; ids.forEach(id => { g += E.sell(G, id); }); P.picked = []; P.multiAsk = false; SFX.play('coin'); toast(EN ? `Sold ${ids.length} for ${g}G` : `${ids.length}つを${g}Gで売った`); refreshHome(); renderSheet(); break; }
+    case 'pkSel': if (flow.pk.multi) { const P = flow.pk, id = +el.dataset.id, it = E.getItem(G, id); const grp = P.group && it ? G.items.filter(x => x.kind === it.kind && x.type === it.type).map(x => x.id) : [id]; const on = (P.picked || []).includes(id); P.picked = on ? P.picked.filter(x => !grp.includes(x)) : [...new Set([...(P.picked || []), ...grp])]; P.multiAsk = false; renderSheet(); break; }
+    { const id = +el.dataset.id; flow.pk.sel = flow.pk.sel === id ? null : id; flow.pk.sellAsk = null; renderSheet(); if (flow.pk.sel != null) { const d = $('#sheet-root .pk-detail'); if (d && d.getBoundingClientRect().top > innerHeight - 120) d.scrollIntoView({ block: 'end' }); } break; }
     case 'pkPlace': { const P = flow.pk; if (P.sel != null && pkPlaceTo(P.sel, P.room)) { SFX.play('item'); buzz(10); toast((EN ? `Placed ${itemDef(E.getItem(G, P.sel)).name} in Room ${P.room + 1}` : `${itemDef(E.getItem(G, P.sel)).name}を部屋${P.room + 1}に置いた`)); refreshHome(); pkBack(); } break; }
     case 'pkTo': { const P = flow.pk, ri = +el.dataset.i; if (P.sel != null && pkPlaceTo(P.sel, ri)) { SFX.play('item'); toast((EN ? `Placed in Room ${ri + 1}` : `部屋${ri + 1}に置いた`)); refreshHome(); renderSheet(); } break; }
     case 'pkUnplace': { const P = flow.pk; if (P.sel != null) { E.unplace(G, P.sel); refreshHome(); renderSheet(); } break; }
@@ -8373,6 +8471,7 @@ document.addEventListener('click', ev => {
     case 'optTips': OPT.tips = OPT.tips === false; saveOpt(); renderSheet(); break;
     case 'fKind': listFilter.kind = el.dataset.v; renderSheet(); break;
     case 'fSort': listFilter.sort = el.dataset.v; renderSheet(); break;
+    case 'fUpSt': listFilter.upSt = el.dataset.v; renderSheet(); break;
     case 'bagTab': flow.bagTab = el.dataset.v; flow.sellAsk = null; renderSheet(); break;
     case 'autoPlace': case 'autoPlaceF': doAutoPlace(); break;
     case 'openRoom': focusRoom(+el.dataset.i); openSheet(roomSheet(+el.dataset.i)); break;
@@ -8385,8 +8484,10 @@ document.addEventListener('click', ev => {
     case 'sell': { const it = E.getItem(G, +el.dataset.id); if (!it) break; const name = itemDef(it).name, g = E.sell(G, it.id); flow.sellAsk = null; toast((EN ? `Sold ${name} for ${g}G` : `${name}を${g}Gで売った`)); refreshHome(); if (sheetFn === itemSheet) { const fn = flow.itemBack || bagSheet; flow.itemBack = null; openSheet(fn); } else renderSheet(); break; }
     case 'upBulk': {
       let n = 0;
+      const ri = el.dataset.i != null ? +el.dataset.i : null, onlyIds = el.dataset.ids ? el.dataset.ids.split(',').map(Number) : null;
+      const ok = it => onlyIds ? onlyIds.includes(it.id) : ri != null ? E.roomOf(G, it.id) === ri : E.roomOf(G, it.id) >= 0;
       for (;;) {
-        const c = G.items.filter(it => E.roomOf(G, it.id) >= 0 && E.upgradeCost(it.lv, G, E.itemRank(it)) <= G.gold).sort((a2, b2) => a2.lv - b2.lv)[0];
+        const c = G.items.filter(it => ok(it) && E.upgradeCost(it.lv, G, E.itemRank(it)) <= G.gold).sort((a2, b2) => a2.lv - b2.lv)[0];
         if (!c || !E.upgrade(G, c.id)) break;
         n++;
       }
@@ -8396,6 +8497,7 @@ document.addEventListener('click', ev => {
     case 'bossGo': closeSheet(); goBoss(); break;
     case 'autoBoss': doAutoPlace(); closeSheet(); setTimeout(goBoss, 250); break;
     case 'unplace': E.unplace(G, +el.dataset.id); refreshHome(); renderSheet(); break;
+    case 'roomClear': { const r = G.rooms[+el.dataset.i]; if (!r) break; const ids = [...r.traps, r.mon].filter(x => x != null); ids.forEach(id => E.unplace(G, id)); SFX.play('choose'); toast(EN ? `Moved ${ids.length} back to your bag` : `${ids.length}つを手持ちに戻した`); refreshHome(); renderSheet(); break; }
     case 'raid': { const sp = E.makeDailyParty(G, rng); closeSheet(); wipe(() => startBattle(sp, false)); break; }
     case 'boss': if (placeable().length || G.rooms.some(r => !r.traps.length && r.mon == null)) openSheet(bossCheckSheet); else goBoss(); break;
     case 'explore': if (E.stonesOf(G) <= 0) { toast(STONE_HOW); break; } openSheet(exploreSheet); break;
@@ -8462,6 +8564,8 @@ document.addEventListener('click', ev => {
       if (row) { row.classList.add('flash'); const t = document.createElement('span'); t.className = 'lvup'; t.textContent = 'LEVEL UP!'; row.appendChild(t); setTimeout(() => t.remove(), 900); }
     } break;
     case 'speed': setSpeed(+el.dataset.i); break;
+    case 'camFollow': setCamFree(false); break;
+    case 'tFx': { const l = FX_LEVELS[(FX_LEVELS.indexOf(fxLevel()) + 1) % FX_LEVELS.length]; try { localStorage.setItem('impossible-dungeon-fx', l); } catch (e) {} renderSheet(); break; }
     case 'cast': castSpell(el.dataset.v); break;
     case 'speedLock': toast((EN ? '×4 unlocks once you repel the Hero\'s Party on day 100.' : '×4は、100日目の勇者パーティーを撃退すると使えるようになる')); break;
     case 'btResult': {
@@ -8877,6 +8981,7 @@ document.addEventListener('input', ev => {
   if (ev.target.id === 'pk-q' && flow.pk) { flow.pk.q = ev.target.value; refreshPkGrid(); }
 });
 document.addEventListener('change', ev => {
+  if (ev.target.id === 'up-sort') { listFilter.sort = ev.target.value; renderSheet(); return; }
   if (!flow.pk) return;
   if (ev.target.id === 'pk-sort') { flow.pk.sort = ev.target.value; refreshPkGrid(); }
   if (ev.target.id === 'pk-place') { flow.pk.place = ev.target.value; refreshPkGrid(); }

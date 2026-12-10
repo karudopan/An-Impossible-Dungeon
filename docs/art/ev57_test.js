@@ -59,7 +59,7 @@ const fs = require('fs');
   t(r2.m === before.m + 1 && r2.g < before.g && r2.gains.some(x => /転移石/.test(x)), 'buy map: other place + stone ' + JSON.stringify(r2));
   await p.click('#sheet-root [data-a=close]'); await p.waitForTimeout(200);
   // 遊び方の説明
-  const help = html.includes('イベント発生</span>：2〜9日目の朝') && html.includes('地図をくれる探検家など10種類');
+  const help = html.includes('イベント発生</span>：2〜9日目の朝') && html.includes('地図をくれる探検家・呪文をくれる魔法使いなど11種類');
   t(help, 'help text');
   // 地上のちびピコ（ホーム）
   await p.evaluate(() => { closeSheet(); }); await p.waitForTimeout(300);

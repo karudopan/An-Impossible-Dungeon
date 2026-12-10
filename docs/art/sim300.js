@@ -14,7 +14,7 @@ function evPool(s,kind,rank,rng){const o=[];for(const p of E.PLACES)if(E.isOpen(
 function evTrain(s,r,monOnly){const l=s.items.filter(it=>E.roomOf(s,it.id)>=0&&(!monOnly||it.kind==='mon'));if(!l.length)return;const a=Math.max(1,Math.round(r*8*(10+5*E.raidSpec(s).hi)/l.length));for(const it of l)E.gainExp(it,a);}
 function doEvent(s,rng,used){
   if(s.day<2||s.day>=10||rng()>=EVRATE) return;
-  const pool=['lostkid','chest','cart','star','wild','sweets','spy','bard','spring','oldmap'].filter(x=>(x!=='oldmap'||E.nextMap(s,rng))&&!used.has(x)&&!(process.env.EVOFF||'').split(',').includes(x)&&(!process.env.EVONLY||process.env.EVONLY===x)); if(!pool.length) return;
+  const pool=['lostkid','chest','cart','star','wild','sweets','spy','bard','spring','oldmap','wizard'].filter(x=>(x!=='oldmap'||E.nextMap(s,rng))&&(x!=='wizard'||E.spellCount(s)<E.SPELL_CAP)&&!used.has(x)&&!(process.env.EVOFF||'').split(',').includes(x)&&(!process.env.EVONLY||process.env.EVONLY===x)); if(!pool.length) return;
   const id=pool[Math.floor(rng()*pool.length)]; used.add(id); const U=E.raidReward(s.cycle)*2, g=k=>Math.round(U*k/5)*5;
   const stone=n=>{const r=E.addStones(s,n); if(!r.got) s.gold+=g(0.15*n);};
   if(id==='lostkid') s.gold+=g(0.6);
@@ -26,19 +26,22 @@ function doEvent(s,rng,used){
   if(id==='spy'){ if(!s.curse) s.curse=0.05; else s.gold+=g(0.6); }
   if(id==='bard') evTrain(s,2,true);
   if(id==='oldmap'){const m=E.nextMap(s,rng); if(m){E.openMap(s,m); MSTAT.evmap=(MSTAT.evmap||0)+1;}}
+  if(id==='wizard'&&CAST){E.addSpell(s,E.randSpell(rng)); MSTAT.spEv=(MSTAT.spEv||0)+1;}
   if(id==='spring'){ if(rng()<0.6) s.rooms[Math.floor(rng()*s.rooms.length)].trapSlots++; else s.gold-=Math.min(s.gold,g(0.4)); }
 }
 const MERCH=+(process.env.MERCH??0.2), BOONPRI=(process.env.BOONPRI||'tools,curse,elixir,egg,purse,travel').split(','), BSTAT={}, MSTAT={map:0};
+const CAST=process.env.CAST==='1';
 const EVRATE=+(process.env.EVRATE||0.2);
 function play(seed){
   const rng=mul(seed), erng=mul(seed*7+3); const s=E.newGame(rng, META, HEIRS); let used=new Set(), uc=1; play.last=s;
   for(let guard=0; guard<400; guard++){
-    if(MERCH&&s.day<10&&rng()<MERCH){ const type=E.MERCHANT_KINDS[Math.floor(rng()*4)]; s.shop={wares:E.makeShop(s,rng,type)}; if(!Array.isArray(s.shop.wares)) s.shop=s.shop.wares;
-      s.shop.wares.forEach((w,i)=>{ if(w.kind==='map'&&s.gold>=w.price){ E.buy(s,i); MSTAT.map++; } }); s.shop=null; }
+    if(MERCH&&s.day<10&&rng()<MERCH){ const type=E.MERCHANT_KINDS[Math.floor(rng()*E.MERCHANT_KINDS.length)]; s.shop={wares:E.makeShop(s,rng,type)}; if(!Array.isArray(s.shop.wares)) s.shop=s.shop.wares;
+      s.shop.wares.forEach((w,i)=>{ if(w.kind==='map'&&s.gold>=w.price){ E.buy(s,i); MSTAT.map++; } if(CAST&&w.kind==='spell'&&s.gold>=w.price*2&&E.buy(s,i)) MSTAT.spBuy=(MSTAT.spBuy||0)+1; }); s.shop=null; }
     arrange(s);
     if(EV){ if(uc!==s.cycle){used=new Set();uc=s.cycle;} doEvent(s,erng,used); arrange(s); for(const it of E.inventory(s)) if(!it.sleep) E.sell(s,it.id); }
     if(s.day===10){
-      const res=E.battle(s,s.forecast.members,rng,true,{traits:s.forecast.traits||[]}); E.settle(s,res,true,rng);
+      const casts=[]; if(CAST){ let h=1; for(const [id,n] of Object.entries(E.spellsOf(s))) for(let k=0;k<n;k++){ casts.push({id,hook:h++}); E.useSpell(s,id); } MSTAT.cast=(MSTAT.cast||0)+casts.length; }
+      const res=E.battle(s,s.forecast.members,rng,true,{traits:s.forecast.traits||[],casts}); E.settle(s,res,true,rng);
       if(res.breached) return s.cycle;
       if(s.forecast.hero) s.storyClear=true; if(s.forecast.maou) s.clear200=true; if(s.forecast.ahero) { s.clear300=true; return 31; }
       s.bossesBeaten++;
@@ -75,4 +78,4 @@ let alive=N; const out=[]; for(const k of Object.keys(dist).map(Number).sort((a,
 const reach=c=>Object.entries(dist).filter(([k])=>+k>c).reduce((a,[,v])=>a+v,0)/N*100;
 console.log(`clear100 ${reach(10).toFixed(1)}%  reach150 ${reach(15).toFixed(1)}%  clear200 ${reach(20).toFixed(1)}%  reach250 ${reach(25).toFixed(1)}%  clear300 ${reach(30).toFixed(1)}%`);
 console.log('lost at:', JSON.stringify(dist));
-console.log('boons',JSON.stringify(BSTAT),'maps',MSTAT.map/N);
+console.log('boons',JSON.stringify(BSTAT),'maps',MSTAT.map/N,'spells',JSON.stringify({buy:MSTAT.spBuy,ev:MSTAT.spEv,cast:MSTAT.cast}));

@@ -133,6 +133,22 @@ img.ico.dim { opacity: .35; }
 .act b { font-weight: 400; font-size: 16px; }
 .act span { font-size: 11px; opacity: .85; }
 .watch { text-align: center; color: var(--silver); padding: 12px; }
+/* 魔王の呪文（本番の戦闘中） */
+.spellbar small { display: flex; justify-content: space-between; font-size: 11px; color: #c47ae0; margin: 0 2px 4px; }
+.spellbar .sp-wait { color: var(--gold); animation: spBlink .8s steps(2) infinite; }
+.sp-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; }
+.pb.sp { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px; padding: 5px 7px; text-align: left; box-shadow: inset 0 0 0 2px #5d275d, inset 0 -3px 0 #3a1a48; background: #2a1d3c; }
+.pb.sp b { font-weight: 400; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pb.sp .num { font-size: 12px; color: #ffc0da; }
+.pb.sp.on { box-shadow: inset 0 0 0 2px var(--gold), 0 0 10px rgba(255, 205, 117, .5); }
+@keyframes spBlink { 50% { opacity: .35; } }
+.spell-cut { position: absolute; left: 0; right: 0; top: 30%; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; z-index: 5; animation: spIn 1.3s ease-out both; }
+.spell-cut b { font-size: 34px; letter-spacing: .1em; color: #f2b8ff; text-shadow: 3px 0 0 var(--ink), -3px 0 0 var(--ink), 0 3px 0 var(--ink), 0 -3px 0 var(--ink), 0 0 14px #c47ae0; }
+.spell-cut .sp-ring { position: absolute; top: -18px; width: 120px; height: 120px; border-radius: 50%; border: 3px dashed rgba(242, 184, 255, .8); box-shadow: 0 0 18px rgba(196, 122, 224, .7), inset 0 0 18px rgba(196, 122, 224, .5); animation: spRing 1.3s linear both; }
+.spell-cut.sp-thunder b { color: #fff09a; } .spell-cut.sp-bind b { color: #b4ecf4; } .spell-cut.sp-rally b { color: #ff8a6a; } .spell-cut.sp-collapse b { color: #e4e6f0; }
+@keyframes spIn { 0% { opacity: 0; transform: scale(1.8); } 15% { opacity: 1; transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
+@keyframes spRing { from { transform: rotate(0) scale(.4); opacity: 0; } 20% { opacity: 1; transform: rotate(60deg) scale(1); } to { transform: rotate(240deg) scale(1.15); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .spell-cut, .spell-cut .sp-ring, .spellbar .sp-wait { animation: none; } }
 
 /* シート（ウィンドウ） */
 .scrim { position: fixed; inset: 0; background: rgba(13, 14, 22, .7); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
@@ -1934,7 +1950,24 @@ const Engine = (() => {
     elixir: { name: '成長の秘薬', desc: '配置中の罠とモンスター全部に経験値（次のLvまでの6割）' },
     curse: { name: '弱体の呪符', desc: '次の本番の冒険者の最大HPを15%下げる' },
   };
-  const MERCHANT_KINDS = ['mon', 'trap', 'explorer', 'magic'];
+  // ---- 魔王の呪文：本番の戦闘中に1回ずつ使える（使うとなくなる）。魔法使い・イベント・本番のごほうびで手に入る ----
+  const SPELLS = {
+    thunder: { name: '落雷', price: 90, desc: '冒険者全員に、最大HPの12%のダメージ' },
+    collapse: { name: '崩落', price: 70, desc: '先頭の冒険者に、最大HPの35%のダメージ' },
+    bind: { name: '金縛り', price: 110, desc: '冒険者全員が3ターン動けない（反撃も回復もできない）' },
+    curse: { name: '呪いの霧', price: 90, desc: '冒険者全員の攻撃-30%・受けるダメージ+30%' },
+    rally: { name: '魔王の激励', price: 100, desc: '戦っているモンスターのHPを全回復し、攻撃+50%（いなければ次のモンスター）' },
+    silence: { name: '沈黙', price: 80, desc: 'この本番の間、冒険者は回復できない' },
+  };
+  const SPELL_CAP = 6;
+  const spellPrice = (id, s) => Math.round((SPELLS[id].price + 35 * (s.cycle - 1)) / 10) * 10;
+  const spellsOf = s => s.spells || {};
+  const spellCount = s => Object.values(spellsOf(s)).reduce((a, n) => a + n, 0);
+  // 呪文を手に入れる（持てる数を超えたぶんは入らない）。戻り値：入った数
+  const addSpell = (s, id, n = 1) => { const k = Math.max(0, Math.min(n, SPELL_CAP - spellCount(s))); if (k) { s.spells = s.spells || {}; s.spells[id] = (s.spells[id] || 0) + k; } return k; };
+  const useSpell = (s, id) => { if (!(s.spells && s.spells[id] > 0)) return false; s.spells[id]--; if (!s.spells[id]) delete s.spells[id]; return true; };
+  const randSpell = (rng, not = []) => { const k = Object.keys(SPELLS).filter(x => !not.includes(x)); return k[Math.floor(rng() * k.length)]; };
+  const MERCHANT_KINDS = ['mon', 'trap', 'explorer', 'magic', 'wizard'];
   function makeShop(s, rng, type) {
     const items = [], typed = MERCHANT_KINDS.includes(type);
     for (const [kind, defs] of [['trap', TRAPS], ['mon', MONSTERS]]) {
@@ -1967,7 +2000,12 @@ const Engine = (() => {
     const n = 3 + metaLv(s, 'wares');
     const rankOf = w => (w.kind === 'trap' ? TRAPS : MONSTERS)[w.type].rank;
     let wares;
-    if (type === 'mon' || type === 'trap') {
+    if (type === 'wizard') {
+      // 魔法使い：呪文書だけ（種類は重ならない）
+      wares = [];
+      const ks = Object.keys(SPELLS);
+      while (wares.length < n && ks.length) { const id = ks.splice(Math.floor(rng() * ks.length), 1)[0]; wares.push({ kind: 'spell', spell: id, price: spellPrice(id, s) }); }
+    } else if (type === 'mon' || type === 'trap') {
       // モンスター商人・罠商人：その種類だけ。1つは★★以上
       const pool = items.filter(w => w.kind === type), good = pool.filter(w => rankOf(w) >= 2);
       wares = [];
@@ -2005,11 +2043,13 @@ const Engine = (() => {
     if (!w || w.sold || s.gold < w.price) return null;
     if (w.kind === 'tools' && !s.rooms[arg]) return null;
     if (w.kind === 'stone' && stonesOf(s) >= stoneCap(s)) return null;
+    if (w.kind === 'spell' && spellCount(s) >= SPELL_CAP) return null;
     if ((w.kind === 'trap' || w.kind === 'mon') && !canTake(s, w.kind, w.type, merge)) return null;
     s.gold -= w.price;
     w.sold = true;
     if (w.kind === 'trap' || w.kind === 'mon') { const r = acquire(s, w.kind, w.type, null, merge); return { ware: w, item: r.item, merged: r.merged, from: r.from }; }
     if (w.kind === 'map') { const woke = openMap(s, w.place); if (woke.length) return { ware: w, woke }; }
+    if (w.kind === 'spell') addSpell(s, w.spell);
     if (w.kind === 'letter') s.forecast.revealed = true;
     if (w.kind === 'tools') s.rooms[arg].trapSlots++;
     if (w.kind === 'charm') s.charm = 1;
@@ -2060,6 +2100,10 @@ const Engine = (() => {
     const events = [];
     const src = {};
     let detects = 0, heals = 0;
+    // 魔王の呪文：opts.casts = [{ id, hook }]。部屋に入ったときと、モンスターとの各ターンの始めが「呪文を使える時」（hook）。
+    // 同じ乱数で計算し直しても、その時までの流れは変わらない（呪文は乱数を使わない）
+    const casts = opts.casts || [];
+    let hookN = 0, silenced = false, rallyNext = false;
     const participants = [];
     // 隊列（前から順）。罠やモンスターで入れ替わる
     const order = party.map(a => a.id);
@@ -2076,7 +2120,23 @@ const Engine = (() => {
     const stCount = a => ST_KEYS.filter(k => has(a, k)).length;
     const stOf = a => a.hp <= 0 ? '' : ST_KEYS.filter(k => has(a, k)).map(k => (k === 'chill' && a.frozen > 0 ? '凍' : STATUS[k].ch)).join('') + (a.moved > 0 ? '乱' : '');
     const ev = (type, text, room, mon, extra = {}) =>
-      events.push({ type, text, room, hp: party.map(a => a.hp), st: party.map(stOf), mon: mon ? { ...mon } : null, ...extra });
+      events.push({ type, text, room, hp: party.map(a => a.hp), st: party.map(stOf), mon: mon ? { ...mon } : null, hk: hookN, ...extra });
+    const castSpell = (id, r, ctx) => {
+      const al = alive(), S = SPELLS[id], key = 'S' + id, mon = ctx ? ctx.mon : null;
+      if (!S || !al.length) return;
+      const hurt = (list, f) => { const dead = []; for (const a of list) { const d = Math.min(a.hp, Math.max(1, Math.round(a.maxhp * f))); a.hp -= d; credit(key, S.name, 'spell', d, a.hp <= 0); if (a.hp <= 0) dead.push(a.name); } return dead; };
+      const x = { spell: id, hits: al.map(a => a.id) }, down = d => (d.length ? `。${d.join('・')}は倒れた` : '');
+      if (id === 'thunder') ev('spell', `魔王の呪文「落雷」！ 冒険者に雷が落ちた${down(hurt(al, 0.12))}`, r, mon, x);
+      else if (id === 'collapse') { const f = al[0]; ev('spell', `魔王の呪文「崩落」！ ${f.name}の頭上に天井が崩れ落ちた${down(hurt([f], 0.35))}`, r, mon, { spell: id, hits: [f.id] }); }
+      else if (id === 'bind') { al.forEach(a => { a.frozen = Math.max(a.frozen || 0, 3); }); ev('spell', '魔王の呪文「金縛り」！ 冒険者は体が動かない', r, mon, x); }
+      else if (id === 'curse') { al.forEach(a => { a.weak = Math.min(a.weak || 1, 0.7); a.vuln = Math.max(a.vuln || 1, 1.3); }); ev('spell', '魔王の呪文「呪いの霧」！ 冒険者の力が抜け、守りがもろくなった', r, mon, x); }
+      else if (id === 'rally') {
+        if (ctx && ctx.mon && ctx.mon.hp > 0) { ctx.mon.hp = ctx.mon.maxhp; ctx.st.atk = Math.round(ctx.st.atk * 1.5); ev('spell', `魔王の呪文「激励」！ ${ctx.mon.name}のHPが全回復し、攻撃+50%`, r, ctx.mon, { spell: id, hits: [], monHit: false }); }
+        else { rallyNext = true; ev('spell', '魔王の呪文「激励」！ 次に戦うモンスターに力がみなぎる', r, null, { spell: id, hits: [] }); }
+      }
+      else if (id === 'silence') { silenced = true; ev('spell', '魔王の呪文「沈黙」！ 冒険者は回復を封じられた', r, mon, x); }
+    };
+    const hook = (r, ctx) => { hookN++; for (const c of casts) if (c.hook === hookN) castSpell(c.id, r, ctx); };
     let trapHits = 0;
     // 状態異常をかける。かかったら名前を返す
     const inflict = (a, k, amount, sk, sn) => {
@@ -2185,6 +2245,7 @@ const Engine = (() => {
     };
     let healCut = false;
     const priestHeal = (room, mon, chapel) => {
+      if (silenced) return;
       for (const p of alive().filter(a => a.heal && !sleepers.has(a.id) && !(a.frozen > 0))) {
         const tgt = alive().reduce((m, a) => (a.hp / a.maxhp) < (m.hp / m.maxhp) ? a : m);
         const amt = Math.min(tgt.maxhp - tgt.hp, Math.round(p.heal * (chapel ? 0.5 : 1) * (healCut ? 0.6 : 1) * (PT.has('devout') ? 1.5 : 1)));
@@ -2204,10 +2265,11 @@ const Engine = (() => {
       const monIt = room.mon != null ? getItem(s, room.mon) : null, MD = monIt ? monDef(monIt) : null;
       amp = RR.amp || (MD && MD.T.amp) || room.traps.some(id => TRAPS[getItem(s, id).type].amp) ? 2 : 1;
       ev('enter', `部屋${r + 1}${room.type && room.type !== 'basic' ? '（' + RR.name + '）' : ''}に進んだ`, r, null);
+      hook(r, null);
       if (!room.traps.length && room.mon == null && !RR.fall && !RR.poisonAll && !RR.sleepOne && !RR.weakAll && !RR.chillAll && !RR.shuffle) emptyRooms.push(r);
       let stuckRoom = false, baitHit = false;
       trapHits = 0;
-      for (const a of alive().filter(x => x.selfheal && x.hp < x.maxhp)) { const hl = Math.min(a.maxhp - a.hp, Math.round(a.maxhp * a.selfheal)); a.hp += hl; heals += hl; ev('heal', `${a.name}の闇の力でHPが${hl}回復した`, r, null, { who: a.id, healed: [a.id] }); }
+      for (const a of alive().filter(x => x.selfheal && x.hp < x.maxhp && !silenced)) { const hl = Math.min(a.maxhp - a.hp, Math.round(a.maxhp * a.selfheal)); a.hp += hl; heals += hl; ev('heal', `${a.name}の闇の力でHPが${hl}回復した`, r, null, { who: a.id, healed: [a.id] }); }
       if (bardOn() && alive().some(a => a.asleep > 0)) { alive().forEach(a => { a.asleep = 0; }); ev('info', '吟遊詩人の歌で、眠っていた仲間が目を覚ました', r, null); }
       sleepers = new Set(alive().filter(a => a.asleep > 0).map(a => a.id));
       const jailed = RR.jail && room.mon != null ? alive()[0] : null;
@@ -2325,6 +2387,7 @@ const Engine = (() => {
         const key = 'i' + it.id, nm = `${M.name} Lv${it.lv}`;
         let kills = 0;
         ev('mon', `${M.name} Lv${it.lv}が立ちはだかる！`, r, mon);
+        if (rallyNext) { rallyNext = false; st.atk = Math.round(st.atk * 1.5); ev('trait', `${M.name}は魔王の激励で力がみなぎっている！ 攻撃+50%`, r, mon); }
         let crits = 0, executed = 0, dodges = 0, notes = [], got = [], woke = [], knocked = [];
         const P = { ...TT, poison: M.poisonAtk, burn: M.burnAtk, bleed: M.bleedAtk, chill: M.chillAtk, weaken: M.weakAtk, vuln: TT.armorbreak };
         const hitAll = (targets, dmgv, atk, extraSt) => {
@@ -2383,6 +2446,8 @@ const Engine = (() => {
         }
         let frozen = !!TT.stare && !noHold, first = true, firstCounter = true, gritUsed = false, mended = false;
         for (let round = 0; round < 40 && mon.hp > 0 && alive().length; round++) {
+          hook(r, { mon, st });
+          if (!alive().length) break;
           if (M.slow && round % 2 === 1) {
             ev('rest', `${M.name}は力をためている…`, r, mon);
           } else {
@@ -2663,9 +2728,10 @@ const Engine = (() => {
     egg: { name: '掘り出し物', icon: 'i_tchest', desc: () => '★★を1つ（1割で★★★）' },
     travel: { name: '旅じたく', icon: 'i_stone', desc: () => '転移石+2・幸運のお守り' },
     curse: { name: '弱体の呪符', icon: 'i_curse', desc: () => '次の本番の冒険者 HP-15%' },
+    spell: { name: '魔王の呪文書', icon: 'sp_book', desc: () => '呪文を2つ（本番で使える）' },
   };
   function drawBoons(s, rng, n = 3) {
-    const pool = Object.keys(BOONS).filter(k => (k !== 'curse' || !s.curse) && (k !== 'tools' || s.rooms.some(r => ROOMS[r.type || 'basic'].traps > 0)) && (k !== 'travel' || stonesOf(s) < stoneCap(s) || !s.charm));
+    const pool = Object.keys(BOONS).filter(k => (k !== 'curse' || !s.curse) && (k !== 'tools' || s.rooms.some(r => ROOMS[r.type || 'basic'].traps > 0)) && (k !== 'travel' || stonesOf(s) < stoneCap(s) || !s.charm) && (k !== 'spell' || spellCount(s) <= SPELL_CAP - 2));
     const out = [];
     while (out.length < n && pool.length) out.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
     return out;
@@ -2686,6 +2752,7 @@ const Engine = (() => {
     }
     if (id === 'travel') { const st = addStones(s, 2); s.charm = 1; return { stones: st }; }
     if (id === 'curse') { s.curse = 1; return {}; }
+    if (id === 'spell') { const a = randSpell(rng), b = randSpell(rng, [a]); const got = [a, b].filter(x => addSpell(s, x)); return { spells: got }; }
     return null;
   }
   function startNextCycle(s, rng) {
@@ -2722,7 +2789,7 @@ const Engine = (() => {
     bagCap, sameOf, canTake, acquire, MERCHANT_KINDS, stoneCap, stonesOf, useStone, addStones, STONE_DROP, trapDmg, monStats, itemStats, monDef, TRAITS, rollTrait, traitOf, INNATE, expNeed, upgradeCost, itemRank, RANK_GROW, raidReward, bossReward,
     newGame, makeDailyParty, raidSpec, raidGoldOf, place, unplace, explore, upgrade, battle, settle, analyze,
     nextSpecial, expand, roomRange, moveRoom, roomFixed, ROOM_EVERY, roomTurn, nextRoomDay, BOONS, drawBoons, applyBoon, boonGold, SECRET_RATE, startNextCycle, getItem, roomOf, inventory, makeAdv, gainExp, wakeHeirs, nextMap, openMap, placeOf,
-    milestone, SPECIES_SKIN, ROOMS, roomType, drawCards, simulate, guessParty, autoPlace, sellValue, sell, isOpen, makeShop, buy, SHOP_SPECIALS, exploreRoll, exploreTake, META, metaLv, totalDays, dpointOf, STORY_CYCLE,
+    milestone, SPELLS, SPELL_CAP, spellPrice, spellsOf, spellCount, addSpell, useSpell, randSpell, seeded, SPECIES_SKIN, ROOMS, roomType, drawCards, simulate, guessParty, autoPlace, sellValue, sell, isOpen, makeShop, buy, SHOP_SPECIALS, exploreRoll, exploreTake, META, metaLv, totalDays, dpointOf, STORY_CYCLE,
   };
 })();
 // ENGINE END
@@ -3360,6 +3427,17 @@ const SPR16 = {
   pico_surprised: ['............##....................##............', '...........#UU#..................#uu#...........', '..........#PU#....................#uU#..........', '..........#Pu#........####........#uU#..........', '..........#PpU#...####0000####...#PPU#..........', '..........#Puu####999900000000####PuU#...Y......', '..........#uuUV999999990000000000VPuU#....Y.....', '..........#uUV999999%%90000%%00000VUU#..........', '...........#V99%%999990000099900000V#.......YY..', '.....#.....#99999999990000000009990&#.....#.....', '....#r#.#.#9999999999000000000000099&#.#.#q#....', '....#rr#r#Q999999999900000000000000&9Q#r#rqY....', '....#rqrqQrQ99999999000000000000000&QqQqrrq#Y...', '....#qqQQ0QQ&99999900&00&00&000000&&QQ0QQqq#....', '...#0QQQ000Q&9999&000&00&00&000&00&&Q00&QQQ&#...', '..#0000Q0000&9900&00&000&000&00&00&&000&Q0&&&#..', '..#0000Q0000&&00&000&000&000&000&&&&000&Q0&&&#..', '..#0000Q0000&&00&000q000q000q000&&&&000&Q0&0&#..', '..#0000Qq00&&9&0q9&&0&&&&0&&000&q&&&&&0&Q0&0&#..', '.#00000Qq00&&9&s0&&ss&ssss&ss0&&s&&&&&0&Q0&0&q#.', '.#00000Qq00&K&&ss&sSSsSSSSsSSs&ss&&Kq&0&Q0&0&q#.', '.#00000Qq00&&KsKKKKKSSSSSSSSKKKKKsK&0&0&Q0&0&q#.', '.#00000Qq00&&&KUUUUUKSSSSSSKUUUUUK&&0&0&Q0&&0q#.', '.#00000Qq00&&sUuuuuuUSSSSSSUuuuuuUs&0&0&Q0&&0q#.', '.#00000Qq00&&suuWUuuuSSSSSSuuuUWuus&0&0&Q0&&0q#.', '.#00000Q0q0&&sppUUUppSSSSSSppUUUpps&0&0qQ0&&0q#.', '#&00000Q0q0&&sppUUUppSSSSSSppUUUpps&0&0qQ0&&0qq#', '#&00000Q0q0&&spPpppPpSSSSSSpPpppPps&0&0qQ0&&0qq#', '#&00000Q0q0&&sP^PPP^PSSSSS~P^PPP^Ps&0&0qQ0&&0qq#', '#&00000Q0q0&&QS^^^^^SSS~S~~~^^^^^~Q&0&0qQ0&&0qq#', '#&00000Q0q0&Q&QSSSSSSSS~~~~~~~~~~Q&Q0&0qQ0&&0qq#', '#&0000##000&QqqQSSSSSSKKK~~~~~~~QqqQ0&&&##&&0qq#', '#&0000#.#00&#qqqQSSS~KqqqK~~~~~Qqqq#0&&#.#&&0qq#', '#&0000#.#00&##qqqQQ~~KrrrK~~~QQqqq##0&&#.#&0&qq#', '.#0000#.#00&#.##qqqQ~~KKK~~~Qqqq##.#00&#.#Q0QQ#.', '.#0000#.#&0&#...#qqqQkkkkkkQqqq#...#&&&##PpQpu#.', '.#0000#..##&#....###Q~~~~~sQ###....#&##.#WWppu#.', '.#0000#....#........#~~~~~s#........#...#Wppuu#.', '..#000#.......###..##~~~~~s##..###.......#puu#..', '..#0000#....##ppp##x#ssssss#w##PPp##....#0QuQ#..', '..#0000#...#PPpuUUwXrUUUUUUqXwUU===u#...#QpuQ#..', '...#000#...#P==UWWwXrrRrrRrqXwwxU=pp#...#Quu#...', '....#00&#.#pP==UxwwXqqrrqqrqXxxxU=puu#.#0Qu#....', '.....#0#...#====UUxXqXXqqXXqXxUUP==u#...#uu#....', '......#....#P=====UUXxUUUUxXUUP====p#.##uu#.....', '..........#PP=======UUqUyqUUP=======u#puu#......', '..........#ppppppppppUqUUqUppppppppppUuu#.......', '.........#PPPPPPPPPPPPPPyPPPPPPPPPPPPP##........'],
   pico0: ['....#U#......#U#....', '....#U#......#u#....', '...#uu########UU#...', '....#VV999990VV#....', '....#9999900000#....', '..##099%%00000&&##..', '.#q#Q0000000000Q#q#.', '.#QQ90000000000&QQ#.', '.#&Q&0&&&&&&0&0&Q&#.', '.#&Q&s&ssssss&s0Q&#.', '#0Q0&KKKSSSSKKK0&Q&#', '#&Q0&sWpSSSSWps&&Q&#', '#QQQ&sp^SSSSp^s&QQQ#', '#PPU&QSSSKKS~~QSSuu#', '#uppUQQ~~~W~~QQS~uu#', '.#upuuUUwrrwUUuuuu#.', '.#uuuUPP====puUuuu#.', '..###UP=====puU###..', '.....#pppppppu#.....', '.....#uuuuuuuu#.....'],
   pico1: ['....#U#......#u#....', '...#uu########UU#...', '....#VV999990VV#....', '....#9999900000#....', '..##099%%00000&&##..', '.#q#Q0000000000Q#q#.', '.#QQ90000000000&QQ#.', '.#&Q&0&&&&&&0&0&Q&#.', '.#&Q&s&ssssss&s0Q&#.', '#uQ0&KKKSSSSKKK0&Qu#', '#PU0&sWpSSSSWps&SSu#', '#PpU&sp^SSSSp^s&S~u#', '#PpU&QSSSKKS~~Q&Uuu#', '#uppUuQ~~~W~~QPUuuu#', '.#upuuUUwrrwUUuuuu#.', '.#uuuUPP====puUuuu#.', '..###UP=====puU###..', '.....#P=====pu#.....', '.....#pppppppu#.....', '.....#uuuuuuuu#.....'],
+  // 魔王の呪文のアイコン・魔法使い（docs/art/spells.py）
+  sp_book: ['................', '...##########...', '..#PPPPPPPPpu#..', '..#PPpppppppu#..', '..#PPpppYpppu#..', '..#PPpypYpypu#..', '..#PPppYYYppu#..', '..#PPpYpWpYpu#..', '..#PPpppYpppu#..', '..#PPpppYpppu#..', '..#PPpppppppu#..', '..#pPpppppppu#..', '..#uuuuuuuuuuX#.', '...#XXXXXXXXXx#.', '....##########..', '................'],
+  sp_thunder: ['.....######.....', '...##WWWWWw##...', '..#WWWwwwwwww##.', '.#WWwwwwwwwwwwx#', '.#WwwwwxXXXXwxx#', '.#wwwwxXYyooXx#.', '..#xxxXYyWoXx#..', '...###YYWoo##...', '....#YYWYy##....', '....#YYYyyoo#...', '...#ooyyyWo#....', '....###yWo#.....', '.....#ooo#......', '.....#o##.......', '....#o#.........', '.....#..........'],
+  sp_collapse: ['...###....####..', '..#MMm#..#MMmn#.', '.#MMmmn##MMmmn#.', '.#mmmmn##mmmnn#.', '..#nnnn#.#nnn#..', '...##########...', '.....#MMMm##x...', '...x#MMmmmmn#...', '...#MMmmWmmm#...', '...#MmmWmmmmn#x.', '...#Mmmmmmmnn#..', '...#mmmmmmNn#...', '....#mmmmNnn#...', '.....#nnnn##....', '......####......', '................'],
+  sp_bind: ['....#...........', '..##n##.........', '.#mWmnN#........', '.#W##mN#........', '#nm##mn###......', '.#nmmmmmmn#.....', '.#NNnmmWmnN#....', '..###mW##mN#....', '....#mm##mn###..', '....#nnmmmmmmN#.', '.....#NNnmmWnn#.', '......###mW##NN#', '........#mn##N#.', '........#NnNNN#.', '.........##N##..', '...........#....'],
+  sp_curse: ['.......##.......', '....###pp###....', '...#puUUUUPp#...', '..#uUUWWWwUUp#..', '.#^UWWWWwwwxUp#.', '#puUWwWwwwwwUpu#', '#PUWWwwwwwwwxUu#', '#PUwwUUwwwUUxUu#', '#PpUwUUwwwUUUpu#', '#PpUwwwwxwxxUpu#', '#PppUwwwwxxUppu#', '#ppppUXwXxXppu^#', '.#pppUxxxxUpuu#.', '..#pppUUUUpuu#..', '...#uuuuuuuu#...', '....########....'],
+  sp_rally: ['........#.......', '.......#3#......', '......#22#......', '.....#2222#.#...', '..##.#22222#2#..', '.#22#233322223#.', '.#222331132223#.', '.#222311123223#.', '.#223311113223#.', '.#223111112323#.', '.#223111W22333#.', '..#2231WW2323#..', '..#2232WW2333#..', '...#22333323#...', '...#33333333#...', '....########....'],
+  sp_silence: ['................', '....########....', '...#WWWWWWWw#...', '..#WWwwwwwwww#..', '.#WWwRrwwwrRww#.', '#WWwwwrrwrrwwwx#', '#Wwwwwwrrrwwwwx#', '#wwwwwwrrrwwwxx#', '.#wwwwrrwrrwwx#.', '.#xwwwwwwwwxxx#.', '..##wxwwxxxx##..', '...#xx#xx###....', '...#x#.##.......', '..#x#...........', '...#............', '................'],
+  mm_wizard0: ['........#v#.....', '.......#Bb#.....', '.###..#BBbv#....', '#Ccj##BBYYb#....', '#cWj#bbbbbyb#...', '#jjJvvVVVVVvv#..', '.#L###SSSSs##...', '.#l#.#kKkkK#....', '.#l#.#WWWwx#....', '.#l##VWwwwxV#...', '.#l##VWwwxxV#...', '.#l##VwwwxVbv#..', '.#l#BBVwxxVbv#..', '.#l#bbbVxVbbv#..', '.#l#vvvvVvvvv#..', '.#l##########...'],
+  mm_wizard1: ['.........#......', '........#v#.....', '.......#Bb#.....', '.###..#BBbv#....', '#Ccj##BBYYb#....', '#cWj#bbbbbyb#...', '#jjJvvVVVVVvv#..', '.#L###SSSSs##...', '.#l#.#kKkkK#....', '.#l#.#WWWwx#....', '.#l##VWwwwxV#...', '.#l##VWwwxxV#...', '.#l#BVwwwxVbv#..', '.#l#bbVwxxVbv#..', '.#l#vvvVxVvvv#..', '.#l##########...'],
+  mg_wizard: ['.###......', '#CCc#.....', '#CWcj#####', '#ccjJuuYuu', '#jjj#vvvvv', 'tLLLtLLLLL', 'llllllllll'],
   hero0: ['................', '............#...', '...........#W#..', '....#####..#W#..', '...#tTTTt#.#W#..', '..#TtYYYtl##w#..', '..#tlyBytl#yyy#.', '...#kSKSKs#.t#..', '..##ksKSKs##t#..', '.#r#lsssss#sS#..', '.#r#bBBBb##ss#..', '.#rr#yYyy##.....', '.#rq#bBBb#......', '..#q#bbvv#......', '...####l#l#.....', '.....#######....'],
   hero1: ['................', '................', '............#...', '...........#W#..', '....#####..#W#..', '...#tTTTt#.#W#..', '..#TtYYYtl##w#..', '..#tlyBytl#yyy#.', '...#kSKSKs#.t#..', '..##ksKSKs##t#..', '.#r#lsssss#sS#..', '.#r#bBBBb##ss#..', '.#rr#yYyy##.....', '.#rq#bBBb#......', '..#q#bbvv#......', '...###########..'],
 };
@@ -4517,6 +4595,22 @@ async function act(e, i) {
       await wait(350);
       break;
     }
+    case 'spell': {
+      const c = (bt.casts || []).find(x => !x.shown && x.id === e.spell); if (c) c.shown = true;
+      const targets = (e.hits || []).map(h => bt.actors[h]).filter(Boolean);
+      const col = { thunder: [255, 240, 154], collapse: [148, 176, 194], bind: [180, 236, 244], curse: [196, 122, 224], rally: [255, 104, 48], silence: [244, 244, 244] }[e.spell] || [196, 122, 224];
+      sfx({ thunder: 'bolt', collapse: 'rock', bind: 'ice', curse: 'curse', rally: 'levelup', silence: 'sleep' }[e.spell] || 'curse');
+      showSpell(e.spell);
+      camFlash(D(220), ...col, 0.75);
+      if (e.spell === 'thunder' || e.spell === 'collapse') trapShake(0.02);
+      const pk = { thunder: 'poof', collapse: 'poof', bind: 'icefx', curse: 'wisp', silence: 'poof' }[e.spell];
+      if (pk) targets.forEach(t => puff(t.spr.x, t.spr.y - 6, pk, 3));
+      if (e.spell === 'rally' && bt.curMon) { puff(bt.curMon.spr.x, bt.curMon.spr.y - 8, 'poof', 4); bubble(bt.curMon, 'b_ex'); }
+      applySnap(e);
+      render();
+      await wait(900);
+      break;
+    }
     case 'frozen': {
       sfx('ice');
       alive().forEach(a => puff(a.spr.x, a.spr.y - 8, 'icefx', 2));
@@ -4528,6 +4622,16 @@ async function act(e, i) {
       await wait(400);
     }
   }
+}
+// 呪文の名前を大きく出す（魔法陣と一緒に）
+function showSpell(id) {
+  if (!bt || bt.skipping) return;
+  const st = $('#stage'); if (!st) return;
+  const d = document.createElement('div');
+  d.className = 'spell-cut sp-' + id;
+  d.innerHTML = `<i class="sp-ring"></i>${ico('sp_' + id, 'xl')}<b>${E.SPELLS[id].name}</b>`;
+  st.appendChild(d);
+  setTimeout(() => d.parentNode && d.parentNode.removeChild(d), reduced() ? 600 : 1300);
 }
 function showBanner(text, cls) {
   const b = document.createElement('div');
@@ -4844,7 +4948,25 @@ function battleTop() {
     ${bt.done ? '' : `<button class="pb ${bt.paused ? 'on' : ''}" data-a="pause" aria-label="一時停止">${ui(bt.paused ? 'play' : 'pause')}</button><button class="pb" data-a="skip" aria-label="スキップ">${ui('skip')}</button>`}</div>`;
 }
 function battleBottom() {
-  return bt.done ? '<button class="pb gold wide cta" data-a="btResult"><span>結果を見る</span></button>' : '<div class="watch">冒険者がダンジョンを進んでいる…</div>';
+  if (bt.done) return '<button class="pb gold wide cta" data-a="btResult"><span>結果を見る</span></button>';
+  const own = E.spellsOf(G), ids = Object.keys(E.SPELLS).filter(id => own[id] > 0);
+  const wait = (bt.casts || []).filter(c => !c.shown).map(c => c.id);
+  if (!bt.isBoss || (!ids.length && !wait.length)) return '<div class="watch">冒険者がダンジョンを進んでいる…</div>';
+  // 本番：魔王の呪文（タップすると、次の「使える時」に発動する）
+  return `<div class="spellbar"><small>魔王の呪文${wait.length ? '<span class="sp-wait">詠唱中…</span>' : ''}</small><div class="sp-list">${ids.map(id => `<button class="pb sp ${wait.includes(id) ? 'on' : ''}" data-a="cast" data-v="${id}" ${bt.skipping ? 'disabled' : ''} aria-label="${E.SPELLS[id].name}を使う">${ico('sp_' + id)}<b>${E.SPELLS[id].name}</b><span class="num">×${own[id]}</span></button>`).join('')}</div></div>`;
+}
+// 呪文を使う：今見ている場面の次の「使える時」に発動するよう、同じ乱数の種で戦闘を計算し直す
+function castSpell(id) {
+  if (!bt || bt.mode !== 'battle' || !bt.isBoss || bt.done || bt.skipping || !(E.spellsOf(G)[id] > 0)) return;
+  const evs = bt.res.events, i = Math.min(evs.length - 1, Math.max(0, bt.idx || 0)), hook = (evs[i].hk || 0) + 1;
+  const casts = bt.casts.concat({ id, hook });
+  const res = E.battle(G, bt.spec, E.seeded(bt.seed), true, { traits: bt.traits, casts: casts.map(c => ({ id: c.id, hook: c.hook })) });
+  if (!res.events.some(e => e.type === 'spell' && e.hk === hook && e.spell === id)) { toast('もう呪文を使える場面がない'); return; }
+  E.useSpell(G, id);
+  bt.casts = casts; bt.res = res;
+  SFX.play('curse');
+  setCaption(`魔王の呪文「${E.SPELLS[id].name}」を唱えはじめた…`);
+  render();
 }
 function setCaption(t) {
   bt.caption = t;
@@ -5458,6 +5580,12 @@ function itemSheet() {
     </div>
     <button class="pb wide" data-a="itemBack"><span>${ui('back')}戻る</span></button>`;
 }
+// 持っている魔王の呪文（本番の戦闘中に使える）
+function spellBlock() {
+  const own = E.spellsOf(G), ids = Object.keys(E.SPELLS).filter(id => own[id] > 0);
+  if (!ids.length) return '';
+  return `<h3>魔王の呪文 <span class="sub num">${E.spellCount(G)}/${E.SPELL_CAP}</span></h3><div class="list">${ids.map(id => `<div class="row">${ico('sp_' + id)}<div class="row-main"><b>${E.SPELLS[id].name} <span class="num lv">×${own[id]}</span></b><span>${E.SPELLS[id].desc}</span></div></div>`).join('')}</div><p class="sub">本番の戦闘中に、下のボタンで唱える。</p>`;
+}
 function forecastSheet() {
   const fc = G.forecast, reveal = revealed();
   const rows = fc.members.map(m => {
@@ -5470,6 +5598,7 @@ function forecastSheet() {
     <p class="sub">${fc.n}人組・強さ <span class="stars">${'★'.repeat(fc.stars)}</span></p>
     <div class="list">${rows}</div>
     ${traitBlock()}
+    ${spellBlock()}
     <button class="pb green wide" data-a="autoPlaceF"><span>おまかせ配置にする</span></button>
     <button class="pb wide" data-a="close">閉じる</button>`;
 }
@@ -5591,12 +5720,13 @@ const SHOP_ICON = { stone: 'i_stone', map: 'i_map', letter: 'i_letter', tools: '
 // 今日の品（日が変わるまで固定）
 // 商人は毎朝 20% の確率でやって来る（その日のうちは変わらない。読み込み直しても同じ）
 const MERCHANT_RATE = 0.2;
-// 商人は4種類。来た朝にどれが来るか決まる
+// 商人は5種類。来た朝にどれが来るか決まる
 const MERCH = {
   mon: { name: 'モンスター商人', spr: 'mm_mon', say: '卵、いいのが入ってるよ！ ちゃんと孵るからね。', sells: 'モンスターの卵' },
   trap: { name: '罠商人', spr: 'mm_trap', say: '仕掛けのことなら任せな。どれも切れ味抜群だ！', sells: '罠' },
   explorer: { name: '探索者', spr: 'mm_explorer', say: '旅の途中で、めずらしい場所の地図を見つけてね。転移石も少しなら分けられるよ。', sells: '地図・転移石・偵察の手紙・お守り' },
   magic: { name: '魔具商人', spr: 'mm_magic', say: 'ヒヒ…不思議な品はいかが。効き目は保証するよ…', sells: '大工道具・秘薬・呪符' },
+  wizard: { name: '魔法使い', spr: 'mm_wizard', say: 'ほっほ、魔王どの。本番で唱える呪文はいかがかな？ 一度きりじゃが、よう効くぞ。', sells: '魔王の呪文' },
 };
 function merchantHere() {
   if (!G || G.day >= 10) return false;
@@ -5604,7 +5734,7 @@ function merchantHere() {
   if (!G.merchant || G.merchant.key !== key) {
     const tutVisit = TUT.on && !TUT.hint && G.cycle === 1 && G.day === 3; // チュートリアルの3日目は必ず探索者が来る
     const here = !!(G.shop && G.shop.key === key) || tutVisit || (!TUT.on && G.noMerch !== G.cycle && rng() < MERCHANT_RATE);
-    G.merchant = { key, here, type: tutVisit ? 'explorer' : E.MERCHANT_KINDS[Math.floor(rng() * 4)] }; save();
+    G.merchant = { key, here, type: tutVisit ? 'explorer' : E.MERCHANT_KINDS[Math.floor(rng() * E.MERCHANT_KINDS.length)] }; save();
     if (here) setTimeout(() => { if (G && G.merchant && G.merchant.key === key) { toast(`${merchantInfo().name}がやって来た！ 今日だけ店を開いている`); SFX.play('coin'); } }, 900);
   }
   if (G.merchant.here && !MERCH[G.merchant.type]) G.merchant.type = 'mon';
@@ -5650,6 +5780,11 @@ const evMap = id => {
   const g = [{ ico: 'i_map', t: `地図「${p.name}」：探索先に加わった` }];
   if (woke.length) g.push({ ico: 'i_letter', t: `眠っていた引き継ぎの子が${woke.length}体目覚めた` });
   return g;
+};
+// 呪文をもらう（持てる数を超えたぶんはもらえない）
+const evSpells = (ids, say) => {
+  const got = ids.filter(id => E.addSpell(G, id));
+  return { face: got.length ? 'happy' : 'worried', say: got.length ? say : '呪文がいっぱいで、覚えられませんでした…', gains: got.map(id => ({ ico: 'sp_' + id, t: `呪文「${E.SPELLS[id].name}」：${E.SPELLS[id].desc}` })) };
 };
 const EVENTS = {
   lostkid: {
@@ -5752,6 +5887,19 @@ const EVENTS = {
       { l: '出口の方角だけ教える', d: () => `お礼に約${evGold(0.5)}G`, f: () => ({ face: 'normal', say: '「ありがとう、自分でなんとかしてみるよ」', gains: [evGetGold(evGold(0.5))] }) },
     ],
   },
+  wizard: {
+    name: '旅の魔法使い', scene: ['mm_wizard0'], bg: 'surface',
+    // 呪文をまだ持てるときだけ起きる
+    cond: () => E.spellCount(G) < E.SPELL_CAP, setup: () => ({ a: E.randSpell(rng), b: null }),
+    text: '白いひげの魔法使いが、入口の前で休んでいる。「魔王どのに、ひとつ呪文を献上したいのじゃが…」',
+    ch: [
+      { l: 'お茶でもてなす', d: () => `呪文「${E.SPELLS[G.ev.data.a].name}」を教わる（本番で1回使える）`, f: () => evSpells([G.ev.data.a], '「よいお茶じゃった。この呪文、本番で役立てるがよい」') },
+      { l: '魔導書を買い取る', cost: () => evGold(1), ok: () => E.spellCount(G) <= E.SPELL_CAP - 2 || '呪文がいっぱい', d: () => `呪文「${E.SPELLS[G.ev.data.a].name}」と、もう1つ（何が出るかはお楽しみ）`, f: () => {
+        const b = E.randSpell(rng, [G.ev.data.a]); const r = evSpells([G.ev.data.a, b], '「ほっほ、商売上手な魔王どのじゃ」'); r.gains.unshift(evPay(evGold(1))); return r;
+      } },
+      { l: '弟子入りを断る', d: () => '何も起きない', f: () => ({ face: 'normal', say: '「残念じゃのう。また来るぞい」', gains: [] }) },
+    ],
+  },
   spring: {
     name: '壁の向こうの空洞', scene: ['i_tools'], bg: 'cave',
     text: 'モンスターが壁をたたくと、向こう側から風の音がする。何かありそうだ。',
@@ -5822,12 +5970,13 @@ function wareInfo(w) {
     const p = E.PLACES.find(x => x.id === w.place);
     return { icon: 'i_map', name: `地図「${p.name}」`, desc: `探索先に${p.name}が加わる（新しい探索先は地図でしか行けない）。${p.desc}`, special: true };
   }
+  if (w.kind === 'spell') { const S = E.SPELLS[w.spell]; return { icon: 'sp_' + w.spell, name: `呪文「${S.name}」`, desc: `${S.desc}。本番の戦闘中に1回使える（持っている数 ${E.spellsOf(G)[w.spell] || 0}・全部で${E.SPELL_CAP}つまで）`, special: true }; }
   const sp = E.SHOP_SPECIALS[w.kind];
   return { icon: SHOP_ICON[w.kind], name: sp.name, desc: sp.desc, special: true };
 }
 function doBuy(i, arg) {
   const r = E.buy(G, i, arg, mergeOn());
-  if (!r) { toast(shopToday()[i] && shopToday()[i].kind === 'stone' ? '転移石はもう持てない' : '手持ちがいっぱい。置くか売って空きを作ろう'); return; }
+  if (!r) { const k = shopToday()[i] && shopToday()[i].kind; toast(k === 'stone' ? '転移石はもう持てない' : k === 'spell' ? `呪文は${E.SPELL_CAP}つまでしか持てない` : '手持ちがいっぱい。置くか売って空きを作ろう'); return; }
   flow.shopBought = (flow.shopBought || 0) + 1;
   gflag('shop');
   const w = r.ware, f = wareInfo(w);
@@ -5843,6 +5992,7 @@ function doBuy(i, arg) {
   else if (w.kind === 'elixir') toast(`配置中の${r.n}つに秘薬をふりかけた${r.ups ? `。合わせてLv+${r.ups}！` : '（経験値が増えた）'}`);
   else if (w.kind === 'stone') toast(`転移石が${r.stones.got}つ増えた（${r.stones.now}/${E.stoneCap(G)}）`);
   else if (w.kind === 'curse') toast('弱体の呪符を手に入れた。次の本番の冒険者は最大HP-15%');
+  else if (w.kind === 'spell') toast(`呪文「${E.SPELLS[w.spell].name}」を覚えた。本番の戦闘中に、下のボタンで唱えられる`);
   refreshHome();
   renderSheet();
   { const row = document.querySelectorAll('#sheet-root .list .row')[i]; if (row && !reduced()) { row.style.position = 'relative'; const st = document.createElement('span'); st.className = 'bought-stamp'; st.textContent = 'まいど！'; row.appendChild(st); } }
@@ -5919,8 +6069,8 @@ function resultSheet() {
     <div class="xp-list">${set.exp.slice().sort((a, b) => b.mvp - a.mvp || b.amt - a.amt).map(e => { const it = E.getItem(G, e.id); return it ? `<div class="xp ${e.mvp ? 'mvp' : ''}">${ico(itemKey(it), 'm')}<span class="xp-t"><b>${esc(itemDef(it).name)}</b><span class="num">+${e.amt}${e.ups ? ` <i class="xp-up">Lv${e.lv}!</i>` : ''}</span></span>${e.mvp ? '<span class="xp-mvp">MVP</span>' : ''}</div>` : ''; }).join('')}</div>` : ''}
     <h3>活躍した罠・モンスター</h3>
     <div class="dmg">${srcs.length ? srcs.slice(0, 5).map(([key, x]) => {
-      const it = E.getItem(G, +key.slice(1));
-      return `<div class="dmg-row">${it ? ico(itemKey(it), 'm') : '<span></span>'}<span>${esc(x.name)}</span><span class="dmg-bar"><i class="${x.kind === 'mon' ? 'm' : ''}" style="--w:${(x.dmg / max * 100).toFixed(0)}%"></i></span><span class="num" data-count="${x.dmg}">${x.dmg}</span></div>`;
+      const it = key[0] === 'i' ? E.getItem(G, +key.slice(1)) : null;
+      return `<div class="dmg-row">${it ? ico(itemKey(it), 'm') : key[0] === 'S' ? ico('sp_' + key.slice(1), 'm') : '<span></span>'}<span>${esc(x.name)}</span><span class="dmg-bar"><i class="${x.kind === 'mon' ? 'm' : ''}" style="--w:${(x.dmg / max * 100).toFixed(0)}%"></i></span><span class="num" data-count="${x.dmg}">${x.dmg}</span></div>`;
     }).join('') : '<p class="sub">ダメージを与えられなかった。</p>'}</div>
     ${hints.slice(0, 1).map(h => `<div class="note">${esc(h)}</div>`).join('')}
     <details class="fold log"><summary>戦闘の記録（${res.events.length}件）</summary><ol>${res.events.map(e => `<li class="ev-${e.type}">${esc(e.text)}</li>`).join('')}</ol></details>
@@ -6002,6 +6152,7 @@ function takeBoon(id, arg) {
   if (r.ups != null) msg = `${r.n}体に経験値！${r.ups ? `（Lvアップ ${r.ups}回）` : ''}`;
   if (r.stones) msg = `転移石 +${r.stones.got}・幸運のお守り`;
   if (id === 'curse') msg = '次の本番の冒険者は最大HP-15%';
+  if (r.spells) msg = r.spells.length ? `呪文「${r.spells.map(x => E.SPELLS[x].name).join('」「')}」を覚えた！ 本番の戦闘中に使える` : `呪文は${E.SPELL_CAP}つまでしか持てない`;
   SFX.play(r.ups ? 'levelup' : 'coin');
   G.boons = null; flow.boonRoom = false; finishCycle();
   setTimeout(() => toast(msg), 300);
@@ -6275,7 +6426,8 @@ function helpSheet() {
       <li><span style="color:var(--orange)">襲来</span>：無名の冒険者を呼ぶ。撃退するとお金が入る。ダンジョンに置いているモンスター全員が経験値を得る（倒した冒険者が多いほど多い。いちばん活躍したモンスターは1.5倍）。冒険者は周が進むほど、また本番の日が近づくほど強く・多くなる（ボタンに今日の強さ）。突破されてもお金がないだけ。</li>
       <li><span style="color:var(--lime)">探索</span>：<span class="lv">転移石</span>を1つ使って行き先へ向かう。3つの候補が見つかり、その中から1つ持ち帰る。転移石は最初5つまで持てる（D・POINTで増やせる）。襲来で冒険者が落とすことがあり（4割）、本番を撃退すると2つ、探索者の商人も売っている。</li>
       <li><span style="color:var(--gold)">商人</span>：毎朝20%の確率でやって来て、その日だけ3つの品が並ぶ。来るのはモンスター商人（卵）・罠商人（罠）・探索者（地図・偵察の手紙・お守り）・魔具商人（大工道具・成長の秘薬・弱体の呪符）のどれか。地上の商人をタップしても店に入れる。罠・卵のほか、新しい探索先の地図などの特別な品も買える。</li>
-      <li><span style="color:var(--gold)">イベント発生</span>：2〜9日目の朝、ときどき（約20%）イベントが起きる。上のピンクの帯から選択肢を選ぶ。日は使わない。迷子・宝箱・流れ星・密偵・地図をくれる探検家など10種類（同じ周に同じイベントは1回まで）。</li>
+      <li><span style="color:var(--gold)">イベント発生</span>：2〜9日目の朝、ときどき（約20%）イベントが起きる。上のピンクの帯から選択肢を選ぶ。日は使わない。迷子・宝箱・流れ星・密偵・地図をくれる探検家・呪文をくれる魔法使いなど11種類（同じ周に同じイベントは1回まで）。</li>
+      <li><span style="color:var(--gold)">魔王の呪文</span>：本番の戦闘中に、下のボタンで唱える（1回使うとなくなる）。落雷・崩落・金縛り・呪いの霧・魔王の激励・沈黙の6種類。魔法使い（商人）・イベント・本番のごほうびで手に入る。全部で${E.SPELL_CAP}つまで持てる。</li>
       <li><span style="color:var(--gold)">引き継ぎ</span>：ゲームオーバー後、罠とモンスターを次のゲームへ連れていける。★の数だけ枠を使う（★★★は3枠）。枠はD・POINTの「継承の書」で増える。まだ行けない土地の子は、その土地が開く（周が進む・地図を買う）まで眠っていて置けない。</li>
     </ul>
     <h3>状態異常と組み合わせ</h3>
@@ -6334,13 +6486,17 @@ function helpSheet() {
 // ---------- 戦闘の進行 ----------
 async function playAll() {
   const my = bt;
-  const evs = bt.res.events;
-  let decisive = -1;
-  if (!bt.res.breached) {
-    for (let i = evs.length - 1; i >= 0; i--) if (evs[i].type !== 'win') { decisive = i; break; }
-  }
-  for (let i = 0; i < evs.length; i++) {
+  let evs, decisive, seen = null;
+  // 呪文で結果が変わったら（bt.res が入れ替わる）、とどめの場面を数え直す
+  const sync = () => {
+    if (seen === bt.res) return;
+    seen = bt.res; evs = bt.res.events; decisive = -1;
+    if (!bt.res.breached) for (let i = evs.length - 1; i >= 0; i--) if (evs[i].type !== 'win') { decisive = i; break; }
+  };
+  sync();
+  for (let i = 0; i < evs.length; i++, sync()) {
     if (bt !== my) return;
+    bt.idx = i;
     const climax = i === decisive && !bt.skipping;
     if (climax) {
       const target = bt.actors.find((a, k) => !a.dead && evs[i].hp[k] <= 0) || leader();
@@ -6711,8 +6867,10 @@ function goBoss() {
 }
 function startBattle(spec, isBoss) {
   closeSheet();
-  const res = E.battle(G, spec, rng, isBoss, { traits: isBoss ? (G.forecast.traits || []) : [] });
-  bt = newState('battle', { res, isBoss, speed: speedPref() });
+  // 乱数の種を覚えておく（本番で呪文を使ったら、同じ種で計算し直す。使う時までの流れは変わらない）
+  const seed = Math.floor(rng() * 2147483647), traits = isBoss ? (G.forecast.traits || []) : [];
+  const res = E.battle(G, spec, E.seeded(seed), isBoss, { traits });
+  bt = newState('battle', { res, isBoss, speed: speedPref(), seed, spec, traits, casts: [], idx: 0 });
   render();
   restartScene();
 }
@@ -7338,6 +7496,7 @@ document.addEventListener('click', ev => {
       if (row) { row.classList.add('flash'); const t = document.createElement('span'); t.className = 'lvup'; t.textContent = 'LEVEL UP!'; row.appendChild(t); setTimeout(() => t.remove(), 900); }
     } break;
     case 'speed': setSpeed(+el.dataset.i); break;
+    case 'cast': castSpell(el.dataset.v); break;
     case 'skip': skipBattle(); break;
     case 'btResult': {
       const { res, isBoss } = bt;

@@ -100,8 +100,7 @@ img.ico.dim { opacity: .35; }
 .fc-l { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .fc-t { font-size: 14px; }
 .fc-t b { font-weight: 400; color: var(--orange); font-size: 18px; }
-.track { display: grid; grid-template-columns: repeat(20, 1fr); gap: 2px; max-width: 176px; }
-.track i:nth-child(10) { margin-right: 2px; }
+.track { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; max-width: 176px; }
 .track i { height: 8px; background: var(--dusk); box-shadow: inset 0 0 0 1px var(--ink); }
 .track i.done { background: var(--slate); }
 .track i.now { background: var(--gold); }
@@ -1664,11 +1663,11 @@ const Engine = (() => {
   const classPool = cycle => (cycle >= 3 ? ['warrior', 'thief', 'mage', 'priest'] : ['warrior', 'thief', 'mage'])
     .concat(Object.keys(CLASSES).filter(k => CLASSES[k].from && !CLASSES[k].boss && cycle >= CLASSES[k].from));
   const STORY_CYCLE = 10;   // 100日目に勇者パーティーがやってくる
-  // 本番は20日ごと：周（10日）が偶数のときだけ、その10日目が本番の日。奇数の周は10日目もふつうの日
-  const isBossCycle = s => s.cycle % 2 === 0;
-  const bossDay = s => isBossCycle(s) && s.day >= 10;
-  const cycDay = s => (isBossCycle(s) ? 10 : 0) + s.day;   // 本番までの20日のうち何日目か
-  const daysToBoss = s => 20 - cycDay(s);
+  // 本番は10日ごと（周の10日目）。物語の会話と部屋カードは20日ごと（偶数の周の本番）。10・30・50…日目の本番はごほうびだけ
+  const isBossCycle = s => s.cycle % 2 === 0;   // 20日ごとの本番（会話・部屋カードあり）の周
+  const bossDay = s => s.day >= 10;
+  const cycDay = s => s.day;   // 本番までの10日のうち何日目か
+  const daysToBoss = s => 10 - cycDay(s);
   // 本番の冒険者の名前（会話に出る）。節目のパーティーは決まった顔ぶれ
   const ADV_NAMES = [(EN ? 'Kyle' : 'カイル'), (EN ? 'Lloyd' : 'ロイド'), (EN ? 'Tina' : 'ティナ'), (EN ? 'Marco' : 'マルコ'), (EN ? 'Emma' : 'エマ'), (EN ? 'Sieg' : 'ジーク'), (EN ? 'Luca' : 'ルカ'), (EN ? 'Sophie' : 'ソフィ'), (EN ? 'Dan' : 'ダン'), (EN ? 'Nina' : 'ニナ'), (EN ? 'Oscar' : 'オスカー'), (EN ? 'Rina' : 'リナ'), (EN ? 'Hans' : 'ハンス'), (EN ? 'May' : 'メイ'), (EN ? 'Thomas' : 'トマス'), (EN ? 'Clara' : 'クララ'), (EN ? 'Leo' : 'レオ'), (EN ? 'Anna' : 'アンナ'), (EN ? 'Baldo' : 'バルド'), (EN ? 'Sion' : 'シオン'), (EN ? 'Yuri' : 'ユーリ'), (EN ? 'Nora' : 'ノラ'), (EN ? 'Gord' : 'ゴード'), (EN ? 'Fio' : 'フィオ'), (EN ? 'Raul' : 'ラウル'), (EN ? 'Iris' : 'イリス'), (EN ? 'Kent' : 'ケント'), (EN ? 'Sarah' : 'サラ'), (EN ? 'Boris' : 'ボリス'), (EN ? 'Mira' : 'ミラ')];
   const FIXED_NAMES = { hero: (EN ? 'Allen' : 'アレン'), ahero: (EN ? 'Allen' : 'アレン'), warrior: (EN ? 'Gard' : 'ガルド'), thief: (EN ? 'Rico' : 'リコ'), mage: (EN ? 'Serena' : 'セレナ'), priest: (EN ? 'Mina' : 'ミナ'), paladin: (EN ? 'Elsa' : 'エルザ'), bard: (EN ? 'Noel' : 'ノエル') };
@@ -1686,9 +1685,10 @@ const Engine = (() => {
     }
     return members;
   }
+  const ODD_BOSS = 0.9;
   function makeForecast(cycle, rng) {
-    // ch60: 本番が20日ごとになり回数が半分になったぶん、1回の本番を強くする（101日目以降はさらに段階的に）
-    const { n } = bossSpec(cycle), lv = Math.round(bossSpec(cycle).lv * (1.12 + 0.04 * Math.min(10, Math.max(0, cycle - 10))));
+    // ch60: 1回の本番を強くする（101日目以降はさらに段階的に）。ch66: 10・30・50…日目（部屋カードの出ない本番）は少し弱め
+    const { n } = bossSpec(cycle), lv = Math.round(bossSpec(cycle).lv * (1.12 + 0.04 * Math.min(10, Math.max(0, cycle - 10))) * (cycle % 2 ? ODD_BOSS : 1));
     if (cycle === STORY_CYCLE) {
       const cls = ['hero', 'warrior', 'thief', 'mage', 'priest'];
       return { cycle, n: cls.length, lv, stars: 5, name: (EN ? 'Hero\'s Party' : '勇者パーティー'), hero: true, members: nameMembers(cls.map(c => ({ cls: c, lv: lv + (c === 'hero' ? 4 : 0) })), rng, true) };
@@ -1987,15 +1987,15 @@ const Engine = (() => {
       const pool = Object.keys(MONSTERS).filter(k => MONSTERS[k].rank === 2 && PLACES.find(p => p.id === MONSTERS[k].place).tier === 1);
       addItem(s, 'mon', pick(rng, pool));
     }
-    s.forecast = makeForecast(2, rng);
-    s.stones = stoneCap(s);
+    s.forecast = makeForecast(1, rng);
+    s.stones = Math.min(3, stoneCap(s));   // 上限は5（強化で増える）、持って始めるのは3つ
     return s;
   }
   // 進んだ日数とD・POINT
   const totalDays = s => (s.cycle - 1) * 10 + s.day;
   // 撃退した節目：100（勇者）・200（魔王）・300（覚醒勇者）
   const milestone = s => (s.clear300 ? 300 : s.clear200 ? 200 : s.storyClear ? 100 : 0);
-  const dpointOf = s => Math.round((2 * totalDays(s) + 20 * s.bossesBeaten + (s.dpExtra || 0) + (s.storyClear ? 100 : 0) + (s.clear200 ? 200 : 0) + (s.clear300 ? 300 : 0)) * (1 + 0.1 * metaLv(s, 'dpBonus')));
+  const dpointOf = s => Math.round((2 * totalDays(s) + 10 * s.bossesBeaten + (s.dpExtra || 0) + (s.storyClear ? 100 : 0) + (s.clear200 ? 200 : 0) + (s.clear300 ? 300 : 0)) * (1 + 0.1 * metaLv(s, 'dpBonus')));
 
   function place(s, id, ri) {
     const it = getItem(s, id), room = s.rooms[ri];
@@ -2115,7 +2115,7 @@ const Engine = (() => {
     }
     const specials = [];
     for (const p of PLACES) if (!isOpen(s, p) && (!p.req || milestone(s) >= p.req)) specials.push({ kind: 'map', place: p.id, price: p.req ? 300 + p.req * 2 : p.map ? 200 : p.unlock >= 3 ? 260 : 160 });
-    if (!s.forecast.revealed && !(isBossCycle(s) && s.day >= 7)) specials.push({ kind: 'letter', price: 60 });
+    if (!s.forecast.revealed && s.day < 7) specials.push({ kind: 'letter', price: 60 });
     specials.push({ kind: 'tools', price: 260 });
     if (!s.charm) specials.push({ kind: 'charm', price: 70 });
     const pick = a => a.splice(Math.floor(rng() * a.length), 1)[0];
@@ -2730,7 +2730,7 @@ const Engine = (() => {
       exp.push({ id: it.id, amt, ups, lv: it.lv, mvp: it.id === mvp });
     }
     let gold = 0;
-    if (isBoss) { s.curse = 0; if (!res.breached) gold = Math.round(bossReward(s.cycle) * 1.5 * (1 + 0.1 * metaLv(s, 'bossGold'))); }
+    if (isBoss) { s.curse = 0; if (!res.breached) gold = Math.round(bossReward(s.cycle) * (1 + 0.1 * metaLv(s, 'bossGold'))); }
     else if (!res.breached) gold = Math.round(raidGoldOf(s, res) * (1 + 0.06 * metaLv(s, 'raidGold')));
     if (!res.breached) {
       if (s.cycle > STORY_CYCLE) gold = Math.round(gold * (1 + 0.2 * metaLv(s, 'kingGold')));
@@ -2741,7 +2741,7 @@ const Engine = (() => {
     }
     s.gold += gold;
     let stones = null;
-    if (!res.breached) { const n = isBoss ? 3 : (rng && res.defeated > 0 && rng() < STONE_DROP ? 1 : 0); if (n) stones = addStones(s, n); }
+    if (!res.breached) { const n = isBoss ? 2 : (rng && res.defeated > 0 && rng() < STONE_DROP ? 1 : 0); if (n) stones = addStones(s, n); }
     return { gold, exp, stones };
   }
 
@@ -2874,10 +2874,11 @@ const Engine = (() => {
     s.rooms.splice(0, s.rooms.length, ...rest);
     return i;
   }
-  // 本番（20日ごと）に勝つたびに、部屋カードで部屋が1つ増え、そのあと「ごほうび」も3つから1つ
-  const ROOM_EVERY = 1;
-  const roomTurn = s => s.bossesBeaten > 0;
-  const nextRoomDay = s => (s.bossesBeaten + 1) * 20;
+  // 20日ごとの本番（20・40・60…日目）に勝つと、部屋カードで部屋が1つ増え、そのあと「ごほうび」も3つから1つ。
+  // 10・30・50…日目の本番に勝ったときは、ごほうびだけ
+  const ROOM_EVERY = 2;
+  const roomTurn = s => s.bossesBeaten > 0 && isBossCycle(s);
+  const nextRoomDay = s => (Math.floor(s.cycle / 2) + 1) * 20;
   const boonGold = s => Math.round(bossReward(s.cycle) * 0.8 / 10) * 10;
   const BOONS = {
     tools: { name: (EN ? 'Carpenter\'s Tools' : '大工道具'), icon: 'i_tools', desc: () => (EN ? '+1 trap slot in a room' : '部屋の罠の枠 +1'), room: true },
@@ -2913,11 +2914,11 @@ const Engine = (() => {
     if (id === 'spell') { const a = randSpell(rng), b = randSpell(rng, [a]); const got = [a, b].filter(x => addSpell(s, x)); return { spells: got }; }
     return null;
   }
-  // 次の周へ。本番のない周（奇数）に入るとき、次の本番（その次の周）の予告を作る
+  // 次の周へ。その周の10日目の本番の予告を作る
   function startNextCycle(s, rng) {
     s.cycle++;
     s.day = 1;
-    if (!isBossCycle(s)) s.forecast = makeForecast(s.cycle + 1, rng);
+    s.forecast = makeForecast(s.cycle, rng);
     s.woke = wakeHeirs(s);
   }
   // 引き継いだ子のうち、行き先が開いた土地の子が目覚める
@@ -5065,11 +5066,11 @@ function render() {
   syncBGM();
 }
 const revealDay = () => (E.metaLv(G, 'oracle') ? 1 : E.metaLv(G, 'scout') ? 4 : 7);
-const revealed = () => !!G.forecast.revealed || !!E.metaLv(G, 'oracle') || (E.isBossCycle(G) && G.day >= revealDay());
+const revealed = () => !!G.forecast.revealed || !!E.metaLv(G, 'oracle') || G.day >= revealDay();
 // 正体がわかる日（通しの日数）
 const revealAt = () => (G.forecast.cycle - 1) * 10 + revealDay();
-// 空の色：20日かけて朝→夜。本番の日は赤い空
-const skyDay = () => { const cd = E.cycDay(G); return cd >= 20 ? 10 : Math.max(1, Math.min(9, Math.ceil(cd / 2))); };
+// 空の色：10日かけて朝→夜。本番の日は赤い空
+const skyDay = () => { const cd = E.cycDay(G); return cd >= 10 ? 10 : Math.max(1, Math.min(9, cd)); };
 function homeTop() {
   const inv = bagCount();
   return (EN ? `<div class="day"><div class="dplate"><small>Day</small><b class="num">${E.totalDays(G)}</b></div></div>
@@ -5084,7 +5085,7 @@ function homeTop() {
 }
 function forecastHTML() {
   const fc = G.forecast, left = E.daysToBoss(G), reveal = revealed(), cd = E.cycDay(G);
-  const track = Array.from({ length: 20 }, (_, i) => `<i class="${i + 1 < cd ? 'done' : ''} ${i + 1 === cd ? 'now' : ''} ${i === 19 ? 'boss' : ''}"></i>`).join('');
+  const track = Array.from({ length: 10 }, (_, i) => `<i class="${i + 1 < cd ? 'done' : ''} ${i + 1 === cd ? 'now' : ''} ${i === 9 ? 'boss' : ''}"></i>`).join('');
   const mem = fc.members.map(m => ico(advKey(m.cls), 'm', reveal ? null : '#566c86')).join('');
   return `<button class="win fc" data-a="forecast">
     <div class="fc-l"><div class="fc-t">${left > 0 ? (EN ? `Boss Raid in <b class="num">${left}</b> days` : `本番の襲来まで あと<b class="num">${left}</b>日`) : (EN ? '<b>Boss Raid today</b>' : '<b>今日は本番の襲来</b>')}</div><div class="track">${track}</div>
@@ -6828,7 +6829,7 @@ function backupSheet() {
 function helpSheet() {
   return (EN ? `<div class="help" style="display:flex;flex-direction:column;gap:12px">
     <h2>How to Play</h2>
-    <p>You are the master of a dungeon. Every 20 days a <span class="lv">boss party</span> shows up, and if they reach the Orb in the deepest room, it's Game Over. Repel <span class="lv">the Hero's Party on day 100</span> to clear the story. After that, <span class="lv">the Demon Lord's Army comes on day 200</span> and <span class="lv">the Awakened Hero's Party on day 300</span>. Each milestone you pass brings new maps to the shops.</p>
+    <p>You are the master of a dungeon. Every 10 days a <span class="lv">boss party</span> shows up, and if they reach the Orb in the deepest room, it's Game Over. Repel <span class="lv">the Hero's Party on day 100</span> to clear the story. After that, <span class="lv">the Demon Lord's Army comes on day 200</span> and <span class="lv">the Awakened Hero's Party on day 300</span>. Each milestone you pass brings new maps to the shops.</p>
     <h3>If You Get Stuck</h3>
     <p>Tap the <span class="lv">tip</span> under the dungeon to jump straight to that action. For your first two runs, your next step appears under <span class="lv">Goals</span> at the top left (clear it for bonus gold; "Show me" has Pico point the way). You can replay the tutorial from Settings in the Menu.</p>
     <h3>Pick One Action Per Day</h3>
@@ -6861,7 +6862,7 @@ function helpSheet() {
       <div><b>Decoys</b>: Decoy traps are easy for Thieves to spot, but once spotted, the other traps in the room can't be. Pair them with a strong trap</div>
     </div>
     <h3>After Winning a Boss Raid: Room Cards & Rewards</h3>
-    <p>You start with <span class="lv">1 room</span>. Each Boss Raid (<span class="lv">every 20 days</span>) you win lets you <span class="lv">add a room</span> with a Room Card, then choose one <span class="lv">reward</span> (Carpenter's Tools, War Chest, Growth Elixir, Bargain Find, Travel Kit, Weakening Talisman or Demon Lord's Spellbook).</p>
+    <p>You start with <span class="lv">1 room</span>. A Boss Raid comes <span class="lv">every 10 days</span>. Win one and you choose a <span class="lv">reward</span>; on days 20, 40, 60 and so on you first <span class="lv">add a room</span> with a Room Card. Rewards include Carpenter's Tools, War Chest, Growth Elixir, Bargain Find, Travel Kit, Weakening Talisman and Demon Lord's Spellbook.</p>
     <p>On Boss Raid mornings, you'll see the incoming party talking. Days 1–100 tell the story of human adventurers, days 101–200 the Demon Lord's Army, and days 201–300 human adventurers once more.</p>
     <p>3 Room Cards are drawn from a deck of 34. Pick one, choose where to build it (which position in the dungeon), and the room is made. You can reorder rooms anytime with ▲▼ in Arrange → Rooms (their traps and monsters move with them). Choose trap rooms, monster rooms or rooms that hinder adventurers to suit your strategy.</p>
     <h3>Upgrade Anytime</h3>
@@ -6894,7 +6895,7 @@ function helpSheet() {
       <div class="trait-list">${Object.values(E.TRAITS).map(t => `<div><span class="trait">${t.name}</span> ${t.desc}</div>`).join('')}</div></details>
     <button class="pb gold wide" data-a="close">Let's Go</button></div>` : `<div class="help" style="display:flex;flex-direction:column;gap:12px">
     <h2>遊び方</h2>
-    <p>あなたはダンジョンの主。20日ごとにやってくる<span class="lv">本番の冒険者</span>に、最深部の宝玉までたどり着かれたらゲームオーバー。<span class="lv">100日目の勇者パーティー</span>を撃退すればストーリークリア。その先は<span class="lv">200日目に魔王軍</span>、<span class="lv">300日目に覚醒勇者パーティー</span>がやってくる。節目を越えるたび、お店に新しい地図が並ぶ。</p>
+    <p>あなたはダンジョンの主。10日ごとにやってくる<span class="lv">本番の冒険者</span>に、最深部の宝玉までたどり着かれたらゲームオーバー。<span class="lv">100日目の勇者パーティー</span>を撃退すればストーリークリア。その先は<span class="lv">200日目に魔王軍</span>、<span class="lv">300日目に覚醒勇者パーティー</span>がやってくる。節目を越えるたび、お店に新しい地図が並ぶ。</p>
     <h3>迷ったら</h3>
     <p>ダンジョンの下に出る<span class="lv">ヒント</span>は、タップするとその操作の画面が開く。はじめての2周は、左上の<span class="lv">目標</span>に次にやることが出る（達成するとごほうびのお金。「やり方」でピコが場所を教える）。チュートリアルはメニューの設定からもう一度見られる。</p>
     <h3>1日に1つ、行動を選ぶ</h3>
@@ -6927,7 +6928,7 @@ function helpSheet() {
       <div><b>囮</b>：囮の罠は盗賊に見破られやすいが、見破られると同じ部屋のほかの罠は見破られない。強い罠と同じ部屋に</div>
     </div>
     <h3>本番に勝ったら：部屋カードかごほうび</h3>
-    <p>はじめは部屋が<span class="lv">1つ</span>。本番（<span class="lv">20日ごと</span>）に勝つたびに、部屋カードで<span class="lv">部屋が1つ増え</span>、続けて<span class="lv">ごほうび</span>（大工道具・軍資金・成長の秘薬・掘り出し物・旅じたく・弱体の呪符・魔王の呪文書）から1つを選ぶ。</p>
+    <p>はじめは部屋が<span class="lv">1つ</span>。本番は<span class="lv">10日ごと</span>。勝つと<span class="lv">ごほうび</span>を選べ、20・40・60…日目の本番では、その前に部屋カードで<span class="lv">部屋が1つ増える</span>。ごほうびは（大工道具・軍資金・成長の秘薬・掘り出し物・旅じたく・弱体の呪符・魔王の呪文書）から1つを選ぶ。</p>
     <p>本番の日の朝には、やってくる冒険者たちの会話が見られる。100日目までは人間の冒険者、101〜200日目は魔王軍、201〜300日目はふたたび人間の冒険者の物語。</p>
     <p>部屋カードは34種の山から3枚が出る。1枚選んで、建てる場所（何番目の部屋にするか）を決めて部屋を作る。部屋の場所は、編成の部屋一覧の▲▼でいつでも入れ替えられる（置いた罠・モンスターもいっしょに動く）。罠向き・モンスター向き・冒険者の邪魔をする部屋など、作戦に合わせて選ぼう。</p>
     <h3>強化はいつでも</h3>
@@ -7880,7 +7881,7 @@ const STORY = {
     ['normal', (EN ? 'This is "An Impossible Dungeon"... well, the sign sounds impressive, but it\'s a brand-new dungeon.' : 'ここは「絶対にクリア出来ないダンジョン」……って、看板だけは立派な、できたてのダンジョンなんです。')],
     ['worried', (EN ? 'And, um... according to my fortune-telling, a "Hero\'s Party" is coming to conquer this place in 100 days...' : 'それでですね……占いによると、100日後に「勇者パーティー」がここを攻略しに来るそうで……。')],
     ['surprised', (EN ? 'If they take the Orb from the deepest room, that\'s the end of the sign and the dungeon!' : '最深部の宝玉を取られたら、看板もダンジョンもおしまいです！')],
-    ['normal', (EN ? 'Even before then, strong adventurers will show up every 20 days. Let\'s collect traps and monsters, train them up, and fight back!' : 'それまでにも、20日ごとに強い冒険者がやってきます。罠とモンスターを集めて、育てて、迎え撃ちましょう！')],
+    ['normal', (EN ? 'Even before then, strong adventurers will show up every 10 days. Let\'s collect traps and monsters, train them up, and fight back!' : 'それまでにも、10日ごとに強い冒険者がやってきます。罠とモンスターを集めて、育てて、迎え撃ちましょう！')],
     ['happy', (EN ? 'Each day, pick one: "Raid" or "Explore." On days a merchant visits, you can pick "Merchant" too. And you can upgrade anytime!' : '1日に1つ「襲来」「探索」から選んでくださいね。商人が来た日は「商人」も選べます。強化はいつでもできますよ！')],
   ],
   introAgain: m => [
@@ -7896,12 +7897,12 @@ const STORY = {
     ['worried', (EN ? 'The Hero cuts trap damage by 30%. Your monsters\' strength matters too!' : '勇者は罠のダメージを3割減らしてしまいます。モンスターの力も大事ですよ。')],
     ['happy', (EN ? 'If we hold out here, this really will be "An Impossible Dungeon." I believe in you, Master!' : 'ここを守り抜けば、このダンジョンは本当に「絶対にクリア出来ないダンジョン」です。マスター、信じてます！')],
   ],
-  cycle2: [['happy', (EN ? 'You did it, Master! You repelled your first Boss Raid!' : 'やりましたね、マスター！ はじめての本番、撃退です！')], ['normal', (EN ? 'How were the new room and reward? Boss Raids come every 20 days. Each win adds a room and lets you pick a reward.' : '新しい部屋とごほうび、どうでしたか？ 本番は20日ごと。勝つたびに部屋が1つ増えて、ごほうびも1つ選べます。')], ['normal', (EN ? 'There are 34 kinds of Room Cards. Which ones show up is different every time!' : '部屋カードは全部で34種類。どれが出るかは毎回ちがいますよ！')]],
+  cycle2: [['happy', (EN ? 'You did it, Master! You repelled your first Boss Raid!' : 'やりましたね、マスター！ はじめての本番、撃退です！')], ['normal', (EN ? 'Boss Raids come every 10 days, and each win lets you pick a reward.' : '本番は10日ごと。勝つたびに、ごほうびを1つ選べます。')], ['normal', (EN ? 'On days 20, 40, 60 and so on, you also get a Room Card and your dungeon grows by one room. There are 34 kinds!' : '20・40・60…日目の本番に勝つと、部屋カードで部屋が1つ増えます。部屋カードは全部で34種類ですよ！')]],
   cycle6: [['happy', (EN ? 'It\'s already day 50! We\'re halfway to the Hero\'s Party!' : 'もう50日です！ 勇者パーティーまで、あと半分ですよ！')]],
   cycleHero: [
     ['worried', (EN ? 'Master... at last, the next Boss Raid is the Hero\'s Party.' : 'マスター……ついに、次の本番は勇者パーティーです。')],
     ['normal', (EN ? 'Check the forecast. The Hero reduces trap damage and even heals allies.' : '予告欄を見てください。勇者は罠のダメージを減らして、仲間の回復までするんです。')],
-    ['happy', (EN ? '20 days left. Let\'s prepare with everything we\'ve got!' : '残り20日。全力で準備しましょう！')],
+    ['happy', (EN ? '10 days left. Let\'s prepare with everything we\'ve got!' : '残り10日。全力で準備しましょう！')],
   ],
   ending: [
     ['surprised', (EN ? '...The Hero\'s Party is retreating!' : '……勇者パーティーが、撤退していきます！')],
@@ -8074,10 +8075,10 @@ function storyPanel() {
   return (EN ? `<div class="win title-panel story">
     <h2 style="margin:0">Story</h2>
     <p>You're an apprentice dungeon master, and you've been put in charge of "An Impossible Dungeon" — a place whose only impressive feature is its sign.</p>
-    <p>According to a fortune-teller, the legendary <span class="lv">Hero's Party</span> will come to conquer it <span class="lv">in 100 days</span>. Until then, skilled adventurers will come for the Orb in the deepest room every 20 days.</p>
+    <p>According to a fortune-teller, the legendary <span class="lv">Hero's Party</span> will come to conquer it <span class="lv">in 100 days</span>. Until then, skilled adventurers will come for the Orb in the deepest room every 10 days.</p>
     <p>Collect and train traps and monsters, and defend your dungeon. Repel the Hero's Party to clear the story. Beyond that, an endless defense against even stronger adventurers awaits.</p>
     <h3>How a Day Works</h3>
-    <p>Each day, pick one: "Raid" (gold and EXP), "Explore" (use a Warp Stone and bring home 1 of 3 finds), or "Merchant" (shows up now and then with 3 items for that day only). Upgrading and arranging are always free and don't use up a day. Sometimes an "Event" happens in the morning (it doesn't use up a day either). If a Boss Raid every 20 days breaks through, it's game over.</p>
+    <p>Each day, pick one: "Raid" (gold and EXP), "Explore" (use a Warp Stone and bring home 1 of 3 finds), or "Merchant" (shows up now and then with 3 items for that day only). Upgrading and arranging are always free and don't use up a day. Sometimes an "Event" happens in the morning (it doesn't use up a day either). If a Boss Raid every 10 days breaks through, it's game over.</p>
     <h3>Get Stronger Each Run</h3>
     <p>When the game ends, you earn <span class="lv">D-POINTS</span> based on how many days you lasted. Use "Upgrades" on the title screen to buy upgrades that carry over to your next game. Reaching day 100 is tough at first — keep trying and make your dungeon a little stronger each time.</p>
     <h3>Your Guide</h3>
@@ -8087,10 +8088,10 @@ function storyPanel() {
     <button class="pb wide" data-a="tBack">Back</button></div>` : `<div class="win title-panel story">
     <h2 style="margin:0">あらすじ</h2>
     <p>見習いダンジョンマスターのあなたが任されたのは、看板だけは立派な「絶対にクリア出来ないダンジョン」。</p>
-    <p>占いによれば、<span class="lv">100日後</span>に伝説の<span class="lv">勇者パーティー</span>が攻略にやってくる。それまでにも20日ごとに、腕利きの冒険者たちが最深部の宝玉を狙ってくる。</p>
+    <p>占いによれば、<span class="lv">100日後</span>に伝説の<span class="lv">勇者パーティー</span>が攻略にやってくる。それまでにも10日ごとに、腕利きの冒険者たちが最深部の宝玉を狙ってくる。</p>
     <p>罠とモンスターを集めて育て、ダンジョンを守り抜こう。勇者パーティーを撃退すればストーリークリア。その先は、さらに強い冒険者との終わりなき防衛が待っている。</p>
     <h3>ゲームの流れ</h3>
-    <p>1日に1つ「襲来（お金と経験値）」「探索（転移石を1つ使い、3つから1つ持ち帰る）」「商人（たまに来る。その日だけ3つの品）」を選ぶ。強化と配置はいつでも無料・日を使わない。ときどき朝に「イベント発生」がある（これも日を使わない）。20日ごとの本番で突破されたらゲームオーバー。</p>
+    <p>1日に1つ「襲来（お金と経験値）」「探索（転移石を1つ使い、3つから1つ持ち帰る）」「商人（たまに来る。その日だけ3つの品）」を選ぶ。強化と配置はいつでも無料・日を使わない。ときどき朝に「イベント発生」がある（これも日を使わない）。10日ごとの本番で突破されたらゲームオーバー。</p>
     <h3>くり返して強くなる</h3>
     <p>ゲームオーバーになると、進んだ日数に応じて<span class="lv">D・POINT</span>が手に入る。タイトルの「D・POINTで強化」で、次のゲームに引き継がれる強化を買える。最初はなかなか100日目まで届かない。何度も挑んで、少しずつダンジョンを強くしよう。</p>
     <h3>案内役</h3>
@@ -8137,8 +8138,6 @@ function newcomerLines() {
 }
 function nextDay() {
   G.day++;
-  let rolled = false;
-  if (!E.isBossCycle(G) && G.day > 10) { E.startNextCycle(G, rng); rolled = true; } // 本番のない周は、10日目の次で次の周へ
   save();
   closeSheet();
   render();
@@ -8146,13 +8145,8 @@ function nextDay() {
   else syncMerchant();
   dayBanner(E.bossDay(G) ? (EN ? 'Boss Raid Day' : '本番の日') : (EN ? `Day ${E.totalDays(G)}` : `${E.totalDays(G)}日目`));
   SFX.play('day');
-  if (rolled) {
-    const nl = G.cycle === 6 ? STORY.cycle6.slice() : [];
-    const wk = (G.woke || []).map(id => E.getItem(G, id)).filter(Boolean); G.woke = null;
-    if (wk.length) nl.push(['happy', (EN ? `The way to ${E.placeOf(wk[0].kind, wk[0].type).name} has opened, and the sleeping "${wk.slice(0, 3).map(it => itemDef(it).name).join((EN ? '", "' : '」「'))}"${wk.length > 3 ? (EN ? ` (${wk.length} in all)` : `など${wk.length}つ`) : ''} woke up! You can place them now.` : `${E.placeOf(wk[0].kind, wk[0].type).name}への道が開いて、眠っていた「${wk.slice(0, 3).map(it => itemDef(it).name).join((EN ? '", "' : '」「'))}」${wk.length > 3 ? (EN ? ` (${wk.length} in all)` : `など${wk.length}つ`) : ''}が目覚めました！ 配置できますよ。`)]);
-    if (nl.length) talk(nl);
-  }
-  if (E.isBossCycle(G) && G.day === revealDay() && !G.forecast.revealed && !E.metaLv(G, 'oracle')) {
+
+  if (G.day === revealDay() && !G.forecast.revealed && !E.metaLv(G, 'oracle')) {
     const nl = newcomerLines();
     if (G.cycle === 2 || G.forecast.hero) talk(STORY.reveal.concat(nl)); else if (nl.length) talk(nl); else toast((EN ? 'The boss party\'s classes have been revealed!' : '本番の冒険者の職業が判明した！'));
   }
@@ -8218,7 +8212,7 @@ function finishCycle() {
   saveBest();
   setTimeout(() => dayBanner((EN ? `Day ${E.totalDays(G)}` : `${E.totalDays(G)}日目`)), 150);
   SFX.play('start');
-  const lines = G.cycle === 3 ? STORY.cycle2 : G.forecast.hero ? STORY.cycleHero : G.forecast.maou ? STORY.cycleMaou : G.forecast.ahero ? STORY.cycleAwaken
+  const lines = G.cycle === 2 ? STORY.cycle2 : G.cycle === 6 ? STORY.cycle6 : G.forecast.hero ? STORY.cycleHero : G.forecast.maou ? STORY.cycleMaou : G.forecast.ahero ? STORY.cycleAwaken
     : G.cycle === E.STORY_CYCLE + 1 ? STORY.endless : G.cycle === E.STORY_CYCLE * 3 + 1 ? STORY.endless2 : null;
   const nl = revealDay() === 1 ? newcomerLines() : [];
   const wk = (G.woke || []).map(id => E.getItem(G, id)).filter(Boolean); G.woke = null;
@@ -8583,7 +8577,7 @@ document.addEventListener('click', ev => {
 // 各段階：target＝光らせる場所、wait＝'tap'（タップで次へ）か done（その操作が済んだら次へ）、tip＝暗くしない
 const TUT_STEPS = [
   { id: 'stage', target: () => $('#stage'), face: 'normal', wait: 'tap', text: (EN ? 'This is your dungeon, Master. Adventurers come in from the top and go through the rooms in order, aiming for the <span class="lv">Orb</span> at the very end.' : 'ここがマスターのダンジョンです。冒険者は上から入ってきて、部屋を順に進み、いちばん奥の<span class="lv">宝玉</span>を狙います。') },
-  { id: 'fc', target: () => $('#info .fc'), face: 'worried', wait: 'tap', text: (EN ? 'This is the forecast. On <span class="lv">day 20</span>, a strong "boss party" will come. If they reach the Orb, it\'s game over!' : 'これは予告欄。<span class="lv">20日目</span>に強い「本番の冒険者」がやってきます。宝玉まで行かれたらゲームオーバーです！') },
+  { id: 'fc', target: () => $('#info .fc'), face: 'worried', wait: 'tap', text: (EN ? 'This is the forecast. On <span class="lv">day 10</span>, a strong "boss party" will come. If they reach the Orb, it\'s game over!' : 'これは予告欄。<span class="lv">10日目</span>に強い「本番の冒険者」がやってきます。宝玉まで行かれたらゲームオーバーです！') },
   { id: 'explore', target: () => $('[data-a=explore]'), face: 'happy', done: () => sheetFn === exploreSheet, text: (EN ? 'First, let\'s collect traps and monsters. Tap <span class="lv">"Explore"</span>. The number under the button is how many <span class="lv">Warp Stones</span> you have.' : 'まずは罠とモンスターを集めましょう。<span class="lv">「探索」</span>をタップしてください。ボタンの下の数字は<span class="lv">転移石</span>の数です。') },
   { id: 'stone', target: () => $('#sheet-root .stone-use'), face: 'normal', wait: 'tap', text: (EN ? 'Exploring uses 1 <span class="lv">Warp Stone</span>. You can hold up to 5. When you run out you can\'t explore, so use them wisely.' : '探索には<span class="lv">転移石</span>を1つ使います。持てるのは5つまで。なくなると探索に行けないので、大事に使ってくださいね。') },
   { id: 'go', target: () => $('#sheet-root .areas'), done: () => sheetFn === pickSheet, text: (EN ? 'Pick a destination. Each place has different finds. Places marked "Map" in the top right are ones you unlocked by buying a map from a merchant.' : '行き先を1つ選んでください。場所によって見つかるものが違います。右上に「地図」とある場所は、商人から地図を買って行けるようになった場所です。') },
@@ -8608,7 +8602,7 @@ const TUT_STEPS = [
   { id: 'zukan', target: () => $('[data-a=menu]'), face: 'happy', wait: 'tap', text: (EN ? 'The ≡ <span class="lv">Menu</span> has the <span class="lv">Bestiary</span> and <span class="lv">Trap Compendium</span>. Everything you get is recorded, and completing a place earns you bonus D-POINTS.' : '≡の<span class="lv">メニュー</span>には<span class="lv">モンスター図鑑</span>と<span class="lv">罠図鑑</span>。手に入れたものが記録されて、1つの場所をコンプリートするとD・POINTのごほうびがもらえます。') },
   { id: 'fc2', target: () => $('#info .fc'), face: 'worried', wait: 'tap', text: (EN ? 'On day 7, you\'ll find out who the boss party is. Tap the forecast to see their <span class="lv">classes and traits</span>, and how to counter them.' : '7日目に本番の冒険者の正体がわかります。予告欄をタップすると、<span class="lv">職業と性質</span>、その対策が見られます。') },
   { id: 'goals', target: () => $('#goal'), skip: () => !$('#goal'), face: 'happy', wait: 'tap', text: (EN ? 'I put what to do next in your <span class="lv">Goals</span> at the top left. Complete them for <span class="lv">bonus gold</span>! Tap them and I\'ll show you how.' : 'これから何をすればいいかは、左上の<span class="lv">目標</span>にまとめておきました。達成すると<span class="lv">ごほうびのお金</span>！ タップすると、やり方も案内しますよ。') },
-  { id: 'end', target: () => null, face: 'happy', wait: 'tap', text: (EN ? 'Beat a Boss Raid (every 20 days) to get a <span class="lv">Room Card</span> and a reward. The goal: repel the <span class="lv">Hero\'s Party</span> on day 100! If you get stuck, check "How to Play" in the Menu.' : '本番（20日ごと）に勝つと<span class="lv">部屋カード</span>とごほうびがもらえます。目標は100日目の<span class="lv">勇者パーティー</span>の撃退！ 困ったらメニューの「遊び方」を見てくださいね。') },
+  { id: 'end', target: () => null, face: 'happy', wait: 'tap', text: (EN ? 'Beat a Boss Raid (every 10 days) to get a reward, plus a <span class="lv">Room Card</span> on days 20, 40, 60... The goal: repel the <span class="lv">Hero\'s Party</span> on day 100! If you get stuck, check "How to Play" in the Menu.' : '本番（10日ごと）に勝つとごほうび、20・40・60…日目は<span class="lv">部屋カード</span>ももらえます。目標は100日目の<span class="lv">勇者パーティー</span>の撃退！ 困ったらメニューの「遊び方」を見てくださいね。') },
 ];
 const TUT = { on: false, i: 0, timer: null, shownAt: 0, steps: TUT_STEPS, hint: null };
 function roomRect(r) {
@@ -8712,8 +8706,8 @@ const GOALS = [
     target: () => $('[data-a=raid]'), text: (EN ? 'Call in adventurers with <span class="lv">Raid</span> and repel them for gold and EXP. They drop a Warp Stone 40% of the time. Losing isn\'t game over unless it\'s a Boss Raid.' : '<span class="lv">襲来</span>で冒険者を呼んで撃退すると、お金と経験値。4割で転移石も落とします。負けても本番でなければゲームオーバーにはなりません。') },
   { ch: 1, id: 'scout', name: (EN ? 'Check the boss party on day 7' : '7日目に本番の正体を確かめる'), gold: 20, prog: () => [gf('fc') ? 1 : 0, 1],
     target: () => $('#info .fc'), text: () => (EN ? `On <span class="lv">day ${revealDay()}</span>, you'll find out who the boss party is. Then tap the <span class="lv">forecast</span> to see their <span class="lv">classes and traits</span>, and how to counter them.` : `<span class="lv">${revealDay()}日目</span>になると本番の冒険者の正体がわかります。そうしたら<span class="lv">予告欄</span>をタップ。<span class="lv">職業と性質</span>と、その対策が見られます。`) },
-  { ch: 1, id: 'boss', name: (EN ? 'Repel the day 20 Boss Raid' : '20日目の本番を撃退する'), gold: 50, prog: () => [G.bossesBeaten, 1],
-    target: () => $('#info .fc'), text: (EN ? 'The Boss Raid comes on day 20. Prepare with upgrades, a layout review, and Auto-Arrange. If they reach the Orb, it\'s game over!' : '20日目に本番がやってきます。強化・配置の見直し・おまかせ配置で備えましょう。宝玉まで行かれたらゲームオーバーです！') },
+  { ch: 1, id: 'boss', name: (EN ? 'Repel the day 10 Boss Raid' : '10日目の本番を撃退する'), gold: 50, prog: () => [G.bossesBeaten, 1],
+    target: () => $('#info .fc'), text: (EN ? 'The Boss Raid comes on day 10. Prepare with upgrades, a layout review, and Auto-Arrange. If they reach the Orb, it\'s game over!' : '10日目に本番がやってきます。強化・配置の見直し・おまかせ配置で備えましょう。宝玉まで行かれたらゲームオーバーです！') },
   { ch: 2, id: 'combo', name: (EN ? 'Land a "Combo!" in battle' : '戦闘で「コンボ！」を出す'), gold: 40, prog: () => [gf('combo') ? 1 : 0, 1],
     target: () => $('[data-a=bag]'), text: (EN ? 'Pair something with what\'s listed under <span class="lv">Best:</span> in its description to get a "Combo!" For example, after a poison trap, put something strong vs. poisoned foes. Adventurers come in from the entrance, so put <span class="lv">setup near the front</span> and payoff toward the back.' : '説明の<span class="lv">得意：</span>に書かれた相手と組むと「コンボ！」。たとえば毒にする罠のあとに、毒の相手に強い役。冒険者は入口から進むので、<span class="lv">かける役を手前</span>、活かす役を奥に置きましょう。') },
   { ch: 2, id: 'auto', name: (EN ? 'Try Auto-Arrange' : 'おまかせ配置を使ってみる'), gold: 20, prog: () => [gf('auto') ? 1 : 0, 1],
@@ -8772,10 +8766,10 @@ function goalsSheet() {
       <div class="row-main"><b>${g.name}</b><span class="gr-bar"><i style="width:${Math.round((100 * a) / b)}%"></i></span><span class="gr-sub num">${a}/${b}・ごほうび ${g.gold}G</span></div>
       ${done ? (EN ? '<span class="gr-ok">Done</span>' : '<span class="gr-ok">達成</span>') : (EN ? `<button class="pb gold" data-a="goalHow" data-id="${g.id}">How</button>` : `<button class="pb gold" data-a="goalHow" data-id="${g.id}">やり方</button>`)}</div>`);
   }).join('');
-  return (EN ? `<h2>${ico('pico_happy', 'm')}Goals <span class="tag">${ch === 1 ? (EN ? 'Your First 20 Days' : 'はじめての20日') : (EN ? 'Learning Tactics' : '作戦を覚える')}</span></h2>
+  return (EN ? `<h2>${ico('pico_happy', 'm')}Goals <span class="tag">${ch === 1 ? (EN ? 'Your First Boss Raids' : 'はじめての本番') : (EN ? 'Learning Tactics' : '作戦を覚える')}</span></h2>
     <p class="sub">Earn gold for each goal (${n}/${list.length})</p>
     <div class="list">${rows}</div>
-    <button class="pb wide" data-a="close">Close</button>` : `<h2>${ico('pico_happy', 'm')}目標 <span class="tag">${ch === 1 ? (EN ? 'Your First 20 Days' : 'はじめての20日') : (EN ? 'Learning Tactics' : '作戦を覚える')}</span></h2>
+    <button class="pb wide" data-a="close">Close</button>` : `<h2>${ico('pico_happy', 'm')}目標 <span class="tag">${ch === 1 ? (EN ? 'Your First Boss Raids' : 'はじめての本番') : (EN ? 'Learning Tactics' : '作戦を覚える')}</span></h2>
     <p class="sub">達成でお金がもらえる（${n}/${list.length}）</p>
     <div class="list">${rows}</div>
     <button class="pb wide" data-a="close">閉じる</button>`);
@@ -8803,7 +8797,7 @@ const TIPS = [
   { id: 'bagFull', when: () => bagCount() >= E.bagCap(G), target: () => $('[data-a=bag]'), face: 'worried',
     text: () => (EN ? `Your bag is full (${bagCount()}/${E.bagCap(G)}). You can't bring home new kinds (same kinds stack and level up). Use <span class="lv">Arrange</span> in the bag at the top right to place or sell things and make room.` : `手持ちがいっぱいです（${bagCount()}/${E.bagCap(G)}）。新しい種類は持ち帰れません（同じ種類なら重ねてLvアップ）。右上の袋の<span class="lv">編成</span>で、置くか売って空けましょう。`) },
   { id: 'boons', sheet: () => expandSheet, when: () => G.boons && G.boons.length && !flow.boonRoom, target: () => $('#sheet-root .bcards'), face: 'happy',
-    text: (EN ? 'Congrats on repelling the Boss Raid! Choose <span class="lv">one</span> reward. Add trap slots, train up, learn a spell... pick what fits your plan for the next 20 days.' : '本番の撃退おめでとうございます！ ごほうびを<span class="lv">1つ</span>選んでください。罠の枠を増やしたり、育てたり、呪文を覚えたり。次の本番までの20日の作戦に合わせて選びましょう。') },
+    text: (EN ? 'Congrats on repelling the Boss Raid! Choose <span class="lv">one</span> reward. Add trap slots, train up, learn a spell... pick what fits your plan for the next 10 days.' : '本番の撃退おめでとうございます！ ごほうびを<span class="lv">1つ</span>選んでください。罠の枠を増やしたり、育てたり、呪文を覚えたり。次の本番までの10日の作戦に合わせて選びましょう。') },
   { id: 'cards', sheet: () => expandSheet, when: () => G.cards && G.cards.length, target: () => $('#sheet-root .rcards'), face: 'happy',
     text: (EN ? 'Congrats on repelling the Boss Raid! First, pick a <span class="lv">Room Card</span>, then choose <span class="lv">where to build</span> to make a new room. Trap rooms, monster rooms, rooms that hinder adventurers... pick what fits your plan.' : '本番の撃退おめでとうございます！ まずは<span class="lv">部屋カード</span>から1枚選んで、<span class="lv">建てる場所</span>を決めると新しい部屋ができます。罠向き・モンスター向き・冒険者の邪魔をする部屋など、作戦に合わせて選んでくださいね。') },
   { id: 'reveal', when: () => G.cycle <= 2 && !E.bossDay(G) && revealed() && !gf('fc'), target: () => $('#info .fc'), face: 'surprised', delay: 1200,

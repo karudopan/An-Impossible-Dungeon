@@ -19,7 +19,7 @@ const fs = require('fs');
   await talkAll(); await p.waitForTimeout(800);
   t(await p.evaluate(() => G.rooms.length) === 1, 'starts with 1 room');
   await p.screenshot({ path: 'tour/d_home.png' });
-  t(await p.evaluate(() => G.forecast.n === 1 && E.nextRoomDay(G) === 10), 'first boss 1 adv / next room day 10');
+  t(await p.evaluate(() => G.forecast.cycle === 2 && E.nextRoomDay(G) === 20), 'first boss on day 20 / next room day 20');
   // 手持ちを用意
   await p.evaluate(() => { const add = (k, ty, lv) => { const it = { id: G.nextId++, kind: k, type: ty, lv, exp: 120 * lv }; if (k === 'mon') it.trait = 'tough'; G.items.push(it); return it; }; window._w = add('mon', 'mandrake', 3).id; window._tr = add('trap', 'sleepshroom', 2).id; G.gold = 500; render(); });
   // 部屋の行 → 詳細

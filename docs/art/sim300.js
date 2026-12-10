@@ -39,16 +39,17 @@ function play(seed){
       s.shop.wares.forEach((w,i)=>{ if(w.kind==='map'&&s.gold>=w.price){ E.buy(s,i); MSTAT.map++; } if(CAST&&w.kind==='spell'&&s.gold>=w.price*2&&E.buy(s,i)) MSTAT.spBuy=(MSTAT.spBuy||0)+1; }); s.shop=null; }
     arrange(s);
     if(EV){ if(uc!==s.cycle){used=new Set();uc=s.cycle;} doEvent(s,erng,used); arrange(s); for(const it of E.inventory(s)) if(!it.sleep) E.sell(s,it.id); }
-    if(s.day===10){
+    if(E.bossDay?E.bossDay(s):s.day===10){
       const casts=[]; if(CAST){ let h=1; for(const [id,n] of Object.entries(E.spellsOf(s))) for(let k=0;k<n;k++){ casts.push({id,hook:h++}); E.useSpell(s,id); } MSTAT.cast=(MSTAT.cast||0)+casts.length; }
       const res=E.battle(s,s.forecast.members,rng,true,{traits:s.forecast.traits||[],casts}); E.settle(s,res,true,rng);
       if(res.breached) return s.cycle;
       if(s.forecast.hero) s.storyClear=true; if(s.forecast.maou) s.clear200=true; if(s.forecast.ahero) { s.clear300=true; return 31; }
       s.bossesBeaten++;
       const picks=1+(E.metaLv(s,'twin')||0);
-      if(!E.roomTurn||E.roomTurn(s)){ let c=E.drawCards(rng,3+(E.metaLv(s,'planner')||0)); c.sort((a,b)=>sc(b)-sc(a));
+      const rt=!E.roomTurn||E.roomTurn(s);
+      if(rt){ let c=E.drawCards(rng,3+(E.metaLv(s,'planner')||0)); c.sort((a,b)=>sc(b)-sc(a));
         for(let p=0;p<picks;p++) E.expand(s,'room',c[p]); }
-      else { const b=E.drawBoons(s,rng,3+(E.metaLv(s,'planner')||0)); const pick=BOONPRI.find(x=>b.includes(x))||b[0];
+      if(!rt||E.bossDay) { const b=E.drawBoons(s,rng,3+(E.metaLv(s,'planner')||0)); const pick=BOONPRI.find(x=>b.includes(x))||b[0];
         let arg=null; if(pick==='tools'){ arg=s.rooms.map((r,i)=>[i,r.trapSlots]).sort((a,b)=>b[1]-a[1])[0][0]; }
         E.applyBoon(s,pick,arg,rng); BSTAT[pick]=(BSTAT[pick]||0)+1; }
       E.startNextCycle(s,rng); continue;
@@ -66,6 +67,7 @@ function play(seed){
       for(;;){ const c=placed.filter(i=>s.gold>=E.upgradeCost(i.lv,s,E.itemRank(i))).sort((a,b)=>a.lv-b.lv)[0]; if(!c) break; E.upgrade(s,c.id);} 
     } else { const res=E.battle(s,E.makeDailyParty(s,rng),rng); E.settle(s,res,false,rng); }
     s.day++;
+    if(E.isBossCycle&&!E.isBossCycle(s)&&s.day>10) E.startNextCycle(s,rng);
   }
   return -1;
 }

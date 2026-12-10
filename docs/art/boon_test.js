@@ -18,11 +18,11 @@ const fs = require('fs');
   const talkAll = async () => { let n = 0; while (await p.$('[data-a=talkNext]') && n < 40) { await p.click('[data-a=talkNext]'); n++; await p.waitForTimeout(50); } };
   await talkAll(); await p.waitForTimeout(800);
   // 1) 1回目の本番勝利のあと：ごほうび
-  await p.evaluate(() => { G.day = 10; G.bossesBeaten = 1; G.cardRerolls = 1; G.boons = ['tools', 'purse', 'egg']; flow = { set: { gold: 300 }, isBoss: true }; openSheet(expandSheet); });
+  await p.evaluate(() => { G.cycle = 2; G.day = 10; G.bossesBeaten = 1; G.cardRerolls = 1; G.boons = ['tools', 'purse', 'egg']; flow = { set: { gold: 300 }, isBoss: true }; openSheet(expandSheet); });
   await p.waitForTimeout(800);
   await p.screenshot({ path: 'tour/boon_view.png' });
   const v = await p.evaluate(() => ({ cards: document.querySelectorAll('#sheet-root .bcard').length, txt: document.querySelector('#sheet-root .sheet').textContent }));
-  t(v.cards === 3, 'boon cards 3'); t(/30日に1回/.test(v.txt) && /30日目/.test(v.txt), 'next room day shown: ' + v.txt.slice(0, 200));
+  t(v.cards === 3, 'boon cards 3'); t(/また部屋が1つ増える/.test(v.txt) && /40日目/.test(v.txt), 'next room day shown: ' + v.txt.slice(0, 200));
   // 引き直し
   await p.click('#sheet-root [data-a=cardReroll]'); await p.waitForTimeout(400);
   const rr = await p.evaluate(() => ({ n: G.boons.length, left: G.cardRerolls }));

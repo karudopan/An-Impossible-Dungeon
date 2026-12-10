@@ -13,7 +13,7 @@ const fs = require('fs');
   await p.route('http://localhost/', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}[hidden]{display:none!important}</style><body>' + html + '</body>' }));
   const out = {};
   await p.goto('http://localhost/'); await p.waitForTimeout(600);
-  await p.evaluate(() => { const m = loadMeta(); m.dp = 400; saveMeta(m); OPT.tips = false; });
+  await p.evaluate(() => { const m = loadMeta(); m.dp = 380; saveMeta(m); OPT.tips = false; }); // ch60: 本番1回=20DP（以前10DP）。合計は以前と同じ480DP
   await p.click('[data-a=tNew]'); await p.waitForTimeout(300); await p.evaluate(() => { talkQ = []; renderTalk(); closeSheet(); OPT.tips = false; });
   await p.evaluate(() => { const add = (k, t) => { const it = { id: G.nextId++, kind: k, type: t, lv: 7, exp: 0 }; if (k === 'mon') it.trait = E.rollTrait(t, rng); G.items.push(it); }; ['orc', 'vampire', 'wolf', 'goblin'].forEach(t => add('mon', t)); ['bolt', 'cavein'].forEach(t => add('trap', t)); G.cycle = 3; G.day = 10; G.bossesBeaten = 2; G.over = true; render(); document.querySelector('#bottom').insertAdjacentHTML('beforeend', '<button data-a="gameover" id="go">go</button>'); });
   await p.click('#go'); await p.waitForTimeout(150);

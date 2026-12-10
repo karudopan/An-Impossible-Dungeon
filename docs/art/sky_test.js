@@ -22,7 +22,7 @@ const fs = require('fs');
   const lum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
   const shots = [], L = [];
   for (let d = 1; d <= 10; d++) {
-    await p.evaluate(dd => { G.day = dd - 1; G.merchant = { key: `${G.cycle}-${dd}`, here: false, type: 'mon' }; G.noEvent = true; nextDay(); }, d);
+    await p.evaluate(dd => { /* ch60: 空は20日で朝→夜。2日ごとに1段 */ G.cycle = dd <= 5 ? 1 : 2; dd = dd <= 5 ? dd * 2 : dd * 2 - 10; G.day = dd - 1; G.merchant = { key: `${G.cycle}-${dd}`, here: false, type: 'mon' }; G.noEvent = true; nextDay(); }, d);
     await p.waitForTimeout(900); await talkAll(); await p.evaluate(() => closeSheet && closeSheet()); await p.waitForTimeout(600);
     const px = await skyPix(); L.push(Math.round(lum(px.top)));
     await p.screenshot({ path: `tour/sky_${d}.png`, clip: { x: 0, y: 0, width: 390, height: 430 } });

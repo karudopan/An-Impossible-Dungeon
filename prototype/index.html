@@ -518,10 +518,6 @@ body { background: radial-gradient(120% 80% at 50% 0%, #20243c 0%, #12131d 70%) 
 @keyframes spk { 0%, 100% { transform: scale(0); opacity: 0; } 25% { transform: scale(1); opacity: 1; } 50% { transform: scale(.5) rotate(45deg); opacity: .8; } 75% { transform: scale(0); opacity: 0; } }
 @keyframes logoIn { from { transform: translateY(-40px) scale(1.25); opacity: 0; } }
 @keyframes float { 50% { transform: translateY(-4px); } }
-.title-pico { position: absolute !important; z-index: 2 !important; max-width: min(230px, 62vw); padding: 7px 11px; font-size: 12px; line-height: 1.45; color: #1a1c2c; background: #fff4d6; text-align: left;
-  box-shadow: 0 0 0 2px #1a1c2c, 0 4px 0 2px rgba(0,0,0,.35); animation: bubIn .4s 1.1s cubic-bezier(.2, 1.6, .4, 1) both; display: block; gap: 0; }
-.title-pico::after { content: ""; position: absolute; right: 16px; bottom: -8px; width: 10px; height: 8px; background: #fff4d6; clip-path: polygon(0 0, 100% 0, 100% 100%); box-shadow: none; }
-.title-pico b { color: #b13e53; font-weight: 400; }
 @keyframes bubIn { from { transform: translateY(8px) scale(.6); opacity: 0; } }
 .title-menu { flex: 0 0 auto; width: min(360px, 100%); display: flex; flex-direction: column; gap: 10px; padding: 14px 14px 10px; margin-bottom: max(14px, env(safe-area-inset-bottom, 0px));
   background: linear-gradient(180deg, rgba(38,43,71,.86) 0%, rgba(23,25,39,.84) 100%); animation: rowIn .5s .35s cubic-bezier(.2, 1.2, .4, 1) both; }
@@ -566,8 +562,8 @@ body { background: radial-gradient(120% 80% at 50% 0%, #20243c 0%, #12131d 70%) 
 .title-foot { font-size: 10px; color: #566c86; letter-spacing: .1em; text-align: center; }
 .title-out { pointer-events: none; animation: titleOut .45s steps(6) forwards; }
 @keyframes titleOut { to { opacity: 0; transform: scale(1.06); filter: brightness(2); } }
-@media (min-width: 700px) { .title-stage { height: 150px; } .title-menu { width: 380px; } .title-pico { font-size: 13px; } }
-@media (max-height: 700px) { .title-stage { height: 104px; } .tl-big { font-size: clamp(30px, 8.6vw, 54px); } .tl-xl { font-size: clamp(36px, 10.4vw, 64px); } .title-top { padding-top: 8px; } .title-pico { display: none; } }
+@media (min-width: 700px) { .title-stage { height: 150px; } .title-menu { width: 380px; } }
+@media (max-height: 700px) { .title-stage { height: 104px; } .tl-big { font-size: clamp(30px, 8.6vw, 54px); } .tl-xl { font-size: clamp(36px, 10.4vw, 64px); } .title-top { padding-top: 8px; } }
 @media (prefers-reduced-motion: reduce) { .title-logo, .tl-f, .tl-spk, .md.on .md-c { animation: none !important; } }
 /* ch63：タイトルを静かに。ロゴは浮かせず、きらめきなし。光の筋はたまに。メダルは点滅しない。メニューの下は透けない */
 .title-logo { animation: logoIn .9s cubic-bezier(.2, 1.5, .4, 1) both; }
@@ -577,7 +573,6 @@ body { background: radial-gradient(120% 80% at 50% 0%, #20243c 0%, #12131d 70%) 
 .md.on .md-c { animation: none; }
 .title-menu { background: linear-gradient(180deg, #232842 0%, #171a2b 100%); }
 .title-menu .pb.cta::before { animation-duration: 6s; }
-.title-pico { max-width: min(210px, 58vw); padding: 6px 10px; font-size: 11px; box-shadow: 0 0 0 2px #1a1c2c, 0 3px 0 2px rgba(0,0,0,.3); }
 
 .pb.gold:disabled, .pb.red:disabled, .pb.green:disabled, .pb.on:disabled { --face: #2a2f43; --hi: #343b55; --lo: #1e2232; --tx: #6c7896; color: var(--tx); text-shadow: none; }
 .top .bt-title { font-size: 16px; white-space: nowrap; min-width: 0; }
@@ -7420,9 +7415,6 @@ function taLayout() {
   if (lg) { const b = lg.getBoundingClientRect(); L.logo = [b.left / S - 4, b.top / S - 3, b.right / S + 4, b.bottom / S + 4]; key += ',' + L.logo.map(Math.round).join(','); }
   if (TA.key !== key || !TA.bg) { TA.bg = taBuild(L); TA.key = key; TA.L = L; }
   TA.cv = cv;
-  // ピコの吹き出しを、絵のピコの頭の上に合わせる
-  const bub = root.querySelector('.title-pico');
-  if (bub) { const px = (gx + 22) * S; bub.style.right = Math.max(8, vw - px - 8) + 'px'; bub.style.bottom = (vh - (gy - 33) * S) + 'px'; }
   return L;
 }
 function taBuild(L) {
@@ -7592,8 +7584,6 @@ function taFrame(now) {
       x.globalAlpha = 1;
     });
   }
-  // ピコ（入口の右で浮かんでいる）
-  taSpr(x, 'pico' + (Math.floor(t * 2) % 2), gx + 19, gy - 7 - Math.round(1 + Math.sin(t * 2.2)), true);
 }
 function taLoop(now) {
   if (!TA.cv || !TA.cv.isConnected) { TA.raf = 0; return; }
@@ -7646,12 +7636,9 @@ function showTitle() {
     return;
   }
   const medal = (key, on, d, nm) => (EN ? `<div class="md ${on ? 'on' : ''}" title="Day ${d} ${nm}"><span class="md-c">${ico(key, '', on ? null : '#272c48')}</span><b>${on ? nm : d + (EN ? ' days' : '日')}</b></div>` : `<div class="md ${on ? 'on' : ''}" title="${d}日目 ${nm}"><span class="md-c">${ico(key, '', on ? null : '#272c48')}</span><b>${on ? nm : d + (EN ? ' days' : '日')}</b></div>`);
-  const pico = !m.runs ? (EN ? 'Master, please protect the dungeon!<br>The <b>Hero</b> is coming on day 100.' : 'マスター、ダンジョンを守ってください！<br>100日目に<b>勇者</b>がやってきます。')
-    : [(EN ? `You have <b>${m.dp}</b> D-POINTS. Power up and hold out even longer!` : `D・POINT <b>${m.dp}</b>。強化して、もっと先まで守りましょう！`), m.clears ? (EN ? 'Next up is day 200... the <b>Demon Lord</b> is coming in person.' : 'つぎは200日目……<b>魔王</b>みずから来ますよ。') : (EN ? 'This time, let\'s repel the <b>Hero\'s Party</b>!' : '今度こそ、<b>勇者パーティー</b>を撃退しましょう！'), (EN ? 'Adventurers are gathering at the entrance again...!' : '冒険者たちが、また入口に集まってきました……！')][m.runs % 3];
   $('#title-root').innerHTML = (EN ? `<div class="title" role="dialog" aria-label="Title">${art}${titleOpts()}
     <div class="title-top"><div class="title-logo en" aria-label="An Impossible Dungeon"><small>A Dungeon Defense Sim</small><span class="tl-rib">An</span><span class="tl-big" data-t="IMPOSSIBLE" aria-hidden="true">IMPOSSIBLE<span class="tl-f">IMPOSSIBLE</span></span><span class="tl-big tl-xl" data-t="DUNGEON" aria-hidden="true">DUNGEON<span class="tl-f">DUNGEON</span></span><i class="tl-spk"></i><i class="tl-spk"></i><i class="tl-spk"></i><i class="tl-spk"></i></div></div>
     <div class="title-stage"></div>
-    <div class="title-pico">${pico}</div>
     <div class="win title-menu">
       <div class="tm-rec"><div class="md-row">${medal('hero0', m.clears, 100, (EN ? 'Hero' : '勇者'))}${medal('maou0', m.clears200, 200, (EN ? 'Demon Lord' : '魔王'))}${medal('ahero0', m.clears300, 300, (EN ? 'Awakened' : '覚醒'))}</div>
         <div class="tm-num">${m.bestDays ? (EN ? `<span>Best record: day <b>${m.bestDays}</b></span>` : `<span>最高記録 <b>${m.bestDays}</b>日目</span>`) : (EN ? '<span>Repel the Hero\'s Party<br>coming on day 100</span>' : '<span>100日目にやってくる<br>勇者パーティーを撃退せよ</span>')}${m.runs ? (EN ? `<span>D-POINTS <b>${m.dp}</b></span>` : `<span>D・POINT <b>${m.dp}</b></span>`) : ''}</div></div>
@@ -7671,7 +7658,6 @@ function showTitle() {
   </div>` : `<div class="title" role="dialog" aria-label="タイトル">${art}${titleOpts()}
     <div class="title-top"><div class="title-logo" aria-label="絶対にクリア出来ないダンジョン"><small>ダンジョン防衛シミュレーション</small><span class="tl-rib">絶対に</span><span class="tl-big" data-t="クリア出来ない" aria-hidden="true">クリア出来ない<span class="tl-f">クリア出来ない</span></span><span class="tl-big tl-xl" data-t="ダンジョン" aria-hidden="true">ダンジョン<span class="tl-f">ダンジョン</span></span><i class="tl-spk"></i><i class="tl-spk"></i><i class="tl-spk"></i><i class="tl-spk"></i></div></div>
     <div class="title-stage"></div>
-    <div class="title-pico">${pico}</div>
     <div class="win title-menu">
       <div class="tm-rec"><div class="md-row">${medal('hero0', m.clears, 100, (EN ? 'Hero' : '勇者'))}${medal('maou0', m.clears200, 200, (EN ? 'Demon Lord' : '魔王'))}${medal('ahero0', m.clears300, 300, (EN ? 'Awakened' : '覚醒'))}</div>
         <div class="tm-num">${m.bestDays ? (EN ? `<span>Best record: day <b>${m.bestDays}</b></span>` : `<span>最高記録 <b>${m.bestDays}</b>日目</span>`) : (EN ? '<span>Repel the Hero\'s Party<br>coming on day 100</span>' : '<span>100日目にやってくる<br>勇者パーティーを撃退せよ</span>')}${m.runs ? (EN ? `<span>D-POINTS <b>${m.dp}</b></span>` : `<span>D・POINT <b>${m.dp}</b></span>`) : ''}</div></div>

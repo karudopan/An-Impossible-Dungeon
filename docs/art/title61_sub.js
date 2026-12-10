@@ -23,7 +23,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
   const s1 = await sig(); await p.waitForTimeout(700); const s2 = await sig(); t(s1 !== s2, 'animates');
   t(await p.evaluate(() => document.querySelectorAll('.md.on').length === 2), 'two medals lit');
   t(await p.evaluate(() => /214/.test(document.querySelector('.tm-num').textContent) && /1240/.test(document.querySelector('.tm-num').textContent)), 'records shown');
-  t(await p.evaluate(() => { const b = document.querySelector('.title-pico').getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && b.top > 200; }), 'pico bubble on screen');
+  t(await p.evaluate(() => !document.querySelector('.title-pico')), 'no pico bubble (ch65)');
   t(await p.evaluate(() => { const m = document.querySelector('.title-menu').getBoundingClientRect(); return m.bottom <= innerHeight; }), 'menu fits phone');
   // 地面の高さが舞台の下と合う
   t(await p.evaluate(() => Math.abs(TA.L.gy * TA.L.S - document.querySelector('.title-stage').getBoundingClientRect().bottom) <= 3), 'ground aligned');

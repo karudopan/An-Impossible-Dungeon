@@ -1,0 +1,110 @@
+1628	Bag full
+1629	Welcome aboard, newbie!
+1630	Spar with it
+1631	EXP for placed monsters
+1632	Good match! The stray monster went home satisfied.
+1633	Pico's Baking Day
+1634	Pico: "I want to bake treats for everyone! But I hope they turn out okay..."
+1635	Buy good ingredients
+1636	Guaranteed delicious. Everyone shares ${0} EXP
+1637	They came out fluffy! Everyone's thrilled!
+1638	Let Pico bake as-is
+1639	50/50 it turns out well... maybe
+1640	Yay, they came out perfect!
+1641	Th-they got burnt... But the monsters crunched them right up.
+1642	Guild Spy
+1643	You caught an Adventurers' Guild spy copying a map of the dungeon!
+1644	Send them off with a fake map
+1645	(The curse is already in effect) Ask for ransom instead
+1646	The next boss party gets lost: max HP -5%
+1647	The boss party is already weakened, so you took a ransom and sent them home.
+1648	With a fake map, the boss party should get lost and worn out!
+1649	Next boss party max HP -5%
+1650	Buy their intel
+1651	Reveals the boss party
+1652	"...The next Boss Raid? It's these guys."
+1653	Ransom them back
+1655	The Guild grudgingly sent the money.
+1656	Wandering Bard
+1657	A bard wants to write a song about "An Impossible Dungeon."
+1658	Tip generously
+1659	Word spreads: D-POINTS earned at Game Over +10
+1660	♪ A dungeon of dread, from which none return~ ♪ What a song!
+1661	D-POINTS earned at Game Over +10
+1662	Just listen
+1663	Lifts your monsters' spirits
+1664	What a lovely song. Even the monsters were enchanted.
+1665	Lost Explorer
+1666	On the surface, an explorer clutching a bundle of maps is at a loss. "I was looking for a shortcut and lost track of where I am..."
+1667	Show them the way
+1668	Get the map "${0}" as thanks (adds an exploration area)
+1669	"Looks like you've got every map already. Take this instead."
+1670	"You saved me! Have this map as thanks. It leads somewhere no one knows about yet."
+1671	Buy a map
+1672	The map "${0}", plus a Warp Stone
+1673	"You drive a hard bargain. I'll throw in a stone, too."
+1674	Just point toward the exit
+1675	About ${0}G as thanks
+1676	"Thanks, I'll figure it out from here."
+1677	Traveling Wizard
+1678	A white-bearded wizard is resting by the entrance. "I should like to offer a spell to the Demon Lord..."
+1679	Offer some tea
+1680	Learn the spell "${0}" (usable once in a Boss Raid)
+1681	"A fine cup of tea. Put this spell to good use in the Boss Raid."
+1682	Buy the spellbook
+1683	Too many spells
+1684	The spell "${0}", plus one more (a surprise)
+1685	"Ho ho, a Demon Lord with a head for business."
+1686	Turn down their apprenticeship
+1688	"A pity. I shall come again."
+1689	Hollow Behind the Wall
+1690	When a monster knocks on the wall, you hear wind from the other side. There's something there.
+1691	Dig through
+1692	If there's open space, you'll gain a trap slot. If it caves in, repairs cost money...
+1693	You found a big open space! The room got a little bigger.
+1694	+1 trap slot in Room ${0}
+1695	Crash... it caved in. Repairs will cost you...
+1696	Repairs <span class="num">${0}</span>G
+1697	Quietly seal it up
+1698	Nothing happens (safe)
+1699	Let sleeping walls lie, I suppose.
+1700	<h2>Event</h2>${0}⏎      <div class="ev-res">${1}<p>${2}</p></div>⏎      ${3}⏎      <button class="pb gold wide" data-a="close">Close</button>
+1701	Not enough gold (need ${0}G more)
+1702	<h2>Event</h2>${0}⏎    <h3 class="ev-name">${1}</h3>⏎    <p class="ev-text">${2}</p>⏎    <div class="list">${3}</div>⏎    <p class="sub">Events don't use up a day. If you close this, you can still choose later today.</p>
+1703	<span class="tag">Bargain</span> 
+1704	${0} Egg
+1705	${0}. Hatches as soon as you buy it
+1706	Map "${0}"
+1707	Adds ${0} to your exploration areas (new areas can only be reached with maps). ${1}
+1708	Spell "${0}"
+1709	${0}. Usable once during a Boss Raid (you have ${1}, up to ${2} total)
+1710	Can't carry more Warp Stones
+1711	You can only hold ${0} spells
+1712	Bag full. Place or sell something to make room
+1713	Got ${0}${1}. Tap a room to place it
+1715	Got ${0}. Added to your exploration areas!${1}
+1716	${0} sleeping legacy companion(s) woke up!
+1717	The boss party has been revealed! Tap the forecast to see
+1718	Room ${0} gained a trap slot
+1719	Got a charm. Your next exploration offers 4 choices
+1720	Sprinkled the elixir on ${0} placed allies${1}
+1721	. Lv+${0} in total!
+1722	 (EXP increased)
+1723	Got ${0} Warp Stone(s) (${1}/${2})
+1724	Got a Weakening Talisman. The next boss party's max HP -15%
+1725	Learned the spell "${0}". Cast it with the buttons at the bottom during a Boss Raid
+1726	Thanks!
+1727	<h2>${0}Which room to expand?</h2>⏎      <p class="sub">The Carpenter's Tools add a trap slot to the room you choose.</p>⏎      <div class="list">${1}</div>⏎      <button class="pb wide" data-a="toolsBack">Back</button>
+1728	<button class="pb place" data-a="toolsRoom" data-i="${0}" ${1}><span><b>Room ${2} (${3})</b><span>${4}</span></span></button>
+1729	Trap slots ${0} → ${1}
+1731	<span class="soldout">Sold Out</span>
+1732	Full
+1733	 <span class="tag">Special</span>
+1734	 <span class="stackb">Stacks onto yours: Lv${0}</span>
+1735	<h2>${0}${1}</h2>⏎    <div class="mc-talk">${2}<div class="mc-bub"><b>${3}</b>${4}</div></div>⏎    <p class="sub">Buying something ends the day</p>⏎    <div class="list">${5}</div>⏎    <div class="btns">${6}⏎      <button class="pb gold" data-a="shopDone" ${7}>Leave and go to the next day</button></div>
+1736	<button class="pb" data-a="close">Cancel</button>
+1737	<h2>${0}Upgrade</h2>⏎    <button class="pb green wide" data-a="upBulk" ${1}><span>Upgrade All ×${2} (${3}G)</span></button>⏎    ${4}⏎    <div class="list">${5}</div>⏎    <button class="pb wide" data-a="close">Close</button>
+1738	${0} reached Lv${1}!
+1739	Boss Party Repelled!
+1740	Raid Repelled!
+1741	The dungeon has fallen...

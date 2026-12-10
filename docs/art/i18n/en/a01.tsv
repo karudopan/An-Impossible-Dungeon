@@ -1,0 +1,531 @@
+0	Thorn Bush
+3	Log Drop
+6	Beehive
+9	Snare
+12	Acorn Drop
+15	Sleepcap
+18	Falling Tree
+21	Whip Vine
+24	Ancient Roots
+27	Spike Floor
+30	Falling Rocks
+33	Arrow Trap
+36	Runaway Minecart
+39	Torch Trap
+42	Pitfall
+45	Buzzsaw
+48	Powder Keg
+51	Cave-In
+54	Icicles
+57	Stalagmite Spears
+60	Bat Swarm
+63	Cobweb
+66	Slick Moss
+69	Pendulum Blade
+72	Needle Wall
+75	Darkness Trap
+78	Great Pendulum
+81	Glue Floor
+84	Quicksand Bog
+87	Swamp Gas
+90	Blowdart
+93	Leech Pond
+96	Sleep Flower
+99	Vampire Vine
+102	Acid Rain
+105	Toxic Fog
+108	Curse Trap
+111	Poison Gas
+114	Grave Hands
+117	Hungry Coffin
+120	Ghost Fire
+123	Cursed Mirror
+126	Reaper's Scythe
+129	Bell of Grudges
+132	Gate of the Underworld
+135	Ice Trap
+138	Portcullis
+141	Spear Wall
+144	Chandelier
+147	Rigged Crossbow
+150	Lightning Trap
+153	Trapped Chest
+156	Cannon
+159	Guillotine
+162	Flame Trap
+165	Lava Pool
+168	Lava Bomb
+171	Steam Vent
+174	Scorching Floor
+177	Crater
+180	Fire Pillar
+183	Magma Rain
+186	Inferno Furnace
+189	Magic Circle
+192	Poison Apple
+195	Bewildering Mist
+198	Pumpkin Bomb
+201	Stardust Trap
+204	Sleep Incense
+207	Thundercloud Spell
+210	Shadow Hands
+213	Grand Witch's Curse
+216	Stone Arrows
+219	Sand Pit
+222	Rolling Boulder
+225	Cursed Tablet
+228	Scarab Nest
+231	Light Beam Trap
+234	Blade Corridor
+237	Crushing Ceiling
+240	Ancient Eye
+243	Dragonscale Floor
+246	Dragonbone Stakes
+249	Gem Pile
+252	Dragon's Breath Vent
+255	Dragonscale Arrows
+258	Dragon's Tail
+261	Gold Avalanche
+264	Dragon's Roar
+267	Dragon King's Flame
+270	Soul Chains
+273	Beast's Maw
+276	Abyssal Rift
+279	Black Flame Floor
+282	Executioner's Blade
+285	Doomsday Clock
+288	Holy Light
+291	Angel Feathers
+294	Smite
+297	Slime
+300	Goblin
+303	Wolf
+306	Bat
+309	Shroomling
+312	Mandrake
+315	Grizzly
+318	Killer Bee
+321	Treant
+324	Giant Rat
+327	Mole
+330	Kobold
+333	Ore Crab
+336	Rock Slime
+339	Miner's Ghost
+342	Minecart Mimic
+345	Rock Worm
+348	Crystal Golem
+351	Giant Spider
+354	Giant Slug
+357	Lizardman
+360	Glow Moth
+363	Cave Frog
+366	Orc
+369	Evil Eye
+372	Troll
+375	Basilisk
+378	Zombie
+381	Giant Leech
+384	Bloodgnat
+387	Mud Man
+390	Poison Slime
+393	Man-Eating Croc
+396	Will-o'-Wisp
+399	Swamp Serpent
+402	Hydra
+405	Skeleton
+408	Ghost
+411	Ghoul
+414	Grave Crow
+417	Skeleton Archer
+420	Vampire
+423	Mummy
+426	Banshee
+429	Lich
+432	Living Armor
+435	Imp
+438	Cursed Doll
+441	Candelabra Ghost
+444	Jester
+447	Mimic
+450	Golem
+453	Gargoyle
+456	Dark Knight
+459	Salamander
+462	Magma Slime
+465	Hellhound
+468	Ashbird
+471	Lava Turtle
+474	Ifrit
+477	Lava Golem
+480	Fire Drake
+483	Phoenix
+486	Black Cat
+489	Pumpkin Ghost
+492	Familiar Owl
+495	Flying Broom
+498	Witch's Cauldron
+501	Witch
+504	Shadow
+507	Dryad
+510	Nightmare
+513	Stone Soldier
+516	Scarab
+519	Mummy Cat
+522	Sand Snake
+525	Guardian Orb
+528	Sphinx
+531	Ancient Weapon
+534	Pharaoh's Ghost
+537	Titan
+540	Dragon Pup
+543	Dragon Egg
+546	Giant Dragonfly
+549	Dragonkin Soldier
+552	Gem Lizard
+555	Wyvern
+558	Earth Dragon
+561	Dragon Zombie
+564	Dragon King
+567	Abyssal Hound
+570	Greater Demon
+573	Archdemon
+576	Stone Fiend
+579	Shadow Knight
+582	Demon General
+585	Valkyrie
+588	Sky Golem
+591	Seraph
+594	Warrior
+597	Thief
+600	Mage
+603	Priest
+606	Hero
+609	Archer
+612	Paladin
+615	Ninja
+618	Bard
+621	Demon Lord
+627	Dark Sorcerer
+630	Awakened Hero
+633	Ironclad
+635	Take them down with monster power
+636	Trap-Wise
+638	Fog rooms, Treasure Hoards and undetectable traps work well
+639	Purifying Charm
+641	Use traps and monsters that deal direct damage
+642	Sleepless Vow
+644	Sleep traps and lullabies won't work
+645	Fleet-Footed
+647	Build a layout that doesn't rely on snares
+648	Veterans
+650	High-HP monsters and the Barrier Hall work well
+651	Hardy
+652	Traps that cut a share of max HP work well
+653	Faith
+655	Priest-hunting traps and monsters, and the Cursed Chapel, work well
+656	Fearless
+658	Toughness
+660	Lean on direct damage, Chill, Sleep and Brittle
+661	Tenacity
+663	Wear them all down together rather than one at a time
+664	Forest
+666	Abandoned Mine
+668	Cave
+670	Swamp
+672	Graveyard
+674	Old Castle
+676	Volcano
+678	Witch's Wood
+680	Ancient Ruins
+682	Dragon's Nest
+685	Drains strength
+687	Melts armor, increasing damage taken
+689	Weakens Priest healing
+691	Attack ×1.6 below half HP
+693	Reflects 30% of counterattacks
+695	Halves the first counterattack
+697	Poisons
+699	Finishes off weakened foes
+701	Puts its target to sleep
+703	Reduces damage taken
+705	Occasional critical hits
+709	Thieves can't detect it
+713	Increases damage taken
+715	First-turn attacks ×2
+717	Heals a lot once, below half HP
+719	Gets back up once after being defeated
+721	=
+722	Demon Gate
+724	Demon Lord's Castle
+726	Sky Temple
+728	Crimson Blades
+729	Silver Wings
+730	Dawn's Oath
+731	Iron Wall Brigade
+732	The Stargazers
+733	Golden Lions
+734	Kyle
+735	Lloyd
+736	Tina
+737	Marco
+738	Emma
+739	Sieg
+740	Luca
+741	Sophie
+742	Dan
+743	Nina
+744	Oscar
+745	Rina
+746	Hans
+747	May
+748	Thomas
+749	Clara
+750	Leo
+751	Anna
+752	Baldo
+753	Sion
+754	Yuri
+755	Nora
+756	Gord
+757	Fio
+758	Raul
+759	Iris
+760	Kent
+761	Sarah
+762	Boris
+763	Mira
+764	Allen
+766	Gard
+767	Rico
+768	Serena
+769	Mina
+770	Elsa
+771	Noel
+772	Volg
+773	Gies
+774	Zeno
+775	Lilith
+776	Demon Army Vanguard
+777	Demon Army Scouts
+778	Demon Army Elites
+779	Demon Lord's Royal Guard
+780	Hero's Party
+781	Demon Lord's Army
+782	Awakened Hero's Party
+783	Stone Chamber
+785	Trap Corridor
+787	Warden's Hall
+789	Fog Room
+791	Cursed Chapel
+793	Fake Vault
+795	Lava Floor
+797	Frost Hall
+799	Prison
+801	Training Ground
+803	Golden Hall
+805	Poison Bog
+807	Narrow Passage
+809	Great Hall
+811	Dark Room
+813	Arena
+815	Soul Altar
+817	Monster Den
+819	Trap Workshop
+821	Hex Chamber
+823	Sealing Chamber
+825	Heavy Door Hall
+827	Treasure Hoard
+829	Entrance Gate
+831	Last Bastion
+833	Abyss Room
+835	Forbidden Library
+837	Sleeping Garden
+839	Echo Cave
+841	Witchcraft Workshop
+843	Torture Chamber
+845	Revolving Stage
+847	Gallows Hall
+849	Linked Trap Hall
+851	Barrier Hall
+853	Sturdy
+854	Mighty
+856	Giant
+858	Nimble
+860	Reckless
+864	Studious
+866	Big Game
+868	Lucky
+870	Hunter
+872	Thief Hunter
+874	Priest Hunter
+876	Mage Hunter
+878	Warrior Hunter
+880	Backstabber
+882	Vanguard Breaker
+884	Sweep
+886	Double Strike
+888	Barrage
+890	Ambush
+892	War Cry
+894	Intimidate
+896	Paralyzing Gaze
+898	Lullaby
+900	Miasma
+902	Venom Fang
+904	Cursed Claw
+906	Flame Claw
+908	Frost Fang
+910	Rend
+912	Poison Feeder
+914	Scorcher
+916	Bloodscent
+918	Bully
+920	Opportunist
+922	Cold Strike
+924	Tormentor
+926	Icebreaker
+928	Nightstalker
+930	Venom Burst
+932	Ignite
+934	Contagion
+936	Hexer
+938	Toxic Stacker
+940	Blaze Stacker
+942	Blood Stacker
+944	Curse Stacker
+946	Frost Aura
+948	Drag Out
+950	Disrupt
+952	Knockback
+954	Exploit Weakness
+956	Reaper
+958	Trap Prodigy
+960	Lifesteal
+962	Fire Breath
+964	Armor Break
+966	Regenerate
+968	Undying
+970	Last Laugh
+972	Evasion
+974	Guard Stance
+976	Thorny Hide
+978	Grit
+980	Self-Repair
+982	Last Stand
+984	Critical
+986	Executioner
+988	Frenzy
+990	First Strike
+992	Trapmaster
+994	Stealth
+996	Cheer
+998	Sticky
+1000	Fortune
+1002	Treasure Hunter
+1004	Mentor
+1006	Funds
+1007	War Chest
+1008	Starting gold +${0}G
+1010	Debt Collector
+1011	Rewards for winning raids +${0}%
+1013	Spoils Ledger
+1014	Rewards for winning Boss Raids +${0}%
+1016	Smith's Craft
+1017	Upgrade costs -${0}%
+1019	D-POINT Know-How
+1020	D-POINTS earned at Game Over +${0}%
+1021	Training
+1022	Training Manual
+1023	Your starting Slime and Spike Floor begin at Lv${0}
+1025	Fount of Experience
+1026	EXP from battles +${0}%
+1028	Trap Whetstone
+1029	Trap damage in battle +${0}%
+1031	Monster Bloodline
+1032	Monster HP and Attack in battle +${0}%
+1034	Treasured Egg
+1035	Start with one ★★ monster
+1036	Explore & Merchants
+1037	Merchant's Favor
+1038	Merchant prices -${0}%
+1040	Warp Stone Pouch
+1041	Carry up to ${0} Warp Stones
+1043	Big Bag
+1044	Bag limit (unplaced traps and monsters): ${0}
+1046	Big Cart
+1047	Merchants offer 4 items
+1049	Keen Eye
+1050	Explorations always offer 4 choices
+1052	Treasure Sense
+1053	★★ finds +${0}% and ★★★ finds +${1}% when exploring
+1054	Dungeon
+1055	Expansion Blueprints
+1056	Start with ${0} extra room(s)
+1058	Spacious Floors
+1059	All rooms start with +1 trap slot
+1061	Architect's Instinct
+1062	Room Cards and Boss Raid rewards show 4 options (pick 1)
+1064	Hourglass of Retry
+1065	Reroll Room Cards or rewards ${0} time(s) per Boss Raid win
+1066	Boss Raid
+1067	Scout Network
+1068	The boss party is revealed on day 4
+1070	Clairvoyance
+1071	The boss party is revealed from day 1 (needs Scout Network)
+1073	Orb Barrier
+1074	Boss party HP -${0}%
+1075	Beyond Day 100
+1076	Tome of the Abyss
+1077	Boss party level -${0}
+1079	Demon Lord's Treasure
+1080	Battle rewards after day 100 +${0}%
+1082	Twin Blueprints
+1083	When Room Cards appear (each Boss Raid win), pick 2 and build 2 rooms
+1084	Legacy
+1085	Book of Legacy (Monsters)
+1086	Monster legacy slots: ${0} (each ★ uses one slot)
+1088	Book of Legacy (Traps)
+1089	Trap legacy slots: ${0} (each ★ uses one slot)
+1091	Legacy Training
+1092	Inherited traps and monsters start at Lv${0}
+1093	Scout's Letter
+1095	Carpenter's Tools
+1097	Lucky Charm
+1099	Warp Stones (×2)
+1101	Growth Elixir
+1103	Weakening Talisman
+1105	Lightning
+1107	Collapse
+1109	Bind
+1111	Curse Mist
+1113	Demon Lord's Rally
+1115	Silence
+1117	Poison
+1119	Burn
+1121	Chill
+1123	Sleep
+1125	Weak
+1127	Brittle
+1129	Bleed
+1134	Weak & Brittle
+1135	=
+1136	=
+1137	. ${0} fell
+1138	, 
+1139	Demon Lord's spell: Lightning! Bolts rain down on the adventurers${0}
+1140	Demon Lord's spell: Collapse! The ceiling caves in on ${0}${1}
+1141	Demon Lord's spell: Bind! The adventurers can't move a muscle
+1142	Demon Lord's spell: Curse Mist! The adventurers grow weak and brittle
+1143	Demon Lord's spell: Rally! ${0} is fully healed and gains Attack +50%
+1144	Demon Lord's spell: Rally! The next monster to fight surges with power
+1145	Demon Lord's spell: Silence! The adventurers can no longer heal
+1146	=
+1147	exploited ${0} on % (${1} stacks)
+1148	exploited ${0} on %
+1149	hit % where it hurts (${0} weaknesses)
+1150	hit % where it hurts
+1151	caught % off balance
+1152	struck % while they were shaken
+1153	% got caught in linked traps
+1155	shattered the ice on %

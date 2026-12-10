@@ -1,0 +1,100 @@
+1743	<button class="pb red wide" data-a="gameover">See Results</button>
+1744	Choose a Reward
+1745	Expand the Dungeon
+1746	<button class="pb gold wide cta" data-a="nextday"><span>Next Day</span></button>
+1747	<div class="res-head ${0}"><div class="hero ${1}" ${2}>${3}</div>⏎    <div class="party-res">${4}</div></div>⏎    ${5}⏎    <div class="res-stats"><div><small>Adventurers defeated</small><b class="num"><span data-count="${6}">${7}</span> / ${8}</b></div>⏎      <div><small>Gold earned</small><b class="num lv"><span data-count="${9}">${10}</span>G</b></div></div>⏎    ${11}⏎    ${12}⏎    ${13}⏎    <h3>Top Traps & Monsters</h3>⏎    <div class="dmg">${14}</div>⏎    ${15}⏎    <details class="fold log"><summary>Battle Log (${16} entries)</summary><ol>${17}</ol></details>⏎    ${18}
+1748	<p class="sub">No penalty</p>
+1749	<div class="note good stone-got">${0}<span>${1}${2}<small>Warp Stones ${3}/${4}</small></span></div>
+1750	Got 2 Warp Stones as a Boss Raid reward!
+1751	An adventurer dropped a Warp Stone!
+1752	 (${0} didn't fit)
+1753	<h3>EXP</h3>⏎    <div class="xp-list">${0}</div>
+1754	<p class="sub">Dealt no damage.</p>
+1755	<span class="rc-chip">${0}Traps ×${1}</span>
+1756	<span class="rc-chip no">No traps</span>
+1757	<span class="rc-chip">${0}Monster</span>
+1758	<span class="rc-chip no">No monster</span>
+1759	Always at the entrance
+1760	Always deepest
+1761	<button class="rcard" data-a="exCard" data-i="${0}" style="--rc:${1}">⏎    <span class="rc-pic" ${2}><span class="rc-chips">${3}</span><b class="rc-name">${4}</b></span>⏎    <span class="rc-body"><span class="rc-desc">${5}</span><span class="rc-foot"><span>${6}</span><span class="rc-go">Build this room ▶</span></span></span></button>
+1762	 (position ${0})
+1763	Built "${0}"${1}! You can pick one more
+1764	Built "${0}"${1}! Now choose a reward
+1765	Built "${0}"${1}!
+1766	<button class="bp-slot" data-a="exPos" data-p="${0}"><span class="bp-plus">＋</span><span>Build "${1}" here${2}</span></button>
+1767	<small>Deepest</small>
+1768	<small>Entrance side</small>
+1769	<div class="bp-end">Entrance</div>
+1770	<div class="bp-end">Deepest Room</div>
+1771	<h2>${0}Choose Where to Build</h2>⏎    <div class="bp-card" style="--rc:${1}"><span class="bp-pic" ${2}></span><span><b>${3}</b><span class="sub">${4}</span></span></div>⏎    <p class="sub">Adventurers go through the rooms in order from the entrance. You can rearrange rooms anytime later with ▲▼ under <span class="lv">Arrange → Rooms</span>.</p>⏎    <div class="bp-list">${5}</div>⏎    <button class="pb wide" data-a="exBack"><span>${6}Pick a different card</span></button>
+1772	<button class="pb place roomrow" data-a="boonRoom" data-i="${0}">${1}<span class="bn-plus">Trap slots ${2}→${3}</span></button>
+1773	<h2>${0}Which room to expand?</h2><p class="sub">The chosen room gains a trap slot.</p><div class="list">${1}</div>⏎      <button class="pb wide" data-a="boonBack"><span>${2}Pick a different reward</span></button>
+1774	<button class="bcard" data-a="boonPick" data-i="${0}"><span class="bc-ico">${1}</span><span class="bc-main"><b>${2}</b><span>${3}</span></span><span class="rc-go">Take this ▶</span></button>
+1775	<h2>${0}Boss Raid Reward</h2>⏎    <div class="ex-head"><span class="ex-chip">${1}Earned <b class="num">${2}G</b></span><span class="ex-chip gold">Pick 1</span></div>⏎    <p class="sub">Win the next Boss Raid (<b class="lv num">day ${3}</b>) to add another room</p>⏎    <div class="bcards">${4}</div>⏎    <div class="ex-foot">${5}</div>
+1776	<button class="pb" data-a="cardReroll"><span>Reroll (${0} left)</span></button>
+1777	Couldn't choose that
+1778	Received "${0}"!
+1779	War chest +${0}G!
+1780	Your bag was full, so it was converted to ${0}G
+1782	Got ${0} ${1}!
+1783	Room ${0} gained a trap slot!
+1784	EXP for ${0} allies!${1}
+1785	 (${0} level-up(s))
+1786	Warp Stones +${0} and a Lucky Charm
+1787	Next boss party max HP -15%
+1788	Learned the spell "${0}"! Usable during Boss Raids
+1789	", "
+1791	<h2>${0}Expand the Dungeon</h2>⏎    <div class="ex-head"><span class="ex-chip">${1}Earned <b class="num">${2}G</b></span><span class="ex-chip">Rooms <b class="num">${3} → ${4}</b></span>${5}<span class="ex-chip gold">Pick ${6} more</span></div>⏎    <div class="rcards">${7}</div>⏎    <div class="ex-foot">${8}</div>
+1792	<span class="ex-chip">Reward next</span>
+1794	<button class="pb gold" data-a="heir" data-id="${0}">Selected</button>
+1795	<button class="pb hb" data-a="heir" data-id="${0}">Select<small>${1} slot(s)</small></button>
+1796	<button class="pb up-pick" data-a="heirUpPick" data-id="${0}"><small>+${1} slot(s) & select</small><span class="num">${2}DP</span></button>
+1797	<button class="pb hb" disabled>Need<small>${0} more</small></button>
+1798	 <span class="tag zz">Will sleep</span>
+1799	Trait "${0}": ${1}
+1800	<br><span class="zzt">Sleeps next game until ${0} opens</span>
+1801	<div class="heir-block" data-mk="${0}"><div class="heir-head"><b>${1} <span class="num ${2}">${3}/${4} slots</span></b>⏎      <span class="heir-btns"><button class="chip" data-a="heirAuto" data-k="${5}">Pick strongest</button><button class="chip" data-a="heirClear" data-k="${6}">Clear</button></span></div>⏎      <div class="heir-up">${7}</div>⏎      <div class="list">${8}</div></div>
+1802	<span class="sub">Slots maxed (${0})</span>
+1803	<button class="pb gold slim" data-a="heirUp" data-k="${0}" ${1}>+1 slot<span class="num">${2}DP</span></button>⏎        <span class="sub">${3}</span>⏎        ${4}
+1804	<b class="lv">${0} more slot(s)</b> to carry over everything (${1}DP total)
+1805	You can select all your current ${0}
+1806	One more: +${0} slot(s) (${1}DP)
+1807	Add ${0}
+1808	Until everything fits
+1809	Buy as many as you can: +${0} slot(s)
+1810	<h3>Carry Over to the Next Game</h3>⏎    <div class="dp-stick"><span>D-POINTS</span><b class="num" data-dp>${0}</b><span class="sub">You can add slots here before choosing</span></div>⏎    <p class="sub">Each ★ uses one slot (★ = 1 slot, ★★★ = 3). Traits and rank are kept. Anything from an area you can't reach yet will <span class="lv">sleep</span> (can't be placed) until that area opens.</p>⏎    <div class="heir-lv" data-mk="heirLv">Inherited traps and monsters start at <b class="lv">Lv${1}</b>⏎      ${2}</div>⏎    ${3}${4}
+1811	<span class="sub">(max)</span>
+1812	<button class="chip" data-a="heirLvUp" ${0}>Lv+1 (${1}DP)</button>
+1815	<div class="go-head"><div class="hero lose">GAME OVER</div><p>The dungeon fell to the Boss Raid on day ${0}.</p></div>⏎    <dl class="kv"><dt>Days defended</dt><dd class="num">${1}</dd><dt>Boss Raids repelled</dt><dd class="num">${2}</dd>⏎      ${3}${4}${5}⏎      <dt>D-POINTS earned</dt><dd class="num" style="color:#ffc0da">${6}</dd><dt>D-POINTS owned</dt><dd class="num">${7}</dd></dl>⏎    <p class="sub">Best record: day ${8}${9}</p>⏎    ${10}⏎    <button class="pb gold wide" data-a="toMeta">Spend D-POINTS on more upgrades</button>⏎    <button class="pb wide" data-a="restart">Try again from the start</button>⏎    <button class="pb wide" data-a="toTitle">Back to Title</button>
+1816	<dt>Hero's Party repelled</dt><dd class="num">+100</dd>
+1817	<dt>Demon Lord repelled</dt><dd class="num">+200</dd>
+1818	<dt>Awakened Hero repelled</dt><dd class="num">+300</dd>
+1819	 · Story cleared ×${0}
+1820	Normal
+1821	Fast
+1822	Instant
+1823	<h2>Menu</h2>⏎    <div class="list">⏎      <button class="pb place" data-a="help"><span><b>How to Play</b></span></button>⏎      <button class="pb place ${0}" data-a="tutAgain"><span><b>${1}</b><span>${2}</span></span></button>⏎      ${3}⏎      <button class="pb place" data-a="toTitle"><span><b>Back to Title</b></span></button>⏎    </div>⏎    <h3>Settings</h3>⏎    <div class="list">⏎      ${4}⏎      <button class="pb place" data-a="bgmVol"><span><b>BGM Volume</b></span><span class="sw on">${5}</span></button>⏎      ${6}⏎      ${7}⏎      ${8}⏎      ${9}⏎      <button class="pb place" data-a="optText"><span><b>Text Speed</b></span><span class="sw on">${10}</span></button>⏎    </div>⏎    <h3>Data</h3>⏎    <div class="list">⏎      <button class="pb place" data-a="backup"><span><b>Export / Import Data</b></span></button>⏎      ${11}⏎      <button class="pb place danger" data-a="wipe"><span><b>Reset Everything</b><span>Erases all data, including D-POINTS, the Bestiary and records</span></span></button>⏎    </div>⏎    <button class="pb wide" data-a="close">Close</button>
+1824	Erase this dungeon and start the tutorial
+1825	Replay the Tutorial
+1826	Tap again to start
+1827	Walks you through the controls (starts a new dungeon)
+1828	<button class="pb place" data-a="zukan" data-v="mon"><span><b>Monster Bestiary <span class="num lv">${0}/${1}</span>${2}</b></span></button>⏎      <button class="pb place" data-a="zukan" data-v="trap"><span><b>Trap Compendium <span class="num lv">${3}/${4}</span>${5}</b></span></button>
+1829	Low
+1830	Mid
+1831	High
+1832	Sound Effects
+1833	Vibration
+1834	Stack duplicates
+1835	Pico's Tips
+1836	<div class="row"><div class="row-main"><b>Really start over?</b><span>Your current dungeon will be erased</span></div><button class="pb red" data-a="restart">Start Over</button></div>
+1837	<button class="pb place" data-a="askReset"><span><b>Start Over</b><span>Begin a new dungeon (D-POINTS and the Bestiary are kept)</span></span></button>
+1839	Front 1
+1840	Last 1
+1843	Someone random
+1844	A few random hits
+1845	Highest HP
+1846	Lowest HP
+1851	Undiscovered
+1853	<span class="zk-done">★ Complete</span>
+1854	<button class="pb gold zk-claim" data-a="zkClaim" data-v="${0}">Reward +${1} D-POINTS</button>
+1855	Other

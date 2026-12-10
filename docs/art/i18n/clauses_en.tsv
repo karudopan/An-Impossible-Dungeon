@@ -1,0 +1,280 @@
+#%の確率でダメージ#倍	#% chance to deal ×# damage
+#%の確率で会心（#倍）	#% chance of a critical hit (×#)
+#つ増える（持てる数まで）	Gain # (up to your carry limit)
+#ターンごとに全員へ炎の息	Breathes fire on everyone every #?{turn}
+#ターンごとに全員へ炎の息（やけどを#重ね）	Breathes fire on everyone every #?{turn} (#{Burn stack})
+#ターンに#回だけ攻撃	Attacks only #2x every #1?{turn}
+#ターンに#回攻撃	Attacks #2x every #1?{turn}
+#人をねらう罠から仲間をかばう（受けるダメージ#割減）	Shields allies from single-target traps (#20% less damage)
+#割の確率で反撃をかわす	#0% chance to dodge counterattacks
+HP+#%・攻撃-#%	HP +#%, Attack -#%
+HPが#%以下になった相手にとどめを刺す	Finishes off anyone at #% HP or less
+HPが#%以下の相手にとどめ	Finishes off anyone at #% HP or less
+HPが一番低い相手にダメージ	Hits the adventurer with the lowest HP
+HPが一番低い相手を狙う	Targets the lowest HP
+HPが一番高い相手にダメージ	Hits the adventurer with the highest HP
+HPが一番高い相手に最大HPの一定割合のダメージ	Deals % max-HP damage to the adventurer with the highest HP
+HPが半分を切ると#度だけ#%回復	Below half HP, heals #2% (#1x)
+HPが半分を切ると攻撃#倍	Below half HP, Attack ×#
+HPが高い	High HP
+HP・攻撃+#%	HP and Attack +#%
+いつも列の先頭から始め、先頭にいないとかばえない	Always starts at the front, and can only guard from the front
+いつも列の後ろから始め、先頭に出されると射てない	Always starts at the back, and can't shoot once dragged to the front
+いつも最深部の手前に作られる	Always built just before the deepest room
+この本番の間、冒険者は回復できない	Adventurers can't heal during this Boss Raid
+この部屋があると、戦いに勝ったときの報酬+#%	While this room exists, rewards for winning +#%
+この部屋では、倒れた冒険者#人につき残りの反撃-#%	In this room, each fallen adventurer cuts the others' counterattack by #2%
+この部屋では、冒険者の状態異常#つにつき受けるダメージ+#%	In this room, adventurers take +#2% damage per status ailment
+この部屋では僧侶の回復が半分	Priests heal only half as much in this room
+この部屋では毒のダメージ#倍	Poison damage ×# in this room
+この部屋では状態異常が#倍重なる	Status ailments stack ×# in this room
+この部屋で先に罠が当たった回数#回につき威力+#%	+#2% power for each trap that already hit in this room
+この部屋で罠が当たった回数#回につき攻撃+#%	+#2% Attack for each trap that hit in this room
+この部屋に置いたモンスターの経験値#倍	Monsters placed here earn ×# EXP
+この部屋のモンスターが受けるダメージ-#%	Monsters in this room take #% less damage
+この部屋のモンスターは#度だけ倒れても起き上がる	Monsters in this room get back up after falling (#x)
+この部屋のモンスターは反撃を#%かわす	Monsters in this room dodge #% of counterattacks
+この部屋のモンスターは毎ターンHPが#%回復	Monsters in this room regain #% HP every turn
+この部屋の冒険者の攻撃-#%	Adventurers in this room deal #% less damage
+この部屋の冒険者を足止め（最初の攻撃+#回）	Snares adventurers in this room (+#{first attack})
+この部屋の罠が盗賊に見破られない	Thieves can't detect traps in this room
+この部屋の罠が見破られない	Traps in this room can't be detected
+この部屋の罠とモンスターはLv+#として戦う	Traps and monsters here fight as if Lv +#
+この部屋の罠のダメージ+#%	Trap damage +#% in this room
+この部屋の罠は盗賊に見破られない	Thieves can't detect traps in this room
+ただし#ターンに#回だけ攻撃	But attacks only #2x every #1?{turn}
+ただし冒険者の反撃+#%	But adventurers counterattack +#% harder
+とても強い	Very strong
+もろい相手に#倍（重ねるごとに+#%）	×# vs. Brittle targets (+#% per stack)
+もろさを#重ね（#重ねにつき受けるダメージ+#%）	Applies #1{Brittle stack} (+#3% damage taken per stack)
+やけどの相手に#倍（重ねるごとに+#%）	×# vs. Burning targets (+#% per stack)
+やけどの相手にはやけど#回分を一気に与える（重ねが多いほど大きい。やけどは消える）	Burning targets take # turns of Burn at once (more stacks, more damage; Burn is cleared)
+やけどを#重ね（ターンごとにダメージ。#重ねずつ減る）	Applies #{Burn stack} (damage every turn; loses #{stack} each turn)
+アンデッドと呪いの罠	Undead and cursed traps
+オーラ：ダンジョン全体で、やけどを#重ねまでためられる	Aura: Burn can stack up to # across the dungeon
+オーラ：ダンジョン全体で、やけどを#重ねまでためられる（ふつうは#）	Aura: Burn can stack up to # across the dungeon (normally #)
+オーラ：ダンジョン全体で、出血を#重ねまでためられる	Aura: Bleed can stack up to # across the dungeon
+オーラ：ダンジョン全体で、出血を#重ねまでためられる（ふつうは#）	Aura: Bleed can stack up to # across the dungeon (normally #)
+オーラ：ダンジョン全体で、弱体ともろさを#重ねまでためられる	Aura: Weak and Brittle can stack up to # across the dungeon
+オーラ：ダンジョン全体で、弱体ともろさを#重ねまでためられる（ふつうは#）	Aura: Weak and Brittle can stack up to # across the dungeon (normally #)
+オーラ：ダンジョン全体で、毒を#重ねまでためられる	Aura: Poison can stack up to # across the dungeon
+オーラ：ダンジョン全体で、毒を#重ねまでためられる（ふつうは#）	Aura: Poison can stack up to # across the dungeon (normally #)
+クセがない	Well-rounded
+ターンごとに攻撃+#%	Attack +#% every turn
+ダンジョンのモンスター全員の経験値+#%	All monsters in the dungeon earn +#% EXP
+ダンジョンの入口に作られる	Built at the dungeon entrance
+モンスターと出会うと、先に矢を射る（倒しきれない）	Fires arrows first when meeting a monster (can't land the killing blow)
+モンスターと出会った瞬間、全員にモンスターの攻撃と同じダメージ	On meeting a monster, everyone takes damage equal to its Attack
+モンスターと戦う間、毎ターン冒険者全員にやけどを#重ね	While fighting a monster, all adventurers gain #{Burn stack} every turn
+モンスターのHP・攻撃+#%	Monster HP and Attack +#%
+モンスターの攻撃+#%	Monster Attack +#%
+モンスターは置けない	No monster allowed
+モンスターは置けないが、罠のダメージ+#%	No monster allowed, but trap damage +#%
+モンスターは置けないが、罠を#つ置ける	No monster allowed, but holds #{trap}
+ランダムな#人にダメージ	Hits #a{random adventurer}
+ランダムに#回ダメージ	Hits #x at random
+与えたダメージの半分を回復	Heals half the damage dealt
+並びを崩された相手に#倍	×# vs. Disordered targets
+主を失った古城	An old castle that lost its lord
+仕掛けと魔法生物	Contraptions and magical creatures
+仕掛けの罠が眠っている	Old mechanical traps lie dormant here
+以後、僧侶の回復が大きく減る	Priest healing is greatly reduced from then on
+仲間が倒れるたび、残りの反撃+#%	Each time an ally falls, the rest counterattack +#% harder
+仲間を回復する	Heals allies
+倒されても#度だけ起き上がる	Gets back up after being defeated (#x)
+倒されると爆発して全員にダメージ	Explodes on defeat, hitting everyone
+倒れた冒険者#人につきダメージ+#%	+#2% damage per fallen adventurer
+倒れるダメージを#度だけHP#で耐える	Survives a fatal blow with #2 HP (#1x)
+僧侶を優先してダメージ	Hits Priests first
+僧侶を優先して狙う	Targets Priests first
+僧侶を狙い、僧侶へのダメージ#倍	Targets Priests, dealing ×# damage to them
+先に当たった罠#回につき、この部屋の罠の威力+#%	Trap power in this room +#2% for each earlier trap hit
+先頭の#人にダメージ	Hits the front #?{adventurer}
+先頭の冒険者に、最大HPの#%のダメージ	Deals #% of max HP to the front adventurer
+先頭の冒険者は牢に閉じ込められ、この部屋で戦えない	The front adventurer is locked in a cell and can't fight in this room
+先頭の相手を狙う	Targets the front
+先頭を狙う・攻撃+#%	Targets the front, Attack +#%
+入った冒険者に弱体を#重ね（反撃-#%。このあとずっと）	Adventurers who enter gain #{Weak stack} (counterattack -#%, for the rest of the raid)
+入った冒険者の並びをばらばらに入れ替える（先頭・最後尾をねらう罠やモンスターと組む）	Shuffles the order of adventurers who enter (pairs well with front/back-targeting traps and monsters)
+入った冒険者全員に最大HPの#%のダメージ（見破られない）	Everyone who enters takes #% of max HP (can't be detected)
+入った冒険者全員に毒を#重ね	Everyone who enters gains #{Poison stack}
+入った冒険者全員を凍えさせる（凍えが#つで凍りつき、反撃できない）	Chills everyone who enters (# Chill freezes them solid, stopping counterattacks)
+入った瞬間、ランダムな#人を眠らせる（次の部屋まで）	On entry, puts #a{random adventurer} to sleep (until the next room)
+入口に近い部屋ほど強い	Stronger the closer the room is to the entrance
+全員が罠を見破る（盗賊はさらに見破りやすい）	Everyone can detect traps (Thieves even more so)
+全員にダメージ	Hits everyone
+全員に最大HPの一定割合のダメージ	Deals % max-HP damage to everyone
+全員を同時に攻撃する	Attacks everyone at once
+全員を同時に攻撃・攻撃-#%	Attacks everyone at once, Attack -#%
+冒険者が多いほど強い	Stronger against larger parties
+冒険者が足を止め、罠が#回発動する	Adventurers stop in their tracks, and the traps trigger #x
+冒険者の最初の反撃を封じる	Blocks the adventurers' first counterattack
+冒険者は先頭の#人しか反撃できない	Only the front #?{adventurer} can counterattack
+冒険者を足止め（最初の攻撃+#回）	Snares adventurers (+#{first attack})
+冒険者全員が#ターン動けない（反撃も回復もできない）	All adventurers are stunned for #{turn} (no counterattacks or healing)
+冒険者全員に、最大HPの#%のダメージ	Deals #% of max HP to all adventurers
+冒険者全員の攻撃-#%・受けるダメージ+#%	All adventurers: Attack -#%, damage taken +#%
+凍えさせる、弱体を#重ね（凍え：#回で凍りつき、反撃も回復もできない／弱体：#重ねにつき反撃-#%）	Chills and applies #1{Weak stack} (Chill: freezes solid after #2, no counterattacks or healing / Weak: counterattack -#4% per stack)
+凍えさせる（#回で凍りつき、反撃も回復もできない）	Chills (freezes solid after #: no counterattacks or healing)
+凍えた相手に#倍	×# vs. Chilled targets
+凍える・足止め・金縛りが効かない	Immune to Chill, snares and paralysis
+凍った相手に#倍・凍えた相手に#倍（氷は砕ける）	×# vs. Frozen, ×# vs. Chilled (shatters the ice)
+出会った瞬間、#人を眠らせる	On meeting, puts #a{adventurer} to sleep
+出会った瞬間、全員にダメージ	On meeting, hits everyone
+出会った瞬間、全員に毒を#重ね	On meeting, gives everyone #{Poison stack}
+出会った瞬間、全員を凍えさせる	On meeting, chills everyone
+出会った瞬間、全員を凍えさせる（#回で凍りつく）	On meeting, chills everyone (freezes solid after #)
+出会った瞬間、冒険者の並びをばらばらにする	On meeting, scrambles the adventurers' order
+出会った瞬間、最後尾の冒険者を先頭へ引きずり出す	On meeting, drags the last adventurer to the front
+出会った瞬間の叫び声で全員にダメージ	Its scream on meeting hits everyone
+出血している相手に#倍（重ねるごとに+#%）	×# vs. Bleeding targets (+#% per stack)
+出血を#重ね（攻撃を受けるたびに追加ダメージ）	Applies #{Bleed stack} (extra damage whenever hit)
+前の#人にダメージ	Hits the front #?{adventurer}
+勇者を退けたダンジョンにだけ開く、魔界への門	A gate to the demon realm that opens only for dungeons that repelled the Hero
+動物や植物の魔物が多い	Full of beast and plant monsters
+参加した戦いの報酬+#%	Rewards +#% from fights it joins
+反撃+#%	Counterattack +#%
+反撃を#%かわす・#%で会心（ダメージ#倍）	Dodges #% of counterattacks, #% critical chance (×# damage)
+反撃を#%かわす・HP-#%	Dodges #% of counterattacks, HP -#%
+反撃を#%かわす・攻撃-#%	Dodges #% of counterattacks, Attack -#%
+受けた反撃の#%を先頭に返す	Reflects #% of counterattack damage to the front
+受けた反撃の#%を先頭の冒険者に返す	Reflects #% of counterattack damage to the front adventurer
+受けるダメージ-#%	Damage taken -#%
+受けるダメージを#割減らす	Takes #0% less damage
+古代の兵器が残る	Ancient weapons remain here
+回復量+#%	Healing +#%
+囮：盗賊に見破られやすいが、見破られるとこの部屋のほかの罠は見破られなくなる	Decoy: easy for Thieves to spot, but once spotted, the other traps in this room can't be detected
+威圧が効かず、叫び・咆哮のダメージ半分	Immune to intimidation; screams and roars deal half damage
+弱体の相手に#倍（重ねるごとに+#%）	×# vs. Weakened targets (+#% per stack)
+弱体を#重ね（#重ねにつき反撃-#%）	Applies #1{Weak stack} (counterattack -#3% per stack)
+強力な竜族	Mighty dragonkind
+当たったあと、先頭と最後尾を入れ替える	Then swaps the front and back adventurers
+当たったあと、冒険者の並びをばらばらにする	Then scrambles the adventurers' order
+当たったあと、最後尾の冒険者を先頭へ引きずり出す	Then drags the last adventurer to the front
+当たった相手の状態異常を、重ねた数ごとほかの冒険者全員にうつす	Spreads the target's ailments, stacks and all, to every other adventurer
+後ろの#人にダメージ	Hits the back #?{adventurer}
+得る経験値+#%	EXP gained +#%
+得意:とどめを刺す仲間のあと	after allies that finish foes off
+得意:もろくする仲間のあと	after allies that inflict Brittle
+得意:もろさを活かす仲間と組む	with allies that exploit Brittle
+得意:やけどにする仲間のあと	after allies that inflict Burn
+得意:やけどをかける仲間を増やす	with more allies that inflict Burn
+得意:やけどを活かす仲間と組む	with allies that exploit Burn
+得意:やけど・凍えを活かす仲間と組む	with allies that exploit Burn or Chill
+得意:モンスターと組む	with monsters
+得意:並びを崩す仲間のあと	after allies that scramble formation
+得意:僧侶がいるとき	vs. parties with Priests
+得意:先頭・最後尾をねらう仲間と組む	with allies that target the front or back
+得意:凍えにする仲間のあと	after allies that inflict Chill
+得意:凍えを活かす仲間と組む	with allies that exploit Chill
+得意:凍え・弱体を活かす仲間と組む	with allies that exploit Chill or Weak
+得意:出血にする仲間のあと	after allies that inflict Bleed
+得意:出血の相手	vs. Bleeding targets
+得意:出血をかける仲間を増やす	with more allies that inflict Bleed
+得意:出血を活かす仲間と組む	with allies that exploit Bleed
+得意:同じ部屋に強い罠を置く	with strong traps in the same room
+得意:大人数	vs. large parties
+得意:弱った相手のとどめ	for finishing off weakened foes
+得意:弱体を活かす仲間と組む	with allies that exploit Weak
+得意:後ろの魔法使い・僧侶	vs. Mages and Priests at the back
+得意:攻撃の強い相手	vs. hard-hitting foes
+得意:最初の一撃	on the opening strike
+得意:毒にする仲間のあと	after allies that inflict Poison
+得意:毒をかける仲間を増やす	with more allies that inflict Poison
+得意:毒を活かす仲間と組む	with allies that exploit Poison
+得意:毒・やけどを活かす仲間と組む	with allies that exploit Poison or Burn
+得意:状態異常の種類を増やしたあと	after stacking up many kinds of ailments
+得意:状態異常をかける仲間と組む	with allies that inflict ailments
+得意:眠りにする仲間のあと	after allies that inflict Sleep
+得意:眠りを活かす仲間と組む	with allies that exploit Sleep
+得意:罠をたくさん置ける部屋	in rooms with many trap slots
+得意:長い戦い	in long fights
+戦いに勝つと、倒した数に応じてお金が増える	Win a fight to earn gold for each adventurer defeated
+戦っているモンスターのHPを全回復し、攻撃+#%（いなければ次のモンスター）	Fully heals the monster in combat and gives it Attack +#% (or the next monster if none)
+戦士と勇者の反撃が半分	Warriors and Heroes counterattack for half
+戦士を狙い、戦士へのダメージ#倍	Targets Warriors, dealing ×# damage to them
+戦士・勇者を優先してダメージ	Hits Warriors and Heroes first
+掘り尽くされた鉱山	A mine dug bare long ago
+探索に使う石	A stone used for exploring
+攻撃+#%	Attack +#%
+攻撃+#%・HP-#%	Attack +#%, HP -#%
+攻撃した相手の状態異常を、重ねた数ごとほかの冒険者全員にうつす	Spreads its target's ailments, stacks and all, to every other adventurer
+攻撃した相手を最後尾へ吹き飛ばす	Knocks its target to the back
+攻撃で凍えさせる（#回で凍りつき、反撃も回復もできない）	Attacks Chill (freezes solid after #: no counterattacks or healing)
+攻撃で凍えさせる（#回で凍りつく）	Attacks Chill (freezes solid after #)
+攻撃のたびもろさを#重ね（#重ねにつき受けるダメージ+#%）	Each attack applies #1{Brittle stack} (+#3% damage taken per stack)
+攻撃のたびやけどを#重ね	Each attack applies #{Burn stack}
+攻撃のたびやけどを#重ね（ターンごとにダメージ。#重ねずつ減る）	Each attack applies #{Burn stack} (damage every turn; loses #{stack} each turn)
+攻撃のたび出血を#重ね	Each attack applies #{Bleed stack}
+攻撃のたび出血を#重ね（攻撃を受けるたびに追加ダメージ）	Each attack applies #{Bleed stack} (extra damage whenever hit)
+攻撃のたび弱体を#重ね（#重ねにつき反撃-#%）	Each attack applies #1{Weak stack} (counterattack -#3% per stack)
+攻撃のたび毒を#重ね	Each attack applies #{Poison stack}
+攻撃のたび毒を#重ね（部屋に入るたびダメージ）	Each attack applies #{Poison stack} (damage on entering each room)
+攻撃力が高い	High Attack
+攻撃回数+#・攻撃-#%	+#{attack} per turn, Attack -#%
+普通の部屋	A plain room
+暗く湿った洞窟	A dark, damp cave
+最初のターンの攻撃が#倍	First-turn attacks ×#
+最初の一撃が#倍	First strike ×#
+最初の一撃は#倍の不意打ち	First strike is a ×# ambush
+最初の反撃のダメージ半分	First counterattack deals half damage
+最後尾の#人にダメージ	Hits the last #?{adventurer}
+最後尾の相手を狙う	Targets the rearmost foe
+最後尾を狙う・攻撃+#%	Targets the rearmost foe, Attack +#%
+月夜の墓地	A moonlit graveyard
+木漏れ日の森	A sun-dappled forest
+本番の冒険者の職業とレベルが、今すぐわかる	Instantly reveals the boss party's classes and levels
+次の探索で、選べる候補が#つ増える（#つから選べる）	Next exploration offers #{more choice} (pick from #)
+次の本番の冒険者の最大HPを#%下げる	Lowers the next boss party's max HP by #%
+次の部屋のモンスターの攻撃+#%	Next room's monster Attack +#%
+毎ターンHPが#%回復	Regains #% HP every turn
+毎ターンHPが回復する	Regains HP every turn
+毒と足止めの宝庫	A treasure trove of poison and snares
+毒の相手に#倍（重ねるごとに+#%）	×# vs. Poisoned targets (+#% per stack)
+毒の相手には毒#回分を一気に与える（重ねが多いほど大きい。毒は消える）	Poisoned targets take # rounds of Poison at once (more stacks, more damage; Poison is cleared)
+毒を#重ね、やけどを#重ね（毒：部屋に入るたびダメージ／やけど：ターンごとにダメージ。#重ねずつ減る）	# Poison and #{Burn stack} (Poison: damage on entering each room / Burn: damage every turn, loses #{stack} each turn)
+毒を#重ね（部屋に入るたびダメージ）	Applies #{Poison stack} (damage on entering each room)
+毒・やけど・出血のダメージ半分	Takes half damage from Poison, Burn and Bleed
+毒・弱体・もろさが効かない	Immune to Poison, Weak and Brittle
+炎の魔物と罠	Fire monsters and traps
+無傷の相手に#倍	×# vs. unhurt targets
+煮えたぎる火山	A seething volcano
+生きている間、モンスターの攻撃-#%	While alive, monster Attack -#%
+生きている間、仲間の反撃+#%	While alive, allies counterattack +#%
+生きている間、仲間全員の罠のダメージ-#%	While alive, trap damage to all allies -#%
+盗賊に見破られない	Thieves can't detect it
+盗賊は宝に夢中で、罠を見破れず、この部屋で戦わない	Thieves are too busy with the treasure to detect traps or fight here
+盗賊を優先してダメージ	Hits Thieves first
+盗賊を狙い、盗賊へのダメージ#倍	Targets Thieves, dealing ×# damage to them
+相手の状態異常#種類につきダメージ+#%	+#2% damage per kind of ailment on the target
+真の力に目覚めた勇者	A Hero awakened to true power
+眠った仲間を次の部屋で起こす	Wakes sleeping allies in the next room
+眠っている相手に#倍（起こしてしまう）	×# vs. sleeping targets (wakes them up)
+眠らせる（モンスターに殴られるまで反撃できない）	Puts to sleep (no counterattacks until a monster hits them)
+眠らない	Never sleeps
+眠りと呪いの魔法	Sleep and curse magic
+砂に埋もれた遺跡	Ruins buried in sand
+竜が眠る山頂の巣	A mountaintop nest where dragons sleep
+罠とモンスターの攻撃を#割の確率でかわす	#0% chance to dodge traps and monster attacks
+罠のダメージ+#%	Trap damage +#%
+罠のダメージ-#%	Trap damage -#%
+罠のダメージを#割減らし、仲間も少し回復する	Cuts trap damage by #0% and heals allies a little
+罠のダメージを#割減らし、仲間を回復する	Cuts trap damage by #0% and heals allies
+罠のダメージを#割減らす	Cuts trap damage by #0%
+罠は置けないが、モンスターのHP・攻撃#倍	No traps allowed, but monster HP and Attack ×#
+罠を#つ置けるが、冒険者の反撃+#%	Holds #{trap}, but adventurers counterattack +#% harder
+罠を見破る	Detects traps
+虫や地底の魔物がひそむ	Insects and underground monsters lurk here
+覚醒勇者を退けた先に現れる、雲の上の神殿	A temple above the clouds, revealed after repelling the Awakened Hero
+足止めし、この部屋のモンスターの最初の攻撃を#回増やす	Snares them: this room's monster gets #{extra first attack}
+選んだ部屋の罠の枠を#つ増やす	Adds #{trap slot} to the chosen room
+部屋に入るたびHPが#%回復	Regains #% HP on entering each room
+配置中の罠とモンスター全部に経験値（次のLvまでの#割）	EXP for every placed trap and monster (#0% of the next level)
+闇の魔法で罠を封じる（見破るのと同じ）	Seals traps with dark magic (same as detecting them)
+霧の立ちこめる沼	A fog-shrouded swamp
+魔女が住む森	A forest where a witch lives
+魔法使いはこの部屋で戦えない	Mages can't fight in this room
+魔法使いを優先してダメージ	Hits Mages first
+魔法使いを狙い、魔法使いへのダメージ#倍	Targets Mages, dealing ×# damage to them
+魔王を退けた者だけが入れる、主のいない城	A masterless castle open only to those who repelled the Demon Lord
+魔王軍の騎士	A knight of the Demon Lord's army

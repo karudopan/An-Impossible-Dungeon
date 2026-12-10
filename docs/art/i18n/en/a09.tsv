@@ -1,0 +1,126 @@
+2103	Buy ×${0}
+2104	<span class="mnow"><i>Now</i>${0}</span>
+2105	<span class="mnext"><i>Next</i>${0}</span>
+2108	<p class="sub mempty">${0}<span>Nothing you can afford with your D-POINTS right now. ${1}</span></p>
+2109	The cheapest is "${0}" (<b class="lv">${1}</b> DP to go).
+2111	<div class="dp-stick mhead"><span class="dp-gem" aria-hidden="true"></span><span class="mh-l"><small>D-POINTS</small><b class="num" data-dp>${0}</b></span>⏎      <span class="mprog"><span class="mh-p"><b class="num">${1}</b>%</span><span class="mbar big"><i style="width:${2}%"></i></span><span class="sub">Upgrades ${3}/${4}</span></span></div>⏎    <div class="chips mcats" role="tablist">${5}</div>⏎    <div class="mcat-d"><span>${6}</span>${7}</div>⏎    <div class="list mlist">${8}${9}</div>
+2113	<span class="num">${0}</span>
+2114	<div class="win title-panel meta-panel ${0}">⏎    <div class="m-title">${1}<div><h2>Upgrades</h2><small>Spend D-POINTS on upgrades that last forever</small></div></div>⏎    ${2}⏎    <button class="pb wide" data-a="tBack">Back</button></div>
+2115	<div class="m-title">${0}<div><h2>Upgrades</h2><small>Spend D-POINTS on upgrades that last forever</small></div></div>${1}<button class="pb gold wide" data-a="goBack">Back to Legacy</button>
+2116	<div class="win title-panel story">⏎    <h2 style="margin:0">Story</h2>⏎    <p>You're an apprentice dungeon master, and you've been put in charge of "An Impossible Dungeon" — a place whose only impressive feature is its sign.</p>⏎    <p>According to a fortune-teller, the legendary <span class="lv">Hero's Party</span> will come to conquer it <span class="lv">in 100 days</span>. Until then, skilled adventurers will come for the Orb in the deepest room every 20 days.</p>⏎    <p>Collect and train traps and monsters, and defend your dungeon. Repel the Hero's Party to clear the story. Beyond that, an endless defense against even stronger adventurers awaits.</p>⏎    <h3>How a Day Works</h3>⏎    <p>Each day, pick one: "Raid" (gold and EXP), "Explore" (use a Warp Stone and bring home 1 of 3 finds), or "Merchant" (shows up now and then with 3 items for that day only). Upgrading and arranging are always free and don't use up a day. Sometimes an "Event" happens in the morning (it doesn't use up a day either). If a Boss Raid every 20 days breaks through, it's game over.</p>⏎    <h3>Get Stronger Each Run</h3>⏎    <p>When the game ends, you earn <span class="lv">D-POINTS</span> based on how many days you lasted. Use "Upgrades" on the title screen to buy upgrades that carry over to your next game. Reaching day 100 is tough at first — keep trying and make your dungeon a little stronger each time.</p>⏎    <h3>Your Guide</h3>⏎    <div class="prof">${0}<dl><dt>Name</dt><dd>Pico</dd><dt>Job</dt><dd>Apprentice imp / Dungeon caretaker</dd>⏎      <dt>Likes</dt><dd>Polishing the Orb, sweets</dd><dt>Dislikes</dt><dd>Heroes, holy water</dd></dl></div>⏎    <p>A bit clumsy, but always gives it her all. She'll cheer you on with everything she's got, Master.</p>⏎    <button class="pb wide" data-a="tBack">Back</button></div>
+2117	Day 100: you repelled the Hero's Party! This dungeon has truly become "An Impossible Dungeon."
+2118	Next milestone: the Demon Lord's Army on day 200. A new map, "Demon Gate," is now for sale.
+2119	DEMON LORD REPELLED
+2120	Day 200: you drove back the Demon Lord's Army! Your dungeon's name now echoes through the demon realm.
+2121	Final milestone: the Awakened Hero's Party on day 300. A new map, "Demon Lord's Castle," is now for sale.
+2122	Day 300: you repelled the Awakened Hero's Party! Not the Hero, not the Demon Lord — nobody could clear it.
+2123	From here on, it's an endless defense. A new map, "Sky Temple," is now for sale.
+2124	<div class="res-head boss"><div class="hero clear">${0}</div><div class="party-res">${1}</div></div>⏎    <p>${2}</p>⏎    <dl class="kv"><dt>Boss Raids repelled</dt><dd class="num">${3}</dd><dt>Days defended</dt><dd class="num">${4}</dd></dl>⏎    <div class="note good">${5} Bonus: +${6} D-POINTS at game over.</div>${7}⏎    <button class="pb gold wide cta" data-a="expandOpen"><span>Expand the Dungeon and Continue</span></button>
+2125	<div class="note">Battle speed <b class="lv">×4</b> is now unlocked.</div>
+2126	There's an adventurer I've never seen before... a "${0}"! ${1}.
+2127	And this time the adventurers have "traits." Tap the forecast to see their traits and how to counter them.
+2128	Boss Raid Day
+2129	Day ${0}
+2130	The way to ${0} has opened, and the sleeping "${1}"${2} woke up! You can place them now.
+2132	 (${0} in all)
+2133	The boss party's classes have been revealed!
+2134	The boss party arrives today. Check your layout.
+2137	"${0}" and more: ${1}
+2139	monsters ×${0}
+2140	traps ×${0}
+2141	, 
+2142	Let's start the tutorial! Just follow my lead.
+2143	I brought ${0} over from your last dungeon! They're in your bag.
+2144	${0} of them are from lands you can't reach yet, so they're asleep. They'll wake up once that land opens.
+2149	Next Boss Raid: a party of ${0}.
+2150	${0} ${1} entries complete! D-POINTS +${2}
+2153	Copied. Paste it somewhere safe, like a notes app.
+2154	Please paste the text.
+2155	Data loaded.
+2156	Couldn't load it. Please check the text.
+2157	Placed ${0} in Room ${1}
+2158	Placed in Room ${0}
+2159	Sold ${0} for ${1}G
+2161	Upgraded ${0} times
+2163	Merchants only come now and then (20% each morning). On those days, you can shop here.
+2164	×4 unlocks once you repel the Hero's Party on day 100.
+2165	Moved to Room ${0}
+2166	This is your dungeon, Master. Adventurers come in from the top and go through the rooms in order, aiming for the <span class="lv">Orb</span> at the very end.
+2167	This is the forecast. On <span class="lv">day 20</span>, a strong "boss party" will come. If they reach the Orb, it's game over!
+2168	First, let's collect traps and monsters. Tap <span class="lv">"Explore"</span>. The number under the button is how many <span class="lv">Warp Stones</span> you have.
+2169	Exploring uses 1 <span class="lv">Warp Stone</span>. You can hold up to 5. When you run out you can't explore, so use them wisely.
+2170	Pick a destination. Each place has different finds. Places marked "Map" in the top right are ones you unlocked by buying a map from a merchant.
+2171	You can bring home <span class="lv">just one</span> of your finds. More ★ means stronger; fewer means easier to raise. <span class="lv">NEW</span> means a kind you've never seen — it gets recorded in the Bestiary.
+2172	Got it! You can only take one action per day. Tap <span class="lv">"Next Day"</span> to move on to day 2.
+2173	Let's put your new trap in a room. You start with just <span class="lv">one</span> room. Tap <span class="lv">Room 1</span>.
+2174	Tap <span class="lv">"Place"</span>. Traps hit adventurers who enter the room, and monsters fight them to deal damage.
+2175	Placing is <span class="lv">free</span>, and you can swap things out anytime. Let's close this.
+2176	When you're ready, let's give it a try. Tap <span class="lv">"Raid"</span> to call in adventurers. Win, and you'll get gold and EXP for your monsters.
+2177	The adventurers move through the rooms. Use <span class="lv">×2</span> in the top right to speed things up (×4 unlocks after day 100).
+2178	The battle's over. Tap <span class="lv">"See Results"</span>.
+2179	The adventurers dropped a <span class="lv">Warp Stone</span>! Repelling a Raid sometimes (40%) gets you one. Repelling a Boss Raid gets you two.
+2180	You got gold and EXP. You can also see which traps and monsters did well. Tap <span class="lv">"Next Day"</span>.
+2181	Oh, a <span class="lv">merchant</span> is walking down from the surface! They only show up 20% of mornings — a rare visitor. Tap <span class="lv">"Merchant"</span>.
+2182	There are <span class="lv">4 kinds</span> of merchants: Monster Merchant (eggs), Trap Merchant (traps), Explorer (maps, Warp Stones, etc.), and Artificer (tools, elixirs, charms). What's for sale depends on who shows up.
+2183	Items are only around for one day. Maps and Warp Stones can only be bought from merchants, so weigh it against your gold when they visit. For today, tap <span class="lv">"Leave"</span> to close.
+2184	<span class="lv">Merchants</span> only come now and then (20% each morning), and it's one of 4 kinds. Some items, like maps and Warp Stones, can only be bought from them. Don't miss out!
+2185	You earned gold from the Raid. The ↑ in the top right is <span class="lv">Upgrade</span>. Spend gold to raise your traps' and monsters' Lv. Tap <span class="lv">↑</span> now!
+2186	Use the <span class="lv">Lv2</span> button on the right to upgrade. The ones placed in rooms are listed at the top.
+2187	It got stronger! Upgrading <span class="lv">doesn't use up a day</span>, so do it whenever you have gold. Placed ones also grow with EXP every battle. Let's close this.
+2188	The bag is <span class="lv">Arrange</span>. You can see your room list and use <span class="lv">Auto-Arrange</span>.
+2189	The ≡ <span class="lv">Menu</span> has the <span class="lv">Bestiary</span> and <span class="lv">Trap Compendium</span>. Everything you get is recorded, and completing a place earns you bonus D-POINTS.
+2190	On day 7, you'll find out who the boss party is. Tap the forecast to see their <span class="lv">classes and traits</span>, and how to counter them.
+2191	I put what to do next in your <span class="lv">Goals</span> at the top left. Complete them for <span class="lv">bonus gold</span>! Tap them and I'll show you how.
+2192	Beat a Boss Raid (every 20 days) to get a <span class="lv">Room Card</span> and a reward. The goal: repel the <span class="lv">Hero's Party</span> on day 100! If you get stuck, check "How to Play" in the Menu.
+2193	Tutorial ended. You can check How to Play in the Menu anytime.
+2194	Tap to close
+2195	Tap to begin
+2196	Tap to continue
+2197	<span class="tut-step tut-tipl">Pico's Tip</span>
+2198	<button class="tut-skip" data-a="tutSkip">Skip</button>
+2199	Collect 4 traps or monsters
+2200	<span class="lv">Explore</span> lets you bring home one find per day. Out of Warp Stones? Repelling a Raid sometimes drops one. You can also buy from a visiting merchant.
+2201	Fill every slot in your rooms
+2202	Rooms have <span class="lv">trap slots</span> and <span class="lv">monster slots</span>. Put items from your bag in the empty (dotted) slots. <span class="lv">Auto-Arrange</span> places everything at once.
+2203	Upgrade something to Lv3
+2204	Use <span class="lv">↑ Upgrade</span> in the top right to spend gold on Lv. It doesn't use up a day. Start with the ones that work hardest.
+2205	Repel 3 Raids
+2206	Call in adventurers with <span class="lv">Raid</span> and repel them for gold and EXP. They drop a Warp Stone 40% of the time. Losing isn't game over unless it's a Boss Raid.
+2207	Check the boss party on day 7
+2208	On <span class="lv">day ${0}</span>, you'll find out who the boss party is. Then tap the <span class="lv">forecast</span> to see their <span class="lv">classes and traits</span>, and how to counter them.
+2209	Repel the day 20 Boss Raid
+2210	The Boss Raid comes on day 20. Prepare with upgrades, a layout review, and Auto-Arrange. If they reach the Orb, it's game over!
+2211	Land a "Combo!" in battle
+2212	Pair something with what's listed under <span class="lv">Best:</span> in its description to get a "Combo!" For example, after a poison trap, put something strong vs. poisoned foes. Adventurers come in from the entrance, so put <span class="lv">setup near the front</span> and payoff toward the back.
+2213	Try Auto-Arrange
+2214	<span class="lv">Auto-Arrange</span> is at the top of <span class="lv">Arrange</span> in the bag. It runs mock battles over and over to find a strong layout for the Boss Raid.
+2215	Swap the order of your rooms
+2216	Use ▲▼ in <span class="lv">Arrange → Room List</span> to reorder rooms. Their traps and monsters move with them. Use this to set up combo order.
+2217	Buy something from a merchant
+2218	<span class="lv">Merchants</span> show up some mornings. Some items — maps, Warp Stones, strong eggs and traps — can only be bought from them. Don't miss them!
+2219	Repel your 2nd Boss Raid
+2220	Boss parties get stronger every cycle. Use rewards to strengthen your rooms and meet them with combos.
+2221	<span class="gp-l">Goals<b class="num">${0}/${1}</b></span><span class="gp-t">${2}</span>
+2222	All done!
+2223	Goal complete! "${0}" +${1}G${2}
+2224	 (All goals here complete!)
+2225	<div class="row goal-row ${0}"><span class="gr-chk">${1}</span>⏎      <div class="row-main"><b>${2}</b><span class="gr-bar"><i style="width:${3}%"></i></span><span class="gr-sub num">${4}/${5} · Reward ${6}G</span></div>⏎      ${7}</div>
+2226	<span class="gr-ok">Done</span>
+2227	<button class="pb gold" data-a="goalHow" data-id="${0}">How</button>
+2228	<h2>${0}Goals <span class="tag">${1}</span></h2>⏎    <p class="sub">Earn gold for each goal (${2}/${3})</p>⏎    <div class="list">${4}</div>⏎    <button class="pb wide" data-a="close">Close</button>
+2229	Your First 20 Days
+2230	Learning Tactics
+2231	You're out of Warp Stones... You can't explore without them. Repelling a <span class="lv">Raid</span> drops one 40% of the time, and a <span class="lv">Boss Raid</span> drops two. The <span class="lv">Explorer</span> merchant sells them too.
+2232	A <span class="lv">Monster Merchant</span> is here! They only sell monster eggs. At least one is always ★★ or higher, and ★★★ shows up often.
+2233	A <span class="lv">Trap Merchant</span> is here! They only sell traps. At least one is always ★★ or higher. A great chance if you have empty trap slots.
+2234	An <span class="lv">Explorer</span> is here! They sell <span class="lv">Maps</span> to new places, <span class="lv">Warp Stones</span>, <span class="lv">Scouting Letters</span> that reveal the boss party, and lucky charms.
+2235	An <span class="lv">Artificer</span> is here! They sell <span class="lv">Carpentry Tools</span> that add trap slots, <span class="lv">Growth Elixirs</span> that give EXP to everyone placed, and <span class="lv">Weakening Charms</span> that cut the boss party's HP by 15%.
+2236	Your bag is full (${0}/${1}). You can't bring home new kinds (same kinds stack and level up). Use <span class="lv">Arrange</span> in the bag at the top right to place or sell things and make room.
+2237	Congrats on repelling the Boss Raid! Choose <span class="lv">one</span> reward. Add trap slots, train up, learn a spell... pick what fits your plan for the next 20 days.
+2238	Congrats on repelling the Boss Raid! First, pick a <span class="lv">Room Card</span>, then choose <span class="lv">where to build</span> to make a new room. Trap rooms, monster rooms, rooms that hinder adventurers... pick what fits your plan.
+2239	We know who the boss party is! Tap the forecast to see their <span class="lv">classes and traits</span>, and how to counter them.
+2240	Tomorrow is the <span class="lv">Boss Raid</span>. Prepare well with upgrades, Auto-Arrange, and exploring. Don't forget anything in your bag!
+2241	Today's the <span class="lv">Boss Raid</span>! The button below has changed. Once you've finished upgrading and reviewing your layout, take them on. If they reach the Orb, it's game over.
+2243	One with a <span class="lv">Best</span> pairing joined you! Pair it with what's listed for a <span class="lv">Combo</span> boost (tap a row for details). Put <span class="lv">setup near the front</span> and payoff toward the back.
+2244	New <span class="lv">Goals</span> have arrived! These teach you <span class="lv">tactics</span> like combos and room order.
+2245	You completed a place in the Bestiary! Collect your bonus D-POINTS from the Bestiary in the ≡ Menu.

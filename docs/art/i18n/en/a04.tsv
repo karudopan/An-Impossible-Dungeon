@@ -1,0 +1,110 @@
+1510	<div class="note">${0} is empty.</div>
+1514	${0} damage
+1515	No Warp Stones. Raiders sometimes drop them, you get 2 for repelling a Boss Raid, and the Explorer merchant sells them too
+1517	<h2>${0}Where to explore?</h2>⏎    <div class="stone-use">${1}<span>Uses <b>1</b> Warp Stone</span><span class="num">Left ${2} → ${3}</span></div>⏎    <div class="areas">${4}</div>⏎    ${5}⏎    ${6}⏎    <button class="pb wide" data-a="close">Cancel</button>
+1518	<div class="area-cell"><button class="area" data-a="go" data-p="${0}" aria-label="Go to ${1}">⏎      <img class="area-bg" src="${2}" alt=""><span class="area-name">${3}</span>${4}</button>⏎      <span class="area-rare">${5} ${6}</span></div>
+1519	<span class="area-tag">Map</span>
+1520	<div class="note good">Lucky Charm: pick from 4 choices on today's exploration</div>
+1521	<p class="sub">New areas: unlocked with the <span class="lv">Explorer</span>'s maps</p>
+1522	<h2>${0} Exploration Results</h2>⏎    <div class="gain">${1}</div>⏎    ${2}⏎    <p class="sub">${3}</p>⏎    <button class="pb gold wide cta" data-a="nextday"><span>Next Day</span></button>
+1523	<br><span class="lv">Stacked! Lv${0}→${1}</span>
+1524	<br><span class="sub">Hatched from an egg</span>
+1525	<div class="note good">You already had one of these, so it was stacked to make it stronger (your count doesn't go up).</div>
+1526	<div class="note good">Trait "${0}": ${1}</div>
+1527	Tap a room to place it.
+1528	${0} (Explorer's map)
+1529	Stacked ${0}! Lv${1}→${2}
+1530	Got ${0}
+1531	<span class="cd-badge own">+1</span>
+1532	Stack onto yours (Lv${0})
+1533	Another one (you have ${0})
+1535	<div class="cd-cell" style="--i:${0};--d:${1}s"><button class="cd r${2} ${3}" data-a="take" data-i="${4}" ${5} aria-label="Take ${6}">⏎      <span class="cd-back"></span>${7}<span class="cd-bg abg-${8}"></span>${9}⏎      <span class="cd-rk">${10}</span>${11}⏎      <span class="cd-name">${12}${13}</span>${14}</button>⏎      <span class="cd-stat">${15}</span><span class="cd-desc">${16}</span></div>
+1536	<small> Egg</small>
+1537	<span class="cd-full">Full</span>
+1538	${0}<h2>${1}Found in ${2}${3}</h2>⏎    <p class="sub">Pick <span class="lv">1</span> · Bag ${4}/${5}</p>⏎    ${6}⏎    ${7}⏎    <div class="cards">${8}</div>
+1539	<div class="secret-banner"><b>Hidden grounds found!</b><span>Everything is ★★ or better</span></div>
+1540	's Hidden Grounds
+1541	<div class="note good">+1 choice from your charm</div>
+1542	<div class="note">Your bag is full. Place or sell something to make room.</div><button class="pb wide" data-a="pickBag"><span>${0}Sort your bag</span></button>
+1543	Monster Merchant
+1544	Fresh eggs in stock! They'll hatch, I promise.
+1545	Monster Eggs
+1546	Trap Merchant
+1547	Contraptions are my specialty. Every one's razor-sharp!
+1549	Explorer
+1550	I found maps to some unusual places on my travels. I can spare a few Warp Stones, too.
+1551	Maps, Warp Stones, Scout's Letters, Charms
+1552	Curio Dealer
+1553	Heh heh... care for something curious? Results guaranteed...
+1554	Tools, Elixirs, Talismans
+1556	Ho ho, my Demon Lord. Care for a spell to cast during the Boss Raid? Only good once, but it packs a punch.
+1557	Demon Lord's Spells
+1558	The ${0} has arrived! Open for business today only
+1559	Nobody was placed...
+1560	Split ${0} EXP among ${2} placed ${1} (+${3} each)${4}
+1562	traps and monsters
+1563	 · ${0} level-up(s)
+1564	Got <span class="num">${0}</span>G
+1565	Paid <span class="num">${0}</span>G
+1566	Couldn't carry more Warp Stones, so sold the extra (<span class="num">${0}</span>G)
+1567	Warp Stones +${0} (${1}/${2})
+1568	Your bag was full, so it couldn't come home with you...
+1569	${0} Stacked onto ${1} (Lv${2}→${3})
+1570	${0} ${1} added to your bag${2}
+1571	 (Trait: ${0})
+1572	The boss party (party of ${0}) has been revealed. Tap the forecast to see
+1573	???
+1574	Map "${0}": added to your exploration areas
+1575	${0} sleeping legacy companion(s) woke up
+1576	You know too many spells to learn another...
+1577	Spell "${0}": ${1}
+1578	Lost Apprentice
+1579	A teary-eyed apprentice adventurer is lost in the dungeon's halls. "Waaah... where's the exit...?"
+1580	Show them the way out
+1581	Their boss might send a thank-you (about ${0}G)
+1582	"Thank you! My boss told me to deliver this money, but you can have it as thanks!"
+1583	Pump them for info
+1584	Doubles as sparring practice for your monsters
+1585	They might know rumors about the boss party
+1586	You already knew all about the Boss Raid. Instead, your monsters got a workout chasing the kid around.
+1587	"The next Boss Raid... hic... I heard some really strong people are coming..."
+1588	Suspicious Chest
+1589	This morning, a lone treasure chest was sitting outside the entrance. Who left it there...?
+1590	Open it
+1591	What's inside is anyone's guess
+1592	Piles of gold! Jackpot!
+1593	The chest chomped down... it was a Mimic! But it seems to like you, Master.
+1594	Empty... or so it seemed, until you found a Warp Stone at the bottom.
+1595	Turn it into a trap
+1596	Add it to your bag as a "Trapped Chest" (★★)
+1597	Let's not peek inside, and just make it a trap as-is!
+1598	Broken Cart
+1599	Up on the surface, a traveling merchant's cart has lost a wheel and is stuck.
+1600	Fix it for them
+1601	Get one item as thanks (★★)
+1602	"You saved me! Here's something for your trouble."
+1603	Quietly help yourself to the cargo
+1604	Get Warp Stones and gold. But word may spread among merchants...
+1605	Ugh... word got around, and no merchants will visit until this Boss Raid...
+1606	No merchants until this Boss Raid
+1607	Pretend you didn't see it
+1608	Nothing happens
+1609	...Best of luck, Mr. Merchant.
+1610	Night of the Shooting Star
+1611	A huge shooting star streaks across the sky! Pico: "Master, quick, make a wish!"
+1612	"I want to be rich"
+1613	About ${0}G
+1614	Sparkling gold coins rained down from the sky!
+1615	"Make everyone stronger"
+1616	All placed allies share ${0} EXP
+1617	Bathed in starlight, everyone in the dungeon is fired up!
+1618	"I hope I meet someone nice"
+1619	You already have a charm. You might get a Warp Stone instead
+1620	Next exploration offers 4 choices (Lucky Charm)
+1621	A fragment of the shooting star turned into a Warp Stone.
+1622	You feel lucky!
+1623	Lucky Charm: your next exploration offers 4 choices
+1624	A Stray Monster Visits
+1625	A stray ${0} is peeking in from the entrance. Maybe it wants to move in?
+1626	Recruit it
+1627	${0} ${1} joins your bag

@@ -1,0 +1,100 @@
+1856	<h2>${0}${1}</h2>⏎    <div class="tabs">${2}${3}</div>⏎    <div class="pred"><div class="pred-l"><small>Found </small><b class="num">${4} / ${5}</b></div><div class="pred-bar"><i style="width:${6}%;background:var(--gold)"></i></div></div>⏎    <div class="chips">${7}</div>⏎    <p class="sub">Tap a square for details. Anything you haven't found yet shows only as a silhouette. Complete an area's set for a <span class="lv">reward</span>.</p>⏎    ${8}⏎    <button class="pb wide" data-a="zkBack">Back</button>
+1857	Monster Bestiary
+1858	Trap Compendium
+1863	(not found by exploring)
+1864	<tr><th>Lv</th><th>HP</th><th>ATK</th></tr>${0}
+1865	<tr><th>Lv</th><th>Power</th></tr>${0}
+1866	<h2>${0}${1}</h2>⏎    <div class="zk-hero ${2} r${3} ${4}">${5}<span class="zk-no num">No.${6}</span></div>⏎    <div class="zk-title"><b>${7}</b>${8}</div>⏎    ${9}⏎    <p class="sub">Found in: ${10}</p>⏎    <div class="zk-nav"><button class="pb" data-a="zkSel" data-v="${11}" aria-label="Previous">◀</button><button class="pb" data-a="zkList">List</button><button class="pb" data-a="zkSel" data-v="${12}" aria-label="Next">▶</button></div>
+1870	<p class="zk-eff">${0}</p>${1}⏎    <div class="zk-info"><table class="zk-tb">${2}</table>⏎      <dl class="zk-dl">${3}<dt>Best so far</dt><dd>Lv${4}</dd><dt>Habitat</dt><dd>${5}</dd></dl></div>
+1871	<p class="zk-good">Synergy: ${0}</p>
+1872	<dt>Targets</dt><dd>${0}</dd>
+1873	<p class="sub">Not found yet. Find one while exploring and bring it home to learn more.</p>
+1874	Current Dungeon
+1875	Day ${0} · ${1} room(s) · ${2} traps & monsters · ${3}G
+1876	None
+1877	D-POINTS
+1878	${0} DP (${1} upgrade levels total)
+1879	Bestiary
+1880	${0}/${1} species recorded
+1882	${0} companion(s) to bring to the next game
+1884	Records
+1885	Played ${0} time(s) · best ${1} days${2}
+1886	 · Hero repelled ×${0}
+1887	Guidance
+1888	The tutorial, goals and tips will show again
+1889	Settings
+1890	Sound, BGM, text speed and so on reset to default
+1891	<h2 class="wp-h">${0}Reset Everything</h2>⏎    <div class="wp-warn"><b>⚠ All data will be erased</b><span>Erased data <span class="lv">can't be recovered</span>. Everything below will be lost, and the game returns to how it was the first time you played.</span></div>⏎    <div class="wp-list">${1}</div>⏎    <p class="sub">To be safe, make a backup first with <span class="lv">Export Data</span> so you can import it later.</p>⏎    <button class="pb wide" data-a="backup" ${2}><span>Export data first (make a backup)</span></button>⏎    <div class="list">⏎      ${3}⏎      ${4}⏎    </div>⏎    ${5}⏎    <button class="pb wide" data-a="wipeCancel">Cancel (back to Menu)</button>
+1892	Also erase settings (sound, BGM, text speed, etc.)
+1893	I understand erased data can't be recovered
+1894	<div class="wp-final"><b>Final check: really erase everything?</b><span>Your ${0} D-POINTS, the Bestiary and records will be gone.</span>⏎          <div class="wp-btns"><button class="pb" data-a="wipeCancel">Cancel</button><button class="pb red" data-a="wipeGo">Erase</button></div></div>
+1895	Erase all data
+1896	Check "I understand" above to enable
+1897	All data has been reset
+1898	<h2>Export / Import Data</h2>⏎    <h3>Export</h3>⏎    <p class="sub">Save this text somewhere, and you can restore this exact state later (current dungeon, D-POINTS, Bestiary, settings).</p>⏎    <textarea class="code" readonly id="bk-out">${0}</textarea>⏎    <button class="pb gold wide" data-a="bkCopy"><span>Copy</span></button>⏎    <h3>Import</h3>⏎    <p class="sub">Paste in your saved text. <span class="lv">Your current data will be overwritten.</span></p>⏎    <textarea class="code" id="bk-in" placeholder="Paste here"></textarea>⏎    ${1}⏎    <button class="pb wide" data-a="menuBack">Back</button>
+1899	<button class="pb red wide" data-a="bkImportGo"><span>Yes, overwrite and import</span></button>
+1900	<button class="pb wide" data-a="bkImport"><span>Import</span></button>
+1901	<div class="help" style="display:flex;flex-direction:column;gap:12px">⏎    <h2>How to Play</h2>⏎    <p>You are the master of a dungeon. Every 20 days a <span class="lv">boss party</span> shows up, and if they reach the Orb in the deepest room, it's Game Over. Repel <span class="lv">the Hero's Party on day 100</span> to clear the story. After that, <span class="lv">the Demon Lord's Army comes on day 200</span> and <span class="lv">the Awakened Hero's Party on day 300</span>. Each milestone you pass brings new maps to the shops.</p>⏎    <h3>If You Get Stuck</h3>⏎    <p>Tap the <span class="lv">tip</span> under the dungeon to jump straight to that action. For your first two runs, your next step appears under <span class="lv">Goals</span> at the top left (clear it for bonus gold; "Show me" has Pico point the way). You can replay the tutorial from Settings in the Menu.</p>⏎    <h3>Pick One Action Per Day</h3>⏎    <ul>⏎      <li><span style="color:var(--orange)">Raid</span>: Call in nameless adventurers. Repel them to earn gold. Every monster in your dungeon earns EXP (more for each adventurer defeated; the top performer gets ×1.5). Raiders get stronger and more numerous as the cycles go on and as the Boss Raid approaches (today's strength is shown on the button). If they break through, you just don't get paid.</li>⏎      <li><span style="color:var(--lime)">Explore</span>: Spend one <span class="lv">Warp Stone</span> to travel somewhere. You'll find 3 options and bring one home. You can carry 5 Warp Stones at first (more with D-POINTS). Raiders sometimes drop them (40%), repelling a Boss Raid gives 2, and the Explorer merchant sells them.</li>⏎      <li><span style="color:var(--gold)">Merchant</span>: Shows up on 20% of mornings with 3 items for that day only. It's one of the Monster Merchant (eggs), Trap Merchant (traps), Explorer (maps, Scout's Letters, charms) or Curio Dealer (Carpenter's Tools, Growth Elixirs, Weakening Talismans). You can also tap the merchant on the surface to shop. Besides traps and eggs, you can buy special goods like maps to new areas.</li>⏎      <li><span style="color:var(--gold)">Events</span>: On mornings of days 2–9, an event sometimes happens (about 20%). Pick an option from the pink banner at the top. It doesn't use a day. There are 11 kinds, like a lost kid, a treasure chest, a shooting star, a spy, an explorer with maps and a wizard with spells (each at most once per cycle).</li>⏎      <li><span style="color:var(--gold)">Demon Lord's Spells</span>: Cast them with the buttons at the bottom during a Boss Raid (each is used up). There are 6: Lightning, Collapse, Bind, Curse Mist, Demon Lord's Rally and Silence. Get them from the wizard merchant, events and Boss Raid rewards. You can hold up to ${0}.</li>⏎      <li><span style="color:var(--gold)">Legacy</span>: After a Game Over, you can bring traps and monsters into your next game. Each ★ uses one slot (★★★ uses 3). Add slots with the "Book of Legacy" D-POINT upgrade. Anything from an area you can't reach yet sleeps, and can't be placed, until that area opens (by advancing cycles or buying a map).</li>⏎    </ul>⏎    <h3>Status Ailments & Combos</h3>⏎    <p>Some traps and monsters <span class="lv">inflict ailments</span> on adventurers, and others <span class="lv">exploit</span> adventurers who have them. Put the inflictors in earlier rooms and the exploiters deeper in to build combos. During battle, colored markers appear above the adventurers and in the panel below.</p>⏎    <p>Poison, Burn, Bleed, Weak and Brittle <span class="lv">stack</span> (the marker's number is the stack count). Traps apply 2 stacks per hit (traps that hit many times apply 1 per hit), and monsters apply 1 per attack. Normally they stack up to <span class="lv">${1}</span>. Place a monster with an <span class="lv">aura</span> (traits like "Toxic Stacker", or the Hydra, Phoenix, Grizzly and Witch) anywhere in the dungeon, and that ailment stacks up to <span class="lv">${2}</span>.</p>⏎    <div class="trait-list st-help">⏎      <div><i class="st-毒">Ps<b>3</b></i>Poison: on entering each room, ${3}% of max HP per stack</div>⏎      <div><i class="st-火">Bn<b>3</b></i>Burn: every turn, ${4}% of max HP per stack. Loses 1 stack each time</div>⏎      <div><i class="st-氷">Ch</i>Chill: at 2, they <i class="st-凍">Fz</i> freeze solid and can't counterattack or heal for 2 turns</div>⏎      <div><i class="st-眠">Zz</i>Sleep: can't counterattack, heal or spot traps. Wakes when hit by a monster (that hit deals ×1.3)</div>⏎      <div><i class="st-弱">Wk<b>2</b></i>Weak: counterattack -${5}% per stack</div>⏎      <div><i class="st-脆">Br<b>2</b></i>Brittle: +${6}% damage from traps and monsters per stack</div>⏎      <div><i class="st-血">Bl<b>2</b></i>Bleed: whenever hit, extra damage of ${7}% max HP per stack (great with multi-hit attacks)</div>⏎    </div>⏎    <p>Exploiters follow two strategies. <span class="lv">Stack deep</span>: "×1.8 vs. Poisoned targets (+20% per stack)", "4 rounds of Poison at once (more stacks, more damage)". <span class="lv">Stack wide</span>: "+30% per kind of ailment". Others include "×2.5 vs. Frozen", "spreads ailments, stacks and all" and "ailments stack ×2 in this room". Room Cards like the Poison Bog, Lava Floor, Frost Hall, Witchcraft Workshop and Torture Chamber fit into combos too.</p>⏎    <h3>Other Strategies</h3>⏎    <div class="trait-list st-help">⏎      <div><i class="st-乱">Dz</i><b>Break Formation</b>: Use traps and monsters that swap the front and back, drag the last adventurer forward or scramble the order, pushing Mages and Priests in back in front of "targets the front" traps. Some also target disordered adventurers. Paladins can only shield allies from the front, and Archers can't shoot first once dragged to the front</div>⏎      <div><b>Takedowns</b>: Anything with "+X% per fallen adventurer" gets stronger after (deeper than) traps and monsters that finish foes off</div>⏎      <div><b>Trap Chains</b>: Traps that grow stronger with each earlier trap hit, and monsters whose Attack rises with trap hits, belong in rooms with lots of trap slots (Trap Corridor, Trap Workshop, Linked Trap Hall and so on)</div>⏎      <div><b>Decoys</b>: Decoy traps are easy for Thieves to spot, but once spotted, the other traps in the room can't be. Pair them with a strong trap</div>⏎    </div>⏎    <h3>After Winning a Boss Raid: Room Cards & Rewards</h3>⏎    <p>You start with <span class="lv">1 room</span>. Each Boss Raid (<span class="lv">every 20 days</span>) you win lets you <span class="lv">add a room</span> with a Room Card, then choose one <span class="lv">reward</span> (Carpenter's Tools, War Chest, Growth Elixir, Bargain Find, Travel Kit, Weakening Talisman or Demon Lord's Spellbook).</p>⏎    <p>On Boss Raid mornings, you'll see the incoming party talking. Days 1–100 tell the story of human adventurers, days 101–200 the Demon Lord's Army, and days 201–300 human adventurers once more.</p>⏎    <p>3 Room Cards are drawn from a deck of 34. Pick one, choose where to build it (which position in the dungeon), and the room is made. You can reorder rooms anytime with ▲▼ in Arrange → Rooms (their traps and monsters move with them). Choose trap rooms, monster rooms or rooms that hinder adventurers to suit your strategy.</p>⏎    <h3>Upgrade Anytime</h3>⏎    <p>Use the ↑ button at the top right to level up traps and monsters with gold. It doesn't use a day.</p>⏎    <h3>Placement Is Free</h3>⏎    <p>Tap a room in the dungeon to swap its traps and monsters at any time. Drag the screen up and down to see deeper rooms.</p>⏎    <h3>Read the Forecast and Prepare</h3>⏎    <ul>⏎      <li>Warriors have high HP. Thieves spot traps. Mages hit hard. Priests heal allies (from day 21). Archers, Paladins, Ninjas and Bards appear from days 11–51 (see the list below). Boss Raids on days 110–190 are Demon Lord's Army units: Dark Knights and Dark Sorcerers leading human mercenaries.</li>⏎      <li>The boss party's classes are revealed on day 7 (day 4 with the "Scout Network" D-POINT upgrade).</li>⏎      <li>Game Over earns you D-POINTS. Use them on the title screen to make your next game stronger.</li>⏎    </ul>⏎    <h3>Adventurer Classes</h3>⏎    <div class="trait-list" style="margin:0">${8}</div>⏎    <details class="fold"><summary>Boss Party Traits (${9} kinds, from the day-40 Boss Raid)</summary>⏎      <div class="trait-list">${10}</div></details>⏎    <h3>Rank</h3>⏎    <p>Traps and monsters are ranked from <span class="rk">★</span> to <span class="rk r3">★★★</span>. More stars means stronger but harder to find. Fewer stars means <span class="lv">easier to raise</span> (cheaper upgrades, faster leveling), so a well-trained ★ can beat a freshly found ★★★. Each area has species you can't get anywhere else.</p>⏎    <h3>Handy Features</h3>⏎    <ul>⏎      <li><span class="lv">Arrange</span> (the bag at top right): room list, place directly from your bag, sell, and <span class="lv">Auto-Arrange</span>.</li>⏎      <li>Use ◀▶ on a room's screen to move between rooms. Even in a full room, "Swap" trades items.</li>⏎      <li>"Upgrade All" upgrades everything placed, cheapest first.</li>⏎      <li>Tap the forecast to see the boss party's <span class="lv">classes and traits</span> (from day 7) and how to counter them.</li>⏎      <li>Pause battles with ❚❚. You can reread the battle log on the results screen.</li>⏎    </ul>⏎    <details class="fold"><summary>Keyboard Controls (PC)</summary>⏎      <p class="sub">1/2/3: Raid/Explore/Merchant · B: Arrange · U: Upgrade · F: Forecast · M: Menu · Enter: confirm/Boss Raid/advance dialogue · Esc: close · In battle: P pause, 1–3 speed</p></details>⏎    <details class="fold"><summary>All Traits (${11} kinds)</summary>⏎      <div class="trait-list">${12}</div></details>⏎    <button class="pb gold wide" data-a="close">Let's Go</button></div>
+1902	<div style="display:flex;gap:8px;align-items:center">${0}<span><b class="lv" style="font-weight:400">${1}</b>${2}: ${3}</span></div>
+1903	 (from cycle ${0})
+1905	${0} Incoming!
+1906	Boss Party Incoming!
+1907	<div class="title sub" role="dialog" aria-label="Title">${0}${1}</div>
+1908	<div class="md ${0}" title="Day ${1} ${2}"><span class="md-c">${3}</span><b>${4}</b></div>
+1909	 days
+1910	Master, please protect the dungeon!<br>The <b>Hero</b> is coming on day 100.
+1911	You have <b>${0}</b> D-POINTS. Power up and hold out even longer!
+1912	Next up is day 200... the <b>Demon Lord</b> is coming in person.
+1913	This time, let's repel the <b>Hero's Party</b>!
+1914	Adventurers are gathering at the entrance again...!
+1915	<div class="title" role="dialog" aria-label="Title">${0}⏎    <div class="title-top"><div class="title-logo en" aria-label="An Impossible Dungeon"><small>A Dungeon Defense Sim</small><span class="tl-rib">An</span><span class="tl-big" data-t="IMPOSSIBLE" aria-hidden="true">IMPOSSIBLE<span class="tl-f">IMPOSSIBLE</span></span><span class="tl-big tl-xl" data-t="DUNGEON" aria-hidden="true">DUNGEON<span class="tl-f">DUNGEON</span></span><i class="tl-spk"></i><i class="tl-spk"></i><i class="tl-spk"></i><i class="tl-spk"></i></div></div>⏎    <div class="title-stage"></div>⏎    <div class="title-pico">${1}</div>⏎    <div class="win title-menu">⏎      <div class="tm-rec"><div class="md-row">${2}${3}${4}</div>⏎        <div class="tm-num">${5}${6}</div></div>⏎      <div class="title-btns">⏎        ${7}⏎        ${8}⏎      </div>⏎      <div class="tm-grid">⏎        <button class="pb" data-a="tMeta">${9}<span>Upgrades</span></button>⏎        <button class="pb" data-a="tZukan">${10}<span>Bestiary</span>${11}</button>⏎        <button class="pb" data-a="tStory">${12}<span>Story</span></button>⏎      </div>⏎      <div class="title-foot">ver 1.4</div>⏎    </div>⏎  </div>
+1918	Awakened
+1919	<span>Best record: day <b>${0}</b></span>
+1920	<span>Repel the Hero's Party<br>coming on day 100</span>
+1921	<span>D-POINTS <b>${0}</b></span>
+1922	<button class="pb gold wide cta" data-a="tContinue"><span>Continue<small>Day ${0} · ${1} room(s)</small></span></button>
+1923	<button class="pb red wide" data-a="tNewYes">Erase this dungeon and start over</button><button class="pb wide" data-a="tNewNo">Cancel</button>
+1924	<button class="pb ${0} wide" data-a="tNew"><span>New Game</span></button>
+1925	The Hero's Party Attacks
+1926	The Demon Lord Attacks
+1927	The Awakened Hero's Party Attacks
+1928	${0} Attacks
+1929	A boss party approaches
+1930	Boss Raid in ${0} days
+1931	<b>Pico</b>
+1932	Dialogue
+1933	Narration
+1934	Pico
+1935	Morning, day 20 — at the dungeon entrance
+1936	So this is the place. They call it "An Impossible Dungeon."
+1937	Big talk for a sign. At the guild they said it just opened and it's practically empty inside.
+1938	Bring back the Orb and we split the reward. Perfect job for rookies like us.
+1939	A few folks tried it these past 20 days and never came back, but... they were just unlucky.
+1940	Don't get careless. Let's keep track of where the traps are as we go.
+1941	Yeah, yeah. Come on, let's go!
+1942	Morning, day 40 — at the dungeon entrance
+1943	The rookie party that went in before us... none of them came back.
+1944	So that's why the guild doubled the bounty...
+1945	Word is there's a little imp in there, serving the dungeon's "master."
+1946	A master, huh. I'd like to see their face, if we get the chance.
+1947	I packed extra potions. The deeper rooms are the most dangerous, so don't push it.
+1948	Coming home alive. That's the biggest prize of all.
+1949	Morning, day 60 — at the dungeon entrance
+1950	The kingdom put out an official request: "Conquer that dungeon."
+1951	Only 60 days, and the whole capital's talking about it.
+1952	Party after party of veterans has vanished. They say the traps and monsters work together viciously.
+1953	It poisons you to wear you down, then finishes you off deep inside... like someone's planning every placement.
+1954	Someone is. There really is a master down there.
+1955	Then let's wipe the smile off that master's face.
+1956	Morning, day 80 — at the dungeon entrance
+1957	I hear the Hero from the Holy Capital is storming the place on day 100.
+1958	If we clear it before then, our names go down in history.
+1959	I'm not clearing the way for some Hero. That Orb is ours.
+1960	You heard? The master keeps adding rooms, digging deeper and deeper.
+1961	The longer we wait, the tougher it gets... It's now or never.
+1962	Let's go. We won't leave the Hero anything to do!
+1963	Morning, day 100 — the Hero's Party stands before the dungeon
+1964	Everyone. This is the most dangerous dungeon in the kingdom.
+1965	Party after party of veterans never made it back. But we're different.
+1966	I'll spot the traps. You just keep your eyes forward, Hero.
+1967	The flow of mana here is strange. It's like the whole dungeon is one living creature.

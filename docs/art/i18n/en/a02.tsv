@@ -1,0 +1,170 @@
+1156	struck %'s chilled body
+1157	caught % asleep
+1158	%'s Poison (${0} stacks) surged all at once
+1159	%'s Poison surged all at once
+1160	%'s Burn (${0} stacks) flared up
+1161	%'s Burn flared up
+1163	${0} ×${1}
+1164	. Afflicted: ${0}
+1167	. Frozen solid!
+1169	The front and back swapped places
+1170	The last in line was dragged to the front
+1171	The party's order was scrambled
+1172	was knocked all the way to the back
+1173	${0}${1}! Order: ${2}
+1174	The burns sting! ${0} took damage${1}
+1178	${0} healed ${1} for ${2} HP
+1179	${0} adventurers entered the dungeon
+1180	Entered Room ${0}${1}
+1181	 (
+1182	)
+1183	${0} regained ${1} HP from dark power
+1184	The Bard's song woke the sleeping allies
+1185	The poison spreads! ${0} took damage${1}
+1189	Status ailments stack ×2 in this room
+1190	The floor gave way! Everyone fell into the abyss${0}
+1193	The poison bog swallowed their feet! Everyone was poisoned
+1195	An icy wind blows! Everyone is chilled${0}
+1196	. ${0} froze solid
+1198	Cursed whispers echo... the adventurers feel their strength fade
+1199	The floor spins! 
+1200	The scent of flowers lulled ${0} to sleep
+1201	${0} was locked in a cell!
+1202	The adventurers are distracted by a fake treasure chest...
+1203	${0} spotted the ${1}!${2}
+1204	 ...but it was a decoy. The other traps in this room can't be detected now
+1206	${0}% max-HP
+1207	${0} struck ${1} times! ${3} each to ${2}
+1209	${0} triggered! ${2} damage to ${1}
+1210	. ${0} shielded an ally
+1211	. ${0} nimbly dodged
+1213	. Their prayers no longer reach
+1214	. Their feet are stuck to the floor
+1215	. ${0} was finished off
+1219	${0} Lv${1} blocks the way!
+1220	${0} is fired up by the Demon Lord's Rally! Attack +50%
+1221	. ${0} woke up
+1223	${0} is emboldened by the trapped adventurers! Attack +${1}%
+1224	${0} drags one out! 
+1225	${0} sows confusion! 
+1226	${0} is sticky! The adventurers are stuck in place
+1227	${0} glares menacingly! The adventurers flinch
+1228	${0} sings a lullaby! ${1} fell asleep
+1229	${0} spews miasma! Everyone was poisoned
+1231	${0} breathes frost! Everyone is chilled${1}
+1234	${0}'s roar echoes through the cave! ${1} damage to everyone${2}
+1237	${0} screams! ${1} damage to everyone${2}
+1240	${0} fires first! ${2} damage to ${1}
+1241	The fight drags on and ${0} is tiring... (takes a little more damage each round)
+1242	${0} is gathering power...
+1243	fire breath
+1244	ambush
+1245	magic
+1246	attack
+1247	. Dodged!
+1248	. Critical hit!
+1249	. Finished off!
+1250	${0}'s ${1}! ${3} damage to ${2}${4}${5}${6}
+1252	. Drained ${0}
+1255	${0} 
+1256	The heat of the lava sears the adventurers. Everyone is burned
+1257	${0}'s paralyzing gaze! The adventurers can't move!
+1258	The adventurers are frozen solid and can't counterattack...
+1259	The adventurers can't counterattack...
+1260	${0} dodged the counterattack!
+1261	 (damage reduced)
+1262	 (halved by Guard Stance)
+1263	 (fatigue ×${0})
+1264	. Thorns deal ${1} damage to ${0}${2}
+1266	. ${0} held on through sheer grit!
+1267	. Self-repair restored ${0} HP
+1268	The adventurers counterattack! ${1} damage to ${0}${2}
+1269	${0} got back up!
+1270	${0} collapsed...
+1271	${0} exploded! ${1} damage to everyone${2}
+1274	${0} regained ${1} HP
+1275	${0} reached the deepest room...
+1277	The adventurers were wiped out!
+1278	Broken through by ${0}.
+1279	${0} (HP left ${1}/${2})
+1280	Room ${0} was empty. Place something from your bag.
+1282	Thieves spotted your traps ${0} times. Goblins and the Fog Room help.
+1283	Priests healed ${0} in total. Target them with Ghosts, or try the Cursed Chapel.
+1284	Not enough firepower. Upgrade to level up, or train monsters in raids.
+1285	Thieves spotted your traps ${0} times.
+1286	Priests healed ${0} in total.
+1288	+1 trap slot in a room
+1291	EXP for everything placed
+1292	Bargain Find
+1293	One ★★ item (10% chance of ★★★)
+1294	Travel Kit
+1295	Warp Stones +2 and a Lucky Charm
+1297	Next boss party HP -15%
+1298	Demon Lord's Spellbook
+1299	Two spells (usable in Boss Raids)
+1300	${0}% max HP
+1301	 damage
+1302	HP ${0} · ATK ${1}
+1303	<span class="l1">${0}<i class="row-tap">Details ›</i></span>
+1304	Disordered
+1313	Combo!
+1314	Room ${0}/${1}
+1315	Broken through...
+1316	Dungeon Defended!
+1317	Repelled!
+1318	Bag full (${0}/${1}). Place items, or sell them in Arrange
+1319	You have ${0} item(s) in your bag. Place them in Room ${1}
+1320	Room ${0} is empty. Explore to find traps and eggs
+1321	Room ${0} is empty. Pick up Warp Stones from raids
+1322	Boss Raid day. Check your layout before facing them
+1323	You've saved up gold. Tap ↑ to upgrade (doesn't use a day)
+1324	The boss party has been revealed. Check the forecast
+1325	Defeat raiders to earn gold and EXP
+1326	Tap "Raid" below to call in adventurers
+1327	 ×${0}
+1328	<div class="day"><div class="dplate"><small>Day</small><b class="num">${0}</b></div></div>⏎    <div class="gold" id="hud-gold">${1}<span class="num" id="hud-gnum">${2}</span><small>G</small></div>⏎    <button class="pb sq up" data-a="upgrade" aria-label="Upgrade">${3}</button>⏎    <button class="pb sq bag" data-a="bag" aria-label="Bag">${4}${5}</button>⏎    <button class="pb sq" data-a="menu" aria-label="Menu">≡</button>
+1329	Boss Raid in <b class="num">${0}</b> days
+1330	<b>Boss Raid today</b>
+1331	<i>Traits ×${0}</i>
+1332	"${0}"
+1333	Identity revealed
+1334	<span class="stars">${0}</span> Revealed on day ${1}
+1335	<b>${0} incoming!</b>
+1339	<span class="lv">Every milestone repelled</span> · Endless defense
+1340	${0} arrives in <b class="num">${1}</b> days
+1341	<button class="pb red wide cta pulse" data-a="boss"><span>${0}<br><span style="font-size:12px;opacity:.85">If they break through, it's Game Over</span></span></button>
+1342	Face the ${0}
+1343	Face the boss party
+1344	<button class="pb ev-banner" data-a="event">${0}<span><small>Event</small><b>${1}</b></span><span class="ev-go">View ▶</span></button>
+1345	<button class="pb red act" data-a="raid">${0}<b>Raid</b><span class="raid-n">Lv${1}</span></button>
+1346	<button class="pb green act ${0}" data-a="explore" ${1}>${2}<b>Explore</b><span class="stone-n">${3}${4}/${5}</span></button>
+1347	<button class="pb gold act merchant-in" data-a="shop">${0}<b class="mc-name">${1}</b><span>Today only</span></button>
+1348	<button class="pb act off" data-a="shop" aria-disabled="true">${0}<b>Merchant</b><span>Away</span></button>
+1349	<div class="bt-title ${0}">${1}<small class="num">Room ${2}/${3}</small></div>⏎    <div class="speed">${4}⏎    ${5}</div>
+1350	Boss Raid
+1351	Adventurer Raid
+1352	<button class="pb lock" data-a="speedLock" aria-label="×${0} (unlocks after day 100)">×${1}</button>
+1353	<button class="pb ${0}" data-a="pause" aria-label="Pause">${1}</button>
+1354	<button class="pb gold wide cta" data-a="btResult"><span>See Results</span></button>
+1355	<div class="watch">The adventurers are making their way through...</div>
+1356	<div class="spellbar"><small>Demon Lord's Spells${0}</small><div class="sp-list">${1}</div></div>
+1357	<span class="sp-wait">Casting...</span>
+1358	<button class="pb sp ${0}" data-a="cast" data-v="${1}" ${2} aria-label="Cast ${3}">${4}<b>${5}</b><span class="num">×${6}</span></button>
+1359	No more chances to cast a spell
+1360	Began casting the Demon Lord's spell "${0}"...
+1361	<button class="pb xbtn" data-a="close" aria-label="Close">${0}</button>
+1362	 <span class="tag">Legacy</span>
+1363	 <span class="tag zz">Asleep</span>
+1364	Awakens when ${0} opens
+1365	Damage ${0}${1} → ${2}
+1366	HP ${0} → ${1} · ATK ${2} → ${3}
+1367	Room ${0}
+1368	<span class="loc bag">Bag</span>
+1369	All
+1370	Traps
+1371	Monsters
+1372	By ★
+1373	By Lv
+1374	Newest
+1375	Auto-placed
+1376	<button class="pb" data-a="unplace" data-id="${0}">${1}Remove</button>

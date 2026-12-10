@@ -1,0 +1,120 @@
+1377	<div class="row"><span class="slot-empty"></span><div class="row-main"><span>Empty trap slot</span></div><button class="pb gold" data-a="pkOpen" data-k="trap" data-i="${0}">${1}Choose</button></div>
+1378	<div class="rbtns"><button class="pb green" data-a="pkOpen" data-k="mon" data-i="${0}">${1}Swap</button><button class="pb" data-a="unplace" data-id="${2}">${3}Remove</button></div>
+1379	<div class="row"><span class="slot-empty" style="border-radius:50%"></span><div class="row-main"><span>Empty monster slot</span></div><button class="pb gold" data-a="pkOpen" data-k="mon" data-i="${0}">${1}Choose</button></div>
+1380	<button class="pb gold" data-a="place" data-id="${0}" data-i="${1}">Place</button>
+1381	<button class="pb green" data-a="swap" data-id="${0}" data-i="${1}" title="Swap with ${2}">Swap</button>
+1382	<h2><span class="rnav"><button class="pb sq" data-a="roomNav" data-i="${0}" aria-label="Previous room">◀</button></span>Room ${1}<span class="tag">${2}</span><span class="rnav"><button class="pb sq" data-a="roomNav" data-i="${3}" aria-label="Next room">▶</button></span></h2>⏎      ${4}⏎      <div class="rpos"><span>Position <b class="num">${5}</b>/${6}${7}</span>${8}</div>⏎      ${9}⏎      ${10}⏎      ${11}⏎      <div class="btns">${12}${13}</div>⏎      <button class="pb wide" data-a="close">Close</button>
+1383	 (fixed)
+1384	<span class="rbtns"><button class="pb slim" data-a="roomMvS" data-i="${0}" data-d="-1" ${1}>▲ Forward</button><button class="pb slim" data-a="roomMvS" data-i="${2}" data-d="1" ${3}>▼ Deeper</button></span>
+1385	<h3>Traps ${0}/${1}</h3><div class="list">${2}</div>
+1386	<p class="sub">Traps can't be placed in this room.</p>
+1387	<p class="sub">Monsters can't be placed in this room.</p>
+1388	<h3>Monster ${0}/1</h3><div class="list">${1}</div>
+1389	<h3>Bag</h3><div class="list">${0}</div>
+1390	<button class="pb" data-a="pkOpen" data-k="mon" data-i="${0}"><span>${1}Pick a monster (${2})</span></button>
+1391	<button class="pb" data-a="pkOpen" data-k="trap" data-i="${0}"><span>${1}Pick a trap (${2})</span></button>
+1392	Strongest
+1395	By HP
+1396	By ATK
+1398	By Name
+1399	Power ${0}
+1400	Here
+1401	Room 
+1402	<p class="sub" style="grid-column:1/-1">Nothing matches. Try loosening the filters.</p>
+1403	
+1404	
+1405	<div class="pk-detail empty">Tap one to see details and actions</div>
+1409	DMG
+1410	Power
+1411	<button class="pb wide" disabled><span>Asleep: awakens when ${0} opens</span></button>
+1412	<button class="pb wide" disabled><span>Can't be placed in this room</span></button>
+1413	<button class="pb wide" data-a="pkUnplace"><span>${0}Remove from this room</span></button>
+1414	Move here from Room ${0}
+1415	Place in this room
+1416	Swap with ${0}${1}
+1417	 (trade with Room ${0})
+1418	<div class="pk-rooms"><small>${0}Room to place in</small>${1}${2}</div>
+1419	<button class="pb red" data-a="pkSell"><span>${0}Sell for ${1}G</span></button>
+1420	<button class="pb" data-a="pkSellAsk"><span>${0}Sell</span></button>
+1421	<div class="pk-detail">⏎    <div class="pk-d-top"><div class="pk-portrait r${0}">${1}</div><div class="pk-d-main"><b>${2} ${3} <span class="lv">Lv${4}</span>${5}</b>⏎      <div class="pk-bars">${6}</div></div>⏎      <button class="pb sq pk-x" data-a="pkSel" data-id="${7}" aria-label="Deselect">${8}</button></div>⏎    <span class="sub">${9}${10}${11}${12}</span>⏎    ${13}⏎    <div class="pk-desc">${14}</div>⏎    <div class="pk-cmd">${15}<button class="pb gold" data-a="pkUp" ${16}><span>${17}Lv${18} (${19}G)</span></button>${20}<button class="pb" data-a="itemOpen" data-id="${21}"><span>Details</span></button></div>⏎  </div>
+1422	Stack ×${0} · 
+1423	Placed in Room ${0} (${1})
+1424	In bag
+1425	 · Found in ${0}
+1426	 · Faint bar = current ${0} Lv${1}
+1427	Place in Room ${0}${1}
+1430	Monsters & Traps
+1431	<h2>${0}</h2>⏎    <div class="tabs"><button class="tab ${1}" data-a="pkKind" data-v="mon">${2}Monsters <span class="num">${3}</span></button><button class="tab ${4}" data-a="pkKind" data-v="trap">${5}Traps <span class="num">${6}</span></button></div>⏎    <div class="pk-search"><input id="pk-q" type="search" placeholder="Search by name or effect (e.g. poison, front)" value="${7}" autocomplete="off"></div>⏎    <div class="chips pk-chips">${8}${9}${10}⏎      <span class="chip-sep"></span>${11}</div>⏎    <div class="pk-bar"><span class="sel"><select id="pk-sort" aria-label="Sort">${12}</select></span>⏎      <span class="sel"><select id="pk-place" aria-label="Area"><option value="">All areas</option>${13}</select></span>⏎      ${14}</div>⏎    <div class="pk-count num" id="pk-count">${15}</div>⏎    <div class="pk-grid" id="pk-grid">${16}</div>⏎    ${17}⏎    <button class="pb wide" data-a="pkBack"><span>${18}${19}</span></button>
+1432	All
+1434	Placed
+1435	By Damage
+1436	${0}Group
+1437	Back to Room ${0}
+1438	Back
+1439	 <span class="loc warn">Open slot</span>
+1440	<div class="tabs"><button class="tab ${0}" data-a="bagTab" data-v="rooms">Rooms</button><button class="tab ${1}" data-a="bagTab" data-v="bag">Bag <span class="num ${2}">${3}/${4}</span></button><button class="tab" data-a="pkOpen" data-k="mon">All <span class="num">${5}</span></button></div>
+1441	<button class="pb green wide" data-a="autoPlace"><span>Auto-Arrange</span></button>
+1442	<p class="sub rr-hint">Use ▲▼ to reorder rooms (their traps and monsters move with them). Adventurers go through them in order from 1.</p><div class="list">${0}</div>
+1443	<span class="rr-fix">Fixed</span>
+1444	<button class="pb mv" data-a="roomMv" data-i="${0}" data-d="-1" ${1} aria-label="Move forward">▲</button><button class="pb mv" data-a="roomMv" data-i="${2}" data-d="1" ${3} aria-label="Move deeper">▼</button>
+1445	<button class="pb red" data-a="sell" data-id="${0}">Sell for ${1}G</button>
+1446	<button class="pb" data-a="sellAsk" data-id="${0}">Sell</button>
+1447	<div class="rbtns"><button class="pb gold" data-a="pickRoom" data-id="${0}">Place</button>${1}</div>
+1448	<p class="sub">Everything is placed.</p>
+1449	<button class="pb gold wide" data-a="backPick"><span>${0}Back to your finds (bag ${1}/${2})</span></button>
+1450	<button class="pb wide" data-a="close">Close</button>
+1451	<h2>${0}Arrange</h2>${1}${2}${3}${4}
+1452	<p class="sub">Nothing left.</p><button class="pb wide" data-a="bagBack">Back</button>
+1453	<button class="pb place" disabled><span><b>Room ${0} (${1})</b><span>${2}</span></span></button>
+1454	No traps allowed here
+1455	No monsters allowed here
+1456	Traps ${0}/${1}
+1457	Now: ${0} Lv${1}
+1458	Monster slot open
+1459	<button class="pb place ${0}" data-a="${1}" data-id="${2}" data-i="${3}" data-back="1"><span><b>Room ${4} (${5})${6}</b><span>${7} · ${8}</span></span></button>
+1460	 <span class="loc">Swap</span>
+1461	<h2>Where to place it?</h2>${0}<div class="list">${1}</div><button class="pb wide" data-a="bagBack">Back</button>
+1462	Everyone
+1463	1 random
+1464	Several random hits
+1465	Front
+1466	Front 2
+1467	Last
+1468	Back 2
+1469	Highest HP
+1470	Lowest HP
+1471	Random
+1472	Priests first
+1473	Mages first
+1474	Thieves first
+1475	Warriors first
+1476	<p class="sub">It's no longer with you.</p><button class="pb wide" data-a="itemBack">Back</button>
+1477	<i>At Lv${0}: ${1}</i>
+1478	<div class="it-stat"><small>HP</small><b class="num">${0}</b>${1}</div>⏎      <div class="it-stat"><small>Attack</small><b class="num">${2}</b>${3}</div>⏎      <div class="it-stat"><small>Targets</small><b class="t">${4}</b><i>&nbsp;</i></div>
+1479	<div class="it-stat"><small>${0}</small><b class="num">${1}${2}</b>${3}</div>⏎      <div class="it-stat"><small>Targets</small><b class="t">${4}</b><i>${5}</i></div>⏎      <div class="it-stat"><small>Thieves</small><b class="t">${6}</b><i>&nbsp;</i></div>
+1480	Max HP %
+1482	${0} hits
+1483	Can't detect
+1484	Can detect
+1485	Placed in <b>Room ${0}</b>
+1486	<b>Asleep</b> (awakens when ${0} opens)
+1487	<b>In bag</b> (not placed yet)
+1488	<button class="pb red" data-a="sell" data-id="${0}"><span>Sell for ${1}G</span></button>
+1489	<button class="pb" data-a="sellAsk" data-id="${0}"><span>Sell</span></button>
+1490	<button class="pb" data-a="unplace" data-id="${0}"><span>Remove</span></button>
+1491	<button class="pb gold" data-a="pickRoom" data-id="${0}"><span>Place</span></button>
+1492	<h2>${0} Details</h2>⏎    <div class="it-hero"><span class="zk2-bg abg-${1}"></span>${2}⏎      <span class="it-id"><span class="stars">${3}</span><b>${4}</b><small>${5}${6}${7}</small></span>⏎      <span class="it-lv num">Lv${8}</span></div>⏎    <div class="it-exp"><span class="mbar"><i style="width:${9}%"></i></span><small><span>EXP</span><span class="num">${10}/${11}</span></small></div>⏎    <div class="it-stats">${12}</div>⏎    <div class="it-sec"><h4>Effect</h4><p>${13}</p></div>⏎    ${14}⏎    ${15}⏎    <div class="it-where">${16}</div>⏎    <div class="it-acts">⏎      ${17}⏎      ${18}${19}⏎    </div>⏎    <button class="pb wide" data-a="itemBack"><span>${20}Back</span></button>
+1495	 monster
+1496	 trap
+1497	 · Legacy
+1498	<div class="it-sec good"><h4>Synergy (stronger together)</h4><p>${0}</p></div>
+1499	<div class="it-sec trait"><h4>Trait: ${0}</h4><p>${1}</p></div>
+1500	<button class="pb green wide2" data-a="up" data-id="${0}" ${1}><span>Upgrade Lv${2}→${3} (${4}G)</span></button>
+1501	<h3>Demon Lord's Spells <span class="sub num">${0}/${1}</span></h3><div class="list">${2}</div><p class="sub">Cast them with the buttons at the bottom during a Boss Raid.</p>
+1502	<div class="row">${0}<div class="row-main"><b>???</b><span>Revealed on day ${1}</span></div></div>
+1503	<h2>The Boss Party${0}</h2>⏎    <p class="sub">Party of ${1} · Strength <span class="stars">${2}</span></p>⏎    <div class="list">${3}</div>⏎    ${4}⏎    ${5}⏎    <button class="pb green wide" data-a="autoPlaceF"><span>Use Auto-Arrange</span></button>⏎    <button class="pb wide" data-a="close">Close</button>
+1505	<h3>Traits</h3><div class="note">This party has <b class="lv">${0}</b> trait(s) (revealed on day ${1})</div>
+1506	<h3>Traits</h3><div class="list">${0}</div>
+1507	<span>Counter: ${0}</span>
+1508	<h2>Before the Battle</h2>⏎    ${0}⏎    ${1}⏎    <button class="pb green wide" data-a="autoBoss"><span>Auto-Arrange, then fight</span></button>⏎    <button class="pb red wide" data-a="bossGo"><span>Fight as is</span></button>⏎    <button class="pb wide" data-a="close">Review layout</button>
+1509	<div class="note">You still have <b class="lv">${0}</b> placeable trap(s)/monster(s) in your bag.</div>

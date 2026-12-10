@@ -1589,6 +1589,17 @@ const Engine = (() => {
     paladin: { name: (EN ? 'Paladin' : '聖騎士'), ch: '聖', hp: [38, 10], atk: [3, 1.2], cover: 0.7, from: 4, desc: (EN ? 'Shields allies from single-target traps (30% less damage). Always starts at the front, and can only guard from the front.' : '1人をねらう罠から仲間をかばう（受けるダメージ3割減）。いつも列の先頭から始め、先頭にいないとかばえない') },
     ninja: { name: (EN ? 'Ninja' : '忍者'), ch: '忍', hp: [20, 5], atk: [4, 1.6], dodge: 0.3, from: 5, desc: (EN ? '30% chance to dodge traps and monster attacks.' : '罠とモンスターの攻撃を3割の確率でかわす') },
     bard: { name: (EN ? 'Bard' : '吟遊詩人'), ch: '詩', hp: [22, 6], atk: [2, 0.9], song: 0.2, from: 6, desc: (EN ? 'While alive, allies counterattack +20%. Wakes sleeping allies in the next room.' : '生きている間、仲間の反撃+20%。眠った仲間を次の部屋で起こす') },
+    // ch72: 新しい10職（from の周から現れる）
+    merchant: { name: (EN ? 'Merchant' : '商人'), ch: '商', hp: [24, 6.5], atk: [3, 1.1], purse: 0.4, from: 3, desc: (EN ? 'Not much of a fighter, but carries a fat purse: defeating one earns extra gold.' : '戦いは苦手だが財布が重い。倒すとお金が多くもらえる') },
+    knight: { name: (EN ? 'Knight' : '騎士'), ch: '騎', hp: [36, 9.5], atk: [3.5, 1.4], shield: 2, from: 5, desc: (EN ? 'Blocks the first 2 traps that hit them with a shield (no damage, no ailments).' : '自分に当たった罠を、最初の2回まで盾で防ぐ（ダメージも状態異常も受けない）') },
+    berserker: { name: (EN ? 'Berserker' : '狂戦士'), ch: '狂', hp: [30, 8], atk: [5, 1.9], rage: 1.8, from: 7, desc: (EN ? 'Below half HP, their counterattack is ×1.8.' : 'HPが半分を切ると、反撃が1.8倍になる') },
+    herbalist: { name: (EN ? 'Herbalist' : '薬師'), ch: '薬', hp: [24, 6.5], atk: [3, 1.2], cure: true, from: 8, desc: (EN ? 'On entering each room, cures Poison, Burn and Bleed on the most afflicted ally.' : '部屋に入るたび、いちばん重い仲間の毒・やけど・出血を治す') },
+    dancer: { name: (EN ? 'Dancer' : '踊り子'), ch: '踊', hp: [22, 6], atk: [3.5, 1.4], grace: 0.15, from: 9, desc: (EN ? 'While alive, allies dodge monster attacks 15% of the time.' : '生きている間、仲間がモンスターの攻撃を15%の確率でかわす') },
+    monk: { name: (EN ? 'Monk' : '武闘家'), ch: '武', hp: [28, 7.5], atk: [4, 1.5], reflect: 0.25, from: 11, desc: (EN ? 'Returns 25% of the damage a monster deals them (can\'t land the killing blow).' : 'モンスターから受けたダメージの25%を拳で返す（倒しきれない）') },
+    sage: { name: (EN ? 'Sage' : '賢者'), ch: '賢', hp: [22, 6], atk: [4, 1.5], mend: [3, 1.2], from: 12, desc: (EN ? 'On entering each room, heals every ally a little.' : '部屋に入るたび、仲間全員を少しずつ回復する') },
+    sapper: { name: (EN ? 'Sapper' : '工兵'), ch: '工', hp: [24, 6.5], atk: [3, 1.2], detect: 0.25, sap: true, from: 13, desc: (EN ? 'Detects traps, even undetectable ones and those in Fog Rooms or Treasure Hoards.' : '罠を見破る。見破られない罠や、霧の部屋・宝の山の罠も見破れる') },
+    samurai: { name: (EN ? 'Samurai' : '侍'), ch: '侍', hp: [26, 7], atk: [5, 1.8], iai: 2.5, from: 14, desc: (EN ? 'Their first counterattack against each monster is ×2.5 (quick-draw).' : 'モンスターごとに、最初の反撃が2.5倍（居合斬り）') },
+    seer: { name: (EN ? 'Seer' : '占い師'), ch: '占', hp: [18, 5], atk: [3, 1.2], foresee: true, from: 15, desc: (EN ? 'While awake, sees through monsters\' on-meeting tricks (drag, scramble, intimidate, lullaby, miasma, frost, scream, ambush, paralyzing gaze).' : '起きている間、モンスターの出会った瞬間の技（引きずり出し・かく乱・威圧・子守唄・瘴気・冷気・叫び声・不意打ち・金縛り）を見抜いて防ぐ') },
     // 200日目の魔王軍・300日目の覚醒勇者パーティー（本番だけに出る）
     maou: { name: (EN ? 'Demon Lord' : '魔王'), ch: '魔', hp: [70, 18], atk: [10, 3.2], brave: true, terror: 0.25, selfheal: 0.08, boss: true, desc: (EN ? 'Cuts trap damage by 30%. While alive, monster Attack -25%. Regains 8% HP on entering each room.' : '罠のダメージを3割減らす。生きている間、モンスターの攻撃-25%。部屋に入るたびHPが8%回復') },
     blackknight: { name: (EN ? 'Dark Knight' : '暗黒騎士'), ch: '暗', hp: [44, 12], atk: [6, 2.4], brave: true, boss: true, desc: (EN ? 'A knight of the Demon Lord\'s army. Cuts trap damage by 30%.' : '魔王軍の騎士。罠のダメージを3割減らす') },
@@ -1609,7 +1620,7 @@ const Engine = (() => {
     hardy: { name: (EN ? 'Toughness' : 'たくましさ'), desc: (EN ? 'Takes half damage from Poison, Burn and Bleed.' : '毒・やけど・出血のダメージ半分'), hint: (EN ? 'Lean on direct damage, Chill, Sleep and Brittle' : '直接ダメージ・凍えや眠り・もろさを活かそう') },
     revenge: { name: (EN ? 'Tenacity' : '執念'), desc: (EN ? 'Each time an ally falls, the rest counterattack +15% harder.' : '仲間が倒れるたび、残りの反撃+15%'), hint: (EN ? 'Wear them all down together rather than one at a time' : '一人ずつより、まとめて削ろう') },
   };
-  const ADV_ORDER = ['paladin', 'blackknight', 'ahero', 'hero', 'maou', 'warrior', 'ninja', 'thief', 'mage', 'darkmage', 'bard', 'archer', 'priest'];
+  const ADV_ORDER = ['paladin', 'knight', 'blackknight', 'ahero', 'hero', 'maou', 'warrior', 'berserker', 'samurai', 'monk', 'ninja', 'thief', 'sapper', 'dancer', 'mage', 'darkmage', 'bard', 'archer', 'merchant', 'herbalist', 'sage', 'priest', 'seer'];
   const byOrder = (a, b) => ADV_ORDER.indexOf(a.cls) - ADV_ORDER.indexOf(b.cls);
   const PLACES = [
     {"id": "forest", "name": (EN ? "Forest" : "森"), "desc": (EN ? "A sun-dappled forest. Full of beast and plant monsters." : "木漏れ日の森。動物や植物の魔物が多い"), "trend": (EN ? "Bleed, Poison, snares. Stacks ailments" : "出血・毒・足止め。状態異常を重ねて押す"), "tier": 1, "unlock": 1, "table": [["trap", "thorn", 10], ["trap", "log", 10], ["trap", "beehive", 10], ["trap", "snare", 10], ["trap", "acorn", 10], ["trap", "sleepshroom", 3], ["trap", "fallentree", 3], ["trap", "whipvine", 3], ["trap", "oldroot", 0.4], ["mon", "slime", 10], ["mon", "goblin", 10], ["mon", "wolf", 10], ["mon", "bat", 10], ["mon", "kinoko", 10], ["mon", "mandrake", 3], ["mon", "grizzly", 3], ["mon", "hornet", 3], ["mon", "treant", 0.4]]},
@@ -1697,6 +1708,9 @@ const Engine = (() => {
       heal: c.heal ? Math.round(c.heal[0] + c.heal[1] * lv) : 0, brave: !!c.brave,
       first: c.first || 0, cover: c.cover || 0, dodge: c.dodge || 0, song: c.song || 0,
       terror: c.terror || 0, selfheal: c.selfheal || 0, aura: c.aura || 0,
+      // ch72 の職
+      purse: c.purse || 0, shield: c.shield || 0, rage: c.rage || 0, cure: !!c.cure, grace: c.grace || 0, reflect: c.reflect || 0,
+      mend: c.mend ? Math.round(c.mend[0] + c.mend[1] * lv) : 0, sap: !!c.sap, iai: c.iai || 0, foresee: !!c.foresee,
     };
   }
   // 本番の強さ：100日目（10周目）の勇者パーティーに向けてなだらかに強くなる。11周目からは終わりなき防衛
@@ -1777,7 +1791,8 @@ const Engine = (() => {
     return out.sort(byOrder);
   }
   // 襲来の報酬：人数が増えても合計は変わらないよう、倒した割合で決める（全員倒すと 1人あたりの報酬×2）
-  const raidGoldOf = (s, res) => Math.round(raidReward(s.cycle) * 2 * res.defeated / Math.max(1, (res.party || []).length));
+  const raidGoldOf = (s, res) => Math.round(raidReward(s.cycle) * 2 * res.defeated / Math.max(1, (res.party || []).length))
+    + (res.party || []).filter(a => a.purse && a.hp <= 0).reduce((t, a) => t + Math.round(raidReward(s.cycle) * a.purse), 0); // ch72: 倒した商人の財布
 
 
   // ---- 部屋の種類（34種）。本番に勝つと、この山から3枚引いて1枚選ぶ ----
@@ -2042,12 +2057,26 @@ const Engine = (() => {
   const milestone = s => (s.clear300 ? 300 : s.clear200 ? 200 : s.storyClear ? 100 : 0);
   const dpointOf = s => Math.round((2 * totalDays(s) + 10 * s.bossesBeaten + (s.dpExtra || 0) + (s.storyClear ? 100 : 0) + (s.clear200 ? 200 : 0) + (s.clear300 ? 300 : 0)) * (1 + 0.1 * metaLv(s, 'dpBonus')));
 
+  // 罠の枠の位置（ch72）：外しても残りの罠は動かない。room.tpos = {罠のid: 枠の番号}。
+  // room.traps は位置の順に並べた詰めた配列のまま（戦闘はこの順に罠が動く）。位置がない・重なる罠は空いている枠へ
+  function trapLayout(room) {
+    const n = room.trapSlots || 0, L = Array(n).fill(null), pos = room.tpos || {}, rest = [];
+    for (const id of room.traps) { const k = pos[id]; if (k != null && k >= 0 && k < n && L[k] == null) L[k] = id; else rest.push(id); }
+    for (const id of rest) { const k = L.indexOf(null); if (k < 0) break; L[k] = id; }
+    return L;
+  }
+  function setLayout(room, L) {
+    room.tpos = {}; L.forEach((id, k) => { if (id != null) room.tpos[id] = k; });
+    room.traps = L.filter(id => id != null);
+  }
   function place(s, id, ri) {
     const it = getItem(s, id), room = s.rooms[ri];
     if (!it || !room || roomOf(s, id) >= 0 || it.sleep) return false;
     if (it.kind === 'trap') {
       if (room.traps.length >= room.trapSlots) return false;
-      room.traps.push(id);
+      const L = trapLayout(room), k = L.indexOf(null);
+      if (k < 0) return false;
+      L[k] = id; setLayout(room, L);
     } else {
       if (room.mon != null || room.noMon) return false;
       room.mon = id;
@@ -2057,7 +2086,7 @@ const Engine = (() => {
   function unplace(s, id) {
     for (const r of s.rooms) {
       if (r.mon === id) r.mon = null;
-      r.traps = r.traps.filter(t => t !== id);
+      if (r.traps.includes(id)) { r.traps = r.traps.filter(t => t !== id); if (r.tpos) delete r.tpos[id]; }
     }
   }
 
@@ -2445,6 +2474,15 @@ const Engine = (() => {
       return got;
     };
     let healCut = false;
+    // ch72: 賢者は部屋に入るたび、仲間全員を少しずつ回復する
+    const sageHeal = (room, chapel) => {
+      if (silenced) return;
+      for (const p of alive().filter(a => a.mend && !sleepers.has(a.id) && !(a.frozen > 0))) {
+        const amt = Math.round(p.mend * (chapel ? 0.5 : 1) * (healCut ? 0.6 : 1) * (PT.has('devout') ? 1.5 : 1)), got = [];
+        for (const a of alive()) { const h = Math.min(a.maxhp - a.hp, amt); if (h > 0) { a.hp += h; heals += h; got.push(a.id); } }
+        if (got.length) ev('heal', (EN ? `${p.name}'s healing light! Everyone regained up to ${amt} HP` : `${p.name}の癒しの光！ 全員のHPが最大${amt}回復した`), room, null, { who: p.id, healed: got });
+      }
+    };
     const priestHeal = (room, mon, chapel) => {
       if (silenced) return;
       for (const p of alive().filter(a => a.heal && !sleepers.has(a.id) && !(a.frozen > 0))) {
@@ -2473,6 +2511,13 @@ const Engine = (() => {
       for (const a of alive().filter(x => x.selfheal && x.hp < x.maxhp && !silenced)) { const hl = Math.min(a.maxhp - a.hp, Math.round(a.maxhp * a.selfheal)); a.hp += hl; heals += hl; ev('heal', (EN ? `${a.name} regained ${hl} HP from dark power` : `${a.name}の闇の力でHPが${hl}回復した`), r, null, { who: a.id, healed: [a.id] }); }
       if (bardOn() && alive().some(a => a.asleep > 0)) { alive().forEach(a => { a.asleep = 0; }); ev('info', (EN ? 'The Bard\'s song woke the sleeping allies' : '吟遊詩人の歌で、眠っていた仲間が目を覚ました'), r, null); }
       sleepers = new Set(alive().filter(a => a.asleep > 0).map(a => a.id));
+      // ch72: 薬師が、毒・やけど・出血のいちばん重い仲間を治す（毒が回る前）
+      for (const hb of alive().filter(a => a.cure && !silenced && !sleepers.has(a.id) && !(a.frozen > 0))) {
+        const dots = a => (a.poison || 0) + (a.burn || 0) + (a.bleed || 0), tgt = alive().reduce((m, a) => dots(a) > dots(m) ? a : m);
+        if (!dots(tgt)) break;
+        tgt.poison = 0; tgt.burn = 0; tgt.bleed = 0;
+        ev('heal', (EN ? `${hb.name} treated ${tgt.name} with herbs. Poison, Burn and Bleed cured` : `${hb.name}が薬草で${tgt.name}を手当てした。毒・やけど・出血が治った`), r, null, { who: hb.id, healed: [tgt.id] });
+      }
       const jailed = RR.jail && room.mon != null ? alive()[0] : null;
       const poisoned = alive().filter(a => a.poison > 0);
       if (poisoned.length) {
@@ -2501,6 +2546,7 @@ const Engine = (() => {
       if (RR.sleepOne && !noSleep) { const v = pick(rng, alive()); inflict(v, 'sleep', 1); ev('info', (EN ? `The scent of flowers lulled ${v.name} to sleep` : `花の香りで${v.name}は眠ってしまった`), r, null); }
       if (jailed) ev('info', (EN ? `${jailed.name} was locked in a cell!` : `${jailed.name}は牢に閉じ込められた！`), r, null);
       if (r > 0) priestHeal(r, null, !!RR.healHalf);
+      if (r > 0) sageHeal(r, !!RR.healHalf);
       const reps = RR.trapTwice ? 2 : 1;
       for (let rep = 0; rep < reps; rep++) {
         if (rep === 1 && room.traps.length && alive().length) ev('info', (EN ? 'The adventurers are distracted by a fake treasure chest...' : '冒険者は偽の宝箱に気を取られている…'), r, null);
@@ -2508,8 +2554,9 @@ const Engine = (() => {
           if (!alive().length) break;
           const it = getItem(s, tid), T = TRAPS[it.type], RT = MD ? MD.T : {};
           const key = 'i' + it.id, nm = `${T.name} Lv${it.lv}`;
-          if (!T.undetectable && !RR.undetect && !RR.hoard && !RT.stealth && !baitHit) {
-            const thief = alive().find(a => a.detect > 0 && !sleepers.has(a.id) && !(a.frozen > 0) && rng() < Math.min(0.95, a.detect * (T.bait ? 2.5 : 1)));
+          const stealthy = T.undetectable || RR.undetect || RR.hoard || RT.stealth;
+          if (!baitHit && (!stealthy || alive().some(a => a.sap))) {
+            const thief = alive().find(a => a.detect > 0 && (!stealthy || a.sap) && !sleepers.has(a.id) && !(a.frozen > 0) && rng() < Math.min(0.95, a.detect * (T.bait ? 2.5 : 1)));
             if (thief) {
               detects++;
               if (T.bait) baitHit = true;
@@ -2529,7 +2576,7 @@ const Engine = (() => {
           else if (T.target === 'thief') targets = [al0.find(a => a.cls === 'thief') || pick(rng, al0)];
           else if (T.target === 'mage') targets = [al0.find(a => a.cls === 'mage') || pick(rng, al0)];
           else if (T.target === 'priest') targets = [al0.find(a => a.cls === 'priest') || pick(rng, al0)];
-          else if (T.target === 'warrior') targets = [al0.find(a => a.cls === 'warrior' || a.cls === 'hero' || a.cls === 'paladin') || pick(rng, al0)];
+          else if (T.target === 'warrior') targets = [al0.find(a => a.cls === 'warrior' || a.cls === 'hero' || a.cls === 'paladin' || a.cls === 'knight') || pick(rng, al0)];
           else if (T.target === 'back2') targets = al0.slice(-2);
           else if (T.target === 'multi') { targets = []; for (let k = 0; k < T.shots; k++) targets.push(pick(rng, al0)); }
           else targets = [pick(rng, al0)];
@@ -2539,10 +2586,11 @@ const Engine = (() => {
             const pal = al0[0] && al0[0].cover && al0[0].hp > al0[0].maxhp * 0.3 ? al0[0] : null;
             if (pal && targets[0] !== pal) { targets = [pal]; covered = pal; }
           }
-          const dead = [], fell = [], dodged = [], notes = [], got = [];
+          const dead = [], fell = [], dodged = [], blocked = [], notes = [], got = [];
           for (const a of targets) {
             if (a.hp <= 0) continue;
             if (a.dodge && !sleepers.has(a.id) && !(a.frozen > 0) && rng() < a.dodge) { dodged.push(a.name); continue; }
+            if (a.shield > 0 && !sleepers.has(a.id) && !(a.frozen > 0)) { a.shield--; blocked.push(a.name); continue; } // ch72: 騎士の盾
             const base = T.percent ? Math.max(1, Math.ceil(a.maxhp * d / 100)) : d;
             let mul = 1;
             if (covered === a) mul *= a.cover;
@@ -2566,14 +2614,14 @@ const Engine = (() => {
             if (T.execute && a.hp <= a.maxhp * T.execute) { credit(key, nm, 'trap', a.hp, true); a.hp = 0; fell.push(a.name); continue; }
             applyAll(a, T, base, key, nm, false).forEach(x => { if (!got.includes(x)) got.push(x); });
           }
-          if (targets.some(a => !dodged.includes(a.name))) trapHits++;
+          if (targets.some(a => !dodged.includes(a.name) && !blocked.includes(a.name))) trapHits++;
           if (T.stuck && !noHold) stuckRoom = true;
           if (T.healcut) healCut = true;
           const formKind = !noHold && alive().length > 1 ? (T.swap ? 'swap' : T.pull ? 'pull' : T.shuffle ? 'shuffle' : null) : null;
           const who = [...new Set(targets.map(a => a.name))].join((EN ? ', ' : '・'));
           const amount = T.percent ? (EN ? `${d}% max-HP` : `最大HPの${d}%の`) : `${d}`;
           const head = T.target === 'multi' && T.shots > 1 ? (EN ? `${T.name} struck ${T.shots} times! ${d} each to ${targets.map(a => a.name).join((EN ? ', ' : '・'))}` : `${T.name}が${T.shots}回襲いかかった！ ${targets.map(a => a.name).join((EN ? ', ' : '・'))}に${d}ずつ`) : (EN ? `${T.name} triggered! ${amount} damage to ${who}` : `${T.name}が発動！ ${who}に${amount}ダメージ`);
-          const tail = (covered ? (EN ? `. ${covered.name} shielded an ally` : `。${covered.name}が仲間をかばった`) : '') + (dodged.length ? (EN ? `. ${dodged.join((EN ? ', ' : '・'))} nimbly dodged` : `。${dodged.join((EN ? ', ' : '・'))}はひらりとかわした`) : '') + noteText(notes) + (T.healcut ? (EN ? '. Their prayers no longer reach' : '。祈りが届かなくなった') : '') + (T.stuck && !noHold ? (EN ? '. Their feet are stuck to the floor' : '。足が床に貼りついた') : '') + gotText(got) + (fell.length ? (EN ? `. ${fell.join((EN ? ', ' : '・'))} was finished off` : `。${fell.join((EN ? ', ' : '・'))}はとどめを刺された`) : '') + (dead.length ? (EN ? `. ${dead.join((EN ? ', ' : '・'))} fell` : `。${dead.join((EN ? ', ' : '・'))}は倒れた`) : '');
+          const tail = (covered ? (EN ? `. ${covered.name} shielded an ally` : `。${covered.name}が仲間をかばった`) : '') + (dodged.length ? (EN ? `. ${dodged.join((EN ? ', ' : '・'))} nimbly dodged` : `。${dodged.join((EN ? ', ' : '・'))}はひらりとかわした`) : '') + (blocked.length ? (EN ? `. ${blocked.join(', ')} blocked it with a shield` : `。${blocked.join('・')}は盾で防いだ`) : '') + noteText(notes) + (T.healcut ? (EN ? '. Their prayers no longer reach' : '。祈りが届かなくなった') : '') + (T.stuck && !noHold ? (EN ? '. Their feet are stuck to the floor' : '。足が床に貼りついた') : '') + gotText(got) + (fell.length ? (EN ? `. ${fell.join((EN ? ', ' : '・'))} was finished off` : `。${fell.join((EN ? ', ' : '・'))}はとどめを刺された`) : '') + (dead.length ? (EN ? `. ${dead.join((EN ? ', ' : '・'))} fell` : `。${dead.join((EN ? ', ' : '・'))}は倒れた`) : '');
           ev('trap', head + tail, r, null, { hits: targets.map(a => a.id), trapId: it.id, slept: targets.find(a => sleepers.has(a.id) && T.sleep) ? targets.find(a => sleepers.has(a.id)).id : null, combo: notes.length > 0 });
           if (formKind && reform(formKind)) formEv(formKind, r, null);
         }
@@ -2597,6 +2645,7 @@ const Engine = (() => {
           for (const a of targets) {
             if (a.hp <= 0) continue;
             if (atk && a.dodge && !sleepers.has(a.id) && !(a.frozen > 0) && rng() < a.dodge) { dodges++; continue; }
+            if (atk && !sleepers.has(a.id) && !(a.frozen > 0) && party.some(x => x.grace && x.hp > 0) && rng() < party.find(x => x.grace && x.hp > 0).grace) { dodges++; continue; } // ch72: 踊り子
             let dv = dmgv, extra = 0;
             if (party.some(x => x.terror && x.hp > 0)) dv *= 1 - party.find(x => x.terror && x.hp > 0).terror;
             if (atk && TT.vs && a.cls === TT.vs) dv *= 1.5;
@@ -2606,6 +2655,7 @@ const Engine = (() => {
             const real = Math.min(a.hp, Math.round(dv * vMul(a)) + extra);
             a.hp -= real; total += real;
             credit(key, nm, 'mon', real, a.hp <= 0);
+            if (atk && a.reflect && real > 0 && mon.hp > 1) { const rd = Math.min(mon.hp - 1, Math.max(1, Math.round(real * a.reflect))); mon.hp -= rd; notes.push([(EN ? `% struck back for ${rd}` : `が拳で${rd}返した`), a.name]); } // ch72: 武闘家
             if (a.hp <= 0) { dead.push(a.name); kills++; continue; }
             if (atk && sleepers.has(a.id)) { sleepers.delete(a.id); a.asleep = 0; woke.push(a.name); }
             if (atk) { bleedOn(a, dead); if (a.hp <= 0) continue; }
@@ -2618,19 +2668,23 @@ const Engine = (() => {
         };
         const flushNotes = () => { const t = noteText(notes) + gotText(got) + (woke.length ? (EN ? `. ${woke.join((EN ? ', ' : '・'))} woke up` : `。${woke.join((EN ? ', ' : '・'))}は目を覚ました`) : ''); notes = []; got = []; woke = []; return t; };
         // 出会った瞬間の特性
+        // ch72: 起きている占い師がいると、出会った瞬間の技を見抜いて防ぐ
+        const seer = alive().find(a => a.foresee && !sleepers.has(a.id) && !(a.frozen > 0));
+        const fore = !!seer && !!((TT.drag && !noHold) || (TT.jumble && !noHold) || (TT.sticky && !noHold) || (TT.intimidate && !PT.has('fearless')) || (TT.lullaby && !noSleep) || (TT.miasma && !noDebuff) || (TT.frost && !noHold) || M.scream || M.surprise || (TT.stare && !noHold));
+        if (fore) ev('trait', (EN ? `${seer.name} foresaw ${M.name}'s tricks! Its opening moves were stopped` : `${seer.name}は${M.name}の技を占いで見抜いた！ 出会った瞬間の技を防いだ`), r, mon, { who: seer.id });
         if (boost > 0) ev('trait', (EN ? `${M.name} is emboldened by the trapped adventurers! Attack +${Math.round(boost * 100)}%` : `${M.name}は罠にかかった冒険者を見て勢いづいた！ 攻撃+${Math.round(boost * 100)}%`), r, mon, { combo: true });
-        if (TT.drag && !noHold && reform('pull')) formEv('pull', r, mon, (EN ? `${M.name} drags one out! ` : `${M.name}の引きずり出し！ `));
-        if (TT.jumble && !noHold && reform('shuffle')) formEv('shuffle', r, mon, (EN ? `${M.name} sows confusion! ` : `${M.name}のかく乱！ `));
-        if (TT.sticky && !noHold) { stuckRoom = true; ev('trait', (EN ? `${M.name} is sticky! The adventurers are stuck in place` : `${M.name}のねばねば！ 冒険者の足が止まった`), r, mon); }
-        if (TT.intimidate && !PT.has('fearless')) ev('trait', (EN ? `${M.name} glares menacingly! The adventurers flinch` : `${M.name}の威圧！ 冒険者はひるんでいる`), r, mon);
-        if (TT.lullaby && !noSleep) { const v = pick(rng, alive()); inflict(v, 'sleep', 1); ev('trait', (EN ? `${M.name} sings a lullaby! ${v.name} fell asleep` : `${M.name}の子守唄！ ${v.name}は眠ってしまった`), r, mon); }
-        if (TT.miasma && !noDebuff) { alive().forEach(a => inflict(a, 'poison', 2, key, nm)); ev('trait', (EN ? `${M.name} spews miasma! Everyone was poisoned` : `${M.name}の瘴気！ 全員が毒に冒された`), r, mon); }
-        if (TT.frost && !noHold) { const fz = alive().filter(a => inflict(a, 'chill', 1, key, nm) === '凍結'); ev('trait', (EN ? `${M.name} breathes frost! Everyone is chilled${fz.length ? (EN ? `. ${fz.map(a => a.name).join((EN ? ', ' : '・'))} froze solid` : `。${fz.map(a => a.name).join((EN ? ', ' : '・'))}は凍りついた`) : ''}` : `${M.name}の冷気！ 全員が凍えた${fz.length ? (EN ? `. ${fz.map(a => a.name).join((EN ? ', ' : '・'))} froze solid` : `。${fz.map(a => a.name).join((EN ? ', ' : '・'))}は凍りついた`) : ''}`), r, mon); }
+        if (!fore && TT.drag && !noHold && reform('pull')) formEv('pull', r, mon, (EN ? `${M.name} drags one out! ` : `${M.name}の引きずり出し！ `));
+        if (!fore && TT.jumble && !noHold && reform('shuffle')) formEv('shuffle', r, mon, (EN ? `${M.name} sows confusion! ` : `${M.name}のかく乱！ `));
+        if (!fore && TT.sticky && !noHold) { stuckRoom = true; ev('trait', (EN ? `${M.name} is sticky! The adventurers are stuck in place` : `${M.name}のねばねば！ 冒険者の足が止まった`), r, mon); }
+        if (!fore && TT.intimidate && !PT.has('fearless')) ev('trait', (EN ? `${M.name} glares menacingly! The adventurers flinch` : `${M.name}の威圧！ 冒険者はひるんでいる`), r, mon);
+        if (!fore && TT.lullaby && !noSleep) { const v = pick(rng, alive()); inflict(v, 'sleep', 1); ev('trait', (EN ? `${M.name} sings a lullaby! ${v.name} fell asleep` : `${M.name}の子守唄！ ${v.name}は眠ってしまった`), r, mon); }
+        if (!fore && TT.miasma && !noDebuff) { alive().forEach(a => inflict(a, 'poison', 2, key, nm)); ev('trait', (EN ? `${M.name} spews miasma! Everyone was poisoned` : `${M.name}の瘴気！ 全員が毒に冒された`), r, mon); }
+        if (!fore && TT.frost && !noHold) { const fz = alive().filter(a => inflict(a, 'chill', 1, key, nm) === '凍結'); ev('trait', (EN ? `${M.name} breathes frost! Everyone is chilled${fz.length ? (EN ? `. ${fz.map(a => a.name).join((EN ? ', ' : '・'))} froze solid` : `。${fz.map(a => a.name).join((EN ? ', ' : '・'))}は凍りついた`) : ''}` : `${M.name}の冷気！ 全員が凍えた${fz.length ? (EN ? `. ${fz.map(a => a.name).join((EN ? ', ' : '・'))} froze solid` : `。${fz.map(a => a.name).join((EN ? ', ' : '・'))}は凍りついた`) : ''}`), r, mon); }
         if (RR.roar) {
           const tg = alive(), dmg = Math.round(st.atk * RR.roar * (PT.has('fearless') ? 0.5 : 1)), { dead } = hitAll(tg, dmg);
           ev('scream', (EN ? `${M.name}'s roar echoes through the cave! ${dmg} damage to everyone${dead.length ? (EN ? `. ${dead.join((EN ? ', ' : '・'))} fell` : `。${dead.join((EN ? ', ' : '・'))}は倒れた`) : ''}` : `洞窟に${M.name}の咆哮が反響する！ 全員に${dmg}ダメージ${dead.length ? (EN ? `. ${dead.join((EN ? ', ' : '・'))} fell` : `。${dead.join((EN ? ', ' : '・'))}は倒れた`) : ''}`), r, mon, { hits: tg.map(a => a.id) });
         }
-        if (M.scream) {
+        if (M.scream && !fore) {
           const sd = Math.round(st.atk * 2 * (PT.has('fearless') ? 0.5 : 1)), tg = alive(), { dead } = hitAll(tg, sd);
           ev('scream', (EN ? `${M.name} screams! ${sd} damage to everyone${dead.length ? (EN ? `. ${dead.join((EN ? ', ' : '・'))} fell` : `。${dead.join((EN ? ', ' : '・'))}は倒れた`) : ''}` : `${M.name}の叫び声！ 全員に${sd}ダメージ${dead.length ? (EN ? `. ${dead.join((EN ? ', ' : '・'))} fell` : `。${dead.join((EN ? ', ' : '・'))}は倒れた`) : ''}`), r, mon, { hits: tg.map(a => a.id) });
         }
@@ -2645,7 +2699,7 @@ const Engine = (() => {
           mon.hp -= dmg;
           ev('patk', (EN ? `${a.name} fires first! ${dmg} damage to ${M.name}` : `${a.name}の先制射撃！ ${M.name}に${dmg}ダメージ`), r, mon, { monHit: true, who: a.id });
         }
-        let frozen = !!TT.stare && !noHold, first = true, firstCounter = true, gritUsed = false, mended = false;
+        let frozen = !!TT.stare && !noHold && !fore, first = true, firstCounter = true, gritUsed = false, mended = false;
         for (let round = 0; round < 40 && mon.hp > 0 && alive().length; round++) {
           hook(r, { mon, st });
           if (!alive().length) break;
@@ -2664,10 +2718,10 @@ const Engine = (() => {
               else if (M.ai === 'thief') targets = [al.find(a => a.cls === 'thief') || pick(rng, al)];
               else if (M.ai === 'priest') targets = [al.find(a => a.cls === 'priest') || pick(rng, al)];
               else if (M.ai === 'mage') targets = [al.find(a => a.cls === 'mage') || pick(rng, al)];
-              else if (M.ai === 'warrior') targets = [al.find(a => a.cls === 'warrior' || a.cls === 'hero' || a.cls === 'paladin') || pick(rng, al)];
+              else if (M.ai === 'warrior') targets = [al.find(a => a.cls === 'warrior' || a.cls === 'hero' || a.cls === 'paladin' || a.cls === 'knight') || pick(rng, al)];
               else if (M.ai === 'weakest') targets = [al.reduce((m, a) => a.hp < m.hp ? a : m)];
               else targets = [pick(rng, al)];
-              const surprise = M.surprise && first;
+              const surprise = M.surprise && first && !fore;
               let gm = 1;
               if (TT.berserk && mon.hp < mon.maxhp / 2) gm *= 1.6;
               if (TT.frenzy) gm *= 1 + 0.15 * round;
@@ -2705,18 +2759,20 @@ const Engine = (() => {
           } else if (evadeP > 0 && rng() < evadeP) {
             ev('evade', (EN ? `${M.name} dodged the counterattack!` : `${M.name}は反撃をかわした！`), r, mon);
           } else {
-            let total = fighters.reduce((sum, a) => sum + Math.round(a.atk * wkMul(a) * (a.chill > 0 ? 0.85 : 1) * (RR.heavy && (a.cls === 'warrior' || a.cls === 'hero' || a.cls === 'paladin') ? 0.5 : 1)), 0);
+            let total = fighters.reduce((sum, a) => sum + Math.round(a.atk * wkMul(a) * (a.chill > 0 ? 0.85 : 1) * (RR.heavy && (a.cls === 'warrior' || a.cls === 'hero' || a.cls === 'paladin' || a.cls === 'knight') ? 0.5 : 1)
+              * (a.rage && a.hp < a.maxhp / 2 ? a.rage : 1) * (a.iai && firstCounter ? a.iai : 1)), 0); // ch72: 狂戦士・侍
             total = Math.round(total * (1 + (RR.counterUp || 0) + (RR.advAtk || 0)) * (1 - (RR.guardDmg || 0)) * (RR.gallows ? Math.max(0.4, 1 - RR.gallows * deadN()) : 1));
             total = Math.round(total * (bardOn() ? 1.2 : 1) * (PT.has('fierce') ? 1.2 : 1) * (PT.has('revenge') ? 1 + 0.15 * party.filter(a => a.hp <= 0).length : 1));
-            if (TT.intimidate && !PT.has('fearless')) total = Math.round(total * (1 - TT.intimidate));
+            if (!fore && TT.intimidate && !PT.has('fearless')) total = Math.round(total * (1 - TT.intimidate));
             if (M.armor) total = Math.max(1, Math.round(total * (1 - M.armor)));
             const guarded = TT.guard && firstCounter;
             if (guarded) total = Math.max(1, Math.round(total / 2));
             const tm = tireMul(round), base0 = total; // トゲの反射などは疲れる前のダメージで計算する
             if (tm > 1) total = Math.round(total * tm);
+            const iaiBy = firstCounter ? fighters.filter(a => a.iai) : [], rageBy = fighters.filter(a => a.rage && a.hp < a.maxhp / 2);
             firstCounter = false;
             mon.hp = Math.max(0, mon.hp - total);
-            let note = (M.armor ? (EN ? ' (damage reduced)' : '（ダメージ軽減）') : guarded ? (EN ? ' (halved by Guard Stance)' : '（守りの構えで半減）') : '') + (tm > 1 ? (EN ? ` (fatigue ×${+tm.toFixed(2)})` : `（疲れ×${+tm.toFixed(2)}）`) : '');
+            let note = (iaiBy.length ? (EN ? ` (${iaiBy.map(a => a.name).join(', ')}: quick-draw!)` : `（${iaiBy.map(a => a.name).join('・')}の居合斬り！）`) : '') + (rageBy.length ? (EN ? ` (${rageBy.map(a => a.name).join(', ')} is enraged!)` : `（${rageBy.map(a => a.name).join('・')}が怒り狂っている！）`) : '') + (M.armor ? (EN ? ' (damage reduced)' : '（ダメージ軽減）') : guarded ? (EN ? ' (halved by Guard Stance)' : '（守りの構えで半減）') : '') + (tm > 1 ? (EN ? ` (fatigue ×${+tm.toFixed(2)})` : `（疲れ×${+tm.toFixed(2)}）`) : '');
             if (TT.thorns) {
               const f = fighters[0], rd = Math.min(f.hp, Math.max(1, Math.round(base0 * TT.thorns)));
               f.hp -= rd; credit(key, nm, 'mon', rd, f.hp <= 0); if (f.hp <= 0) kills++;
@@ -2991,7 +3047,7 @@ const Engine = (() => {
   return {
     TRAPS, MONSTERS, CLASSES, PARTY_TRAITS, PLACES, SPECIALS: ROOMS,
     bagCap, sameOf, canTake, acquire, MERCHANT_KINDS, stoneCap, stonesOf, useStone, addStones, STONE_DROP, trapDmg, monStats, itemStats, monDef, TRAITS, rollTrait, traitOf, INNATE, expNeed, upgradeCost, itemRank, RANK_GROW, raidReward, bossReward,
-    newGame, makeDailyParty, raidSpec, raidGoldOf, place, unplace, explore, upgrade, battle, settle, analyze,
+    newGame, makeDailyParty, raidSpec, raidGoldOf, place, unplace, trapLayout, ADV_ORDER, classPool, explore, upgrade, battle, settle, analyze,
     nextSpecial, expand, roomRange, moveRoom, roomFixed, ROOM_EVERY, roomTurn, nextRoomDay, BOONS, drawBoons, applyBoon, boonGold, SECRET_RATE, startNextCycle, getItem, roomOf, inventory, makeAdv, gainExp, wakeHeirs, nextMap, openMap, placeOf,
     milestone, TIRE, tireMul, isBossCycle, bossDay, cycDay, daysToBoss, ARMY_TITLE, STACK, STACKABLE, AURA_NAME, auraOf, stackCap, SPELLS, SPELL_CAP, spellPrice, spellsOf, spellCount, addSpell, useSpell, randSpell, seeded, SPECIES_SKIN, ROOMS, roomType, drawCards, simulate, guessParty, autoPlace, sellValue, sell, isOpen, makeShop, buy, SHOP_SPECIALS, exploreRoll, exploreTake, META, metaLv, totalDays, dpointOf, STORY_CYCLE,
   };
@@ -3251,6 +3307,26 @@ const SPR16 = {
   ninja1: ['................', '................', '................', '................', '.....#####......', '....#vbbvV#.....', '...#vbbbbvV#....', '...#VVVVVVV#....', '...#vSKSKvV#.#..', '...#vvvvvvV##M#.', '..#rrrrrrrq#MnM#', '.#rq#vbbvV#s#M#.', '#rq.#vVVvV#..#..', '#q..#vbbvV#.....', '....#vvVVV#.....', '...###########..'],
   bard0: ['................', '...........#....', '..........#Y#...', '.....####.#Y#...', '....#rRRr##y#...', '...#rRRRRrq#....', '..#qqqqqqqqq#...', '...#ySKSKsy#..#.', '...#ysKSKsy#.#t#', '...##sssss#.#t#.', '..#gGGGgh##TTl#.', '..#gGyGgh#TlTTl#', '..#gGGGgh##TTl#.', '...#ghhgh#.###..', '...####l#l#.....', '.....#######....'],
   bard1: ['................', '................', '...........#....', '..........#Y#...', '.....####.#Y#...', '....#rRRr##y#...', '...#rRRRRrq#....', '..#qqqqqqqqq#...', '...#ySKSKsy#..#.', '...#ysKSKsy#.#t#', '...##sssss#.#t#.', '..#gGGGgh##TTl#.', '..#gGyGgh#TlTTl#', '..#gGGGgh##TTl#.', '...#ghhgh#.###..', '...###########..'],
+  knight0: ['........##......', '.......#rr#.....', '.....##rR#......', '....#mMMMm#.....', '...#mMMMMMn#.#..', '...#mMMMMMn##M#.', '...#nKKBKKn##M#.', '..##mMMMMMn##M#.', '.#yy#nmmmn##yyy#', '#yBBy#bbb#.##t#.', '#yBYBybBBb#sSs#.', '#yBYBybYYbsss#..', '#yBBy#bbbb###...', '.#yy##bvvb#.....', '..##.#nn#nn#....', '......##.##.....'],
+  knight1: ['................', '........##......', '.......#rr#.....', '.....##rR#......', '....#mMMMm#.....', '...#mMMMMMn#.#..', '...#mMMMMMn##M#.', '...#nKKBKKn##M#.', '..##mMMMMMn##M#.', '.#yy#nmmmn##yyy#', '#yBBy#bbb#.##t#.', '#yBYBybBBb#sSs#.', '#yBYBybYYbsss#..', '#yBBy#bbbb###...', '.#yy##bvvb#.....', '..##.#nn#nn#....'],
+  berserker0: ['...#.#.#.#......', '..#r#r#r#r#..##.', '..#rrrrrrr#.#nn#', '..#rRRRRrr##nMMn', '.#rRrrrrrrr#nMMn', '..#rSKSKSr#.#tn#', '..#rsKSKss#.#t#.', '..##ssssss##t#..', '.#TTSSSSSTTsS#..', '.#TSSsSSsSSss#..', '..#SSsssSSS##...', '...#llllll#.....', '...#lLlLLl#.....', '...#tTT#tTT#....', '...#ll##ll#.....', '....##..##......'],
+  berserker1: ['................', '...#.#.#.#......', '..#r#r#r#r#..##.', '..#rrrrrrr#.#nn#', '..#rRRRRrr##nMMn', '.#rRrrrrrrr#nMMn', '..#rSKSKSr#.#tn#', '..#rsKSKss#.#t#.', '..##ssssss##t#..', '.#TTSSSSSTTsS#..', '.#TSSsSSsSSss#..', '..#SSsssSSS##...', '...#llllll#.....', '...#lLlLLl#.....', '...#tTT#tTT#....', '...#ll##ll#.....'],
+  monk0: ['.......##.......', '.....##ss#......', '....#SSSSs#.....', '...#SSSSSSs#....', '...#rrrrrrr#....', '...#SKSKSSs#....', '...#sKSKSss#....', '...##ssssss#....', '..#oooWWooo##...', '.#SoooWWoooSS#..', '.#SSoooooooSS#..', '..###KKKKK###...', '....#oOooO#.....', '...#oOO#oOO#....', '...#ss#.#ss#....', '....##...##.....'],
+  monk1: ['................', '.......##.......', '.....##ss#......', '....#SSSSs#.....', '...#SSSSSSs#....', '...#rrrrrrr#....', '...#SKSKSSs#....', '...#sKSKSss#....', '...##ssssss#....', '..#oooWWooo##...', '.#SoooWWoooSS#..', '.#SSoooooooSS#..', '..###KKKKK###...', '....#oOooO#.....', '...#oOO#oOO#....', '...#ss#.#ss#....'],
+  herbalist0: ['.....####.......', '....#gggg#......', '...#gGGGgh##....', '..#gGGgggghh#...', '..#ghSKSKshh#...', '..#ghsKSKshh#...', '..#gh#ssss#h##..', '.#ltgGGGGghh#c#.', '.#tlgGtGGgh#cAc#', '.#lt#gGGgh#sAac#', '.#tl#ggggh#ssc#.', '..###gGGgh####..', '...#ghhhhhh#....', '....#ll#ll#.....', '....#LL#LL#.....', '.....##.##......'],
+  herbalist1: ['................', '.....####.......', '....#gggg#......', '...#gGGGgh##....', '..#gGGgggghh#...', '..#ghSKSKshh#...', '..#ghsKSKshh#...', '..#gh#ssss#h##..', '.#ltgGGGGghh#c#.', '.#tlgGtGGgh#cAc#', '.#lt#gGGgh#sAac#', '.#tl#ggggh#ssc#.', '..###gGGgh####..', '...#ghhhhhh#....', '....#ll#ll#.....', '....#LL#LL#.....'],
+  sage0: ['.....####...#Y#.', '....#jjjj#.#YWY#', '...#jCCCCj#.#Y#.', '..#jCccccJ#.#t#.', '..#jyyyyyyJ##t#.', '...#SKSKSs#.#t#.', '...#sKSKSs#.#t#.', '...#WWWWWW##sS#.', '..#jWWWWWWj#t#..', '.#jjcWWWWcjjt#..', '.#j#cccccc#Jt#..', '..##cyccyc##t#..', '...#cccccJ##t#..', '..#ccccccJJ##...', '..#JJJJJJJJ#....', '...########.....'],
+  sage1: ['................', '.....####...#Y#.', '....#jjjj#.#YWY#', '...#jCCCCj#.#Y#.', '..#jCccccJ#.#t#.', '..#jyyyyyyJ##t#.', '...#SKSKSs#.#t#.', '...#sKSKSs#.#t#.', '...#WWWWWW##sS#.', '..#jWWWWWWj#t#..', '.#jjcWWWWcjjt#..', '.#j#cccccc#Jt#..', '..##cyccyc##t#..', '...#cccccJ##t#..', '..#ccccccJJ##...', '..#JJJJJJJJ#....'],
+  dancer0: ['.....####.......', '....#9999#......', '...#990000#.....', '..#99SKSK00#....', '..#90sKSKs0#.#..', '..#90ssss#0##P#.', '..#0##SS##0#PP#.', '...#P9999PsSP#..', '..#P#SSSS##P#...', '.#P##9009#.#....', '..#.#P99P#......', '...#P9999P#.....', '..#P99999PP#....', '...##SS#SS#.....', '....#99#99#.....', '.....##.##......'],
+  dancer1: ['................', '.....####.......', '....#9999#......', '...#990000#.....', '..#99SKSK00#....', '..#90sKSKs0#.#..', '..#90ssss#0##P#.', '..#0##SS##0#PP#.', '...#P9999PsSP#..', '..#P#SSSS##P#...', '.#P##9009#.#....', '..#.#P99P#......', '...#P9999P#.....', '..#P99999PP#....', '...##SS#SS#.....', '....#99#99#.....'],
+  seer0: ['.....####.......', '....#pppp#......', '...#pPPPPp#.....', '..#pPPpppUu#....', '..#pPSKSKUu#....', '..#pusKSKsu#....', '..#pu#ssss#u#...', '.#pPPpppppUu#...', '.#pPPpcCcpUu#...', '.#pPPcCWccUu#...', '.#pPsccccsUu#...', '.#pPPpcccpUu#...', '.#pPPPpppUUu#...', '.#uUUUUUUUUU#...', '..##########....', '................'],
+  seer1: ['................', '.....####.......', '....#pppp#......', '...#pPPPPp#.....', '..#pPPpppUu#....', '..#pPSKSKUu#....', '..#pusKSKsu#....', '..#pu#ssss#u#...', '.#pPPpppppUu#...', '.#pPPpcCcpUu#...', '.#pPPcCWccUu#...', '.#pPsccccsUu#...', '.#pPPpcccpUu#...', '.#pPPPpppUUu#...', '.#uUUUUUUUUU#...', '..##########....'],
+  sapper0: ['................', '.....####....#..', '....#yyyy#..#n#.', '...#yYYYyo##nMn#', '..#ooooooooo#n#.', '...#SBSBSs###t#.', '...#sKSKss#.#t#.', '...##ssss##.#t#.', '..#ttTTTTtt#sS#.', '.#tTtOTTOtTtss#.', '.#ss#TTTTt####..', '..###TlTTt#.....', '....#tTTTt#.....', '...#LLL#LLL#....', '....###.###.....', '................'],
+  sapper1: ['................', '................', '.....####....#..', '....#yyyy#..#n#.', '...#yYYYyo##nMn#', '..#ooooooooo#n#.', '...#SBSBSs###t#.', '...#sKSKss#.#t#.', '...##ssss##.#t#.', '..#ttTTTTtt#sS#.', '.#tTtOTTOtTtss#.', '.#ss#TTTTt####..', '..###TlTTt#.....', '....#tTTTt#.....', '...#LLL#LLL#....', '....###.###.....'],
+  samurai0: ['......#K#.......', '.....##KK#......', '....#KKKKK#.....', '...#KSSSSSK#....', '...#KSKSKsK#....', '...#sSKSKss#....', '...##ssss##.....', '..#rrRRRrrr#....', '.#rRRrRRrRrr####', '.#rrRRrrRRrsMMMM', '..#ss#qqq##sn###', '...#VVVVVV###...', '...#VvVVvV#.....', '...#VV##VV#.....', '...#tt##tt#.....', '....##..##......'],
+  samurai1: ['................', '......#K#.......', '.....##KK#......', '....#KKKKK#.....', '...#KSSSSSK#....', '...#KSKSKsK#....', '...#sSKSKss#....', '...##ssss##.....', '..#rrRRRrrr#....', '.#rRRrRRrRrr####', '.#rrRRrrRRrsMMMM', '..#ss#qqq##sn###', '...#VVVVVV###...', '...#VvVVvV#.....', '...#VV##VV#.....', '...#tt##tt#.....'],
+  merchant0: ['.....####.......', '....#TTTT#......', '..##TttttT##....', '##TTTTTTTTTT#...', 'llll#SKSKs##....', 'lTTl#sKSKs#.....', 'lTTl##ssss#.....', 'lTTlgGGGGGg#....', 'lTTlgGyGGGgy#...', 'lllgGGyGGgyYy#..', '#l##gGGGGgsyy#..', '.#..#gGGGg###...', '....#ggggg#.....', '....#ll#ll#.....', '....#LL#LL#.....', '.....##.##......'],
+  merchant1: ['................', '.....####.......', '....#TTTT#......', '..##TttttT##....', '##TTTTTTTTTT#...', 'llll#SKSKs##....', 'lTTl#sKSKs#.....', 'lTTl##ssss#.....', 'lTTlgGGGGGg#....', 'lTTlgGyGGGgy#...', 'lllgGGyGGgyYy#..', '#l##gGGGGgsyy#..', '.#..#gGGGg###...', '....#ggggg#.....', '....#ll#ll#.....', '....#LL#LL#.....'],
   warrior0: ['................', '............#...', '...........#M#..', '.....####..#M#..', '....#MMmm#.#M#..', '...#MMmmmn##m#..', '..#nnnnnnnn#m#..', '...#kSKSKs#yyy#.', '...#ksKSKs##t#..', '..###sssss#sS#..', '.#mtm#rRRr#ss#..', '.#tMt#yyyy##....', '.#mtm#rRrq#.....', '..#m##rrqq#.....', '...####l#l#.....', '.....#######....'],
   warrior1: ['................', '................', '............#...', '...........#M#..', '.....####..#M#..', '....#MMmm#.#M#..', '...#MMmmmn##m#..', '..#nnnnnnnn#m#..', '...#kSKSKs#yyy#.', '...#ksKSKs##t#..', '..###sssss#sS#..', '.#mtm#rRRr#ss#..', '.#tMt#yyyy##....', '.#mtm#rRrq#.....', '..#m##rrqq#.....', '...###########..'],
   thief0: ['................', '................', '................', '.....#####......', '....#tTTtl#.....', '.#.#rRRRrrq#....', '#q#rrrrrrrq#....', '.#q#lSKSKs#.....', '..##lsKSKs#.....', '...#lsssss#.###.', '..#hh#gGgg#sMMM#', '..#hh#gGgg######', '..#hh#oyyo#.....', '...##ggggh#.....', '....##L#L##.....', '.....######.....'],
@@ -5559,9 +5635,9 @@ function roomSheet(i) {
     const r = G.rooms[i];
     if (!r) return '';
     const RT = E.roomType(r);
-    const trapRows = [];
+    const trapRows = [], TL = E.trapLayout(r);
     for (let k = 0; k < r.trapSlots; k++) {
-      const id = r.traps[k];
+      const id = TL[k];
       trapRows.push(id != null
         ? itemRow(E.getItem(G, id), `<div class="rbtns">${upBtn(E.getItem(G, id))}${EN ? `<button class="pb" data-a="unplace" data-id="${id}">${ui('out')}Remove</button>` : `<button class="pb" data-a="unplace" data-id="${id}">${ui('out')}外す</button>`}</div>`)
         : (EN ? `<div class="row"><span class="slot-empty"></span><div class="row-main"><span>Empty trap slot</span></div><button class="pb gold" data-a="pkOpen" data-k="trap" data-i="${i}">${ui('plus')}Choose</button></div>` : `<div class="row"><span class="slot-empty"></span><div class="row-main"><span>罠の空き枠</span></div><button class="pb gold" data-a="pkOpen" data-k="trap" data-i="${i}">${ui('plus')}選ぶ</button></div>`));
@@ -5769,7 +5845,7 @@ function pkPlaceTo(id, ri) {
 // 部屋の小さな見出し（番号・名前・置いたもの）
 function roomMini(r, i, opt = {}) {
   const RT = E.roomType(r);
-  const traps = Array.from({ length: r.trapSlots }, (_, k) => r.traps[k] != null ? ico(itemKey(E.getItem(G, r.traps[k])), 's') : '<span class="mini-empty"></span>').join('');
+  const TL = E.trapLayout(r), traps = Array.from({ length: r.trapSlots }, (_, k) => TL[k] != null ? ico(itemKey(E.getItem(G, TL[k])), 's') : '<span class="mini-empty"></span>').join('');
   const mon = r.noMon ? '' : r.mon != null ? ico(itemKey(E.getItem(G, r.mon)), 'm') : '<span class="mini-empty m"></span>';
   const empty = !opt.noWarn && ((r.trapSlots && r.traps.length < r.trapSlots) || (!r.noMon && r.mon == null));
   return `<span class="rr-n num">${i + 1}</span><span class="rr-main"><b>${RT.name}${empty ? (EN ? ' <span class="loc warn">Open slot</span>' : ' <span class="loc warn">空きあり</span>') : ''}</b><span class="rr-icons">${mon}${traps}</span></span>`;
@@ -6981,7 +7057,7 @@ function helpSheet() {
     <p>Tap a room in the dungeon to swap its traps and monsters at any time. Drag the screen up and down to see deeper rooms.</p>
     <h3>Read the Forecast and Prepare</h3>
     <ul>
-      <li>Warriors have high HP. Thieves spot traps. Mages hit hard. Priests heal allies (from day 21). Archers, Paladins, Ninjas and Bards appear from days 11–51 (see the list below). Boss Raids on days 110–190 are Demon Lord's Army units: Dark Knights and Dark Sorcerers leading human mercenaries.</li>
+      <li>Warriors have high HP. Thieves spot traps. Mages hit hard. Priests heal allies (from day 21). Archers, Paladins, Ninjas and Bards appear from days 11–51, and Merchants, Knights, Berserkers, Herbalists, Dancers, Monks, Sages, Sappers, Samurai and Seers from days 21–141 (see the list below). Boss Raids on days 110–190 are Demon Lord's Army units: Dark Knights and Dark Sorcerers leading human mercenaries.</li>
       <li>The boss party's classes are revealed on day 7 (day 4 with the "Scout Network" D-POINT upgrade).</li>
       <li>Game Over earns you D-POINTS. Use them on the title screen to make your next game stronger.</li>
     </ul>
@@ -7049,7 +7125,7 @@ function helpSheet() {
     <p>ダンジョンの部屋をタップすると、いつでも罠とモンスターを置き換えられる。画面を上下にドラッグすると深い部屋も見られる。</p>
     <h3>予告を見て対策する</h3>
     <ul>
-      <li>戦士はHPが高い。盗賊は罠を見破る。魔法使いは攻撃力が高い。僧侶は仲間を回復する（21日目から）。弓使い・聖騎士・忍者・吟遊詩人は11〜51日目から（下の一覧）。110〜190日目の本番は、暗黒騎士と闇の魔導士が人間の傭兵を連れた魔王軍の部隊。</li>
+      <li>戦士はHPが高い。盗賊は罠を見破る。魔法使いは攻撃力が高い。僧侶は仲間を回復する（21日目から）。弓使い・聖騎士・忍者・吟遊詩人は11〜51日目から、商人・騎士・狂戦士・薬師・踊り子・武闘家・賢者・工兵・侍・占い師は21〜141日目から（下の一覧）。110〜190日目の本番は、暗黒騎士と闇の魔導士が人間の傭兵を連れた魔王軍の部隊。</li>
       <li>7日目に本番の冒険者の職業が判明する（D・POINTの「偵察網」で4日目）。</li>
       <li>ゲームオーバーになるとD・POINTがもらえる。タイトルで次のゲームを強くできる。</li>
     </ul>
@@ -7094,7 +7170,9 @@ async function playAll() {
     if (climax) {
       const target = bt.actors.find((a, k) => !a.dead && evs[i].hp[k] <= 0) || leader();
       bt.slow = 0.4;
-      bt.focus = { x: target.spr.x, y: target.spr.y - 10 };
+      // ch72: 倒れる冒険者そのものを追う。前は場面の前の位置に固定していたので、罠まで歩いたあとに倒れると別の場所が映っていた
+      bt.focus = { a: target, dy: -10 };
+      setCamFree(false); // 自分でカメラを動かしていても、とどめの場面は倒れる冒険者を映す
       bt.sc.cameras.main.zoomTo(zoomUp(), D(300));
       await wait(250);
     }
@@ -7159,8 +7237,9 @@ function dungeonScene() {
       // 罠
       bt.traps = {};
       G.rooms.forEach((room, r) => {
+        const TL = E.trapLayout(room);
         for (let k = 0; k < room.trapSlots; k++) {
-          const x = Math.round(trapX(r, k, room.trapSlots)), id = room.traps[k];
+          const x = Math.round(trapX(r, k, room.trapSlots)), id = TL[k];
           if (id == null) { if (home) dashRect(marks, x - 7, floorY(r) - 5, 14, 6); continue; }
           const it = E.getItem(G, id);
           const V = VIS[E.TRAPS[it.type].vis], own = k2 => (SPR16[k2] || SPR[k2]) ? k2 : null;
@@ -7286,10 +7365,11 @@ function dungeonScene() {
       }
       if (bt.mode === 'battle' && !bt.free) {
         const cam = bt.sc.cameras.main, l = leader();
-        const f = bt.focus || (l ? { x: BW / 2, y: l.spr.y - 24 } : null);
+        const F = bt.focus, f = F ? (F.a ? { x: F.a.spr.x, y: F.a.spr.y + (F.dy || 0) } : F) : (l ? { x: BW / 2, y: l.spr.y - 24 } : null);
         if (f) {
-          cam.scrollX += (f.x - cam.width / 2 - cam.scrollX) * 0.12;
-          cam.scrollY += (f.y - cam.height / 2 - cam.scrollY) * 0.12;
+          const k = F && F.a ? 0.22 : 0.12;
+          cam.scrollX += (f.x - cam.width / 2 - cam.scrollX) * k;
+          cam.scrollY += (f.y - cam.height / 2 - cam.scrollY) * k;
         }
       }
     },
@@ -8257,7 +8337,7 @@ function newcomerLines() {
   const lines = [];
   for (const mb of G.forecast.members) {
     const c = E.CLASSES[mb.cls];
-    if (c.from && !m.seenCls[mb.cls]) { m.seenCls[mb.cls] = 1; lines.push(['surprised', (EN ? `There's an adventurer I've never seen before... a "${c.name}"! ${c.desc}.` : `見たことのない冒険者がいます……「${c.name}」です！ ${c.desc}。`)]); }
+    if (c.from && !m.seenCls[mb.cls]) { m.seenCls[mb.cls] = 1; lines.push(['surprised', (EN ? `There's an adventurer I've never seen before... a "${c.name}"! ${c.desc.replace(/\.$/, '')}.` : `見たことのない冒険者がいます……「${c.name}」です！ ${c.desc}。`)]); }
   }
   const tr = G.forecast.traits || [];
   if (tr.length && !m.seenPT.intro) { m.seenPT.intro = 1; lines.push(['worried', (EN ? 'And this time the adventurers have "traits." Tap the forecast to see their traits and how to counter them.' : 'それに、今回の冒険者には「性質」があります。予告欄をタップすると、性質と対策が見られますよ。')]); }

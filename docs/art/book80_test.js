@@ -97,7 +97,7 @@ const mul = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Mat
   { const g = E.newGame(mul(8), {}, [{ id: 1, kind: 'mon', type: 'goblin', book: 'heavy' }, { id: 2, kind: 'trap', type: 'spike', book: 'brawn' }]);
     ok('ch80 heir: wrong-kind book dropped', g.items.filter(i => i.heir).every(i => !i.book)); }
   { const g = E.newGame(mul(8), {}, [{ id: 1, kind: 'mon', type: 'goblin', book: 'brawn' }, { id: 2, kind: 'mon', type: 'goblin', book: 'stout' }]);
-    const h = g.items.filter(i => i.heir); ok('ch80 heir: stacked twin\'s book goes to the bag', h.length === 1 && h[0].book === 'brawn' && E.booksOf(g).stout === 1); }
+    const h = g.items.filter(i => i.heir); ok('ch92 heir: twins stay separate, each keeps its book', h.length === 2 && h[0].book === 'brawn' && h[1].book === 'stout' && !E.booksOf(g).stout); }
   { const mr = Math.random; Math.random = mul(3); const g = E.newGame(mul(8), {}, [], { brawn: 2, sharp: 1, nope: 3 }); Math.random = mul(3); const g0 = E.newGame(mul(8), {}, []); Math.random = mr;
     ok('ch80 newGame carries unused books', E.booksOf(g).brawn === 2 && E.booksOf(g).sharp === 1 && !E.booksOf(g).nope && E.bookCount(g) === 3);
     ok('ch80 carrying books does not change the rest of the game', JSON.stringify(Object.assign({}, g, { books: undefined })) === JSON.stringify(Object.assign({}, g0, { books: undefined }))); }

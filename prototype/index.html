@@ -658,6 +658,12 @@ body { background: radial-gradient(120% 80% at 50% 0%, #20243c 0%, #12131d 70%) 
 .zk-detail b { font-weight: 400; font-size: 16px; }
 textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: vertical; font: 11px/1.4 ui-monospace, monospace; color: var(--silver); background: #12131d; border: 0; padding: 8px; box-shadow: 0 0 0 2px var(--rim), inset 0 0 0 2px #2f3858; word-break: break-all; }
 .place .loc, .place .newb, .place .tag { display: inline !important; opacity: 1 !important; font-size: 11px !important; }
+.pb.sq.up { position: relative; overflow: visible; }
+.pb.sq.up.up-ready { outline: 2px solid rgba(255,205,117,.75); outline-offset: 1px; }
+.up-dot { position: absolute; right: -9px; top: -9px; width: 8px; height: 8px; background: var(--gold); box-shadow: inset -1px -1px 0 #ef7d57, 0 0 0 1px #1a1c2c; animation: upDot 1.6s steps(2) infinite; pointer-events: none; }
+@keyframes upDot { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .up-dot { animation: none; } }
+.note.up-note { display: flex; gap: 8px; align-items: center; }
 .heir-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
 .heir-head b { font-weight: 400; color: var(--gold); }
 .heir-btns { display: flex; gap: 4px; }
@@ -2519,9 +2525,8 @@ const Engine = (() => {
     s.rooms[0].traps.push(spike.id);
     for (const h of heirs || []) {
       if (!(h.kind === 'trap' ? TRAPS : MONSTERS)[h.type]) continue;
-      const dup = s.items.find(i => i.heir && i.kind === h.kind && i.type === h.type);
       const hb = h.book && BOOKS[h.book] && BOOKS[h.book].kind === h.kind ? h.book : null; // ch80: 引き継いだ子は才能の書も持ったまま
-      if (dup) { dup.lv++; dup.lv0 = dup.lv; dup.stack = (dup.stack || 1) + 1; if (hb) { if (!dup.book) dup.book = hb; else addBook(s, hb); } continue; }   // 同じ種類は重ねる（書が2冊になったら1冊は手持ちへ）
+      // ch92: 同じ種類を2体以上引き継いでも、1体ずつ別の子として連れて行く（前は1体に重なってレベルが上がり、もう1体が消えていた）
       const it = addItem(s, h.kind, h.type, rng);
       if (h.trait && TRAITS[h.trait]) it.trait = h.trait;
       if (hb) it.book = hb;
@@ -5858,6 +5863,9 @@ function uiURL(name) {
 const ui = (name, cls = '', k = 2) => { const src = UI_ICONS[name], dpr = window.devicePixelRatio || 1, n = Math.max(1, Math.round(k * dpr)); return `<img class="uic ${cls}" src="${uiURL(name)}" alt="" style="width:${((src[0].length + 2) * n) / dpr}px;height:${((src.length + 2) * n) / dpr}px">`; };
 // ---------- HUD ----------
 // 次にやること：文字と、タップしたときの行き先（go）
+// ch92 本番の前に強化を忘れないように：本番の日に、配置中の罠・モンスターをまだ強化できるお金があるか
+const bossUpPlan = () => (G && E.bossDay(G) ? bulkPlan() : { n: 0, spent: 0 });
+const bossUpReady = () => bossUpPlan().n > 0;
 function nextHint() {
   const inv = E.inventory(G);
   const fits = it => G.rooms.findIndex(r => it.kind === 'trap' ? r.traps.length < r.trapSlots : (r.mon == null && !r.noMon));
@@ -5865,6 +5873,7 @@ function nextHint() {
   if (fit != null) return { t: (EN ? `You have ${inv.length} item(s) in your bag. Place them in Room ${fit + 1}` : `手持ちが${inv.length}つある。部屋${fit + 1}に置こう`), go: 'room', i: fit };
   const empty = G.rooms.findIndex(r => !r.traps.length && r.mon == null);
   if (empty >= 0) return E.stonesOf(G) > 0 && !E.bossDay(G) ? { t: (EN ? `Room ${empty + 1} is empty. Explore to find traps and eggs` : `部屋${empty + 1}が空っぽ。探索で罠や卵を集めよう`), go: 'explore' } : { t: (EN ? `Room ${empty + 1} is empty. Pick up Warp Stones from raids` : `部屋${empty + 1}が空っぽ。襲来で転移石を拾おう`), go: 'raid' };
+  if (E.bossDay(G)) { const bp = bossUpPlan(); if (bp.n) return { t: (EN ? `Boss Raid day. You can still upgrade ${bp.n} time(s) (${bp.spent}G). Tap ↑` : `本番の日。まだ${bp.n}回強化できる（${bp.spent}G）。↑で強化しよう`), go: 'upgrade' }; }
   if (E.bossDay(G)) return { t: (EN ? 'Boss Raid day. Check your layout before facing them' : '本番の日。配置を見直してから迎え撃とう'), go: 'forecast' };
   const placed = G.items.filter(i => E.roomOf(G, i.id) >= 0);
   const cheapest = Math.min(...placed.map(i => E.upgradeCost(i.lv, G, E.itemRank(i))));
@@ -5946,11 +5955,11 @@ function homeTop() {
   const inv = bagCount();
   return (EN ? `<div class="day"><div class="dplate"><small>Day</small><b class="num">${E.totalDays(G)}</b></div></div>
     <div class="gold" id="hud-gold">${ico('i_gold', 'm')}<span class="num" id="hud-gnum">${shownGold == null ? G.gold : shownGold}</span><small>G</small></div>
-    <button class="pb sq up" data-a="upgrade" aria-label="Upgrade">${ico('i_up', 'm')}</button>
+    <button class="pb sq up ${bossUpReady() ? 'up-ready' : ''}" data-a="upgrade" aria-label="Upgrade">${ico('i_up', 'm')}${bossUpReady() ? '<i class="up-dot" aria-hidden="true"></i>' : ''}</button>
     <button class="pb sq bag" data-a="bag" aria-label="Bag">${ico('i_bag', 'm')}${inv ? `<i>${inv}</i>` : ''}</button>
     <button class="pb sq" data-a="menu" aria-label="Menu">≡</button>` : `<div class="day"><div class="dplate"><b class="num">${E.totalDays(G)}</b><small>日目</small></div></div>
     <div class="gold" id="hud-gold">${ico('i_gold', 'm')}<span class="num" id="hud-gnum">${shownGold == null ? G.gold : shownGold}</span><small>G</small></div>
-    <button class="pb sq up" data-a="upgrade" aria-label="強化">${ico('i_up', 'm')}</button>
+    <button class="pb sq up ${bossUpReady() ? 'up-ready' : ''}" data-a="upgrade" aria-label="強化">${ico('i_up', 'm')}${bossUpReady() ? '<i class="up-dot" aria-hidden="true"></i>' : ''}</button>
     <button class="pb sq bag" data-a="bag" aria-label="手持ち">${ico('i_bag', 'm')}${inv ? `<i>${inv}</i>` : ''}</button>
     <button class="pb sq" data-a="menu" aria-label="メニュー">≡</button>`);
 }
@@ -6783,16 +6792,22 @@ function traitBlock() {
 }
 // 本番の前の確認（置き忘れ・空き部屋）
 function bossCheckSheet() {
-  const pl = placeable(), emptyR = G.rooms.map((r, i) => i).filter(i => !G.rooms[i].traps.length && G.rooms[i].mon == null);
+  const pl = placeable(), emptyR = G.rooms.map((r, i) => i).filter(i => !G.rooms[i].traps.length && G.rooms[i].mon == null), needPlace = pl.length > 0 || emptyR.length > 0, up = bossUpPlan();
   return (EN ? `<h2>Before the Battle</h2>
     ${pl.length ? (EN ? `<div class="note">You still have <b class="lv">${pl.length}</b> placeable trap(s)/monster(s) in your bag.</div>` : `<div class="note">手持ちに<b class="lv">${pl.length}つ</b>、置ける罠・モンスターが残っている。</div>`) : ''}
     ${emptyR.length ? (EN ? `<div class="note">${emptyR.map(roomName).join((EN ? ', ' : '・'))} is empty.</div>` : `<div class="note">${emptyR.map(roomName).join((EN ? ', ' : '・'))}が空っぽ。</div>`) : ''}
-    <button class="pb green wide" data-a="autoBoss"><span>Auto-Arrange, then fight</span></button>
+    ${up.n ? `<div class="note up-note">${ico('i_up', 's')}<span>You have <b class="num">${G.gold}G</b>. You can still upgrade your placed traps and monsters <b class="lv">${up.n} more time(s)</b> (${up.spent}G).</span></div>` : ''}
+    ${up.n && !needPlace ? `<button class="pb green wide" data-a="upBoss"><span>Upgrade all, then fight</span></button>` : ''}
+    ${needPlace ? `<button class="pb green wide" data-a="autoBoss"><span>Auto-Arrange, then fight</span></button>` : ''}
+    ${up.n ? `<button class="pb wide" data-a="upgrade"><span>Choose in the Upgrade screen</span></button>` : ''}
     <button class="pb red wide" data-a="bossGo"><span>Fight as is</span></button>
     <button class="pb wide" data-a="close">Review layout</button>` : `<h2>迎え撃つ前に確認</h2>
     ${pl.length ? (EN ? `<div class="note">You still have <b class="lv">${pl.length}</b> placeable trap(s)/monster(s) in your bag.</div>` : `<div class="note">手持ちに<b class="lv">${pl.length}つ</b>、置ける罠・モンスターが残っている。</div>`) : ''}
     ${emptyR.length ? (EN ? `<div class="note">${emptyR.map(roomName).join((EN ? ', ' : '・'))} is empty.</div>` : `<div class="note">${emptyR.map(roomName).join((EN ? ', ' : '・'))}が空っぽ。</div>`) : ''}
-    <button class="pb green wide" data-a="autoBoss"><span>おまかせ配置してから迎え撃つ</span></button>
+    ${up.n ? `<div class="note up-note">${ico('i_up', 's')}<span>お金が<b class="num">${G.gold}G</b>ある。配置中の罠・モンスターを<b class="lv">あと${up.n}回</b>強化できる（${up.spent}G）。</span></div>` : ''}
+    ${up.n && !needPlace ? `<button class="pb green wide" data-a="upBoss"><span>まとめて強化してから迎え撃つ</span></button>` : ''}
+    ${needPlace ? `<button class="pb green wide" data-a="autoBoss"><span>おまかせ配置してから迎え撃つ</span></button>` : ''}
+    ${up.n ? `<button class="pb wide" data-a="upgrade"><span>強化画面で選ぶ</span></button>` : ''}
     <button class="pb red wide" data-a="bossGo"><span>このまま迎え撃つ</span></button>
     <button class="pb wide" data-a="close">配置を見直す</button>`);
 }
@@ -7372,6 +7387,16 @@ function bulkPlan(only) {
     gold -= E.upgradeCost(lv[c.id], G, E.itemRank(c)); lv[c.id]++; n++;
   }
   return { n, spent: G.gold - gold };
+}
+// 安い順（レベルの低い順）に、お金が尽きるまで強化する。強化した回数を返す
+function bulkUpgrade(ok) {
+  let n = 0;
+  for (;;) {
+    const c = G.items.filter(it => ok(it) && E.upgradeCost(it.lv, G, E.itemRank(it)) <= G.gold).sort((a2, b2) => a2.lv - b2.lv)[0];
+    if (!c || !E.upgrade(G, c.id)) break;
+    n++;
+  }
+  return n;
 }
 function upgradeSheet() {
   // ch69: 部屋ごとに並べる・絞り込み（種類・置き場所）・並べ替え（安い順も）。上の操作は画面の上に残る
@@ -9638,11 +9663,7 @@ document.addEventListener('click', ev => {
       let n = 0;
       const ri = el.dataset.i != null ? +el.dataset.i : null, onlyIds = el.dataset.ids ? el.dataset.ids.split(',').map(Number) : null;
       const ok = it => onlyIds ? onlyIds.includes(it.id) : ri != null ? E.roomOf(G, it.id) === ri : E.roomOf(G, it.id) >= 0;
-      for (;;) {
-        const c = G.items.filter(it => ok(it) && E.upgradeCost(it.lv, G, E.itemRank(it)) <= G.gold).sort((a2, b2) => a2.lv - b2.lv)[0];
-        if (!c || !E.upgrade(G, c.id)) break;
-        n++;
-      }
+      n = bulkUpgrade(ok);
       if (n) { SFX.play('levelup'); buzz(20); toast((EN ? `Upgraded ${n} times` : `${n}回強化した`)); }
       refreshHome(); renderSheet(); break;
     }
@@ -9651,7 +9672,8 @@ document.addEventListener('click', ev => {
     case 'unplace': E.unplace(G, +el.dataset.id); refreshHome(); renderSheet(); break;
     case 'roomClear': { const r = G.rooms[+el.dataset.i]; if (!r) break; const ids = [...r.traps, r.mon].filter(x => x != null); ids.forEach(id => E.unplace(G, id)); SFX.play('choose'); toast(EN ? `Moved ${ids.length} back to your bag` : `${ids.length}つを手持ちに戻した`); refreshHome(); renderSheet(); break; }
     case 'raid': { const sp = E.makeDailyParty(G, rng); closeSheet(); merchantGone(); wipe(() => startBattle(sp, false)); break; }
-    case 'boss': if (placeable().length || G.rooms.some(r => !r.traps.length && r.mon == null)) openSheet(bossCheckSheet); else goBoss(); break;
+    case 'boss': if (placeable().length || G.rooms.some(r => !r.traps.length && r.mon == null) || bossUpReady()) openSheet(bossCheckSheet); else goBoss(); break;
+    case 'upBoss': { const n = bulkUpgrade(it => E.roomOf(G, it.id) >= 0); if (n) { SFX.play('levelup'); buzz(20); toast((EN ? `Upgraded ${n} times` : `${n}回強化した`)); } refreshHome(); closeSheet(); setTimeout(goBoss, 350); break; }
     case 'explore': if (E.stonesOf(G) <= 0) { toast(STONE_HOW); break; } openSheet(exploreSheet); break;
     case 'go': {
       const p = E.PLACES.find(x => x.id === el.dataset.p);

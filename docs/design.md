@@ -2439,3 +2439,4 @@ ch78 の才能は面白いが、Lv で自動的に選べるようになるのは
   - 画面（日本語・英語）：ゲームオーバーの冊数、`restart()` で書が残る、引き継いだ子は書つき。
 - `docs/art/shot80.js`・`fig80.py`：上の図。
 - `docs/art/book80/`：`simZ80.js`（`CARRY=0` で書を持ち越さない）と `runs80.sh`。
+- 既存のテストの結果：r3_73 591/591、cls72 158/158、trend71 140/140、ui76 106/106、ui72 86/86、ui77 74/74、ui62・cyc66・i18n64・stack59・rcard・fx・tut・wipe・xp・sleep・ui69 はすべて通る。sky（5/2）・speed（6/1）・detail（10/1）は ch79 と同じ（変更前の版でも同じ項目が落ちる）。

@@ -915,16 +915,9 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .it-sec p { margin: 0; font-size: 14px; line-height: 1.5; }
 .it-sec.good { box-shadow: 0 0 0 2px var(--rim), inset 3px 0 0 var(--lime); }
 .it-sec.trait { box-shadow: 0 0 0 2px var(--rim), inset 3px 0 0 #d9a3bf; }
-/* ch78 才能 */
+/* ch78/79 才能の書 */
 .tal { font-size: 11px; padding: 0 5px; color: #b8f0ff; background: #12303c; box-shadow: inset 0 0 0 1px #4fb4d0; white-space: nowrap; }
-.tag.tal-new { color: var(--ink); background: #ffd75e; box-shadow: none; white-space: nowrap; animation: badge 1.4s ease-in-out infinite; }
-.up i.tal-dot { position: absolute; right: -4px; top: -6px; font-style: normal; font-size: 11px; background: #ffd75e; color: var(--ink); padding: 0 4px; box-shadow: 0 0 0 2px var(--ink); animation: badge 1.4s ease-in-out infinite; }
-.pb.sq.up { position: relative; }
 .it-sec.tal { box-shadow: 0 0 0 2px var(--rim), inset 3px 0 0 #4fb4d0; }
-.tal-list { margin: 2px 0 4px; padding: 0; list-style: none; font-size: 13px; line-height: 1.45; }
-.tal-list li { margin: 2px 0; }
-.tal-list li b { color: #b8f0ff; font-weight: 400; margin-right: 6px; }
-.tal-btn { margin-top: 6px; }
 .tal-hero { display: flex; gap: 12px; align-items: center; margin: 4px 2px 12px; padding: 8px 10px; background: #1a1d30; box-shadow: 0 0 0 2px var(--rim); }
 .tal-hero b { display: block; font-weight: 400; }
 .tal-hero small { color: var(--silver); font-size: 12px; }
@@ -934,10 +927,19 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .tal-card b { font-weight: 400; font-size: 16px; color: #b8f0ff; }
 .tal-card span { font-size: 13px; line-height: 1.45; color: var(--silver); }
 .tal-card:active { transform: translateY(2px); }
-.tal-note { margin: 8px 2px 4px; padding: 8px 10px; background: #2a2410; box-shadow: 0 0 0 2px var(--rim), inset 3px 0 0 #ffd75e; }
-.tal-note b { font-weight: 400; color: #ffd75e; font-size: 13px; }
-.tal-go { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.tal-go .pb { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 4px; font-size: 12px; }
+/* 詳細の特性・書の欄は折り返す（.trait/.tal の札の nowrap を打ち消す） */
+.it-sec.trait, .it-sec.tal { white-space: normal; padding: 8px 12px; font-size: inherit; }
+.tal-card.off { opacity: .45; cursor: default; }
+.tal-card.off:active { transform: none; }
+.tal-card .bk-src { font-size: 11px; color: #8fa8c0; }
+.tal-card b small { font-size: 12px; color: var(--silver); }
+.bk-ico { display: inline-block; width: 12px; height: 14px; margin: 0 6px -2px 0; background: linear-gradient(90deg, #2b6f86 0 3px, #4fb4d0 3px 10px, #e8f4f8 10px); box-shadow: 0 0 0 2px var(--ink), inset 0 -2px 0 #1b4656; vertical-align: baseline; flex: none; }
+.bk-row .bk-ico { width: 18px; height: 22px; margin: 0 4px; align-self: center; }
+.bk-now { margin: 0; font-size: 13px; line-height: 1.5; }
+.bk-now b { display: block; font-weight: 400; color: #b8f0ff; font-size: 14px; }
+.bk-acts { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.bk-acts .pb { flex: 1; }
+.bk-got small { display: block; font-size: 12px; color: var(--silver); }
 .it-where { margin: 0 2px 10px; font-size: 13px; color: var(--silver); }
 .it-where b { font-weight: 400; color: #fff; }
 .it-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 2px 8px; }
@@ -1999,21 +2001,21 @@ const Engine = (() => {
     return ok[Math.floor((rng || Math.random)() * ok.length)];
   }
   const traitOf = it => (it && TRAITS[it.trait]) || {};
-  // ---- ch78 才能：Lv3・Lv6・Lv10 で1つずつ、3つの候補から選ぶ。才能は「何かを伸ばす代わりに何かを削る」育て方の分かれ道 ----
-  //   （このゲームは数字の上乗せに敏感なので、強さを足すのではなく、同じ種類でも違う働き方に育つようにする）
-  const TAL_LV = [3, 6, 10];
+  // ---- ch79 才能の書（ch78 の「Lv3・6・10で選ぶ才能」から変更）----
+  //   冒険者の職業ごとに3冊。撃退すると、倒した冒険者がときどき落とす。モンスター・罠1つに1冊まで使え、詳細画面でいつでも外せる（使った書は戻らない）。
+  //   書の中身は「何かを伸ばす代わりに何かが下がる」才能（このゲームは数字の上乗せに敏感なので、強さを足すのではなく働き方を変える）。
   // 罠の才能（罠の性能に足す。dmgUp はダメージの増減、spotUp は盗賊に見破られる確率の増減）
   const TRAP_TAL = {
-    sharp: { name: (EN ? 'Honed' : '鋭い仕掛け'), desc: (EN ? 'Damage +20%. Thieves spot it a little more easily (×1.2).' : 'ダメージ+20%。そのかわり盗賊に少し見破られやすい（1.2倍）'), add: { dmgUp: 0.2, spotUp: 0.2 }, ok: T => !T.undetectable && !T.spotUp },
-    heavy: { name: (EN ? 'Reinforced' : '頑丈な作り'), desc: (EN ? 'Thieves spot it 30% less often. Damage -15%.' : '盗賊に見破られにくい（3割減）。ダメージ-15%'), add: { dmgUp: -0.15, spotUp: -0.3 }, ok: T => !T.undetectable && !T.spotUp },
-    venom: { name: (EN ? 'Venom Coating' : '毒塗り'), desc: (EN ? 'Hits apply Poison. Damage -50%.' : '当たると毒を重ねる。ダメージ-50%'), g: 'coat', add: { poison: true, dmgUp: -0.5 }, ok: T => !T.poison },
-    powder: { name: (EN ? 'Blasting Powder' : '火薬仕込み'), desc: (EN ? 'Hits apply Burn. Damage -55%.' : '当たるとやけどを重ねる。ダメージ-55%'), g: 'coat', add: { burn: true, dmgUp: -0.55 }, ok: T => !T.burn },
-    barbs: { name: (EN ? 'Barbed' : '返しの棘'), desc: (EN ? 'Hits apply Bleed. Damage -50%.' : '当たると出血を重ねる。ダメージ-50%'), g: 'coat', add: { bleed: true, dmgUp: -0.5 }, ok: T => !T.bleed },
-    hexmark: { name: (EN ? 'Hex Mark' : '呪いの刻印'), desc: (EN ? 'Hits apply Weak (counterattack -10% per stack). Damage -20%.' : '当たると弱体を重ねる（1重ねにつき反撃-10%）。ダメージ-20%'), g: 'coat', add: { weaken: true, dmgUp: -0.2 }, ok: T => !T.weaken },
-    acid: { name: (EN ? 'Corrosive' : '腐食液'), desc: (EN ? 'Hits apply Brittle (+10% damage taken per stack). Damage -40%.' : '当たるともろさを重ねる（1重ねにつき受けるダメージ+10%）。ダメージ-40%'), g: 'coat', add: { vuln: true, dmgUp: -0.4 }, ok: T => !T.vuln },
-    frost: { name: (EN ? 'Frost Rig' : '冷気の仕掛け'), desc: (EN ? 'Hits Chill (freeze solid after 2). Damage -35%.' : '当たると凍えさせる（2回で凍りつく）。ダメージ-35%'), g: 'coat', add: { chill: true, dmgUp: -0.35 }, ok: T => !T.chill },
-    dust: { name: (EN ? 'Sleep Dust' : '眠り粉'), desc: (EN ? 'Hits put targets to sleep. Damage -65%.' : '当たると眠らせる。ダメージ-65%'), g: 'coat', add: { sleep: true, dmgUp: -0.65 }, ok: T => !T.sleep },
-    hidden: { name: (EN ? 'Concealed' : '隠し細工'), desc: (EN ? 'Thieves can\'t spot it. Damage -50%.' : '盗賊に見破られない。ダメージ-50%'), add: { undetectable: true, dmgUp: -0.5 }, ok: T => !T.undetectable && !T.spotUp },
+    sharp: { name: (EN ? 'Honed' : '鋭い仕掛け'), desc: (EN ? 'Damage +20%. Thieves spot it a little more easily (×1.2).' : 'ダメージ+20%。そのかわり盗賊に少し見破られやすい（1.2倍）'), add: { dmgUp: 0.2, spotUp: 0.2 }, ok: T => !T.undetectable },
+    heavy: { name: (EN ? 'Reinforced' : '頑丈な作り'), desc: (EN ? 'Thieves spot it 30% less often. Damage -15%.' : '盗賊に見破られにくい（3割減）。ダメージ-15%'), add: { dmgUp: -0.15, spotUp: -0.3 }, ok: T => !T.undetectable },
+    venom: { name: (EN ? 'Venom Coating' : '毒塗り'), desc: (EN ? 'Hits apply Poison. Damage -50%.' : '当たると毒を重ねる。ダメージ-50%'), add: { poison: true, dmgUp: -0.5 }, ok: T => !T.poison },
+    powder: { name: (EN ? 'Blasting Powder' : '火薬仕込み'), desc: (EN ? 'Hits apply Burn. Damage -55%.' : '当たるとやけどを重ねる。ダメージ-55%'), add: { burn: true, dmgUp: -0.55 }, ok: T => !T.burn },
+    barbs: { name: (EN ? 'Barbed' : '返しの棘'), desc: (EN ? 'Hits apply Bleed. Damage -50%.' : '当たると出血を重ねる。ダメージ-50%'), add: { bleed: true, dmgUp: -0.5 }, ok: T => !T.bleed },
+    hexmark: { name: (EN ? 'Hex Mark' : '呪いの刻印'), desc: (EN ? 'Hits apply Weak (counterattack -10% per stack). Damage -20%.' : '当たると弱体を重ねる（1重ねにつき反撃-10%）。ダメージ-20%'), add: { weaken: true, dmgUp: -0.2 }, ok: T => !T.weaken },
+    acid: { name: (EN ? 'Corrosive' : '腐食液'), desc: (EN ? 'Hits apply Brittle (+10% damage taken per stack). Damage -40%.' : '当たるともろさを重ねる（1重ねにつき受けるダメージ+10%）。ダメージ-40%'), add: { vuln: true, dmgUp: -0.4 }, ok: T => !T.vuln },
+    frost: { name: (EN ? 'Frost Rig' : '冷気の仕掛け'), desc: (EN ? 'Hits Chill (freeze solid after 2). Damage -35%.' : '当たると凍えさせる（2回で凍りつく）。ダメージ-35%'), add: { chill: true, dmgUp: -0.35 }, ok: T => !T.chill },
+    dust: { name: (EN ? 'Sleep Dust' : '眠り粉'), desc: (EN ? 'Hits put targets to sleep. Damage -65%.' : '当たると眠らせる。ダメージ-65%'), add: { sleep: true, dmgUp: -0.65 }, ok: T => !T.sleep },
+    hidden: { name: (EN ? 'Concealed' : '隠し細工'), desc: (EN ? 'Thieves can\'t spot it. Damage -50%.' : '盗賊に見破られない。ダメージ-50%'), add: { undetectable: true, dmgUp: -0.5 }, ok: T => !T.undetectable },
     finisher: { name: (EN ? 'Finisher' : 'とどめの刃'), desc: (EN ? 'Finishes off targets at 20% HP or less. Damage -20%.' : 'HPが20%以下になった相手にとどめを刺す。ダメージ-20%'), add: { execute: 0.2, dmgUp: -0.2 }, ok: T => !T.execute },
     wounded: { name: (EN ? 'Prey on the Weak' : '弱り目狙い'), desc: (EN ? '×1.6 vs. targets below half HP. Damage -10%.' : 'HPが半分を切った相手に1.6倍。ダメージ-10%'), add: { wounded: true, dmgUp: -0.1 }, ok: T => !T.wounded && !T.fresh },
     fresh: { name: (EN ? 'Opening Blow' : '出鼻くじき'), desc: (EN ? '×1.6 vs. unhurt targets. Damage -20%.' : '無傷の相手に1.6倍。ダメージ-20%'), add: { fresh: true, dmgUp: -0.2 }, ok: T => !T.fresh && !T.wounded },
@@ -2024,6 +2026,8 @@ const Engine = (() => {
     depth: { name: (EN ? 'Inner Guard' : '奥の守り'), desc: (EN ? 'Stronger in deeper rooms (up to ×2). Damage -15%.' : '奥の部屋ほど強い（最大2倍）。ダメージ-15%'), add: { deep: true, dmgUp: -0.15 }, ok: T => !T.entry && !T.deep },
     duel: { name: (EN ? 'Duelist' : '一騎打ち'), desc: (EN ? '×1.8 when 2 or fewer adventurers remain. Damage -15%.' : '冒険者が2人以下のとき1.8倍。ダメージ-15%'), add: { lone: true, dmgUp: -0.15 }, ok: T => !T.lone && !T.crowd },
     crowd: { name: (EN ? 'Crowd Breaker' : '群れ崩し'), desc: (EN ? 'Stronger the more adventurers (×1.6 vs. 5). Damage -35%.' : '冒険者が多いほど強い（5人で1.6倍）。ダメージ-35%'), add: { crowd: true, dmgUp: -0.35 }, ok: T => !T.crowd && !T.lone },
+    seal: { name: (EN ? 'Healing Seal' : '癒やし封じ'), desc: (EN ? 'Hits weaken Priest healing. Damage -25%.' : '当たると僧侶の回復を弱める。ダメージ-25%'), add: { healcut: true, dmgUp: -0.25 }, ok: T => !T.healcut },
+    spin: { name: (EN ? 'Scrambler' : '攪乱の仕掛け'), desc: (EN ? 'Hits scramble the adventurers\' order. Damage -10%.' : '当たると冒険者の並びをばらばらにする。ダメージ-10%'), add: { shuffle: true, dmgUp: -0.1 }, ok: T => !T.swap && !T.pull && !T.shuffle },
   };
   // モンスターの才能（生まれつきの特性と同じ書き方。数値は足し合わせる）
   const MON_TAL = {
@@ -2033,12 +2037,12 @@ const Engine = (() => {
     agile: { name: (EN ? 'Agile' : '身のこなし'), desc: (EN ? 'Dodges 25% of counterattacks. HP -15%.' : '反撃を25%かわす・HP-15%'), add: { evade: 0.25, hp: -0.15 } },
     flurry: { name: (EN ? 'Flurry' : '連撃'), desc: (EN ? '+1 attack per turn. Attack -45%.' : '攻撃回数+1・攻撃-45%'), add: { hits: 1, atk: -0.45 } },
     vital: { name: (EN ? 'Vital Strike' : '急所狙い'), desc: (EN ? '15% chance of a critical hit (double damage). Attack -10%.' : '15%で会心（ダメージ2倍）・攻撃-10%'), add: { crit: 0.15, atk: -0.1 } },
-    ptooth: { name: (EN ? 'Poison Tooth' : '毒の牙'), desc: (EN ? 'Each attack adds 1 Poison. Attack -40%.' : '攻撃のたび毒を1重ね・攻撃-40%'), g: 'claw', add: { set: { poisonAtk: true }, atk: -0.4 } },
-    fclaw: { name: (EN ? 'Fire Claw' : '火の爪'), desc: (EN ? 'Each attack adds 1 Burn. Attack -30%.' : '攻撃のたびやけどを1重ね・攻撃-30%'), g: 'claw', add: { set: { burnAtk: true }, atk: -0.3 } },
-    bclaw: { name: (EN ? 'Rending Claw' : '裂く爪'), desc: (EN ? 'Each attack adds 1 Bleed. Attack -40%.' : '攻撃のたび出血を1重ね・攻撃-40%'), g: 'claw', add: { set: { bleedAtk: true }, atk: -0.4 } },
-    cclaw: { name: (EN ? 'Cursed Claw' : '呪われた爪'), desc: (EN ? 'Each attack adds 1 Weak (counterattack -10% per stack). Attack -30%.' : '攻撃のたび弱体を1重ね（1重ねにつき反撃-10%）・攻撃-30%'), g: 'claw', add: { set: { weakAtk: true }, atk: -0.3 } },
-    ifang: { name: (EN ? 'Ice Fang' : '氷の牙'), desc: (EN ? 'Attacks Chill (freeze solid after 2). Attack -25%.' : '攻撃で凍えさせる（2回で凍りつく）・攻撃-25%'), g: 'claw', add: { set: { chillAtk: true }, atk: -0.25 } },
-    crush: { name: (EN ? 'Crusher' : '砕く一撃'), desc: (EN ? 'Each attack adds 1 Brittle (+10% damage taken per stack). Attack -30%.' : '攻撃のたびもろさを1重ね（1重ねにつき受けるダメージ+10%）・攻撃-30%'), g: 'claw', add: { armorbreak: true, atk: -0.3 } },
+    ptooth: { name: (EN ? 'Poison Tooth' : '毒の牙'), desc: (EN ? 'Each attack adds 1 Poison. Attack -40%.' : '攻撃のたび毒を1重ね・攻撃-40%'), add: { set: { poisonAtk: true }, atk: -0.4 } },
+    fclaw: { name: (EN ? 'Fire Claw' : '火の爪'), desc: (EN ? 'Each attack adds 1 Burn. Attack -30%.' : '攻撃のたびやけどを1重ね・攻撃-30%'), add: { set: { burnAtk: true }, atk: -0.3 } },
+    bclaw: { name: (EN ? 'Rending Claw' : '裂く爪'), desc: (EN ? 'Each attack adds 1 Bleed. Attack -40%.' : '攻撃のたび出血を1重ね・攻撃-40%'), add: { set: { bleedAtk: true }, atk: -0.4 } },
+    cclaw: { name: (EN ? 'Cursed Claw' : '呪われた爪'), desc: (EN ? 'Each attack adds 1 Weak (counterattack -10% per stack). Attack -30%.' : '攻撃のたび弱体を1重ね（1重ねにつき反撃-10%）・攻撃-30%'), add: { set: { weakAtk: true }, atk: -0.3 } },
+    ifang: { name: (EN ? 'Ice Fang' : '氷の牙'), desc: (EN ? 'Attacks Chill (freeze solid after 2). Attack -25%.' : '攻撃で凍えさせる（2回で凍りつく）・攻撃-25%'), add: { set: { chillAtk: true }, atk: -0.25 } },
+    crush: { name: (EN ? 'Crusher' : '砕く一撃'), desc: (EN ? 'Each attack adds 1 Brittle (+10% damage taken per stack). Attack -30%.' : '攻撃のたびもろさを1重ね（1重ねにつき受けるダメージ+10%）・攻撃-30%'), add: { armorbreak: true, atk: -0.3 } },
     stalk: { name: (EN ? 'Stalker' : '弱者狩り'), desc: (EN ? 'Targets the lowest-HP adventurer. Attack -15%.' : 'HPが一番低い相手を狙う・攻撃-15%'), add: { set: { ai: 'weakest' }, atk: -0.15 } },
     rear: { name: (EN ? 'Rear Strike' : '背後討ち'), desc: (EN ? 'Targets the last in line.' : '最後尾を狙う'), add: { set: { ai: 'back' } } },
     point: { name: (EN ? 'Spearhead' : '先鋒狩り'), desc: (EN ? 'Targets the front.' : '先頭を狙う'), add: { set: { ai: 'front' } } },
@@ -2055,13 +2059,49 @@ const Engine = (() => {
     study: { name: (EN ? 'Studious' : '努力家'), desc: (EN ? 'EXP gained +50%. Attack -10%.' : '得る経験値+50%・攻撃-10%'), add: { learn: 0.5, atk: -0.1 } },
     spikes: { name: (EN ? 'Spiked Hide' : '針の皮'), desc: (EN ? 'Returns 30% of counterattack damage to the front adventurer. Attack -30%.' : '受けた反撃の30%を先頭の冒険者に返す・攻撃-30%'), add: { thorns: 0.3, atk: -0.3 } },
     trapwise: { name: (EN ? 'Trap Partner' : '罠の相棒'), desc: (EN ? 'Attack +15% per trap hit in this room. HP -30%.' : 'この部屋で罠が当たった回数1回につき攻撃+15%・HP-30%'), add: { trapBoost: 0.15, hp: -0.3 } },
+    hush: { name: (EN ? 'Stealth Arts' : '隠密の心得'), desc: (EN ? 'Thieves can\'t detect traps in this room. Attack -50%.' : 'この部屋の罠が盗賊に見破られない・攻撃-50%'), add: { stealth: true, atk: -0.5 } },
+    shield: { name: (EN ? 'Shield Arts' : '盾の心得'), desc: (EN ? 'Halves the first counterattack\'s damage. Attack -5%.' : '最初の反撃のダメージ半分・攻撃-5%'), add: { guard: true, atk: -0.05 } },
+    song: { name: (EN ? 'Sleep Song' : '眠りの歌'), desc: (EN ? 'On meeting, puts 1 adventurer to sleep. Attack -10%.' : '出会った瞬間、1人を眠らせる・攻撃-10%'), add: { lullaby: true, atk: -0.1 } },
+    tale: { name: (EN ? 'Storyteller' : '語り部'), desc: (EN ? 'All monsters gain +20% EXP. Attack -10%.' : 'ダンジョン全体で、モンスターの得る経験値+20%・攻撃-10%'), add: { mentor: true, atk: -0.1 } },
+    eye: { name: (EN ? 'Appraiser' : '目利き'), desc: (EN ? 'Gold from winning battles +20%. Attack -15%.' : '戦いに勝つと、お金+20%・攻撃-15%'), add: { collector: true, atk: -0.15 } },
+    trade: { name: (EN ? 'Merchant Spirit' : '商魂'), desc: (EN ? 'Winning battles earns more gold per adventurer it defeats. Attack -20%.' : '戦いに勝つと、倒した数に応じてお金が増える・攻撃-20%'), add: { greedy: true, atk: -0.2 } },
+    plate: { name: (EN ? 'Heavy Armor' : '重装'), desc: (EN ? 'HP +20%, takes 15% less damage. Attack -15%.' : 'HP+20%・受けるダメージ-15%・攻撃-15%'), add: { hp: 0.2, armor: 0.15, atk: -0.15 } },
+    fever: { name: (EN ? 'Exaltation' : '高揚'), desc: (EN ? 'Attack +15% every turn. HP -30%.' : 'ターンごとに攻撃+15%・HP-30%'), add: { frenzy: true, hp: -0.3 } },
+    brew: { name: (EN ? 'Poison Brew' : '毒の調合'), desc: (EN ? 'Deals 4 turns of Poison at once to poisoned targets (Poison is used up). Attack -15%.' : '毒の相手には毒4回分を一気に与える（毒は消える）・攻撃-15%'), add: { detonate: true, atk: -0.15 } },
+    veil: { name: (EN ? 'Bewitching Dance' : '惑わしの舞'), desc: (EN ? 'On meeting, scrambles the adventurers\' order. Attack -5%.' : '出会った瞬間、冒険者の並びをばらばらにする・攻撃-5%'), add: { jumble: true, atk: -0.05 } },
+    bind: { name: (EN ? 'Binding Dance' : '金縛りの舞'), desc: (EN ? 'Blocks the adventurers\' first counterattack. HP -30%.' : '冒険者の最初の反撃を封じる・HP-30%'), add: { stare: true, hp: -0.3 } },
+    palm: { name: (EN ? 'Palm Strike' : '掌底'), desc: (EN ? 'Knocks its target to the back of the line. Attack +10%, HP -10%.' : '攻撃した相手を最後尾へ吹き飛ばす・攻撃+10%・HP-10%'), add: { knock: true, atk: 0.1, hp: -0.1 } },
+    fate: { name: (EN ? 'Thread of Fate' : '運命の糸'), desc: (EN ? 'On meeting, drags the last adventurer to the front. Attack -5%.' : '出会った瞬間、最後尾の冒険者を先頭へ引きずり出す・攻撃-5%'), add: { drag: true, atk: -0.05 } },
+    pact: { name: (EN ? 'Undying Pact' : '不死の契約'), desc: (EN ? 'Rises once after being defeated. HP -30%, Attack -25%.' : '倒されても1度だけ起き上がる・HP-30%・攻撃-25%'), add: { set: { revive: true }, hp: -0.3, atk: -0.25 } },
+    fume: { name: (EN ? 'Miasma Cloak' : '瘴気の衣'), desc: (EN ? 'On meeting, gives everyone 2 Poison. Attack -40%.' : '出会った瞬間、全員に毒を2重ね・攻撃-40%'), add: { miasma: true, atk: -0.4 } },
+    rite: { name: (EN ? 'Dark Rite' : '闇の儀式'), desc: (EN ? 'Ailments stack ×2 in this room. Attack -30%.' : 'この部屋では状態異常が2倍重なる・攻撃-30%'), add: { amp: true, atk: -0.3 } },
+    dawn: { name: (EN ? 'Awakening Light' : '覚醒の光'), desc: (EN ? 'Once below half HP, recovers 40% once. Attack -5%.' : 'HPが半分を切ると1度だけ40%回復・攻撃-5%'), add: { mend: true, atk: -0.05 } },
+    pyre: { name: (EN ? 'Inferno Blade' : '業火の剣'), desc: (EN ? 'Deals 4 turns of Burn at once to burning targets (Burn is used up). Attack -15%.' : 'やけどの相手にはやけど4回分を一気に与える（やけどは消える）・攻撃-15%'), add: { ignite: true, atk: -0.15 } },
+    rime: { name: (EN ? 'Frozen Aura' : '凍てつく覇気'), desc: (EN ? 'On meeting, chills everyone. Attack -25%.' : '出会った瞬間、全員を凍えさせる・攻撃-25%'), add: { frost: true, atk: -0.25 } },
   };
+  // 職業ごとの3冊（書の中身は上の才能。罠用とモンスター用がある）
+  const BOOK_CLS = {
+    warrior: ['brawn', 'stout', 'sharp'], thief: ['hidden', 'rear', 'hush'], mage: ['powder', 'frost', 'fclaw'], priest: ['regrow', 'tenac', 'seal'],
+    hero: ['axe', 'finisher', 'reap'], archer: ['vital', 'stalk', 'duel'], paladin: ['shell', 'shield', 'gate'], ninja: ['agile', 'lurk', 'barbs'],
+    bard: ['dust', 'song', 'tale'], merchant: ['study', 'eye', 'trade'], knight: ['spikes', 'heavy', 'plate'], berserker: ['rage', 'flurry', 'fever'],
+    herbalist: ['venom', 'ptooth', 'brew'], dancer: ['veil', 'spin', 'bind'], monk: ['crush', 'palm', 'wounded'], sage: ['cclaw', 'hexmark', 'acid'],
+    sapper: ['depth', 'crowd', 'trapwise'], samurai: ['quick', 'fresh', 'bclaw'], seer: ['glare', 'fate', 'torment'], maou: ['leech', 'sadist', 'grudge'],
+    blackknight: ['pact', 'snare', 'point'], darkmage: ['ifang', 'fume', 'rite'], ahero: ['dawn', 'pyre', 'rime'],
+  };
+  const BOOKS = {};
+  for (const cls in BOOK_CLS) for (const k of BOOK_CLS[cls]) BOOKS[k] = { cls, kind: TRAP_TAL[k] ? 'trap' : 'mon' };
+  const bookDef = k => TRAP_TAL[k] || MON_TAL[k];
+  const bookName = k => (bookDef(k) ? (EN ? `Book of ${bookDef(k).name}` : `${bookDef(k).name}の書`) : '');
+  const talOf = it => (it && it.book && BOOKS[it.book] ? [it.book] : []);
+  // 撃退したとき、倒した冒険者の誰かが書を落とす確率
+  const BOOK_DROP = { raid: 0.1, boss: 0.45 };
   // 罠の性能（才能を足したもの）
   function trapDefOf(it) {
     const T0 = TRAPS[it.type];
-    if (!it.tal || !it.tal.length) return T0;
+    const tal = talOf(it);
+    if (!tal.length) return T0;
     const T = { ...T0 };
-    for (const k of it.tal) {
+    for (const k of tal) {
       const A = (TRAP_TAL[k] || {}).add || {};
       // ダメージの増減は掛け算（-40%を2つで -64%。足し算だと重ねたとき0になってしまう）
       for (const f in A) T[f] = f === 'dmgUp' ? (1 + (T.dmgUp || 0)) * (1 + A[f]) - 1 : typeof A[f] === 'number' && typeof T[f] === 'number' ? T[f] + A[f] : A[f];
@@ -2071,7 +2111,7 @@ const Engine = (() => {
   const trapDmgIt = it => { const T = trapDefOf(it), d = trapDmg(it.type, it.lv) * Math.max(0.1, 1 + (T.dmgUp || 0)); return T.percent ? Math.round(d * 10) / 10 : Math.max(1, Math.round(d)); };
   // モンスターの特性（生まれつきの特性＋才能）を1つにまとめる
   function traitMix(it) {
-    const list = [TRAITS[it.trait], ...((it.tal || []).map(k => MON_TAL[k] && MON_TAL[k].add))].filter(Boolean);
+    const list = [TRAITS[it.trait], ...talOf(it).map(k => MON_TAL[k] && MON_TAL[k].add)].filter(Boolean);
     if (list.length <= 1) return list[0] || {};
     const o = {};
     for (const t of list) for (const k in t) {
@@ -2085,54 +2125,51 @@ const Engine = (() => {
     o.name = list[0].name; o.desc = list[0].desc;
     return o;
   }
-  const talSlots = it => TAL_LV.filter(l => it.lv >= l).length;
-  // 枠が空いていても、もう覚えられる才能がなければ選ばなくてよい
-  const talPending = it => !it.sleep && (it.tal || []).length < talSlots(it) && talentPool(it).length > 0;
-  const talentDef = (it, k) => (it.kind === 'trap' ? TRAP_TAL : MON_TAL)[k];
-  // 選べる才能（いま持っているもの・合わないものは出さない）
-  // 状態異常を付ける才能（罠の「塗り」・モンスターの「爪」）は1つまで
-  const sameGrp = (D, have, k) => !!D[k].g && have.some(h => D[h] && D[h].g === D[k].g);
-  function talentPool(it) {
-    if (it.kind === 'trap') {
-      const T = trapDefOf(it), have = it.tal || [];
-      return Object.keys(TRAP_TAL).filter(k => !have.includes(k) && !sameGrp(TRAP_TAL, have, k) && (!TRAP_TAL[k].ok || TRAP_TAL[k].ok(T)));
+  // この書をこの子に使えるか（罠用・モンスター用、もう持っている働き・合わない組み合わせは使えない）
+  function bookFits(it, k) {
+    const B = BOOKS[k];
+    if (!it || !B || B.kind !== it.kind) return false;
+    if (it.kind === 'trap') { const ok = TRAP_TAL[k].ok; return !ok || ok(TRAPS[it.type]); }
+    const M = MONSTERS[it.type], X = TRAITS[it.trait] || {}, inn = innateOf(M), t = MON_TAL[k].add;
+    for (const f in t) {
+      if (f === 'set') { for (const g in t.set) if (g === 'ai' ? (M.ai === t.set.ai || M.ai === 'all' || (X.set && X.set.ai)) : (M[g] || (X.set && X.set[g]))) return false; }
+      else if (f === 'hp' || f === 'atk') continue;
+      else if (f === 'hits') { if (X.hits || (M.hits || 1) > 1) return false; }
+      else if (X[f] || inn[f] || (typeof t[f] === 'boolean' && M[f])) return false;
     }
-    const M = MONSTERS[it.type], X = traitMix(it), inn = innateOf(M), have = it.tal || [];
-    return Object.keys(MON_TAL).filter(k => {
-      const t = MON_TAL[k].add;
-      if (have.includes(k) || sameGrp(MON_TAL, have, k)) return false;
-      for (const f in t) {
-        if (f === 'set') { for (const g in t.set) if (g === 'ai' ? (M.ai === t.set.ai || M.ai === 'all' || (X.set && X.set.ai)) : (M[g] || (X.set && X.set[g]))) return false; }
-        else if (f === 'hp' || f === 'atk') continue;
-        else if (f === 'hits') { if (X.hits || (M.hits || 1) > 1) return false; }
-        else if (X[f] || inn[f] || (typeof t[f] === 'boolean' && M[f])) return false;
-      }
-      if ((X.atk || 0) + (t.atk || 0) < -0.6 || (X.hp || 0) + (t.hp || 0) < -0.4) return false;
-      return true;
-    });
-  }
-  // 候補を3つ決める（一度決めた候補は、選ぶまで変わらない）
-  function talentOffer(it, rng) {
-    if (!talPending(it)) return null;
-    const lv = TAL_LV[(it.tal || []).length];
-    if (it.offer && it.offer.lv === lv) return it.offer;
-    const pool = talentPool(it).slice(), ids = [];
-    const r = rng || Math.random;
-    while (ids.length < 3 && pool.length) ids.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
-    it.offer = { lv, ids };
-    return it.offer;
-  }
-  function chooseTalent(it, k) {
-    const o = talentOffer(it);
-    if (!o || !o.ids.includes(k)) return false;
-    it.tal = [...(it.tal || []), k];
-    delete it.offer;
+    if ((X.atk || 0) + (t.atk || 0) < -0.6 || (X.hp || 0) + (t.hp || 0) < -0.4) return false;
     return true;
   }
-  // 自動で選ぶ（自動プレイ用）：候補の先頭
-  function autoTalents(s, rng) {
+  const booksOf = s => s.books || (s.books = {});
+  const bookCount = s => Object.values(s.books || {}).reduce((a, n) => a + n, 0);
+  function addBook(s, k, n = 1) { if (!BOOKS[k]) return false; const b = booksOf(s); b[k] = (b[k] || 0) + n; return true; }
+  // 使う（今の書があれば、それはなくなる）
+  function useBook(s, id, k) {
+    const it = getItem(s, id), b = booksOf(s);
+    if (!it || it.sleep || !(b[k] > 0) || !bookFits(it, k) || it.book === k) return false;
+    it.book = k; b[k]--; if (!b[k]) delete b[k];
+    return true;
+  }
+  // 外す（書は戻らない）
+  function removeBook(s, id) { const it = getItem(s, id); if (!it || !it.book) return false; delete it.book; return true; }
+  // 撃退したとき：倒れた冒険者のだれかが、その職業の3冊のうち1冊を落とすことがある
+  function dropBook(s, res, isBoss, rng) {
+    if (res.breached) return null;
+    const r = rng || Math.random;
+    if (r() >= BOOK_DROP[isBoss ? 'boss' : 'raid']) return null;
+    const fallen = (res.party || []).filter(a => a.hp <= 0 && BOOK_CLS[a.cls]);
+    if (!fallen.length) return null;
+    const a = fallen[Math.floor(r() * fallen.length)], ks = BOOK_CLS[a.cls], k = ks[Math.floor(r() * ks.length)];
+    addBook(s, k);
+    return { k, cls: a.cls };
+  }
+  // 自動で使う（自動プレイ用）：持っている書を、使える子（書なし・Lvが高い順、配置中を優先）に
+  function autoBooks(s, rng) {
     let n = 0;
-    for (const it of s.items) while (talPending(it)) { const o = talentOffer(it, rng); if (!o.ids.length) { it.tal = [...(it.tal || []), null]; break; } chooseTalent(it, o.ids[0]); n++; }
+    for (const k of Object.keys(booksOf(s))) while (s.books[k] > 0) {
+      const c = s.items.filter(it => !it.book && !it.sleep && bookFits(it, k)).sort((x, y) => (roomOf(s, y.id) >= 0) - (roomOf(s, x.id) >= 0) || y.lv - x.lv)[0];
+      if (!c || !useBook(s, c.id, k)) break; n++;
+    }
     return n;
   }
   // 生まれつき持てる能力（特性と同じ効果）
@@ -3043,7 +3080,8 @@ const Engine = (() => {
     s.gold += gold;
     let stones = null;
     if (!res.breached) { const n = isBoss ? 2 : (rng && res.defeated > 0 && rng() < STONE_DROP ? 1 : 0); if (n) stones = addStones(s, n); }
-    return { gold, exp, stones };
+    const book = dropBook(s, res, isBoss, rng);
+    return { gold, exp, stones, book };
   }
 
   function analyze(s, res) {
@@ -3246,7 +3284,7 @@ const Engine = (() => {
 
   return {
     TRAPS, MONSTERS, CLASSES, PARTY_TRAITS, PLACES, SPECIALS: ROOMS,
-    bagCap, sameOf, canTake, acquire, MERCHANT_KINDS, stoneCap, stonesOf, useStone, addStones, STONE_DROP, trapDmg, monStats, itemStats, monDef, TRAITS, rollTrait, traitOf, INNATE, TAL_LV, TRAP_TAL, MON_TAL, trapDefOf, trapDmgIt, traitMix, talSlots, talPending, talentDef, talentPool, talentOffer, chooseTalent, autoTalents, expNeed, upgradeCost, itemRank, RANK_GROW, raidReward, bossReward,
+    bagCap, sameOf, canTake, acquire, MERCHANT_KINDS, stoneCap, stonesOf, useStone, addStones, STONE_DROP, trapDmg, monStats, itemStats, monDef, TRAITS, rollTrait, traitOf, INNATE, TRAP_TAL, MON_TAL, BOOK_CLS, BOOKS, BOOK_DROP, bookDef, bookName, talOf, trapDefOf, trapDmgIt, traitMix, bookFits, booksOf, bookCount, addBook, useBook, removeBook, dropBook, autoBooks, expNeed, upgradeCost, itemRank, RANK_GROW, raidReward, bossReward,
     newGame, makeDailyParty, raidSpec, raidGoldOf, place, unplace, trapLayout, ADV_ORDER, classPool, explore, upgrade, battle, settle, analyze,
     nextSpecial, expand, roomRange, moveRoom, roomFixed, ROOM_EVERY, roomTurn, nextRoomDay, BOONS, drawBoons, applyBoon, boonGold, SECRET_RATE, startNextCycle, getItem, roomOf, inventory, makeAdv, gainExp, wakeHeirs, nextMap, openMap, placeOf,
     milestone, TIRE, tireMul, isBossCycle, bossDay, cycDay, daysToBoss, ARMY_TITLE, STACK, STACKABLE, AURA_NAME, auraOf, stackCap, SPELLS, SPELL_CAP, spellPrice, spellsOf, spellCount, addSpell, useSpell, randSpell, seeded, SPECIES_SKIN, ROOMS, roomType, drawCards, simulate, guessParty, autoPlace, sellValue, sell, isOpen, makeShop, buy, SHOP_SPECIALS, exploreRoll, exploreTake, META, metaLv, totalDays, dpointOf, STORY_CYCLE,
@@ -3288,7 +3326,7 @@ function load() {
 const $ = sel => document.querySelector(sel);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function itemDef(it) { return it.kind === 'trap' ? E.TRAPS[it.type] : E.MONSTERS[it.type]; }
-// ch78: 罠のダメージ（才能「鋭い仕掛け」などを含む）
+// ch78/79: 罠のダメージ（才能の書「鋭い仕掛け」などを含む）
 const tDmg = (it, lv = it.lv) => E.trapDmgIt({ ...it, lv });
 const spotTxt = it => { const T = E.trapDefOf(it); return T.undetectable ? (EN ? 'Can\'t detect' : '見破られない') : T.spotUp > 0 ? (EN ? 'Easier to detect' : '見破られやすい') : T.spotUp < 0 ? (EN ? 'Harder to detect' : '見破られにくい') : (EN ? 'Can detect' : '見破られる'); };
 // full=false なら1行ずつに省略（くわしくは選択画面で）
@@ -3297,7 +3335,8 @@ function itemStat(it) {
   const num = it.kind === 'trap' ? (E.TRAPS[it.type].percent ? (EN ? `${tDmg(it)}% max HP` : `最大HPの${tDmg(it)}%`) : tDmg(it) + (EN ? ' damage' : 'ダメージ')) : (st => (EN ? `HP ${st.hp} · ATK ${st.atk}` : `HP${st.hp}・攻撃${st.atk}`))(E.itemStats(it));
   return (EN ? `<span class="l1">${num}<i class="row-tap">Details ›</i></span>` : `<span class="l1">${num}<i class="row-tap">くわしく ›</i></span>`);
 }
-const talTag = it => (it.tal || []).filter(Boolean).map(k => ` <span class="tal">${(E.talentDef(it, k) || {}).name}</span>`).join('') + (E.talPending(it) ? ` <span class="tag tal-new">${EN ? 'Talent!' : '才能！'}</span>` : '');
+// ch79: 使っている才能の書の札（特性のピンクの札と並ぶ水色の札）
+const talTag = it => (it.book && E.bookDef(it.book) ? ` <span class="tal">${E.bookDef(it.book).name}</span>` : '');
 const traitTag = it => (it.kind === 'mon' && E.traitOf(it).name ? ` <span class="trait">${E.traitOf(it).name}</span>` : '') + talTag(it);
 
 // ---------- 効果音（ブラウザで合成。音声ファイルは使わない） ----------
@@ -5517,16 +5556,15 @@ const revealed = () => !!G.forecast.revealed || !!E.metaLv(G, 'oracle') || G.day
 const revealAt = () => (G.forecast.cycle - 1) * 10 + revealDay();
 // 空の色：10日かけて朝→夜。本番の日は赤い空
 const skyDay = () => { const cd = E.cycDay(G); return cd >= 10 ? 10 : Math.max(1, Math.min(9, cd)); };
-const talCount = () => G.items.filter(E.talPending).length;
 function homeTop() {
   const inv = bagCount();
   return (EN ? `<div class="day"><div class="dplate"><small>Day</small><b class="num">${E.totalDays(G)}</b></div></div>
     <div class="gold" id="hud-gold">${ico('i_gold', 'm')}<span class="num" id="hud-gnum">${shownGold == null ? G.gold : shownGold}</span><small>G</small></div>
-    <button class="pb sq up" data-a="upgrade" aria-label="Upgrade">${ico('i_up', 'm')}${talCount() ? `<i class="tal-dot">${talCount()}</i>` : ''}</button>
+    <button class="pb sq up" data-a="upgrade" aria-label="Upgrade">${ico('i_up', 'm')}</button>
     <button class="pb sq bag" data-a="bag" aria-label="Bag">${ico('i_bag', 'm')}${inv ? `<i>${inv}</i>` : ''}</button>
     <button class="pb sq" data-a="menu" aria-label="Menu">≡</button>` : `<div class="day"><div class="dplate"><b class="num">${E.totalDays(G)}</b><small>日目</small></div></div>
     <div class="gold" id="hud-gold">${ico('i_gold', 'm')}<span class="num" id="hud-gnum">${shownGold == null ? G.gold : shownGold}</span><small>G</small></div>
-    <button class="pb sq up" data-a="upgrade" aria-label="強化">${ico('i_up', 'm')}${talCount() ? `<i class="tal-dot">${talCount()}</i>` : ''}</button>
+    <button class="pb sq up" data-a="upgrade" aria-label="強化">${ico('i_up', 'm')}</button>
     <button class="pb sq bag" data-a="bag" aria-label="手持ち">${ico('i_bag', 'm')}${inv ? `<i>${inv}</i>` : ''}</button>
     <button class="pb sq" data-a="menu" aria-label="メニュー">≡</button>`);
 }
@@ -6192,7 +6230,7 @@ function bagSheet() {
     body = filterBar('bag') + `<div class="list">${list.map(it => {
       const sellBtn = flow.sellAsk === it.id ? (EN ? `<button class="pb red" data-a="sell" data-id="${it.id}">Sell for ${E.sellValue(it)}G</button>` : `<button class="pb red" data-a="sell" data-id="${it.id}">${E.sellValue(it)}Gで売る</button>`) : (EN ? `<button class="pb" data-a="sellAsk" data-id="${it.id}">Sell</button>` : `<button class="pb" data-a="sellAsk" data-id="${it.id}">売る</button>`);
       return itemRow(it, (EN ? `<div class="rbtns"><button class="pb gold" data-a="pickRoom" data-id="${it.id}">Place</button>${sellBtn}</div>` : `<div class="rbtns"><button class="pb gold" data-a="pickRoom" data-id="${it.id}">置く</button>${sellBtn}</div>`));
-    }).join('') || (EN ? '<p class="sub">Everything is placed.</p>' : '<p class="sub">すべて配置済み。</p>')}</div>`;
+    }).join('') || (EN ? '<p class="sub">Everything is placed.</p>' : '<p class="sub">すべて配置済み。</p>')}</div>` + bookBlock();
   }
   const back = flow.returnPick && G.pick ? (EN ? `<button class="pb gold wide" data-a="backPick"><span>${ui('back')}Back to your finds (bag ${bagCount()})</span></button>` : `<button class="pb gold wide" data-a="backPick"><span>${ui('back')}見つけたものを選びに戻る（手持ち ${bagCount()}）</span></button>`) : (EN ? '<button class="pb wide" data-a="close">Close</button>' : '<button class="pb wide" data-a="close">閉じる</button>');
   return (EN ? `<h2>${ico('i_bag', 'm')}Arrange</h2>${tabs}${flow.returnPick ? '' : auto}${body}${back}` : `<h2>${ico('i_bag', 'm')}編成</h2>${tabs}${flow.returnPick ? '' : auto}${body}${back}`);
@@ -6248,7 +6286,7 @@ function itemSheet() {
     <div class="it-sec"><h4>Effect</h4><p>${eff}</p></div>
     ${good ? (EN ? `<div class="it-sec good"><h4>Best With (stronger together)</h4><p>${good}</p></div>` : `<div class="it-sec good"><h4>得意（組むと強い）</h4><p>${good}</p></div>`) : ''}
     ${T && T.name ? (EN ? `<div class="it-sec trait"><h4>Trait: ${T.name}</h4><p>${T.desc}</p></div>` : `<div class="it-sec trait"><h4>特性「${T.name}」</h4><p>${T.desc}</p></div>`) : ''}
-${talSec(it)}
+${bookSec(it)}
     <div class="it-where">${where}</div>
     <div class="it-acts">
       ${it.sleep ? '' : (EN ? `<button class="pb green wide2" data-a="up" data-id="${it.id}" ${G.gold >= cost ? '' : 'disabled'}><span>Upgrade Lv${it.lv}→${it.lv + 1} (${cost}G)</span></button>` : `<button class="pb green wide2" data-a="up" data-id="${it.id}" ${G.gold >= cost ? '' : 'disabled'}><span>強化 Lv${it.lv}→${it.lv + 1}（${cost}G）</span></button>`)}
@@ -6263,7 +6301,7 @@ ${talSec(it)}
     <div class="it-sec"><h4>効果</h4><p>${eff}</p></div>
     ${good ? (EN ? `<div class="it-sec good"><h4>Best With (stronger together)</h4><p>${good}</p></div>` : `<div class="it-sec good"><h4>得意（組むと強い）</h4><p>${good}</p></div>`) : ''}
     ${T && T.name ? (EN ? `<div class="it-sec trait"><h4>Trait: ${T.name}</h4><p>${T.desc}</p></div>` : `<div class="it-sec trait"><h4>特性「${T.name}」</h4><p>${T.desc}</p></div>`) : ''}
-${talSec(it)}
+${bookSec(it)}
     <div class="it-where">${where}</div>
     <div class="it-acts">
       ${it.sleep ? '' : (EN ? `<button class="pb green wide2" data-a="up" data-id="${it.id}" ${G.gold >= cost ? '' : 'disabled'}><span>Upgrade Lv${it.lv}→${it.lv + 1} (${cost}G)</span></button>` : `<button class="pb green wide2" data-a="up" data-id="${it.id}" ${G.gold >= cost ? '' : 'disabled'}><span>強化 Lv${it.lv}→${it.lv + 1}（${cost}G）</span></button>`)}
@@ -6271,30 +6309,40 @@ ${talSec(it)}
     </div>
     <button class="pb wide" data-a="itemBack"><span>${ui('back')}戻る</span></button>`);
 }
-// ch78: 才能の欄（Lv3・6・10で1つずつ選ぶ）
-function talSec(it) {
-  const have = (it.tal || []).filter(Boolean), nx = E.TAL_LV.find(l => l > it.lv), pend = E.talPending(it);
-  const lis = have.map(k => { const t = E.talentDef(it, k) || {}; return `<li><b>${t.name}</b>${t.desc}</li>`; }).join('');
-  const foot = pend ? `<button class="pb gold wide tal-btn" data-a="talOpen" data-id="${it.id}"><span>${EN ? `Choose a Talent (Lv${E.TAL_LV[(it.tal || []).length]})` : `才能を選ぶ（Lv${E.TAL_LV[(it.tal || []).length]}）`}</span></button>`
-    : nx ? `<p class="sub">${EN ? `Next Talent at Lv${nx}` : `次の才能はLv${nx}で選べる`}</p>` : '';
-  const intro = have.length ? '' : `<p class="sub">${EN ? 'At Lv3, Lv6 and Lv10, pick 1 of 3 Talents to shape how it grows.' : 'Lv3・Lv6・Lv10で、3つの候補から1つ才能を選んで育て方を決められる。'}</p>`;
-  return `<div class="it-sec tal"><h4>${EN ? 'Talents' : '才能'} <span class="num">${have.length}/${E.TAL_LV.length}</span></h4>${lis ? `<ul class="tal-list">${lis}</ul>` : ''}${intro}${foot}</div>`;
+// ch79: 才能の書（詳細画面の欄・使う画面・手持ちの一覧・撃退で落としたとき）
+const bkIco = () => '<i class="bk-ico" aria-hidden="true"></i>';
+const clsName = c => (E.CLASSES[c] || {}).name || '';
+const fitBooks = it => Object.keys(E.booksOf(G)).filter(k => E.bookFits(it, k) && it.book !== k);
+function bookSec(it) {
+  const k = it.book, B = k && E.bookDef(k), fits = it.sleep ? [] : fitBooks(it), own = E.bookCount(G);
+  const off = !k ? '' : flow.bookOff === it.id
+    ? `<button class="pb red" data-a="bookOff" data-id="${it.id}"><span>${EN ? 'Remove (book is lost)' : '書を外す（なくなる）'}</span></button>`
+    : `<button class="pb" data-a="bookOffAsk" data-id="${it.id}"><span>${EN ? 'Remove Book' : '書を外す'}</span></button>`;
+  const use = fits.length ? `<button class="pb gold" data-a="bookOpen" data-id="${it.id}"><span>${k ? (EN ? 'Switch' : '付け替える') : (EN ? 'Use a Talent Book' : '才能の書を使う')}<small>${EN ? ` (${fits.length})` : `（${fits.length}種）`}</small></span></button>` : '';
+  const body = B ? `<p class="bk-now"><b>${bkIco()}${E.bookName(k)}</b>${B.desc}</p>`
+    : `<p class="sub">${own ? (EN ? (fits.length ? 'You have Talent Books it can use.' : 'None of your books suit this one.') : (fits.length ? '使える才能の書を持っている。' : '持っている書は、この子には使えない。')) : (EN ? 'Adventurers you repel sometimes drop Talent Books (3 per class).' : '撃退した冒険者がときどき落とす（職業ごとに3種類）。')}</p>`;
+  return `<div class="it-sec tal"><h4>${EN ? 'Talent Book' : '才能の書'}</h4>${body}${use || off ? `<div class="bk-acts">${use}${off}</div>` : ''}</div>`;
 }
-function openTalent(id) { if (sheetFn !== talentSheet) flow.talBack = sheetFn; flow.talId = id; openSheet(talentSheet); save(); }
-function talentSheet() {
-  const it = E.getItem(G, flow.talId), o = it && E.talentOffer(it);
-  const back = `<button class="pb wide" data-a="talBack"><span>${ui('back')}${EN ? 'Later' : 'あとで'}</span></button>`;
-  if (!o) return `<h2>${EN ? 'Talents' : '才能'}</h2><p class="sub">${EN ? 'No Talent to choose right now.' : 'いま選べる才能はない。'}</p>${back}`;
-  const d = itemDef(it), have = (it.tal || []).filter(Boolean);
-  const cards = o.ids.map(k => { const t = E.talentDef(it, k); return `<button class="tal-card" data-a="talPick" data-k="${k}"><b>${t.name}</b><span>${t.desc}</span></button>`; }).join('')
-    || `<p class="sub">${EN ? 'Nothing left to learn.' : 'もう覚えられる才能がない。'}</p>`;
-  const now = [it.kind === 'mon' && E.traitOf(it).name ? `<span class="trait">${E.traitOf(it).name}</span>` : '', ...have.map(k => `<span class="tal">${E.talentDef(it, k).name}</span>`)].filter(Boolean).join(' ');
-  return `<h2>${EN ? 'Choose a Talent' : '才能を選ぶ'}</h2>
-    <div class="tal-hero">${ico(itemKey(it), 'l')}<div><b>${stars(d.rank)} ${d.name} <span class="lv">Lv${it.lv}</span></b><small>${EN ? `Lv${o.lv} Talent · pick 1 of ${o.ids.length}` : `Lv${o.lv}の才能・${o.ids.length}つから1つ`}</small>${now ? `<div class="tal-now">${now}</div>` : ''}</div></div>
-    <div class="tal-cards">${cards}</div>
-    <p class="sub">${EN ? 'Once chosen it can\'t be changed. The choices stay the same until you pick.' : '一度選ぶと変えられない。候補は選ぶまで変わらない。'}</p>
+function openBooks(id) { if (sheetFn !== bookSheet) flow.bookBack = sheetFn; flow.bookId = id; openSheet(bookSheet); }
+function bookSheet() {
+  const it = E.getItem(G, flow.bookId);
+  const back = `<button class="pb wide" data-a="bookBack"><span>${ui('back')}${EN ? 'Back' : '戻る'}</span></button>`;
+  if (!it) return `<h2>${EN ? 'Talent Books' : '才能の書'}</h2>${back}`;
+  const d = itemDef(it), own = E.booksOf(G), ks = Object.keys(own);
+  const ok = ks.filter(k => E.bookFits(it, k) && it.book !== k), ng = ks.filter(k => !ok.includes(k));
+  const card = (k, on) => { const B = E.bookDef(k); return `<button class="tal-card ${on ? '' : 'off'}" ${on ? `data-a="bookPick" data-k="${k}"` : 'disabled'}><b>${bkIco()}${E.bookName(k)} <small class="num">×${own[k]}</small></b><span>${B.desc}</span><small class="bk-src">${EN ? `Dropped by ${clsName(E.BOOKS[k].cls)} · for ${E.BOOKS[k].kind === 'trap' ? 'traps' : 'monsters'}` : `${clsName(E.BOOKS[k].cls)}が落とす・${E.BOOKS[k].kind === 'trap' ? '罠' : 'モンスター'}用`}${on ? '' : (EN ? ' · can\'t use on this one' : '・この子には使えない')}</small></button>`; };
+  const now = it.book ? `<p class="note">${EN ? `Using a new book replaces "${E.bookName(it.book)}" (it will be lost).` : `新しい書を使うと、今の「${E.bookName(it.book)}」はなくなる。`}</p>` : '';
+  return `<h2>${EN ? 'Use a Talent Book' : '才能の書を使う'}</h2>
+    <div class="tal-hero">${ico(itemKey(it), 'l')}<div><b>${stars(d.rank)} ${d.name} <span class="lv">Lv${it.lv}</span></b><small>${EN ? '1 book per monster/trap. You can remove it anytime, but the book is lost.' : 'モンスター・罠1つに1冊。いつでも外せるが、使った書は戻らない。'}</small></div></div>
+    ${now}<div class="tal-cards">${ok.map(k => card(k, true)).join('') || `<p class="sub">${EN ? 'No book this one can use.' : 'この子に使える書がない。'}</p>`}${ng.map(k => card(k, false)).join('')}</div>
     ${back}`;
 }
+function bookBlock() {
+  const own = E.booksOf(G), ks = Object.keys(own);
+  if (!ks.length) return '';
+  return `<h3>${EN ? 'Talent Books' : '才能の書'} <span class="sub num">${E.bookCount(G)}</span></h3><div class="list">${ks.map(k => `<div class="row bk-row">${bkIco()}<div class="row-main"><b>${E.bookName(k)} <span class="num lv">×${own[k]}</span> <span class="tag">${E.BOOKS[k].kind === 'trap' ? (EN ? 'Traps' : '罠用') : (EN ? 'Monsters' : 'モンスター用')}</span></b><span>${E.bookDef(k).desc}</span></div></div>`).join('')}</div><p class="sub">${EN ? 'Use them from a monster\'s or trap\'s details.' : 'モンスター・罠の詳細画面から使う。'}</p>`;
+}
+const bookNote = set => (set && set.book ? `<div class="note good bk-got">${bkIco()}<span>${EN ? `The ${clsName(set.book.cls)} dropped a Talent Book: <b>${E.bookName(set.book.k)}</b>!` : `${clsName(set.book.cls)}が才能の書「<b>${E.bookName(set.book.k)}</b>」を落とした！`}<small>${E.bookDef(set.book.k).desc}（${E.BOOKS[set.book.k].kind === 'trap' ? (EN ? 'for traps' : '罠用') : (EN ? 'for monsters' : 'モンスター用')}）</small></span></div>` : '');
 // 持っている魔王の呪文（本番の戦闘中に使える）
 function spellBlock() {
   const own = E.spellsOf(G), ids = Object.keys(E.SPELLS).filter(id => own[id] > 0);
@@ -6818,10 +6866,8 @@ function upgradeSheet() {
     <div class="chips up-chips">${chip('fKind', 'all', EN ? 'All' : '全部', F.kind === 'all')}${chip('fKind', 'trap', EN ? 'Traps' : '罠', F.kind === 'trap')}${chip('fKind', 'mon', EN ? 'Monsters' : 'モンスター', F.kind === 'mon')}<span class="sel up-sort"><select id="up-sort" aria-label="${EN ? 'Sort' : '並べ替え'}">${[['rank', EN ? 'By ★' : '★順'], ['lv', EN ? 'By Lv' : 'Lv順'], ['cheap', EN ? 'Cheapest' : '安い順'], ['new', EN ? 'Newest' : '新しい順']].map(([k, v]) => `<option value="${k}" ${F.sort === k ? 'selected' : ''}>${v}</option>`).join('')}</select></span></div>
     <div class="chips up-chips">${chip('fUpSt', 'all', EN ? 'Everywhere' : 'どこでも', st === 'all')}${chip('fUpSt', 'placed', EN ? 'Placed' : '配置中', st === 'placed')}${chip('fUpSt', 'bag', EN ? 'Bag' : '手持ち', st === 'bag')}</div>
     </div>`;
-  const tp = G.items.filter(E.talPending);
-  const talNote = tp.length ? `<div class="tal-note"><b>${EN ? `${tp.length} can learn a Talent!` : `${tp.length}つが才能を選べる！`}</b><div class="tal-go">${tp.slice(0, 6).map(it => `<button class="pb gold" data-a="talOpen" data-id="${it.id}">${ico(itemKey(it))}<span>${itemDef(it).name}</span></button>`).join('')}</div></div>` : '';
   return `<h2>${ico('i_up', 'm')}${EN ? 'Upgrade' : '強化'}</h2>
-    ${head}${talNote}
+    ${head}
     ${rows}
     <button class="pb wide" data-a="close">${EN ? 'Close' : '閉じる'}</button>`;
 }
@@ -6830,7 +6876,7 @@ function resultSheet() {
   const srcs = Object.entries(res.src).sort((a, b) => b[1].dmg - a[1].dmg);
   const max = Math.max(1, ...srcs.map(([, x]) => x.dmg));
   const hints = E.analyze(G, res);
-  const ups = set.exp.filter(e => e.ups > 0).map(e => { const it = E.getItem(G, e.id); return (EN ? `${itemDef(it).name} reached Lv${e.lv}!` : `${itemDef(it).name}がLv${e.lv}に上がった！`) + (it && E.talPending(it) ? (EN ? ' A Talent blossomed!' : '才能が開花！') : ''); });
+  const ups = set.exp.filter(e => e.ups > 0).map(e => { const it = E.getItem(G, e.id); return (EN ? `${itemDef(it).name} reached Lv${e.lv}!` : `${itemDef(it).name}がLv${e.lv}に上がった！`); });
   const win = !res.breached;
   const title = win ? (isBoss ? (EN ? 'Boss Party Repelled!' : '本番の冒険者を撃退！') : (EN ? 'Raid Repelled!' : '撃退成功！')) : (isBoss ? (EN ? 'The dungeon has fallen...' : 'ダンジョンは攻略された…') : (EN ? 'Broken through...' : '突破された…'));
   const btn = isBoss && !win ? (EN ? '<button class="pb red wide" data-a="gameover">See Results</button>' : '<button class="pb red wide" data-a="gameover">結果を見る</button>')
@@ -6842,7 +6888,7 @@ function resultSheet() {
     ${!isBoss && !win ? (EN ? '<p class="sub">No penalty</p>' : '<p class="sub">ペナルティなし</p>') : ''}
     <div class="res-stats"><div><small>Adventurers defeated</small><b class="num"><span data-count="${res.defeated}">${res.defeated}</span> / ${res.party.length}</b></div>
       <div><small>Gold earned</small><b class="num lv"><span data-count="${set.gold}">${set.gold}</span>G</b></div></div>
-    ${set.stones ? (EN ? `<div class="note good stone-got">${ico('i_stone', 'm')}<span>${isBoss ? (EN ? 'Got 2 Warp Stones as a Boss Raid reward!' : '本番の報酬で転移石を2つ手に入れた！') : (EN ? 'An adventurer dropped a Warp Stone!' : '冒険者が転移石を落としていった！')}${set.stones.lost ? (EN ? ` (${set.stones.lost} didn't fit)` : `（${set.stones.lost}つは持ちきれなかった）`) : ''}<small>Warp Stones ${set.stones.now}/${E.stoneCap(G)}</small></span></div>` : `<div class="note good stone-got">${ico('i_stone', 'm')}<span>${isBoss ? (EN ? 'Got 2 Warp Stones as a Boss Raid reward!' : '本番の報酬で転移石を2つ手に入れた！') : (EN ? 'An adventurer dropped a Warp Stone!' : '冒険者が転移石を落としていった！')}${set.stones.lost ? (EN ? ` (${set.stones.lost} didn't fit)` : `（${set.stones.lost}つは持ちきれなかった）`) : ''}<small>転移石 ${set.stones.now}/${E.stoneCap(G)}</small></span></div>`) : ''}
+    ${bookNote(set)}${set.stones ? (EN ? `<div class="note good stone-got">${ico('i_stone', 'm')}<span>${isBoss ? (EN ? 'Got 2 Warp Stones as a Boss Raid reward!' : '本番の報酬で転移石を2つ手に入れた！') : (EN ? 'An adventurer dropped a Warp Stone!' : '冒険者が転移石を落としていった！')}${set.stones.lost ? (EN ? ` (${set.stones.lost} didn't fit)` : `（${set.stones.lost}つは持ちきれなかった）`) : ''}<small>Warp Stones ${set.stones.now}/${E.stoneCap(G)}</small></span></div>` : `<div class="note good stone-got">${ico('i_stone', 'm')}<span>${isBoss ? (EN ? 'Got 2 Warp Stones as a Boss Raid reward!' : '本番の報酬で転移石を2つ手に入れた！') : (EN ? 'An adventurer dropped a Warp Stone!' : '冒険者が転移石を落としていった！')}${set.stones.lost ? (EN ? ` (${set.stones.lost} didn't fit)` : `（${set.stones.lost}つは持ちきれなかった）`) : ''}<small>転移石 ${set.stones.now}/${E.stoneCap(G)}</small></span></div>`) : ''}
     ${ups.map(u => `<div class="note good">${u}</div>`).join('')}
     ${set.exp.length ? (EN ? `<h3>EXP</h3>
     <div class="xp-list">${set.exp.slice().sort((a, b) => b.mvp - a.mvp || b.amt - a.amt).map(e => { const it = E.getItem(G, e.id); return it ? `<div class="xp ${e.mvp ? 'mvp' : ''}">${ico(itemKey(it), 'm')}<span class="xp-t"><b>${esc(itemDef(it).name)}</b><span class="num">+${e.amt}${e.ups ? ` <i class="xp-up">Lv${e.lv}!</i>` : ''}</span></span>${e.mvp ? '<span class="xp-mvp">MVP</span>' : ''}</div>` : ''; }).join('')}</div>` : `<h3>経験値</h3>
@@ -6859,7 +6905,7 @@ function resultSheet() {
     ${!isBoss && !win ? (EN ? '<p class="sub">No penalty</p>' : '<p class="sub">ペナルティなし</p>') : ''}
     <div class="res-stats"><div><small>倒した冒険者</small><b class="num"><span data-count="${res.defeated}">${res.defeated}</span> / ${res.party.length}人</b></div>
       <div><small>手に入れたお金</small><b class="num lv"><span data-count="${set.gold}">${set.gold}</span>G</b></div></div>
-    ${set.stones ? (EN ? `<div class="note good stone-got">${ico('i_stone', 'm')}<span>${isBoss ? (EN ? 'Got 2 Warp Stones as a Boss Raid reward!' : '本番の報酬で転移石を2つ手に入れた！') : (EN ? 'An adventurer dropped a Warp Stone!' : '冒険者が転移石を落としていった！')}${set.stones.lost ? (EN ? ` (${set.stones.lost} didn't fit)` : `（${set.stones.lost}つは持ちきれなかった）`) : ''}<small>Warp Stones ${set.stones.now}/${E.stoneCap(G)}</small></span></div>` : `<div class="note good stone-got">${ico('i_stone', 'm')}<span>${isBoss ? (EN ? 'Got 2 Warp Stones as a Boss Raid reward!' : '本番の報酬で転移石を2つ手に入れた！') : (EN ? 'An adventurer dropped a Warp Stone!' : '冒険者が転移石を落としていった！')}${set.stones.lost ? (EN ? ` (${set.stones.lost} didn't fit)` : `（${set.stones.lost}つは持ちきれなかった）`) : ''}<small>転移石 ${set.stones.now}/${E.stoneCap(G)}</small></span></div>`) : ''}
+    ${bookNote(set)}${set.stones ? (EN ? `<div class="note good stone-got">${ico('i_stone', 'm')}<span>${isBoss ? (EN ? 'Got 2 Warp Stones as a Boss Raid reward!' : '本番の報酬で転移石を2つ手に入れた！') : (EN ? 'An adventurer dropped a Warp Stone!' : '冒険者が転移石を落としていった！')}${set.stones.lost ? (EN ? ` (${set.stones.lost} didn't fit)` : `（${set.stones.lost}つは持ちきれなかった）`) : ''}<small>Warp Stones ${set.stones.now}/${E.stoneCap(G)}</small></span></div>` : `<div class="note good stone-got">${ico('i_stone', 'm')}<span>${isBoss ? (EN ? 'Got 2 Warp Stones as a Boss Raid reward!' : '本番の報酬で転移石を2つ手に入れた！') : (EN ? 'An adventurer dropped a Warp Stone!' : '冒険者が転移石を落としていった！')}${set.stones.lost ? (EN ? ` (${set.stones.lost} didn't fit)` : `（${set.stones.lost}つは持ちきれなかった）`) : ''}<small>転移石 ${set.stones.now}/${E.stoneCap(G)}</small></span></div>`) : ''}
     ${ups.map(u => `<div class="note good">${u}</div>`).join('')}
     ${set.exp.length ? (EN ? `<h3>EXP</h3>
     <div class="xp-list">${set.exp.slice().sort((a, b) => b.mvp - a.mvp || b.amt - a.amt).map(e => { const it = E.getItem(G, e.id); return it ? `<div class="xp ${e.mvp ? 'mvp' : ''}">${ico(itemKey(it), 'm')}<span class="xp-t"><b>${esc(itemDef(it).name)}</b><span class="num">+${e.amt}${e.ups ? ` <i class="xp-up">Lv${e.lv}!</i>` : ''}</span></span>${e.mvp ? '<span class="xp-mvp">MVP</span>' : ''}</div>` : ''; }).join('')}</div>` : `<h3>経験値</h3>
@@ -7400,10 +7446,10 @@ function helpSheet() {
     <div class="trait-list" style="margin:0">${Object.entries(E.CLASSES).map(([k, c]) => (EN ? `<div style="display:flex;gap:8px;align-items:center">${ico(advKey(k), 'm')}<span><b class="lv" style="font-weight:400">${c.name}</b>${c.from ? (EN ? ` (from cycle ${c.from})` : `（${c.from}周目から）`) : ''}: ${c.desc}</span></div>` : `<div style="display:flex;gap:8px;align-items:center">${ico(advKey(k), 'm')}<span><b class="lv" style="font-weight:400">${c.name}</b>${c.from ? (EN ? ` (from cycle ${c.from})` : `（${c.from}周目から）`) : ''}：${c.desc}</span></div>`)).join('')}</div>
     <details class="fold"><summary>Boss Party Traits (${Object.keys(E.PARTY_TRAITS).length} kinds, from the day-40 Boss Raid)</summary>
       <div class="trait-list">${Object.values(E.PARTY_TRAITS).map(t => `<div><span class="trait">${t.name}</span> ${t.desc}</div>`).join('')}</div></details>
-    <h3>Talents</h3>
-    <p>At <span class="lv">Lv${E.TAL_LV.join(' · Lv')}</span>, each trap and monster can learn a <span class="tal">Talent</span>: pick 1 of 3 (the choices stay the same until you pick). A Talent boosts something <span class="lv">at a cost</span> elsewhere, so the same kind can grow into a different role. Ailment Talents (coatings and claws) are limited to 1 each. Legacy items keep only their birth Trait and learn Talents again as they level.</p>
-    <details class="fold"><summary>All Talents (traps ${Object.keys(E.TRAP_TAL).length} · monsters ${Object.keys(E.MON_TAL).length})</summary>
-      <div class="trait-list">${[...Object.values(E.TRAP_TAL), ...Object.values(E.MON_TAL)].map(t => `<div><span class="tal">${t.name}</span> ${t.desc}</div>`).join('')}</div></details>
+    <h3>Talent Books</h3>
+    <p>When you repel adventurers, a defeated one sometimes drops a <span class="tal">Talent Book</span> (${Math.round(E.BOOK_DROP.raid * 100)}% per repelled raid, ${Math.round(E.BOOK_DROP.boss * 100)}% per Boss Raid). Each class has 3 books, some for monsters and some for traps. Use 1 book per monster or trap from its details. A book boosts something <span class="lv">at a cost</span> elsewhere, so the same kind can play a different role. You can remove it anytime, but a used book is lost. Legacy items don't keep their book.</p>
+    <details class="fold"><summary>All Talent Books (${Object.keys(E.BOOKS).length})</summary>
+      <div class="trait-list">${Object.entries(E.BOOK_CLS).map(([c, ks]) => `<div><b>${E.CLASSES[c].name}</b></div>` + ks.map(k => `<div><span class="tal">${E.bookDef(k).name}</span> ${E.BOOKS[k].kind === 'trap' ? '(Trap) ' : ''}${E.bookDef(k).desc}</div>`).join('')).join('')}</div></details>
     <h3>Rank</h3>
     <p>Traps and monsters are ranked from <span class="rk">★</span> to <span class="rk r3">★★★</span>. More stars means stronger but harder to find. Fewer stars means <span class="lv">easier to raise</span> (cheaper upgrades, faster leveling), so a well-trained ★ can beat a freshly found ★★★. Each area has species you can't get anywhere else.</p>
     <h3>Handy Features</h3>
@@ -7472,10 +7518,10 @@ function helpSheet() {
     <div class="trait-list" style="margin:0">${Object.entries(E.CLASSES).map(([k, c]) => (EN ? `<div style="display:flex;gap:8px;align-items:center">${ico(advKey(k), 'm')}<span><b class="lv" style="font-weight:400">${c.name}</b>${c.from ? (EN ? ` (from cycle ${c.from})` : `（${c.from}周目から）`) : ''}: ${c.desc}</span></div>` : `<div style="display:flex;gap:8px;align-items:center">${ico(advKey(k), 'm')}<span><b class="lv" style="font-weight:400">${c.name}</b>${c.from ? (EN ? ` (from cycle ${c.from})` : `（${c.from}周目から）`) : ''}：${c.desc}</span></div>`)).join('')}</div>
     <details class="fold"><summary>本番の冒険者の性質（${Object.keys(E.PARTY_TRAITS).length}種・40日目の本番から）</summary>
       <div class="trait-list">${Object.values(E.PARTY_TRAITS).map(t => `<div><span class="trait">${t.name}</span> ${t.desc}</div>`).join('')}</div></details>
-    <h3>才能</h3>
-    <p>罠とモンスターは<span class="lv">Lv${E.TAL_LV.join('・Lv')}</span>で<span class="tal">才能</span>を1つずつ身につける。3つの候補から1つ選ぶ（候補は選ぶまで変わらない）。才能は何かを伸ばす<span class="lv">代わりに何かが下がる</span>ので、同じ種類でも違う役割に育てられる。状態異常を付ける才能（罠の塗り・モンスターの爪）は1つまで。引き継ぎでは生まれつきの特性だけが残り、才能はLvが上がるとまた選べる。</p>
-    <details class="fold"><summary>才能の一覧（罠${Object.keys(E.TRAP_TAL).length}種・モンスター${Object.keys(E.MON_TAL).length}種）</summary>
-      <div class="trait-list">${[...Object.values(E.TRAP_TAL), ...Object.values(E.MON_TAL)].map(t => `<div><span class="tal">${t.name}</span> ${t.desc}</div>`).join('')}</div></details>
+    <h3>才能の書</h3>
+    <p>冒険者を撃退すると、倒した冒険者がときどき<span class="tal">才能の書</span>を落とす（襲来の撃退で${Math.round(E.BOOK_DROP.raid * 100)}%・本番で${Math.round(E.BOOK_DROP.boss * 100)}%）。書は職業ごとに3種類あり、モンスター用と罠用がある。モンスター・罠の詳細画面から1つに1冊使える。書は何かを伸ばす<span class="lv">代わりに何かが下がる</span>ので、同じ種類でも違う役割に育てられる。いつでも外せるが、使った書は戻らない。引き継ぎでは書は残らない。</p>
+    <details class="fold"><summary>才能の書の一覧（${Object.keys(E.BOOKS).length}種）</summary>
+      <div class="trait-list">${Object.entries(E.BOOK_CLS).map(([c, ks]) => `<div><b>${E.CLASSES[c].name}</b></div>` + ks.map(k => `<div><span class="tal">${E.bookDef(k).name}</span> ${E.BOOKS[k].kind === 'trap' ? '（罠）' : ''}${E.bookDef(k).desc}</div>`).join('')).join('')}</div></details>
     <h3>ランク</h3>
     <p>罠とモンスターには<span class="rk">★</span>〜<span class="rk r3">★★★</span>のランクがある。★が多いほど強いが、見つかりにくい。★が少ないほど<span class="lv">育てやすい</span>（強化が安く、Lvが上がりやすい）ので、よく育てた★が拾ったばかりの★★★に勝つこともある。探索先ごとに、ほかでは手に入らない種類がいる。</p>
     <h3>便利な機能</h3>
@@ -8669,8 +8715,6 @@ function storyClearSheet() {
 
 // ---------- 進行 ----------
 function refreshHome() {
-  // ch78: はじめて才能を選べるようになったら知らせる
-  if (!G.talHint && G.items.some(E.talPending)) { G.talHint = 1; setTimeout(() => toast(EN ? 'A Talent can be chosen! Pick it from Upgrade (↑).' : '才能を選べるようになった！ 強化（↑）から選ぼう'), 400); }
   save();
   render();
   if (bt && bt.mode === 'home') { if (sheetFn) homeDirty = true; else restartScene(); }
@@ -8912,9 +8956,11 @@ document.addEventListener('click', ev => {
     case 'itemOpen': openItem(+el.dataset.id); break;
     case 'itemBack': { const fn = flow.itemBack || bagSheet; flow.itemBack = null; flow.detailId = null; openSheet(fn); break; }
     case 'sellAsk': flow.sellAsk = +el.dataset.id; renderSheet(); break;
-    case 'talOpen': openTalent(+el.dataset.id); break;
-    case 'talBack': { const b = flow.talBack; flow.talBack = null; if (b) openSheet(b); else closeSheet(); break; }
-    case 'talPick': { const it = E.getItem(G, flow.talId); if (it && E.chooseTalent(it, el.dataset.k)) { SFX.play('levelup'); save(); refreshHome(); toast(EN ? `${itemDef(it).name} learned "${E.talentDef(it, el.dataset.k).name}"!` : `${itemDef(it).name}が才能「${E.talentDef(it, el.dataset.k).name}」を身につけた！`); const b = flow.talBack; flow.talBack = null; if (b) openSheet(b); else closeSheet(); } break; }
+    case 'bookOpen': flow.bookOff = null; openBooks(+el.dataset.id); break;
+    case 'bookBack': { const b = flow.bookBack; flow.bookBack = null; if (b) openSheet(b); else closeSheet(); break; }
+    case 'bookPick': { const it = E.getItem(G, flow.bookId), k = el.dataset.k; if (it && E.useBook(G, it.id, k)) { SFX.play('levelup'); refreshHome(); toast(EN ? `${itemDef(it).name} learned "${E.bookDef(k).name}"!` : `${itemDef(it).name}が「${E.bookDef(k).name}」を身につけた！`); const b = flow.bookBack; flow.bookBack = null; if (b) openSheet(b); else closeSheet(); } break; }
+    case 'bookOffAsk': flow.bookOff = +el.dataset.id; renderSheet(); break;
+    case 'bookOff': { const it = E.getItem(G, +el.dataset.id); flow.bookOff = null; if (it && E.removeBook(G, it.id)) { refreshHome(); renderSheet(); toast(EN ? 'Removed the Talent Book.' : '才能の書を外した（書はなくなった）'); } break; }
     case 'sell': { const it = E.getItem(G, +el.dataset.id); if (!it) break; const name = itemDef(it).name, g = E.sell(G, it.id); flow.sellAsk = null; toast((EN ? `Sold ${name} for ${g}G` : `${name}を${g}Gで売った`)); refreshHome(); if (sheetFn === itemSheet) { const fn = flow.itemBack || bagSheet; flow.itemBack = null; openSheet(fn); } else renderSheet(); break; }
     case 'upBulk': {
       let n = 0;

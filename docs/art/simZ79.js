@@ -33,15 +33,15 @@ const MERCH=+(process.env.MERCH??0.2), BOONPRI=(process.env.BOONPRI||'tools,curs
 const CAST=process.env.CAST==='1';
 const TAL=process.env.TAL!=='0', TALK=process.env.TALK||'', TALONLY=process.env.TALONLY||'', TALBAN=(process.env.TALBAN||'').split(',');
 function autoTal(s,r){ for(const it of s.items){ if(TALK&&it.kind!==TALK) continue; while(E.talPending(it)){ if(process.env.TALFORCE){ const f=process.env.TALFORCE; if(E.talentPool(it).includes(f)) it.tal=[...(it.tal||[]),f]; else it.tal=[...(it.tal||[]),null]; continue; } const o=E.talentOffer(it,r); let ids=o.ids.filter(k=>!TALBAN.includes(k)); if(process.env.TALPOL==='safe'){ const D=k=>{const t=E.talentDef(it,k).add; return (t.dmgUp||0)+(t.atk||0)+0.5*(t.hp||0)-(t.spotUp||0);}; ids.sort((x,y)=>D(y)-D(x)); } if(TALONLY) ids=ids.filter(k=>k===TALONLY); if(!ids.length){ it.tal=[...(it.tal||[]),null]; delete it.offer; break;} E.chooseTalent(it,ids[0]); TSTAT[ids[0]]=(TSTAT[ids[0]]||0)+1; } } }
-const TSTAT={};
-if(process.env.TALLV) E.TAL_LV.splice(0,E.TAL_LV.length,...process.env.TALLV.split(',').map(Number)); // ch78: 才能を自動で選ぶ（候補の先頭＝ランダム）
+const TSTAT={}, BSTAT2={n:0,own:0};
+if(process.env.DROP){ const [a,b]=process.env.DROP.split(',').map(Number); E.BOOK_DROP.raid=a; E.BOOK_DROP.boss=b; } // ch78: 才能を自動で選ぶ（候補の先頭＝ランダム）
 const EVRATE=+(process.env.EVRATE||0.2);
 function play(seed){
   const rng=mul(seed), erng=mul(seed*7+3), trng=mul(seed*13+5); Math.random=mul(seed*31+7); const s=E.newGame(rng, META, HEIRS); let used=new Set(), uc=1; play.last=s;
   for(let guard=0; guard<400; guard++){
     if(MERCH&&s.day<10&&rng()<MERCH){ const type=E.MERCHANT_KINDS[Math.floor(rng()*E.MERCHANT_KINDS.length)]; s.shop={wares:E.makeShop(s,rng,type)}; if(!Array.isArray(s.shop.wares)) s.shop=s.shop.wares;
       s.shop.wares.forEach((w,i)=>{ if(w.kind==='map'&&s.gold>=w.price){ E.buy(s,i); MSTAT.map++; } if(CAST&&w.kind==='spell'&&s.gold>=w.price*2&&E.buy(s,i)) MSTAT.spBuy=(MSTAT.spBuy||0)+1; }); s.shop=null; }
-    if(TAL) autoTal(s,trng);
+    if(process.env.BOOKFORCE){ for(const it of s.items) if(!it.book&&E.bookFits(it,process.env.BOOKFORCE)) it.book=process.env.BOOKFORCE; } else if(TAL) { BSTAT2.n+=E.autoBooks(s,trng); } BSTAT2.own=Math.max(BSTAT2.own,E.bookCount(s));
     arrange(s);
     if(EV){ if(uc!==s.cycle){used=new Set();uc=s.cycle;} doEvent(s,erng,used); arrange(s); for(const it of E.inventory(s)) if(!it.sleep) E.sell(s,it.id); }
     if(E.bossDay?E.bossDay(s):s.day===10){
@@ -84,5 +84,6 @@ const dist={}; for(let i=0;i<N;i++){const c=play(1000+i+(+process.env.SEEDOFF||0
 let alive=N; const out=[]; for(const k of Object.keys(dist).map(Number).sort((a,b)=>a-b)){ alive-=dist[k]; if([10,15,20,25,30,31].includes(k)||k>=29) {} }
 const reach=c=>Object.entries(dist).filter(([k])=>+k>c).reduce((a,[,v])=>a+v,0)/N*100;
 console.log(`clear100 ${reach(10).toFixed(1)}%  reach150 ${reach(15).toFixed(1)}%  clear200 ${reach(20).toFixed(1)}%  reach250 ${reach(25).toFixed(1)}%  clear300 ${reach(30).toFixed(1)}%`);
+console.log('books used/run', (BSTAT2.n/N).toFixed(1));
 console.log('lost at:', JSON.stringify(dist));
 console.log('boons',JSON.stringify(BSTAT),'maps',MSTAT.map/N,'spells',JSON.stringify({buy:MSTAT.spBuy,ev:MSTAT.spEv,cast:MSTAT.cast}));

@@ -1388,6 +1388,115 @@ h3.up-h { display: flex; align-items: center; gap: 6px; }
 .zzt { color: #b8c0ff; font-size: 11px; }
 .pk-card.zz { filter: grayscale(.7) brightness(.75); }
 .pk-card.zz::after { content: "Zz"; position: absolute; right: 4px; top: 16px; color: #b8c0ff; font-size: 12px; text-shadow: 0 2px 0 #0b0c14; }
+
+/* =========================================================
+   ch81 UIの統一：ウィンドウの見出し・情報の欄・札・数字を、ボタンと同じ「ドット絵の枠」にそろえる
+   ========================================================= */
+:root { --notch: polygon(2px 0, calc(100% - 2px) 0, calc(100% - 2px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 2px), 0 calc(100% - 2px), 0 2px, 2px 2px);
+  --ui-dia: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath fill='%230b0c14' d='M3 0h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-1h1v-1h1v-1h1z'/%3E%3Cpath fill='%23ffcd75' d='M3 1h1v1h1v1h1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h1v-1h1z'/%3E%3Cpath fill='%23fff09a' d='M3 2h1v1h-1z'/%3E%3C/svg%3E"); }
+
+/* --- ウィンドウの見出し：どの画面も同じ帯（枠の内側におさめ、×ボタンと高さをそろえる） --- */
+.sheet > h2:first-child, .sheet > .xbtn:first-child + h2, .sheet > .help > h2:first-child, .sheet > .xbtn:first-child + .help > h2:first-child {
+  position: relative; top: auto; z-index: 3; margin: 6px -12px 4px; min-height: 26px; padding: 9px 54px 9px 12px; box-sizing: content-box;
+  background: linear-gradient(180deg, #303a60 0%, #252c4a 55%, #20263f 100%);
+  box-shadow: inset 0 2px 0 #4a5680, inset 0 -2px 0 var(--rim), inset 0 -4px 0 #3d4a6b; text-shadow: 0 2px 0 var(--rim);
+  font-size: 19px; line-height: 26px; color: var(--gold); display: flex; align-items: center; gap: 8px; }
+.sheet > h2:first-child:not(:has(img, button))::before, .sheet > .xbtn:first-child + h2:not(:has(img, button))::before, .sheet > .help > h2:first-child:not(:has(img, button))::before, .sheet > .xbtn:first-child + .help > h2:first-child:not(:has(img, button))::before {
+  content: ""; flex: none; width: 14px; height: 14px; background: var(--ui-dia) center / 14px 14px no-repeat; image-rendering: pixelated; }
+.sheet > h2:first-child img.ico, .sheet > .xbtn:first-child + h2 img.ico { filter: drop-shadow(0 2px 0 var(--rim)); }
+.sheet > .xbtn:first-child + h2 .tag, .sheet > h2:first-child .tag { font-size: 11px; }
+.xbtn { top: 9px; right: 9px; }
+/* 結果・ゲームオーバー・D・POINT の大きな見出しも、枠の内側に */
+.sheet > .res-head:first-child, .sheet > .go-head:first-child, .sheet > .xbtn:first-child + .res-head { margin: 6px -12px 0; }
+.sheet > .m-title:first-child { margin: 6px -12px 2px; padding: 8px 12px; background: linear-gradient(180deg, #303a60 0%, #252c4a 55%, #20263f 100%); box-shadow: inset 0 2px 0 #4a5680, inset 0 -2px 0 var(--rim), inset 0 -4px 0 #3d4a6b; }
+
+/* --- 情報の欄：平らなドット絵の枠（--fs-soft）にそろえる。色違いは用途ごとに1つ --- */
+.it-stat, .it-sec, .tal-hero, .stone-use, .fold, .res-stats > div, .xp, .zk-head, .mtile, .rr-n, .note, .wp-warn, .bk-panel {
+  border: 6px solid transparent; border-image: var(--fs-soft) 3 fill / 6px stretch; background: none; box-shadow: none; image-rendering: pixelated; }
+.it-stat { padding: 3px 2px; }
+.it-sec { padding: 3px 7px; margin: 0 0 8px; }
+.it-sec.trait, .it-sec.tal { padding: 3px 7px; }
+.it-sec.good { border-image-source: var(--fs-softG); }
+.it-sec.trait { border-image-source: var(--fs-softK); }
+.it-sec.tal { border-image-source: var(--fs-softT); }
+.it-stats { margin: 0 0 10px; }
+.tal-hero { padding: 3px 5px; margin: 4px 0 10px; }
+.stone-use { padding: 1px 5px; border-image-source: var(--fs-soft2); }
+.fold { padding: 3px 7px; margin: 0; }
+.res-stats > div { padding: 3px 5px; margin: 0; }
+.xp { padding: 0 2px; }
+.xp.mvp { border-image-source: var(--fs-softY); background: none; }
+.zk-head { padding: 0 4px 0 0; min-height: 26px; }
+.mtile { box-sizing: border-box; width: 52px; height: 52px; }
+.rr-n { box-sizing: border-box; width: 30px; height: 30px; font-size: 14px; }
+.note { padding: 2px 6px 2px 8px; margin: 0; border-image-source: var(--fs-softO); background: none; }
+.note.good { border-image-source: var(--fs-softG); }
+.wp-warn { padding: 4px 6px; margin: 4px 0 8px; border-image-source: var(--fs-softR); background: none; }
+.it-hero { border: 6px solid transparent; border-image: var(--fs-soft) 3 / 6px stretch; box-shadow: none; margin: 0 0 10px; padding: 4px 6px; }
+.tal-card { border: 6px solid transparent; border-image: var(--f-softT) 5 fill / 6px stretch; background: none; box-shadow: none; padding: 6px 8px; image-rendering: pixelated; }
+.tal-card:not(.off):hover { filter: brightness(1.12); }
+.tal-card.off { border-image-source: var(--f-dis); }
+.dp-stick, .mhead { border: 6px solid transparent; border-image: var(--fs-soft3) 3 fill / 6px stretch; background: none; box-shadow: none; image-rendering: pixelated; }
+.dp-stick { padding: 0 4px; }
+.mhead { padding: 4px 6px; }
+
+/* 手に入れたもの・吹き出し・イベントの場面 */
+.gain-item { border: 6px solid transparent; border-image: var(--fs-soft) 3 fill / 6px stretch; background: none; box-shadow: none; padding: 0 6px 0 0; image-rendering: pixelated; }
+.mc-bub { clip-path: none; box-shadow: 0 0 0 2px var(--rim), inset 0 -3px 0 #b4c4d8, inset 0 2px 0 #ffffff; }
+.ev-scene { box-shadow: inset 0 0 0 2px var(--rim), inset 0 0 0 4px #3d4a6b; clip-path: var(--notch); }
+
+/* --- 札：同じ高さ・同じ形（角を1段欠いた2pxの縁）。色だけで種類を分ける --- */
+.tag, .trait, .tal, .loc, .tag.zz, .sw, .fc-tr i, .cut-tr i {
+  --bg: #12303a; --bd: #257179; --fg: #73eff7;
+  display: inline-block; font-size: 11px; line-height: 14px; padding: 1px 6px; white-space: nowrap; vertical-align: 1px;
+  color: var(--fg); background: var(--bg); box-shadow: inset 0 0 0 2px var(--bd); clip-path: var(--notch); text-shadow: none; }
+.trait { --bg: #2c1424; --bd: #a02c50; --fg: #ffc0da; }
+.tal { --bg: #12303c; --bd: #4fb4d0; --fg: #b8f0ff; }
+.tag.zz { --bg: #22264a; --bd: #5a5fa8; --fg: #b8c0ff; }
+.loc.warn, .fc-tr i, .cut-tr i { --bg: #2a1420; --bd: #b13e53; --fg: #ef7d57; }
+.roomrow .loc.warn { line-height: 14px !important; padding: 1px 5px !important; font-size: 11px !important; vertical-align: 1px; }
+.sw { --bg: #1a1c2c; --bd: #3d4a6b; --fg: var(--silver); font-size: 12px; padding: 2px 8px; }
+.sw.on { --bg: #38b764; --bd: #a7f070; --fg: #0b2a14; }
+/* 数の札・NEW・MVP（塗りつぶし）も同じ形 */
+.newb, .stackb, .area-tag, .cb, .xp-mvp, .bag i, .cd-badge {
+  font-size: 10px; line-height: 14px; padding: 0 5px; clip-path: var(--notch); box-shadow: inset 0 -2px 0 rgba(0,0,0,.28); text-shadow: none; }
+.xp-mvp { font-size: 11px; padding: 1px 8px; }
+.bag i { font-size: 10px; line-height: 14px; padding: 0 4px; }
+
+/* --- ボタンの文字：小さい数字ににじむ影を付けない。大きいボタンは中央そろえ --- */
+.pb small, .pb .num { text-shadow: none; }
+.pb.gold small, .pb.gold .num { color: #3a2412; }
+.pb.wide { text-align: center; justify-content: center; }
+.pb.wide:not(.place) > span { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+
+/* --- 見出し（h3）：金の文字＋ドットの区切り線 --- */
+.sheet h3::after { height: 2px; background: repeating-linear-gradient(90deg, #3d4a6b 0 4px, transparent 4px 6px); opacity: .9; }
+
+/* --- HUD：日数とお金の札も、平らなドット絵の枠 --- */
+.day .dplate, .top div.gold { border: 6px solid transparent; border-image: var(--fs-soft) 3 fill / 6px stretch; background: none; box-shadow: none; image-rendering: pixelated; }
+.day .dplate { padding: 0 4px 1px; }
+.top div.gold { padding: 0 4px 1px 0; border-image-source: var(--fs-softY); }
+
+/* --- ウィンドウの外枠もドット絵の9分割に（角が欠ける）。枠の太さぶん内側の余白を減らして、中身の位置は変えない --- */
+.win { border: 8px solid transparent; border-image: var(--f-win) 4 / 8px stretch; background-clip: padding-box; box-shadow: none; image-rendering: pixelated; }
+.win::before { display: none; }
+.sheet { padding-left: max(8px, calc(env(safe-area-inset-left, 0px) - 8px)); padding-right: max(8px, calc(env(safe-area-inset-right, 0px) - 8px)); padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+.sheet > h2:first-child, .sheet > .xbtn:first-child + h2, .sheet > .help > h2:first-child, .sheet > .xbtn:first-child + .help > h2:first-child { margin: 0 -8px 4px; padding-left: 8px; }
+.sheet > .res-head:first-child, .sheet > .go-head:first-child, .sheet > .xbtn:first-child + .res-head, .sheet > .m-title:first-child { margin: 0 -8px 0; }
+.xbtn { top: 3px; right: 3px; }
+.pk-detail { bottom: -10px; }
+.fc { padding: 0 18px 0 4px; }
+.bt-info { padding: 0 4px 1px; }
+.talk-msg { padding: 10px 6px 12px; }
+.title-panel { padding: 6px; }
+.title-menu { padding: 6px 6px 2px; }
+.tut-msg { padding: 4px 6px 6px; }
+.toast { padding: 2px 8px 4px; }
+/* タイトル画面のパネル（強化・図鑑・あらすじ）の見出しも同じ帯 */
+.title-panel > h2:first-child, .title-panel > .m-title:first-child { margin: -6px -6px 2px; padding: 9px 10px; min-height: 26px; flex-shrink: 0;
+  background: linear-gradient(180deg, #303a60 0%, #252c4a 55%, #20263f 100%); box-shadow: inset 0 2px 0 #4a5680, inset 0 -2px 0 var(--rim), inset 0 -4px 0 #3d4a6b; text-shadow: 0 2px 0 var(--rim); }
+.title-panel > h2:first-child { font-size: 19px; line-height: 26px; color: var(--gold); font-weight: 400; display: flex; align-items: center; gap: 8px; }
+.title-panel > h2:first-child:not(:has(img, button))::before { content: ""; flex: none; width: 14px; height: 14px; background: var(--ui-dia) center / 14px 14px no-repeat; image-rendering: pixelated; }
 </style>
 
 <div id="app">
@@ -5418,6 +5527,14 @@ const FRAMES = {
   soft: { face: '#262c47', hi: '#323a5c', lo: '#22283f', ol: '#161a2b', sh: 1 },
   soft2: { face: '#1f3352', hi: '#2f5a8c', lo: '#1b2d48', ol: '#141c2e', sh: 1 },
   soft3: { face: '#33233f', hi: '#6a3a66', lo: '#2c1e38', ol: '#1a1222', sh: 1 },
+  // ch81: 情報の欄の色違い（よい知らせ・注意・危険・金・才能の書・特性）。どれも同じ形の平らな枠
+  softG: { face: '#1f3832', hi: '#2f6a4c', lo: '#1a2f2a', ol: '#0f1c18', sh: 1 },
+  softO: { face: '#3a2a2a', hi: '#a8583a', lo: '#2e2224', ol: '#1a1012', sh: 1 },
+  softR: { face: '#4a1c28', hi: '#e04f4f', lo: '#3b1520', ol: '#1a0a10', sh: 1 },
+  softY: { face: '#3a301c', hi: '#c89a3a', lo: '#2c2416', ol: '#16110a', sh: 1 },
+  softT: { face: '#16303e', hi: '#4fb4d0', lo: '#122836', ol: '#0a161e', sh: 1 },
+  softK: { face: '#33202e', hi: '#a0507a', lo: '#2a1a26', ol: '#160c14', sh: 1 },
+  well: { face: '#161a2b', hi: '#0b0c14', lo: '#2a3150', ol: '#0b0c14', pressed: true },
 };
 (function installFrames() {
   const root = document.documentElement.style;
@@ -5430,6 +5547,18 @@ const FRAMES = {
     root.setProperty(`--fm-${k}-p`, pixFrame({ ...f, c: 4, pressed: !f.pressed }));
   }
   root.setProperty('--f-tab', pixFrame({ face: '#1b1f33', hi: '#2c3350', lo: '#14172a', c: 3, open: true }));
+  // ch81: ウィンドウの外枠（黒・明るい線・紺・黒の4重、角は1段欠けて四隅に金の鋲）。中は塗らない（背景のグラデーションを見せる）
+  root.setProperty('--f-win', (() => {
+    const N = 10, px = [];
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const r = Math.min(x, y, N - 1 - x, N - 1 - y); if (r >= 4) continue;
+      const cx = x < 4 ? x : N - 1 - x, cy = y < 4 ? y : N - 1 - y; // 角からの距離
+      if (cx === 0 && cy === 0) continue;
+      const col = (cx >= 1 && cx <= 2 && cy >= 1 && cy <= 2) ? '#ffcd75' : ['#0b0c14', '#c2d1e0', '#3d4a6b', '#0b0c14'][r];
+      px.push(`<rect x="${x}" y="${y}" width="1" height="1" fill="${col}"/>`);
+    }
+    return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${N}" height="${N}" shape-rendering="crispEdges">${px.join('')}</svg>`)}")`;
+  })());
   root.setProperty('--f-tab-on', pixFrame({ face: '#2d3557', hi: '#ffcd75', lo: '#2d3557', c: 3, open: true }));
 })();
 // UIアイコン（白い線に黒の縁取りを自動で付ける）
@@ -8674,7 +8803,7 @@ function metaSheet() {
 metaSheet.locked = true;
 function storyPanel() {
   return (EN ? `<div class="win title-panel story">
-    <h2 style="margin:0">Story</h2>
+    <h2>Story</h2>
     <p>You're an apprentice dungeon master, and you've been put in charge of "An Impossible Dungeon" — a place whose only impressive feature is its sign.</p>
     <p>According to a fortune-teller, the legendary <span class="lv">Hero's Party</span> will come to conquer it <span class="lv">in 100 days</span>. Until then, skilled adventurers will come for the Orb in the deepest room every 10 days.</p>
     <p>Collect and train traps and monsters, and defend your dungeon. Repel the Hero's Party to clear the story. Beyond that, an endless defense against even stronger adventurers awaits.</p>
@@ -8687,7 +8816,7 @@ function storyPanel() {
       <dt>Likes</dt><dd>Polishing the Orb, sweets</dd><dt>Dislikes</dt><dd>Heroes, holy water</dd></dl></div>
     <p>A bit clumsy, but always gives it her all. She'll cheer you on with everything she's got, Master.</p>
     <button class="pb wide" data-a="tBack">Back</button></div>` : `<div class="win title-panel story">
-    <h2 style="margin:0">あらすじ</h2>
+    <h2>あらすじ</h2>
     <p>見習いダンジョンマスターのあなたが任されたのは、看板だけは立派な「絶対にクリア出来ないダンジョン」。</p>
     <p>占いによれば、<span class="lv">100日後</span>に伝説の<span class="lv">勇者パーティー</span>が攻略にやってくる。それまでにも10日ごとに、腕利きの冒険者たちが最深部の宝玉を狙ってくる。</p>
     <p>罠とモンスターを集めて育て、ダンジョンを守り抜こう。勇者パーティーを撃退すればストーリークリア。その先は、さらに強い冒険者との終わりなき防衛が待っている。</p>

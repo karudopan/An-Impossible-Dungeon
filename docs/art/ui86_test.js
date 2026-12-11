@@ -20,14 +20,17 @@ fs.mkdirSync('tour86', { recursive: true });
     // ---- 1. 絵・説明 ----
     const sp = await p.evaluate(NEW => NEW.map(k => ({ k, s0: SPR16[k + '0'], s1: SPR16[k + '1'] })), NEW);
     sp.forEach(x => ok(x.s0 && x.s1 && x.s0.length === 16 && x.s1.length === 16 && x.s0.every(r => r.length === 16), lang + ' sprite 16x16 ' + x.k));
-    await p.evaluate(() => { openSheet(helpSheet); });
+    // ch90：職業の一覧は遊び方から冒険者図鑑へ移った。全部に出会った記録にして、図鑑に名前と出てくる時期が出ることを確かめる
+    await p.evaluate(() => { talkQ = []; renderTalk(); closeSheet(); const m = advMeta(); Object.keys(E.CLASSES).forEach(k => { m.adv[k] = 1; m.advv[k] = 1; }); saveMeta(m); flow.zkKind = 'adv'; flow.zkSel = null; openSheet(zukanSheet); });
     await p.waitForTimeout(300);
     const help = await p.evaluate(() => document.querySelector('.sheet').innerText);
     const names = await p.evaluate(NEW => NEW.map(k => E.CLASSES[k].name), NEW);
-    names.forEach(n => ok(help.includes(n), lang + ' help lists ' + n));
-    // ch89：日数つきの長い列挙はやめ、下の職業一覧の「（○周目から）」で示す
-    ok(lang === 'ja' ? /錬金術師（\d+周目から）/.test(help) : /Alchemist \(from cycle \d+\)/.test(help), lang + ' help appearance line');
-    await p.evaluate(() => { document.querySelectorAll('.sheet details').forEach(d => d.open = true); const t = [...document.querySelectorAll('.sheet .trait-list')].find(x => x.innerText.includes(E.CLASSES.miko.name)); if (t) t.scrollIntoView(); });
+    names.forEach(n => ok(help.includes(n), lang + ' adventurer records list ' + n));
+    await p.evaluate(() => { flow.zkSel = 'alchemist'; renderSheet(); });
+    await p.waitForTimeout(200);
+    const det = await p.evaluate(() => document.querySelector('.sheet').innerText);
+    ok(lang === 'ja' ? /\d+周目（\d+日目）から/.test(det) : /From cycle \d+ \(day \d+\)/.test(det), lang + ' records appearance line');
+    await p.evaluate(() => { flow.zkSel = null; renderSheet(); const t = [...document.querySelectorAll('.sheet .zk2')].find(x => x.innerText.includes(E.CLASSES.miko.name)); if (t) t.scrollIntoView(); });
     await p.waitForTimeout(200); await p.screenshot({ path: `tour86/${lang}_help.png` });
     // ---- 2. 予告 ----
     for (const grp of [NEW.slice(0, 5), NEW.slice(5)]) {

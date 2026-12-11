@@ -83,14 +83,17 @@ const NEW = ['merchant', 'knight', 'berserker', 'herbalist', 'dancer', 'monk', '
     // ---- 3. 新しい職：絵・説明・戦闘 ----
     const sp = await p.evaluate(NEW => NEW.map(k => ({ k, s0: !!SPR16[k + '0'], s1: !!SPR16[k + '1'], tex: bt && bt.sc ? bt.sc.textures.exists(k + '0') : null })), NEW);
     sp.forEach(x => ok(x.s0 && x.s1, lang + ' sprite ' + x.k));
-    await p.evaluate(() => { talkQ = []; renderTalk(); closeSheet(); openSheet(helpSheet); });
+    // ch90：職業の一覧は遊び方から冒険者図鑑へ移った。全部に出会った記録にして、図鑑に名前と出てくる時期が出ることを確かめる
+    await p.evaluate(() => { talkQ = []; renderTalk(); closeSheet(); const m = advMeta(); Object.keys(E.CLASSES).forEach(k => { m.adv[k] = 1; m.advv[k] = 1; }); saveMeta(m); flow.zkKind = 'adv'; flow.zkSel = null; openSheet(zukanSheet); });
     await p.waitForTimeout(300);
     const help = await p.evaluate(() => document.querySelector('.sheet').innerText);
     const names = await p.evaluate(NEW => NEW.map(k => E.CLASSES[k].name), NEW);
-    names.forEach(n => ok(help.includes(n), lang + ' help lists ' + n));
-    // ch89：日数つきの長い列挙はやめ、下の職業一覧の「（○周目から）」で示す
-    ok(lang === 'ja' ? /騎士（\d+周目から）/.test(help) : /Knight \(from cycle \d+\)/.test(help), lang + ' help appearance line');
-    await p.evaluate(() => { document.querySelectorAll('.sheet details').forEach(d => d.open = true); const t = [...document.querySelectorAll('.sheet .trait-list')].find(x => x.innerText.includes(E.CLASSES.seer.name)); if (t) t.scrollIntoView(); });
+    names.forEach(n => ok(help.includes(n), lang + ' adventurer records list ' + n));
+    await p.evaluate(() => { flow.zkSel = 'knight'; renderSheet(); });
+    await p.waitForTimeout(200);
+    const det = await p.evaluate(() => document.querySelector('.sheet').innerText);
+    ok(lang === 'ja' ? /\d+周目（\d+日目）から/.test(det) : /From cycle \d+ \(day \d+\)/.test(det), lang + ' records appearance line');
+    await p.evaluate(() => { flow.zkSel = null; renderSheet(); const t = [...document.querySelectorAll('.sheet .zk2')].find(x => x.innerText.includes(E.CLASSES.seer.name)); if (t) t.scrollIntoView(); });
     await p.waitForTimeout(200); await p.screenshot({ path: `tour72/${lang}_help.png` });
     // 予告：新しい職のパーティー
     await p.evaluate(NEW => { closeSheet(); G.forecast.members = NEW.slice(0, 5).map(k => ({ cls: k, lv: 10 })); G.forecast.revealed = true; refreshHome(); openSheet(forecastSheet); }, NEW);

@@ -214,9 +214,11 @@ let legendFc = null;
     // ゲームオーバー：撃退した伝説の冒険者の数
     const go = await p.evaluate(() => { closeSheet(); G.over = true; G.dpAwarded = null; openSheet(gameOverSheet); const t = document.querySelector('#sheet-root').textContent; closeSheet(); $('#app').classList.remove('dim'); return t; });
     ok(L + 'game over lists legends repelled', go.includes(lang === 'ja' ? '撃退した伝説の冒険者' : 'Legends repelled') && go.includes('+50'));
-    // 遊び方
-    const hp = await p.evaluate(() => { closeSheet(); openSheet(helpSheet); const t = document.querySelector('#sheet-root').innerHTML; closeSheet(); return t + (E.LEGENDS.every(k => t.includes(E.CLASSES[k].name)) ? '@@ALL' : ''); });
-    ok(L + 'help: rule + 5 legends listed', hp.includes(lang === 'ja' ? '伝説の冒険者' : 'legendary adventurer') && hp.endsWith('@@ALL') && (hp.match(lang === 'ja' ? /伝説・301日目より先の本番だけ/g : /Legend: Boss Raids after day 300 only/g) || []).length === 5);
+    // 遊び方には決まりだけ。5人の伝説の冒険者は ch90 から冒険者図鑑の「伝説の冒険者」の段に載る
+    const hp = await p.evaluate(() => { closeSheet(); openSheet(helpSheet); const t = document.querySelector('#sheet-root').innerHTML; closeSheet(); return t; });
+    ok(L + 'help: legend rule', hp.includes(lang === 'ja' ? '伝説の冒険者' : 'legendary adventurer'));
+    const zk = await p.evaluate(() => { const m = advMeta(); E.LEGENDS.forEach(k => { m.adv[k] = 1; m.advv[k] = 1; }); saveMeta(m); flow.zkKind = 'adv'; flow.zkSel = null; openSheet(zukanSheet); const sec = [...document.querySelectorAll('#sheet-root .zk-sec')].pop(); const t = sec ? sec.innerText : ''; flow.zkSel = E.LEGENDS[0]; renderSheet(); const d = document.querySelector('#sheet-root').innerText; closeSheet(); return { all: E.LEGENDS.every(k => t.includes(E.CLASSES[k].name)), t, d }; });
+    ok(L + 'records: 5 legends listed', zk.all && /伝説の冒険者|Legendary Adventurers/.test(zk.t) && (lang === 'ja' ? zk.d.includes('301日目より先の本番に、まれに') : zk.d.includes('Boss Raids after day 300 (rarely)')));
     // 伝説なしの本番は今までどおり
     const nf = await p.evaluate(() => { G.forecast = E.makeForecast(34, E.seeded(1)); while (G.forecast.legend) G.forecast = E.makeForecast(34, E.seeded(Math.floor(Math.random() * 1e6))); G.day = 3; G.over = false; goHome(); refreshHome(); const f = document.querySelector('.fc'); return { leg: f.classList.contains('legend'), flag: !!f.querySelector('.lg-flag') }; });
     ok(L + 'no legend: plain forecast', !nf.leg && !nf.flag);

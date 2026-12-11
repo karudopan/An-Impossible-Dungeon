@@ -1805,6 +1805,17 @@ const Engine = (() => {
     sapper: { name: (EN ? 'Sapper' : '工兵'), ch: '工', hp: [24, 6.5], atk: [3, 1.2], detect: 0.25, sap: true, from: 13, desc: (EN ? 'Detects traps, even undetectable ones and those in Fog Rooms or Treasure Hoards.' : '罠を見破る。見破られない罠や、霧の部屋・宝の山の罠も見破れる') },
     samurai: { name: (EN ? 'Samurai' : '侍'), ch: '侍', hp: [26, 7], atk: [5, 1.8], iai: 2.5, from: 14, desc: (EN ? 'Their first counterattack against each monster is ×2.5 (quick-draw).' : 'モンスターごとに、最初の反撃が2.5倍（居合斬り）') },
     seer: { name: (EN ? 'Seer' : '占い師'), ch: '占', hp: [18, 5], atk: [3, 1.2], foresee: true, from: 15, desc: (EN ? 'While awake, sees through monsters\' on-meeting tricks (drag, scramble, intimidate, lullaby, miasma, frost, scream, ambush, paralyzing gaze).' : '起きている間、モンスターの出会った瞬間の技（引きずり出し・かく乱・威圧・子守唄・瘴気・冷気・叫び声・不意打ち・金縛り）を見抜いて防ぐ') },
+    // ch86: さらに10職（151日目から10日ごとに1職ずつ）
+    alchemist: { name: (EN ? 'Alchemist' : '錬金術師'), ch: '錬', hp: [22, 6], atk: [3.5, 1.4], purge: 1, from: 16, desc: (EN ? 'On entering each room, removes 1 stack of Weak and Brittle from every ally.' : '部屋に入るたび、仲間全員の弱体・もろさを1重ねずつ消す') },
+    warder: { name: (EN ? 'Warder' : '結界師'), ch: '結', hp: [24, 6.5], atk: [3, 1.2], ward: 2, from: 17, desc: (EN ? 'While awake, seals the special effects of the first 2 special rooms they enter.' : '起きていれば、部屋の仕掛け（部屋の種類の効果）を最初の2部屋まで封じる') },
+    gladiator: { name: (EN ? 'Gladiator' : '剣闘士'), ch: '闘', hp: [32, 8.5], atk: [4.5, 1.7], glad: 0.15, from: 18, desc: (EN ? 'Each time a monster falls, regains 30% HP and gains +15% Attack (stacks).' : 'モンスターを倒すたび、HPが3割回復し、攻撃が15%上がる（重なる）') },
+    tamer: { name: (EN ? 'Beast Tamer' : '猛獣使い'), ch: '獣', hp: [28, 7.5], atk: [4, 1.5], tame: true, from: 19, desc: (EN ? 'While awake, calms each monster so it skips its first turn of attacks (ambushes too).' : '起きていれば、モンスターの最初のターンの攻撃をなだめて止める（不意打ちも）') },
+    guardian: { name: (EN ? 'Guardian' : '守護者'), ch: '守', hp: [38, 10], atk: [3, 1.1], bulwark: 0.3, from: 20, desc: (EN ? 'While awake, cuts damage from traps that hit several adventurers (everyone, front 2, back 2, multi-shot) by 30%.' : '起きていれば、何人もねらう罠（全員・前の2人・後ろの2人・乱れ撃ち）のダメージを3割減らす') },
+    hexer: { name: (EN ? 'Hexer' : '呪術師'), ch: '呪', hp: [20, 5.5], atk: [3.5, 1.4], terror: 0.2, from: 21, desc: (EN ? 'While alive, monster Attack -20%.' : '生きている間、モンスターの攻撃-20%') },
+    spellblade: { name: (EN ? 'Spellblade' : '魔法剣士'), ch: '刃', hp: [28, 7.5], atk: [4.5, 1.7], pierce: true, from: 22, desc: (EN ? 'Counterattacks ignore monster armor and guard stances.' : '反撃がモンスターの装甲と守りの構えを無視する') },
+    assassin: { name: (EN ? 'Assassin' : '暗殺者'), ch: '殺', hp: [22, 6], atk: [4.5, 1.8], assassin: 0.2, from: 23, desc: (EN ? 'When a counterattack leaves a monster at 20% HP or less, finishes it off (grit and revival still work).' : '反撃でHPが2割以下になったモンスターにとどめを刺す（根性・起き上がりには負ける）') },
+    miko: { name: (EN ? 'Shrine Maiden' : '巫女'), ch: '巫', hp: [22, 6], atk: [2.5, 1], raise: 0.4, from: 24, desc: (EN ? 'While awake, revives one fallen ally with 40% HP on entering a room (once).' : '起きていれば、部屋に入ったとき、倒れた仲間1人をHP4割で起こす（1回だけ）') },
+    jester: { name: (EN ? 'Jester' : '道化師'), ch: '道', hp: [24, 6.5], atk: [3, 1.2], jest: true, from: 25, desc: (EN ? 'While awake, the party\'s order can\'t be changed (swaps, drags, scrambles and knockbacks fail).' : '起きている間、隊列が動かない（入れ替え・引きずり出し・かく乱・吹き飛ばしが効かない）') },
     // 200日目の魔王軍・300日目の覚醒勇者パーティー（本番だけに出る）
     maou: { name: (EN ? 'Demon Lord' : '魔王'), ch: '魔', hp: [70, 18], atk: [10, 3.2], brave: true, terror: 0.25, selfheal: 0.08, boss: true, desc: (EN ? 'Cuts trap damage by 30%. While alive, monster Attack -25%. Regains 8% HP on entering each room.' : '罠のダメージを3割減らす。生きている間、モンスターの攻撃-25%。部屋に入るたびHPが8%回復') },
     blackknight: { name: (EN ? 'Dark Knight' : '暗黒騎士'), ch: '暗', hp: [44, 12], atk: [6, 2.4], brave: true, boss: true, desc: (EN ? 'A knight of the Demon Lord\'s army. Cuts trap damage by 30%.' : '魔王軍の騎士。罠のダメージを3割減らす') },
@@ -1831,7 +1842,7 @@ const Engine = (() => {
     hardy: { name: (EN ? 'Toughness' : 'たくましさ'), desc: (EN ? 'Takes half damage from Poison, Burn and Bleed.' : '毒・やけど・出血のダメージ半分'), hint: (EN ? 'Lean on direct damage, Chill, Sleep and Brittle' : '直接ダメージ・凍えや眠り・もろさを活かそう') },
     revenge: { name: (EN ? 'Tenacity' : '執念'), desc: (EN ? 'Each time an ally falls, the rest counterattack +15% harder.' : '仲間が倒れるたび、残りの反撃+15%'), hint: (EN ? 'Wear them all down together rather than one at a time' : '一人ずつより、まとめて削ろう') },
   };
-  const ADV_ORDER = ['ldragoon', 'paladin', 'knight', 'blackknight', 'ahero', 'hero', 'maou', 'lsword', 'warrior', 'berserker', 'samurai', 'monk', 'lshadow', 'ninja', 'thief', 'sapper', 'dancer', 'mage', 'darkmage', 'bard', 'archer', 'merchant', 'herbalist', 'lsage', 'sage', 'lsaint', 'priest', 'seer'];
+  const ADV_ORDER = ['ldragoon', 'paladin', 'knight', 'guardian', 'blackknight', 'ahero', 'hero', 'maou', 'lsword', 'warrior', 'berserker', 'gladiator', 'samurai', 'spellblade', 'monk', 'lshadow', 'ninja', 'assassin', 'thief', 'sapper', 'dancer', 'jester', 'tamer', 'mage', 'warder', 'darkmage', 'hexer', 'bard', 'archer', 'merchant', 'herbalist', 'alchemist', 'lsage', 'sage', 'lsaint', 'priest', 'miko', 'seer'];
   // ch82: 伝説の冒険者。301日目より先（31周目から）の本番に、この確率で1人まじる（Lvは本番のLv+LEGEND_LV）
   const LEGENDS = ['lsword', 'lsage', 'lsaint', 'ldragoon', 'lshadow'], LEGEND_RATE = 0.12, LEGEND_FROM = 31, LEGEND_LV = 6;
   const LEGEND_NAMES = { lsword: (EN ? 'Murakumo' : 'ムラクモ'), lsage: (EN ? 'Merlina' : 'メルリナ'), lsaint: (EN ? 'Celestia' : 'セレスティア'), ldragoon: (EN ? 'Drago' : 'ドラグ'), lshadow: (EN ? 'Nox' : 'ノクス') };
@@ -1935,6 +1946,8 @@ const Engine = (() => {
       // ch72 の職
       purse: c.purse || 0, shield: c.shield || 0, rage: c.rage || 0, cure: !!c.cure, grace: c.grace || 0, reflect: c.reflect || 0,
       mend: c.mend ? Math.round(c.mend[0] + c.mend[1] * lv) : 0, sap: !!c.sap, iai: c.iai || 0, foresee: !!c.foresee,
+      // ch86 の職
+      purge: c.purge || 0, ward: c.ward || 0, glad: c.glad || 0, tame: !!c.tame, bulwark: c.bulwark || 0, pierce: !!c.pierce, assassin: c.assassin || 0, raise: c.raise || 0, jest: !!c.jest,
     };
   }
   // 本番の強さ：100日目（10周目）の勇者パーティーに向けてなだらかに強くなる。11周目からは終わりなき防衛
@@ -2200,6 +2213,20 @@ const Engine = (() => {
     dragonfire: { name: (EN ? 'Dragon\'s Breath' : '竜の吐息'), desc: (EN ? 'Hits apply Burn, and stronger the more adventurers (×1.6 vs. 5). Damage -45%.' : '当たるとやけどを重ね、冒険者が多いほど強い（5人で1.6倍）・ダメージ-45%'), add: { burn: true, crowd: true, dmgUp: -0.45 }, ok: T => !T.burn && !T.crowd && !T.lone },
     shadowpin: { name: (EN ? 'Shadow Stitch' : '影縫い'), desc: (EN ? 'Thieves can\'t spot it, and it snares (the room\'s monster gets 1 extra first attack). Damage -55%.' : '盗賊に見破られず、足止めする（この部屋のモンスターの最初の攻撃が1回増える）・ダメージ-55%'), add: { undetectable: true, stuck: true, dmgUp: -0.55 }, ok: T => !T.undetectable && !T.stuck },
     spin: { name: (EN ? 'Scrambler' : '攪乱の仕掛け'), desc: (EN ? 'Hits scramble the adventurers\' order. Damage -10%.' : '当たると冒険者の並びをばらばらにする。ダメージ-10%'), add: { shuffle: true, dmgUp: -0.1 }, ok: T => !T.swap && !T.pull && !T.shuffle },
+    // ch86: 新しい10職の書（罠用）
+    catalyst: { name: (EN ? 'Catalyst' : '触媒の仕掛け'), desc: (EN ? 'Hits make Poison surge all at once (big damage from the stacks). Damage -10%.' : '当たると毒が一気に回る（重ねた分の大ダメージ）・ダメージ-10%'), add: { detonate: true, dmgUp: -0.1 }, ok: T => !T.detonate },
+    flask: { name: (EN ? 'Volatile Flask' : '引火の薬瓶'), desc: (EN ? 'Hits make Burn flare up (big damage from the stacks). Damage -10%.' : '当たるとやけどが燃え上がる（重ねた分の大ダメージ）・ダメージ-10%'), add: { ignite: true, dmgUp: -0.1 }, ok: T => !T.ignite },
+    linkward: { name: (EN ? 'Linked Ward' : '連動の陣'), desc: (EN ? '+15% damage for each trap that already hit in this room. Damage -20%.' : 'この部屋で先に当たった罠1つにつき+15%・ダメージ-20%'), add: { chain: 0.15, dmgUp: -0.2 }, ok: T => !T.chain },
+    pinward: { name: (EN ? 'Binding Circle' : '引き寄せの陣'), desc: (EN ? 'Hits drag the last in line to the front. Damage -15%.' : '当たると最後尾を先頭に引きずり出す・ダメージ-15%'), add: { pull: true, dmgUp: -0.15 }, ok: T => !T.swap && !T.pull && !T.shuffle },
+    turnfloor: { name: (EN ? 'Arena Turntable' : '闘技場の回転床'), desc: (EN ? 'Hits swap the front and back of the line. Damage -15%.' : '当たると先頭と最後尾を入れ替える・ダメージ-15%'), add: { swap: true, dmgUp: -0.15 }, ok: T => !T.swap && !T.pull && !T.shuffle },
+    muzzle: { name: (EN ? 'Muzzle Snap' : '口輪の罠'), desc: (EN ? '×2.5 vs. sleeping targets (wakes them up). Damage -10%.' : '眠っている相手に2.5倍（起こしてしまう）・ダメージ-10%'), add: { wakeHit: true, dmgUp: -0.1 }, ok: T => !T.wakeHit },
+    rockfall: { name: (EN ? 'Rockfall' : '落盤'), desc: (EN ? '×2.5 vs. Frozen targets, ×1.6 vs. Chilled (shatters the ice). Damage -20%.' : '凍りついた相手に2.5倍・凍えた相手に1.6倍（氷を砕く）・ダメージ-20%'), add: { shatter: true, dmgUp: -0.2 }, ok: T => !T.shatter },
+    plague: { name: (EN ? 'Plague Curse' : '疫病の呪い'), desc: (EN ? 'Hits spread the target\'s ailments, stacks and all, to every other adventurer. Damage -40%.' : '当たった相手の状態異常を、重ねた数ごとほかの冒険者全員に広げる・ダメージ-40%'), add: { spread: true, dmgUp: -0.4 }, ok: T => !T.spread },
+    hexcircle: { name: (EN ? 'Withering Circle' : '衰弱の陣'), desc: (EN ? 'Hits apply Weak and Brittle. Damage -55%.' : '当たると弱体ともろさを重ねる・ダメージ-55%'), add: { weaken: true, vuln: true, dmgUp: -0.55 }, ok: T => !T.weaken && !T.vuln },
+    spellrune: { name: (EN ? 'Arcane Rune' : '魔力の刻印'), desc: (EN ? '+15% damage for each ailment on the target. Damage -10%.' : '相手の状態異常1つにつき+15%・ダメージ-10%'), add: { payAny: 0.15, dmgUp: -0.1 }, ok: T => !T.payAny },
+    needle: { name: (EN ? 'Poison Needle' : '毒針'), desc: (EN ? 'Hits apply Poison, and finish off targets at 15% HP or less. Damage -45%.' : '当たると毒を重ね、HPが15%以下の相手にとどめを刺す・ダメージ-45%'), add: { poison: true, execute: 0.15, dmgUp: -0.45 }, ok: T => !T.poison && !T.execute },
+    bell: { name: (EN ? 'Sacred Bell' : '神鈴の結界'), desc: (EN ? 'Hits put targets to sleep, and it hits harder in the first rooms (up to ×1.6 in Room 1). Damage -70%.' : '当たると眠らせ、入口に近い部屋ほど強い（部屋1で1.6倍）・ダメージ-70%'), add: { sleep: true, entry: true, dmgUp: -0.7 }, ok: T => !T.sleep && !T.entry && !T.deep },
+    jackbox: { name: (EN ? 'Jack-in-the-Box' : 'びっくり箱'), desc: (EN ? 'Hits scramble the order, and ×1.4 vs. targets knocked out of place. Damage -30%.' : '当たると並びをばらばらにし、動かされた相手に1.4倍・ダメージ-30%'), add: { shuffle: true, payMoved: 0.4, dmgUp: -0.3 }, ok: T => !T.swap && !T.pull && !T.shuffle && !T.payMoved },
   };
   // モンスターの才能（生まれつきの特性と同じ書き方。数値は足し合わせる）
   const MON_TAL = {
@@ -2260,6 +2287,24 @@ const Engine = (() => {
     shadowstep: { name: (EN ? 'Shadow Step' : '影渡り'), desc: (EN ? 'The first strike deals ×3, and dodges 20% of counterattacks. HP -25%.' : '最初の一撃が3倍・反撃を20%かわす・HP-25%'), add: { set: { surprise: true }, evade: 0.2, hp: -0.25 } },
     nightking: { name: (EN ? 'King of Night' : '夜の王'), desc: (EN ? 'Adventurers in this room deal 20% less, and it finishes off targets at 15% HP or less. HP -20%.' : 'この部屋の冒険者の攻撃-20%・HPが15%以下の相手にとどめを刺す・HP-20%'), add: { intimidate: 0.2, execute: 0.15, hp: -0.2 } },
     rime: { name: (EN ? 'Frozen Aura' : '凍てつく覇気'), desc: (EN ? 'On meeting, chills everyone. Attack -25%.' : '出会った瞬間、全員を凍えさせる・攻撃-25%'), add: { frost: true, atk: -0.25 } },
+    // ch86: 新しい10職の書（モンスター用）
+    homunc: { name: (EN ? 'Homunculus Body' : '錬成の体'), desc: (EN ? 'HP +25%, and recovers 4% HP every turn. Attack -20%.' : 'HP+25%・毎ターンHPが4%回復・攻撃-20%'), add: { hp: 0.25, regen: 0.04, atk: -0.2 } },
+    kekkai: { name: (EN ? 'Barrier Ward' : '結界の守り'), desc: (EN ? 'HP +15%, takes 25% less damage, and dodges 15% of counterattacks. Attack -10%.' : 'HP+15%・受けるダメージ-25%・反撃を15%かわす・攻撃-10%'), add: { hp: 0.15, armor: 0.25, evade: 0.15, atk: -0.1 } },
+    warcry: { name: (EN ? 'War Cry' : '闘士の雄叫び'), desc: (EN ? 'On meeting, lets out a cry that hits everyone (Attack ×2). Attack -55%.' : '出会った瞬間、雄叫びで全員にダメージ（攻撃の2倍）・攻撃-55%'), add: { set: { scream: true }, atk: -0.55 } },
+    champion: { name: (EN ? 'Champion\'s Air' : '王者の風格'), desc: (EN ? 'HP +20%, and adventurers in this room deal 10% less. Attack -15%.' : 'HP+20%・この部屋の冒険者の攻撃-10%・攻撃-15%'), add: { hp: 0.2, intimidate: 0.1, atk: -0.15 } },
+    wildcall: { name: (EN ? 'Call of the Wild' : '野生の呼び声'), desc: (EN ? 'Attacks everyone at once. Attack -60%.' : '全員を同時に攻撃する・攻撃-60%'), add: { set: { ai: 'all' }, atk: -0.6 } },
+    whip: { name: (EN ? 'Whip Marks' : '鞭の痕'), desc: (EN ? '×1.5 vs. targets knocked out of place. Attack -10%.' : '動かされた相手に1.5倍・攻撃-10%'), add: { payMoved: 0.5, atk: -0.1 } },
+    aegis: { name: (EN ? 'Unbreakable Stance' : '不落の構え'), desc: (EN ? 'Halves the first counterattack, and survives a lethal blow once with 1 HP. Attack -25%.' : '最初の反撃のダメージ半分・倒れるダメージを1度だけHP1で耐える・攻撃-25%'), add: { guard: true, grit: true, atk: -0.25 } },
+    ram: { name: (EN ? 'Battering Horns' : '破城の角'), desc: (EN ? 'Targets the front, and attacks apply Brittle. Attack -35%.' : '先頭をねらい、攻撃でもろさを重ねる・攻撃-35%'), add: { set: { ai: 'front' }, armorbreak: true, atk: -0.35 } },
+    doom: { name: (EN ? 'Curse of Ruin' : '破滅の呪い'), desc: (EN ? 'Attacks apply Weak, and +20% for each ailment on the target. Attack -35%.' : '攻撃で弱体を重ね、相手の状態異常1つにつき+20%・攻撃-35%'), add: { set: { weakAtk: true }, payAny: 0.2, atk: -0.35 } },
+    runeblade: { name: (EN ? 'Rune Blade' : 'ルーンの刃'), desc: (EN ? 'Attacks apply Burn, and 10% chance of a critical hit. Attack -35%.' : '攻撃でやけどを重ね、10%で会心・攻撃-35%'), add: { set: { burnAtk: true }, crit: 0.1, atk: -0.35 } },
+    frostedge: { name: (EN ? 'Frost Edge' : '凍てつく刃'), desc: (EN ? 'Attacks apply Chill, and shatter the ice on frozen targets (×2.5). Attack -35%.' : '攻撃で凍えさせ、凍りついた相手の氷を砕く（2.5倍）・攻撃-35%'), add: { set: { chillAtk: true }, shatter: true, atk: -0.35 } },
+    backstab: { name: (EN ? 'Backstab' : '闇討ち'), desc: (EN ? 'Targets the back, and the first strike deals ×3. Attack -35%.' : '最後尾をねらい、最初の一撃が3倍・攻撃-35%'), add: { set: { ai: 'back', surprise: true }, atk: -0.35 } },
+    deathmark: { name: (EN ? 'Death Sentence' : '死の宣告'), desc: (EN ? 'Finishes off targets at 25% HP or less. HP -30%.' : 'HPが25%以下の相手にとどめを刺す・HP-30%'), add: { execute: 0.25, hp: -0.3 } },
+    kagura: { name: (EN ? 'Sacred Dance' : '神楽'), desc: (EN ? 'On meeting, lulls one adventurer to sleep, and recovers 3% HP every turn. Attack -20%.' : '出会った瞬間に1人を眠らせ、毎ターンHPが3%回復・攻撃-20%'), add: { lullaby: true, regen: 0.03, atk: -0.2 } },
+    shikigami: { name: (EN ? 'Shikigami' : '式神'), desc: (EN ? 'Gets back up once with half HP. Attack -40%.' : '1度だけHP半分で起き上がる・攻撃-40%'), add: { set: { revive: true }, atk: -0.4 } },
+    juggle: { name: (EN ? 'Juggling Act' : '曲芸'), desc: (EN ? 'Dodges 20% of counterattacks, and attacks knock the target to the back. Attack -25%.' : '反撃を20%かわし、攻撃した相手を最後尾へ吹き飛ばす・攻撃-25%'), add: { evade: 0.2, knock: true, atk: -0.25 } },
+    confetti: { name: (EN ? 'Confetti Glue' : 'ねばねば紙吹雪'), desc: (EN ? 'On meeting, sticks the adventurers in place (1 extra attack on the first turn). Attack -10%.' : '出会った瞬間に冒険者の足を止める（最初のターンの攻撃が1回増える）・攻撃-10%'), add: { sticky: true, atk: -0.1 } },
   };
   // 職業ごとの3冊（書の中身は上の才能。罠用とモンスター用がある）
   const BOOK_CLS = {
@@ -2272,6 +2317,11 @@ const Engine = (() => {
     // ch83: 伝説の冒険者の書（倒して撃退したとき、ほかの冒険者と同じ確率で落とす）
     lsword: ['iaido', 'foresight', 'zanmetsu'], lsage: ['wisdom', 'runes', 'mirage'], lsaint: ['blessing', 'sanctum', 'verdict'],
     ldragoon: ['dscale', 'dheart', 'dragonfire'], lshadow: ['shadowstep', 'nightking', 'shadowpin'],
+    // ch86: 新しい10職の書
+    alchemist: ['catalyst', 'flask', 'homunc'], warder: ['linkward', 'pinward', 'kekkai'], gladiator: ['warcry', 'turnfloor', 'champion'],
+    tamer: ['wildcall', 'whip', 'muzzle'], guardian: ['aegis', 'rockfall', 'ram'], hexer: ['plague', 'doom', 'hexcircle'],
+    spellblade: ['runeblade', 'frostedge', 'spellrune'], assassin: ['backstab', 'needle', 'deathmark'], miko: ['kagura', 'bell', 'shikigami'],
+    jester: ['juggle', 'jackbox', 'confetti'],
   };
   const BOOKS = {};
   for (const cls in BOOK_CLS) for (const k of BOOK_CLS[cls]) BOOKS[k] = { cls, kind: TRAP_TAL[k] ? 'trap' : 'mon' };
@@ -2759,7 +2809,7 @@ const Engine = (() => {
       src[key].dmg += d;
       if (kill) src[key].kills++;
     };
-    let sleepers = new Set(), amp = 1, curRoom = null, curRR = ROOMS.basic;
+    let sleepers = new Set(), amp = 1, curRoom = null, curRR = ROOMS.basic, curR = -1;
     const has = (a, k) => k === 'poison' ? a.poison > 0 : k === 'burn' ? a.burn > 0 : k === 'chill' ? (a.chill > 0 || a.frozen > 0)
       : k === 'sleep' ? sleepers.has(a.id) : k === 'weak' ? a.weak > 0 : k === 'vuln' ? a.vuln > 0 : k === 'bleed' ? a.bleed > 0 : false;
     const stCount = a => ST_KEYS.filter(k => has(a, k)).length;
@@ -2856,6 +2906,9 @@ const Engine = (() => {
     const reform = (kind, who) => {
       const al = alive();
       if (al.length < 2) return false;
+      // ch86: 起きている道化師がいると、隊列は動かない
+      const jst = al.find(a => a.jest && !sleepers.has(a.id) && !(a.frozen > 0));
+      if (jst) { ev('info', (EN ? `${jst.name} clowned around and kept the party in line! The order didn't change` : `${jst.name}がおどけてみせ、隊列は乱れなかった！`), curR, null, { who: jst.id }); return false; }
       const before = al.map(a => a.id);
       let next = before.slice();
       if (kind === 'swap') { [next[0], next[next.length - 1]] = [next[next.length - 1], next[0]]; }
@@ -2925,11 +2978,16 @@ const Engine = (() => {
 
     for (let r = 0; r < s.rooms.length; r++) {
       if (!alive().length) break;
-      const room = s.rooms[r], RR = roomType(room), rkey = 'room' + r, rnm = RR.name;
-      curRoom = room; curRR = RR;
+      const room = s.rooms[r], RR0 = roomType(room), rkey = 'room' + r, rnm = RR0.name;
+      // ch86: 起きている結界師が、部屋の仕掛けを封じる（最初の2部屋まで）
+      const warder = room.type && room.type !== 'basic' ? alive().find(a => a.ward > 0 && !(a.asleep > 0) && !(a.frozen > 0)) : null;
+      if (warder) warder.ward--;
+      const RR = warder ? ROOMS.basic : RR0;
+      curRoom = room; curRR = RR; curR = r;
       const monIt = room.mon != null ? getItem(s, room.mon) : null, MD = monIt ? monDef(monIt) : null;
       amp = RR.amp || (MD && MD.T.amp) || room.traps.some(id => TRAPS[getItem(s, id).type].amp) ? 2 : 1;
-      ev('enter', (EN ? `Entered Room ${r + 1}${room.type && room.type !== 'basic' ? (EN ? ' (' : '（') + RR.name + (EN ? ')' : '）') : ''}` : `部屋${r + 1}${room.type && room.type !== 'basic' ? (EN ? ' (' : '（') + RR.name + (EN ? ')' : '）') : ''}に進んだ`), r, null);
+      ev('enter', (EN ? `Entered Room ${r + 1}${room.type && room.type !== 'basic' ? (EN ? ' (' : '（') + RR0.name + (EN ? ')' : '）') : ''}` : `部屋${r + 1}${room.type && room.type !== 'basic' ? (EN ? ' (' : '（') + RR0.name + (EN ? ')' : '）') : ''}に進んだ`), r, null);
+      if (warder) ev('info', (EN ? `${warder.name} put up a ward! The ${RR0.name}'s effects were sealed` : `${warder.name}が結界を張り、${RR0.name}の仕掛けを封じた！`), r, null, { who: warder.id });
       hook(r, null);
       if (!room.traps.length && room.mon == null && !RR.fall && !RR.poisonAll && !RR.sleepOne && !RR.weakAll && !RR.chillAll && !RR.shuffle) emptyRooms.push(r);
       let stuckRoom = false, baitHit = false;
@@ -2943,6 +3001,22 @@ const Engine = (() => {
         if (!dots(tgt)) break;
         tgt.poison = 0; tgt.burn = 0; tgt.bleed = 0;
         ev('heal', (EN ? `${hb.name} treated ${tgt.name} with herbs. Poison, Burn and Bleed cured` : `${hb.name}が薬草で${tgt.name}を手当てした。毒・やけど・出血が治った`), r, null, { who: hb.id, healed: [tgt.id] });
+      }
+      // ch86: 錬金術師が、仲間全員の弱体・もろさを1重ねずつ消す
+      for (const ac of alive().filter(a => a.purge && !silenced && !sleepers.has(a.id) && !(a.frozen > 0))) {
+        const got = alive().filter(a => a.weak > 0 || a.vuln > 0);
+        if (!got.length) break;
+        got.forEach(a => { a.weak = Math.max(0, a.weak - ac.purge); a.vuln = Math.max(0, a.vuln - ac.purge); });
+        ev('heal', (EN ? `${ac.name}'s cleansing tonic! Weak and Brittle eased by 1 stack on ${got.map(a => a.name).join(', ')}` : `${ac.name}の解呪の薬！ ${got.map(a => a.name).join('・')}の弱体・もろさが1重ね消えた`), r, null, { who: ac.id, healed: got.map(a => a.id) });
+      }
+      // ch86: 巫女が、倒れた仲間1人を起こす（1回だけ）
+      for (const mk of alive().filter(a => a.raise && !a.raised && !silenced && !sleepers.has(a.id) && !(a.frozen > 0))) {
+        const fallen = party.filter(a => a.hp <= 0).sort((x, y) => y.maxhp - x.maxhp)[0];
+        if (!fallen) break;
+        mk.raised = true;
+        fallen.hp = Math.max(1, Math.round(fallen.maxhp * mk.raise)); heals += fallen.hp;
+        fallen.poison = 0; fallen.burn = 0; fallen.bleed = 0; fallen.chill = 0; fallen.frozen = 0; fallen.weak = 0; fallen.vuln = 0; fallen.asleep = 0; fallen.moved = 0;
+        ev('heal', (EN ? `${mk.name}'s prayer! ${fallen.name} rose again with ${fallen.hp} HP` : `${mk.name}の祈り！ ${fallen.name}がHP${fallen.hp}で起き上がった`), r, null, { who: mk.id, healed: [fallen.id], revive: fallen.id });
       }
       const jailed = RR.jail && room.mon != null ? alive()[0] : null;
       const poisoned = alive().filter(a => a.poison > 0);
@@ -3013,6 +3087,8 @@ const Engine = (() => {
             if (pal && targets[0] !== pal) { targets = [pal]; covered = pal; }
           }
           const dead = [], fell = [], dodged = [], blocked = [], notes = [], got = [];
+          // ch86: 起きている守護者が、何人もねらう罠を大盾で受ける
+          const bulw = ['all', 'multi', 'front2', 'back2'].includes(T.target) ? alive().find(x => x.bulwark && !sleepers.has(x.id) && !(x.frozen > 0)) : null;
           for (const a of targets) {
             if (a.hp <= 0) continue;
             if (a.dodge && !sleepers.has(a.id) && !(a.frozen > 0) && rng() < a.dodge) { dodged.push(a.name); continue; }
@@ -3020,6 +3096,7 @@ const Engine = (() => {
             const base = T.percent ? Math.max(1, Math.ceil(a.maxhp * d / 100)) : d;
             let mul = 1;
             if (covered === a) mul *= a.cover;
+            if (bulw) mul *= 1 - bulw.bulwark;
             if (party.some(x => x.aura && x.hp > 0)) mul *= 1 - party.find(x => x.aura && x.hp > 0).aura;
             if (PT.has('ironclad')) mul *= 0.8;
             if (T.wounded && a.hp < a.maxhp / 2) mul *= 1.6;
@@ -3047,7 +3124,7 @@ const Engine = (() => {
           const who = [...new Set(targets.map(a => a.name))].join((EN ? ', ' : '・'));
           const amount = T.percent ? (EN ? `${d}% max-HP` : `最大HPの${d}%の`) : `${d}`;
           const head = T.target === 'multi' && T.shots > 1 ? (EN ? `${T.name} struck ${T.shots} times! ${d} each to ${targets.map(a => a.name).join((EN ? ', ' : '・'))}` : `${T.name}が${T.shots}回襲いかかった！ ${targets.map(a => a.name).join((EN ? ', ' : '・'))}に${d}ずつ`) : (EN ? `${T.name} triggered! ${amount} damage to ${who}` : `${T.name}が発動！ ${who}に${amount}ダメージ`);
-          const tail = (covered ? (EN ? `. ${covered.name} shielded an ally` : `。${covered.name}が仲間をかばった`) : '') + (dodged.length ? (EN ? `. ${dodged.join((EN ? ', ' : '・'))} nimbly dodged` : `。${dodged.join((EN ? ', ' : '・'))}はひらりとかわした`) : '') + (blocked.length ? (EN ? `. ${blocked.join(', ')} blocked it with a shield` : `。${blocked.join('・')}は盾で防いだ`) : '') + noteText(notes) + (T.healcut ? (EN ? '. Their prayers no longer reach' : '。祈りが届かなくなった') : '') + (T.stuck && !noHold ? (EN ? '. Their feet are stuck to the floor' : '。足が床に貼りついた') : '') + gotText(got) + (fell.length ? (EN ? `. ${fell.join((EN ? ', ' : '・'))} was finished off` : `。${fell.join((EN ? ', ' : '・'))}はとどめを刺された`) : '') + (dead.length ? (EN ? `. ${dead.join((EN ? ', ' : '・'))} fell` : `。${dead.join((EN ? ', ' : '・'))}は倒れた`) : '');
+          const tail = (bulw ? (EN ? `. ${bulw.name} raised a great shield over everyone` : `。${bulw.name}が大盾でみんなを守った`) : '') + (covered ? (EN ? `. ${covered.name} shielded an ally` : `。${covered.name}が仲間をかばった`) : '') + (dodged.length ? (EN ? `. ${dodged.join((EN ? ', ' : '・'))} nimbly dodged` : `。${dodged.join((EN ? ', ' : '・'))}はひらりとかわした`) : '') + (blocked.length ? (EN ? `. ${blocked.join(', ')} blocked it with a shield` : `。${blocked.join('・')}は盾で防いだ`) : '') + noteText(notes) + (T.healcut ? (EN ? '. Their prayers no longer reach' : '。祈りが届かなくなった') : '') + (T.stuck && !noHold ? (EN ? '. Their feet are stuck to the floor' : '。足が床に貼りついた') : '') + gotText(got) + (fell.length ? (EN ? `. ${fell.join((EN ? ', ' : '・'))} was finished off` : `。${fell.join((EN ? ', ' : '・'))}はとどめを刺された`) : '') + (dead.length ? (EN ? `. ${dead.join((EN ? ', ' : '・'))} fell` : `。${dead.join((EN ? ', ' : '・'))}は倒れた`) : '');
           ev('trap', head + tail, r, null, { hits: targets.map(a => a.id), trapId: it.id, slept: targets.find(a => sleepers.has(a.id) && T.sleep) ? targets.find(a => sleepers.has(a.id)).id : null, combo: notes.length > 0 });
           if (formKind && reform(formKind)) formEv(formKind, r, null);
         }
@@ -3130,7 +3207,12 @@ const Engine = (() => {
           hook(r, { mon, st });
           if (!alive().length) break;
           if (round === TIRE.from) ev('trait', (EN ? `The fight drags on and ${M.name} is tiring... (takes a little more damage each round)` : `戦いが長引いて、${M.name}は疲れてきた……（受けるダメージが少しずつ増える）`), r, mon);
-          if (M.slow && round % 2 === 1) {
+          // ch86: 起きている猛獣使いが、最初のターンの攻撃をなだめて止める
+          const tamer = round === 0 ? alive().find(a => a.tame && !sleepers.has(a.id) && !(a.frozen > 0)) : null;
+          if (tamer) {
+            first = false;
+            ev('rest', (EN ? `${tamer.name} calmed ${M.name}! It holds back its first turn` : `${tamer.name}が${M.name}をなだめた！ 最初のターンは攻撃してこない`), r, mon, { who: tamer.id });
+          } else if (M.slow && round % 2 === 1) {
             ev('rest', (EN ? `${M.name} is gathering power...` : `${M.name}は力をためている…`), r, mon);
           } else {
             const breath = M.breath && round % 3 === 2;
@@ -3190,15 +3272,19 @@ const Engine = (() => {
             total = Math.round(total * (1 + (RR.counterUp || 0) + (RR.advAtk || 0)) * (1 - (RR.guardDmg || 0)) * (RR.gallows ? Math.max(0.4, 1 - RR.gallows * deadN()) : 1));
             total = Math.round(total * (bardOn() ? 1.2 : 1) * (PT.has('fierce') ? 1.2 : 1) * (PT.has('revenge') ? 1 + 0.15 * party.filter(a => a.hp <= 0).length : 1));
             if (!fore && TT.intimidate && !PT.has('fearless')) total = Math.round(total * (1 - TT.intimidate));
-            if (M.armor) total = Math.max(1, Math.round(total * (1 - M.armor)));
-            const guarded = TT.guard && firstCounter;
+            const pierced = fighters.some(a => a.pierce) && !!(M.armor || (TT.guard && firstCounter)); // ch86: 魔法剣士
+            if (M.armor && !pierced) total = Math.max(1, Math.round(total * (1 - M.armor)));
+            const guarded = TT.guard && firstCounter && !pierced;
             if (guarded) total = Math.max(1, Math.round(total / 2));
             const tm = tireMul(round), base0 = total; // トゲの反射などは疲れる前のダメージで計算する
             if (tm > 1) total = Math.round(total * tm);
             const iaiBy = firstCounter ? fighters.filter(a => a.iai) : [], rageBy = fighters.filter(a => a.rage && a.hp < a.maxhp / 2);
             firstCounter = false;
             mon.hp = Math.max(0, mon.hp - total);
-            let note = (iaiBy.length ? (EN ? ` (${iaiBy.map(a => a.name).join(', ')}: quick-draw!)` : `（${iaiBy.map(a => a.name).join('・')}の居合斬り！）`) : '') + (rageBy.length ? (EN ? ` (${rageBy.map(a => a.name).join(', ')} is enraged!)` : `（${rageBy.map(a => a.name).join('・')}が怒り狂っている！）`) : '') + (M.armor ? (EN ? ' (damage reduced)' : '（ダメージ軽減）') : guarded ? (EN ? ' (halved by Guard Stance)' : '（守りの構えで半減）') : '') + (tm > 1 ? (EN ? ` (fatigue ×${+tm.toFixed(2)})` : `（疲れ×${+tm.toFixed(2)}）`) : '');
+            let note = (iaiBy.length ? (EN ? ` (${iaiBy.map(a => a.name).join(', ')}: quick-draw!)` : `（${iaiBy.map(a => a.name).join('・')}の居合斬り！）`) : '') + (rageBy.length ? (EN ? ` (${rageBy.map(a => a.name).join(', ')} is enraged!)` : `（${rageBy.map(a => a.name).join('・')}が怒り狂っている！）`) : '') + (pierced ? (EN ? ' (the spellblade pierced its defenses!)' : '（魔法剣が守りを貫いた！）') : M.armor ? (EN ? ' (damage reduced)' : '（ダメージ軽減）') : guarded ? (EN ? ' (halved by Guard Stance)' : '（守りの構えで半減）') : '') + (tm > 1 ? (EN ? ` (fatigue ×${+tm.toFixed(2)})` : `（疲れ×${+tm.toFixed(2)}）`) : '');
+            // ch86: 暗殺者が、弱ったモンスターにとどめ（根性・起き上がりには負ける）
+            const asn = mon.hp > 0 ? fighters.find(a => a.assassin && mon.hp <= mon.maxhp * a.assassin) : null;
+            if (asn) { mon.hp = 0; note += (EN ? `. ${asn.name} struck a vital spot!` : `。${asn.name}が急所を突いた！`); }
             if (TT.thorns) {
               const f = fighters[0], rd = Math.min(f.hp, Math.max(1, Math.round(base0 * TT.thorns)));
               f.hp -= rd; credit(key, nm, 'mon', rd, f.hp <= 0); if (f.hp <= 0) kills++;
@@ -3219,6 +3305,12 @@ const Engine = (() => {
             if (M.explode && alive().length) {
               const tg = alive(), dmg = Math.round(st.atk * 2.5), { dead } = hitAll(tg, dmg);
               ev('explode', (EN ? `${M.name} exploded! ${dmg} damage to everyone${dead.length ? (EN ? `. ${dead.join((EN ? ', ' : '・'))} fell` : `。${dead.join((EN ? ', ' : '・'))}は倒れた`) : ''}` : `${M.name}が爆発した！ 全員に${dmg}ダメージ${dead.length ? (EN ? `. ${dead.join((EN ? ', ' : '・'))} fell` : `。${dead.join((EN ? ', ' : '・'))}は倒れた`) : ''}`), r, null, { hits: tg.map(a => a.id) });
+            }
+            // ch86: 剣闘士の勝ちどき（HP3割回復・攻撃アップ）
+            for (const g of alive().filter(a => a.glad)) {
+              const hl = silenced ? 0 : Math.min(g.maxhp - g.hp, Math.round(g.maxhp * 0.3));
+              g.hp += hl; heals += hl; g.atk = Math.round(g.atk * (1 + g.glad));
+              ev('heal', (EN ? `${g.name} roars in triumph!${hl ? ` Regained ${hl} HP and` : ''} Attack +${Math.round(g.glad * 100)}%` : `${g.name}が勝ちどきを上げた！ ${hl ? `HPが${hl}回復し、` : ''}攻撃+${Math.round(g.glad * 100)}%`), r, null, { who: g.id, healed: hl ? [g.id] : [] });
             }
             break;
           }
@@ -3747,6 +3839,27 @@ const SPR16 = {
   dancer1: ['................', '................', '................', '.....#####......', '....#9999##.....', '...#990000##....', '..#9900000#.#...', '..#90#####0#P#..', '..#0#kSKSK#0#P#.', '..#0#sSKSKs#0#..', '..#0##ssss#.#...', '...##0#99#sS#...', '..#s#9999#ss#...', '...##yYYy#......', '....#09990#.....', '...############.'],
   seer0: ['................', '................', '......#.........', '....##Y##.......', '...#pPPPp#......', '..#pPPYPPp#.....', '..#uyyYyyu#.....', '..#KkSKSKsK####.', '..#KksKSKsK#CWc#', '..#KKsssssK#cCc#', '.#v#vvYvvv##jcj#', '.#s#vvvYvv##sS#.', '...#vYvvvvV#....', '..#vvvvvvvVV#...', '..#VVVVVVVVV#...', '...#########....'],
   seer1: ['................', '................', '................', '......#.........', '....##Y##.......', '...#pPPPp#......', '..#pPPYPPp#.....', '..#uyyYyyu#.....', '..#KkSKSKsK####.', '..#KksKSKsK#CWc#', '..#KKsssssK#cCc#', '.#v#vvYvvv##jcj#', '.#s#vvvYvv##sS#.', '...#vYvvvvV#....', '..#vvvvvvvVV#...', '..#############.'],
+  // ch86: 新しい10職
+  alchemist0: ['................', '................', '................', '....#####....#..', '...#tTTTt#..#e#.', '..#tTTTTTt#.#c#.', '..#tCjtCjt##cDc#', '...#kSKSKs##GDG#', '..##ksKSKs##gGg#', '..#e#sssss##sSg#', '.#eE#gEEg#.#ss#.', '.#ef#gEEg#......', '..##.gEEg#......', '...#gggggh#.....', '...####l#l#.....', '.....#######....'],
+  alchemist1: ['................', '................', '................', '................', '....#####....#..', '...#tTTTt#..#e#.', '..#tTTTTTt#.#c#.', '..#tCjtCjt##cDc#', '...#kSKSKs##GDG#', '..##ksKSKs##gGg#', '..#e#sssss##sSg#', '.#eE#gEEg#.#ss#.', '.#ef#gEEg#......', '..##.gEEg#......', '...#gggggh#.....', '...###########..'],
+  warder0: ['...........###..', '..........#cCc#.', '..........#C#C#.', '....#####.#cCc#.', '...#bBBBb#.#t#..', '..#bBBBBBv##t#..', '..#WWrWWWW#.t#..', '...#kSKSKs#.t#..', '..##ksKSKs##t#..', '.###bsssss#sS#..', '#ErE#wWAWw#.t#..', '#EEE#WWAWw#.t#..', '.###.wWAWw#.t#..', '...#AwwwwwA#t#..', '...####l#l#..#..', '.....#######....'],
+  warder1: ['................', '...........###..', '..........#cCc#.', '..........#C#C#.', '....#####.#cCc#.', '...#bBBBb#.#t#..', '..#bBBBBBv##t#..', '..#WWrWWWW#.t#..', '...#kSKSKs#.t#..', '..##ksKSKs##t#..', '.###bsssss#sS#..', '#ErE#wWAWw#.t#..', '#EEE#WWAWw#.t#..', '.###.wWAWw#.t#..', '...#AwwwwwA#t#..', '...#############'],
+  gladiator0: ['................', '.....##.........', '....#rr#....#...', '....#rR###.#W#..', '...#oyyyo#.#W#..', '..#oyYYYyo##W#..', '..#OoooooO#yyy#.', '...#kSKSKs#.t#..', '..##ksKSKs##t#..', '.###.sssss#sS#..', '#oyo#TtTt##ss#..', '#yYy#sTTs#......', '#oyo#tTTt#......', '.###.tttl#......', '...####l#l#.....', '.....#######....'],
+  gladiator1: ['................', '................', '.....##.........', '....#rr#....#...', '....#rR###.#W#..', '...#oyyyo#.#W#..', '..#oyYYYyo##W#..', '..#OoooooO#yyy#.', '...#kSKSKs#.t#..', '..##ksKSKs##t#..', '.###.sssss#sS#..', '#oyo#TtTt##ss#..', '#yYy#sTTs#......', '#oyo#tTTt#......', '.###.tttl#......', '...###########..'],
+  tamer0: ['................', '................', '............##..', '....#####..#l#..', '...#lLlLl#..#l#.', '..#rrrrrrq#.#l#.', '..#lLllllL##l#..', '...#kSKSKs##l#..', '..##ksKSKs###l#.', '.#e#lsssss#sS#..', '#efe#efefe#ss#..', '#fe##tTTt##.....', '.##.#hhhh#......', '....#hhHH#......', '...####l#l#.....', '.....#######....'],
+  tamer1: ['................', '................', '................', '............##..', '....#####..#l#..', '...#lLlLl#..#l#.', '..#rrrrrrq#.#l#.', '..#lLllllL##l#..', '...#kSKSKs##l#..', '..##ksKSKs###l#.', '.#e#lsssss#sS#..', '#efe#efefe#ss#..', '#fe##tTTt##.....', '.##.#hhhh#......', '....#hhHH#......', '...###########..'],
+  guardian0: ['................', '................', '................', '....#####..###..', '...#xwwwx##xXx#.', '..#xwwwwwx#XxX#.', '..#XxxxxxX####..', '...#kSKSKs##t#..', '.###ksKSKs##t#..', '#bYb#sssss#sS#..', '#YYY#MmmM##ss#..', '#bYb#mMMm#......', '#bYb#XxxX#......', '.###.mmnn#......', '...####l#l#.....', '.....#######....'],
+  guardian1: ['................', '................', '................', '................', '....#####..###..', '...#xwwwx##xXx#.', '..#xwwwwwx#XxX#.', '..#XxxxxxX####..', '...#kSKSKs##t#..', '.###ksKSKs##t#..', '#bYb#sssss#sS#..', '#YYY#MmmM##ss#..', '#bYb#mMMm#......', '#bYb#XxxX#......', '.###.mmnn#......', '...###########..'],
+  hexer0: ['...........###..', '..........#wWw#.', '..........#KwK#.', '....#####.#wWw#.', '...#hHHHh#.#e#..', '..#hHHHHHh##l#..', '..#heeReeh#.l#..', '...#kSKSKs#.l#..', '..##ksKSKs##l#..', '.#h#hsssss#sS#..', '#hH#hereh##.l#..', '#hh#hHHHh#..l#..', '.##.#hHHh#..l#..', '...#hhhhhH#.l#..', '...####l#l#..#..', '.....#######....'],
+  hexer1: ['................', '...........###..', '..........#wWw#.', '..........#KwK#.', '....#####.#wWw#.', '...#hHHHh#.#e#..', '..#hHHHHHh##l#..', '..#heeReeh#.l#..', '...#kSKSKs#.l#..', '..##ksKSKs##l#..', '.#h#hsssss#sS#..', '#hH#hereh##.l#..', '#hh#hHHHh#..l#..', '.##.#hHHh#..l#..', '...#hhhhhH#.l#..', '...#############'],
+  spellblade0: ['................', '............#...', '...........#C#..', '....#####..#C#..', '...#bBBBv#.#c#..', '..#bBBBBBv##C#..', '..#vbYrYbv#yPy#.', '...#kSKSKs#.t#..', '..##ksKSKs##t#..', '.#p#lsssss#sS#..', '.#p#mPPPm##ss#..', '.#pp#nYYn##.....', '.#pu#mPPm#......', '..#u#mmnn#......', '...####l#l#.....', '.....#######....'],
+  spellblade1: ['................', '................', '............#...', '...........#C#..', '....#####..#C#..', '...#bBBBv#.#c#..', '..#bBBBBBv##C#..', '..#vbYrYbv#yPy#.', '...#kSKSKs#.t#..', '..##ksKSKs##t#..', '.#p#lsssss#sS#..', '.#p#mPPPm##ss#..', '.#pp#nYYn##.....', '.#pu#mPPm#......', '..#u#mmnn#......', '...###########..'],
+  assassin0: ['................', '................', '.....#####......', '....#nNNNn#.....', '...#nNNNNNn#....', '..#nNNNNNNN#.#..', '..#NKKKKKKN##W#.', '..#NkSKSKs#.#g#.', '..#NksKSKs##yyy#', '.##rrrqrrr##t#..', '#rq#VNNNV#sS#...', '#q.#NyyyN#ss#...', '...#VNNNV#......', '...#VVNVV#......', '...####V#V#.....', '.....#######....'],
+  assassin1: ['................', '................', '................', '.....#####......', '....#nNNNn#.....', '...#nNNNNNn#....', '..#nNNNNNNN#.#..', '..#NKKKKKKN##W#.', '..#NkSKSKs#.#g#.', '..#NksKSKs##yyy#', '.##rrrqrrr##t#..', '#rq#VNNNV#sS#...', '#q.#NyyyN#ss#...', '...#VNNNV#......', '...#VVNVV#......', '...###########..'],
+  miko0: ['................', '...........#.#..', '..........#W#W#.', '.....#####.#t#..', '....#KKKKK##t#..', '...#KUKKKKK#t#..', '...#KKKKKKK#t#..', '...#UkSKSKs#t#..', '...#UksKSKs#t#..', '...#UUsssss#sS#.', '..#U#WrWrW##sS#.', '..#U#WWrWW#.#t#.', '...##rRRRr#.#t#.', '...#rRRrRRr#.#..', '...#rrrrrrr#....', '....#######.....'],
+  miko1: ['................', '................', '...........#.#..', '..........#W#W#.', '.....#####.#t#..', '....#KKKKK##t#..', '...#KUKKKKK#t#..', '...#KKKKKKK#t#..', '...#UkSKSKs#t#..', '...#UksKSKs#t#..', '...#UUsssss#sS#.', '..#U#WrWrW##sS#.', '..#U#WWrWW#.#t#.', '...##rRRRr#.#t#.', '...#rRRrRRr#.#..', '...###########..'],
+  jester0: ['...........#....', '.#.......#.#B#..', '#Y#.....#Y##.#..', '.#r#...#p#.#.#G#', '.#rr###pp#..#.#.', '..#rrRppp#..#R#.', '..#yYyyYy#...#..', '...#kSKSKs#.#...', '..##ksKrKs##....', '.#p#lsssss#sS#..', '#rp#pRpRp##ss#..', '#pr#RpRpR#......', '.##.#yYYy#......', '...#pprrr#......', '...####l#l#.....', '.....#######....'],
+  jester1: ['................', '...........#....', '.#.......#.#B#..', '#Y#.....#Y##.#..', '.#r#...#p#.#.#G#', '.#rr###pp#..#.#.', '..#rrRppp#..#R#.', '..#yYyyYy#...#..', '...#kSKSKs#.#...', '..##ksKrKs##....', '.#p#lsssss#sS#..', '#rp#pRpRp##ss#..', '#pr#RpRpR#......', '.##.#yYYy#......', '...#pprrr#......', '...###########..'],
   sapper0: ['................', '..........#####.', '..........#xXx#.', '.....####.##t##.', '....#yYYy#.#t#..', '...#yYWYyo##t#..', '..#oooooooo#t#..', '...#kSKSKs#.t#..', '..##ksKSKs##t#..', '..###sssss#sS#..', '..#bb#tbbt#ss#..', '..#ss#tTTt##....', '...###tyyt#.....', '.....#tTTt#.....', '...####L#L#.....', '.....#######....'],
   sapper1: ['................', '................', '..........#####.', '..........#xXx#.', '.....####.##t##.', '....#yYYy#.#t#..', '...#yYWYyo##t#..', '..#oooooooo#t#..', '...#kSKSKs#.t#..', '..##ksKSKs##t#..', '..###sssss#sS#..', '..#bb#tbbt#ss#..', '..#ss#tTTt##....', '...###tyyt#.....', '.....#tTTt#.....', '...###########..'],
   samurai0: ['................', '................', '......##........', '.....#KK#.......', '....#KvKK#......', '...#KvvKKK#.....', '...#KKKKKK#.....', '...#kSKSKs#.....', '..##ksKSKs##..#.', '..##lsssss#..#M#', '.#rq#rRRr##.#M#.', '.#rq#qRRq#.#M#..', '..##rrRRr##sS#..', '...#VVVVV#.#y#..', '...####V#V#.....', '.....#######....'],
@@ -5037,6 +5150,7 @@ function applySnap(e) {
       if (-d >= 20) shake(0.005);
       if (hp <= 0) killActor(a);
     } else {
+      if (a.dead) { a.dead = false; a.sweat = false; const L = alive().filter(x => x !== a).pop(); if (L) { a.spr.x = L.spr.x - bt.dir * 15; a.spr.y = L.spr.y; } a.spr.setTexture(a.key + '0'); puff(a.spr.x, a.spr.y - 8, 'sparkle', 6); } // ch86: 巫女の祈りで起き上がる
       popNum(a.spr.x, a.spr.y - 17, '+' + d, '5');
       puff(a.spr.x, a.spr.y - 8, 'sparkle', 3);
       sfx('heal');
@@ -6821,6 +6935,11 @@ const evSpells = (ids, say) => {
   const got = ids.filter(id => E.addSpell(G, id));
   return { face: got.length ? 'happy' : 'worried', say: got.length ? say : (EN ? 'You know too many spells to learn another...' : '呪文がいっぱいで、覚えられませんでした…'), gains: got.map(id => ({ ico: 'sp_' + id, t: (EN ? `Spell "${E.SPELLS[id].name}": ${E.SPELLS[id].desc}` : `呪文「${E.SPELLS[id].name}」：${E.SPELLS[id].desc}`) })) };
 };
+// ch86: 闘技場に出る子（配置中でLvがいちばん高いモンスター）・お祭りの屋台・古本売りの書
+const evPlacedMons = () => G.items.filter(it => it.kind === 'mon' && E.roomOf(G, it.id) >= 0);
+const evChamp = () => evPlacedMons().sort((a, b) => b.lv - a.lv || E.MONSTERS[b.type].rank - E.MONSTERS[a.type].rank)[0];
+const evFestN = () => evPlacedMons().length;
+const evBookPick = () => { const ks = Object.keys(E.BOOK_CLS).filter(c => E.CLASSES[c] && !E.CLASSES[c].boss).flatMap(c => E.BOOK_CLS[c]); return ks[Math.floor(rng() * ks.length)]; };
 const EVENTS = {
   lostkid: {
     name: (EN ? 'Lost Apprentice' : '迷子の見習い冒険者'), scene: ['archer0'], bg: 'cave',
@@ -6946,6 +7065,90 @@ const EVENTS = {
       { l: (EN ? 'Quietly seal it up' : 'そっとふさぐ'), d: () => (EN ? 'Nothing happens (safe)' : '何も起きない（安全）'), f: () => ({ face: 'normal', say: (EN ? 'Let sleeping walls lie, I suppose.' : '触らぬ神にたたりなし、ですね。'), gains: [] }) },
     ],
   },
+  // ---- ch86: 新しいイベント ----
+  fortune: {
+    name: (EN ? 'Fortune-Teller\'s Tent' : '占い師の天幕'), scene: ['seer0'], bg: 'night',
+    text: (EN ? 'A fortune-teller has pitched a small tent on the surface, crystal ball in hand. "Shall I read your dungeon\'s future?"' : '地上に、水晶玉を抱えた占い師が小さな天幕を張っている。「あなたのダンジョンの未来、占ってさしあげましょうか？」'),
+    ch: [
+      { l: (EN ? 'Read the Boss Raid' : '本番を占ってもらう'), cost: () => evGold(0.3), hide: () => G.forecast.revealed, d: () => (EN ? 'Reveals the boss party' : '本番の冒険者の正体がわかる'), f: () => ({ face: 'surprised', say: (EN ? '"I see them... in the crystal. These are the ones who will come."' : '「見えます…水晶の中に。やって来るのは、この者たち」'), gains: [evPay(evGold(0.3)), evReveal()] }) },
+      { l: (EN ? 'Read your travels' : '旅の運勢を占ってもらう'), cost: () => evGold(0.3), d: () => (EN ? 'A Warp Stone, with a word of advice' : 'ひとことの助言と、転移石1つ'), f: () => ({ face: 'happy', say: (EN ? '"Your luck lies far away. Take this stone and go."' : '「あなたの運は遠くにあります。この石を持ってお行きなさい」'), gains: [evPay(evGold(0.3)), evStone(1)] }) },
+      { l: (EN ? 'Ask for a free reading' : 'タダで占ってもらう'), d: () => (EN ? 'Who knows what the cards will say...' : '何と言われるかはお楽しみ'), f: () => (rng() < 0.5
+        ? { face: 'happy', say: (EN ? '"Your fortune with money is rising!" ...And a coin really was lying at your feet.' : '「金運上昇！」…本当に足元に金貨が落ちていました。'), gains: [evGetGold(evGold(0.4))] }
+        : { face: 'worried', say: (EN ? '"...Today, it is best to do nothing." Is that it?' : '「…今日は何もしないのが吉」 それだけ…？'), gains: [] }) },
+    ],
+  },
+  arena: {
+    name: (EN ? 'Invitation to the Arena' : '闘技場からの招待'), scene: ['gladiator0'], bg: 'surface',
+    // 配置中のモンスターがいるときだけ
+    cond: () => G.items.some(it => it.kind === 'mon' && E.roomOf(G, it.id) >= 0),
+    text: (EN ? 'A gladiator brings an invitation. "Care to show off your monsters in the arena up top?"' : '剣闘士が招待状を持ってきた。「地上の闘技場で、お前のモンスターの腕前を見せてみないか？」'),
+    ch: [
+      { l: (EN ? 'Enter your strongest monster' : 'いちばん強いモンスターを出場させる'), d: () => (EN ? `60% to win: about ${evGold(1.5)}G and lots of EXP for it. A little EXP even if it loses` : `6割で優勝：賞金 約${evGold(1.5)}G と、その子に経験値たっぷり。負けても少し経験値`), f: () => {
+        const it = evChamp(), d = E.MONSTERS[it.type];
+        if (rng() < 0.6) { const amt = evPoolExp(3), ups = E.gainExp(it, amt); return { face: 'happy', say: (EN ? `${d.name} took the crown! The crowd went wild!` : `${d.name}が優勝しました！ 観客は大熱狂です！`), gains: [evGetGold(evGold(1.5)), { ico: itemKey(it), t: (EN ? `${d.name}: +${amt} EXP${ups ? ` · ${ups} level-up(s)` : ''}` : `${d.name}：経験値+${amt}${ups ? `・Lvアップ ${ups}回` : ''}`) }] }; }
+        const amt = evPoolExp(1), ups = E.gainExp(it, amt); return { face: 'worried', say: (EN ? `${d.name} lost in the final... but learned a lot.` : `${d.name}は決勝で負けちゃいました…。でもいい経験になったみたい。`), gains: [{ ico: itemKey(it), t: (EN ? `${d.name}: +${amt} EXP${ups ? ` · ${ups} level-up(s)` : ''}` : `${d.name}：経験値+${amt}${ups ? `・Lvアップ ${ups}回` : ''}`) }] };
+      } },
+      { l: (EN ? 'Go watch with everyone' : 'みんなで見物に行く'), cost: () => evGold(0.2), d: () => (EN ? `Placed monsters share ${evPoolExp(2)} EXP` : `配置中のモンスターで経験値${evPoolExp(2)}を分け合う`), f: () => ({ face: 'happy', say: (EN ? 'Everyone came home fired up by the fights!' : 'みんな、試合に刺激されてやる気満々で帰ってきました！'), gains: [evPay(evGold(0.2)), evTrain(2, true)] }) },
+      { l: (EN ? 'Decline' : '断る'), d: () => (EN ? 'Nothing happens' : '何も起きない'), f: () => ({ face: 'normal', say: (EN ? '"Hmph. Maybe next time."' : '「ふん、また今度な」'), gains: [] }) },
+    ],
+  },
+  lab: {
+    name: (EN ? 'The Alchemist\'s Experiment' : '錬金術師の実験'), scene: ['alchemist0'], bg: 'room',
+    text: (EN ? 'An alchemist asks to borrow a corner of the dungeon. "If the experiment works, I\'ll make an amazing potion!"' : '錬金術師がダンジョンの片隅を貸してほしいと言っている。「実験がうまくいけば、すごい薬ができるんです！」'),
+    ch: [
+      { l: (EN ? 'Lend them the space' : '場所を貸す'), d: () => (EN ? `60% success: everyone placed shares ${evPoolExp(6)} EXP. If it blows up, repairs cost money...` : `6割で成功：配置中のみんなで経験値${evPoolExp(6)}を分け合う。爆発したら修理代が…`), f: () => {
+        if (rng() < 0.6) return { face: 'happy', say: (EN ? 'Success! Everyone drank the potion and feels stronger!' : '大成功！ みんなで薬を飲んで、力がみなぎります！'), gains: [evTrain(6)] };
+        const g = Math.min(G.gold, evGold(0.5)); G.gold -= g; return { face: 'worried', say: (EN ? 'KABOOM! ...The experiment failed. Repairs will cost you...' : 'ドカーン！…実験は失敗。修理代がかかります…'), gains: [{ ico: 'i_gold', t: (EN ? `Repairs <span class="num">${g}</span>G` : `修理代 <span class="num">${g}</span>G`), bad: true }] };
+      } },
+      { l: (EN ? 'Pay for good ingredients' : '材料費を出す'), cost: () => evGold(0.8), d: () => (EN ? `Guaranteed success: everyone placed shares ${evPoolExp(6)} EXP` : `必ず成功：配置中のみんなで経験値${evPoolExp(6)}を分け合う`), f: () => ({ face: 'happy', say: (EN ? 'With fine ingredients, it worked perfectly!' : 'いい材料のおかげで、完璧にできました！'), gains: [evPay(evGold(0.8)), evTrain(6)] }) },
+      { l: (EN ? 'Send them away' : '追い返す'), d: () => (EN ? 'Nothing happens (safe)' : '何も起きない（安全）'), f: () => ({ face: 'normal', say: (EN ? 'Explosions are best kept out of the dungeon.' : '爆発はダンジョンの外でやってもらいましょう。'), gains: [] }) },
+    ],
+  },
+  beast: {
+    name: (EN ? 'A Runaway Beast' : '逃げ出した猛獣'), scene: ['tamer0', '$wild'], bg: 'surface', setup: () => ({ type: evPool('mon', 2) }),
+    text: () => (EN ? `A beast tamer comes running up, out of breath. "My ${E.MONSTERS[G.ev.data.type].name} got loose and ran into your dungeon!"` : `猛獣使いが息を切らして走ってきた。「うちの${E.MONSTERS[G.ev.data.type].name}が逃げ出して、このダンジョンに入っていったんだ！」`),
+    ch: [
+      { l: (EN ? 'Catch it and keep it' : '捕まえて仲間にする'), d: () => (EN ? `${stars(E.MONSTERS[G.ev.data.type].rank)} ${E.MONSTERS[G.ev.data.type].name} joins your bag. The tamer won't be happy...` : `${stars(E.MONSTERS[G.ev.data.type].rank)} ${E.MONSTERS[G.ev.data.type].name}が手持ちに入る。猛獣使いはがっかり…`), ok: () => E.canTake(G, 'mon', G.ev.data.type, mergeOn()) || (EN ? 'Bag full' : '手持ちがいっぱい'), f: () => ({ face: 'happy', say: (EN ? 'It seems to like it here. Sorry, Mr. Tamer!' : 'ここが気に入ったみたいです。ごめんなさい、猛獣使いさん！'), gains: [evItem('mon', G.ev.data.type)] }) },
+      { l: (EN ? 'Catch it and give it back' : '捕まえて返してあげる'), d: () => (EN ? `About ${evGold(1)}G as thanks` : `お礼に約${evGold(1)}G`), f: () => ({ face: 'happy', say: (EN ? '"Thank you! Here, take this for your trouble!"' : '「ありがとう！ これはお礼だ、受け取ってくれ！」'), gains: [evGetGold(evGold(1))] }) },
+      { l: (EN ? 'Learn some tricks from the tamer' : '猛獣使いに調教を教わる'), d: () => (EN ? 'Placed monsters gain EXP' : '配置中のモンスターに経験値'), f: () => ({ face: 'normal', say: (EN ? 'The beast went home with its master, and your monsters picked up a few tricks.' : '猛獣は飼い主と帰っていきました。モンスターたちは調教のコツを覚えたみたい。'), gains: [evTrain(3, true)] }) },
+    ],
+  },
+  festival: {
+    name: (EN ? 'Village Festival' : '地上のお祭り'), scene: ['jester0'], bg: 'surface',
+    text: (EN ? 'The village above is bustling with a festival. A jester calls out: "Step right up! Even you, Demon Lord!"' : '地上の村がお祭りでにぎわっている。道化師「さあさあ、魔王さまも寄ってらっしゃい！」'),
+    ch: [
+      { l: (EN ? 'Run a food stall' : '屋台を出す'), d: () => (EN ? `Earn more the more monsters you have placed (about ${evGold(evFestN() * 0.25)}G now)` : `配置中のモンスターが多いほどもうかる（いまなら約${evGold(evFestN() * 0.25)}G）`), f: () => { const g = evGold(evFestN() * 0.25); return g > 0 ? { face: 'happy', say: (EN ? 'The monsters\' cooking was a huge hit!' : 'モンスターたちの料理が大好評でした！'), gains: [evGetGold(g)] } : { face: 'worried', say: (EN ? 'No one to cook... the stall stayed empty.' : '作る子がいなくて、屋台はがらがらでした…'), gains: [] }; } },
+      { l: (EN ? 'Take everyone to the festival' : 'みんなで遊びに行く'), d: () => (EN ? `Everyone placed shares ${evPoolExp(3)} EXP` : `配置中のみんなで経験値${evPoolExp(3)}を分け合う`), f: () => ({ face: 'happy', say: (EN ? 'Everyone had a blast and came back refreshed!' : 'みんな思いきり楽しんで、元気いっぱいで帰ってきました！'), gains: [evTrain(3)] }) },
+      { l: (EN ? 'Draw the jester\'s lottery' : '道化師の福引を引く'), cost: () => evGold(0.3), d: () => (EN ? 'Grand prize: 2 Warp Stones. Or a ★★ trap. Or...' : '特賞は転移石2つ。★★の罠のことも。はずれも…'), f: () => {
+        const r = rng();
+        if (r < 0.3) return { face: 'happy', say: (EN ? '"Ding-ding-ding! Grand prize!"' : '「カランカラン！ 特賞～！」'), gains: [evPay(evGold(0.3)), evStone(2)] };
+        if (r < 0.7) return { face: 'happy', say: (EN ? '"Second prize: a festival trap!"' : '「2等賞は、お祭りの罠！」'), gains: [evPay(evGold(0.3)), evItem('trap', evPool('trap', 2))] };
+        return { face: 'worried', say: (EN ? '"Better luck next time~" ...You got a single candy.' : '「はずれ～」…あめ玉を1つもらいました。'), gains: [evPay(evGold(0.3))] };
+      } },
+    ],
+  },
+  shrine: {
+    name: (EN ? 'A Traveling Shrine Maiden' : '旅の巫女'), scene: ['miko0'], bg: 'night',
+    text: (EN ? 'A traveling shrine maiden stops at the entrance. "A heavy air swirls here... Shall I draw you a fortune slip?"' : '旅の巫女がダンジョンの入口で足を止めた。「よくない気が渦巻いていますね…おみくじでも引いていかれますか？」'),
+    ch: [
+      { l: (EN ? 'Draw a fortune slip' : 'おみくじを引く'), cost: () => evGold(0.2), d: () => (EN ? 'Great Blessing, Blessing, or... Curse?' : '大吉・吉・それとも凶？'), f: () => {
+        const r = rng();
+        if (r < 0.25) return { face: 'happy', say: (EN ? '"Great Blessing! The gods smile upon you."' : '「大吉！ 神様がほほえんでいます」'), gains: [evPay(evGold(0.2)), evGetGold(evGold(1)), evStone(1)] };
+        if (r < 0.75) return { face: 'happy', say: (EN ? '"Blessing. Small joys await you."' : '「吉。小さな幸せが訪れるでしょう」'), gains: [evPay(evGold(0.2)), evGetGold(evGold(0.5))] };
+        const g = Math.min(G.gold, evGold(0.3)); G.gold -= g; return { face: 'worried', say: (EN ? '"...Curse. Beware of losing things." You dropped your purse on the way back.' : '「…凶。失せ物に注意」 帰り道でお財布を落としました…'), gains: [evPay(evGold(0.2)), { ico: 'i_gold', t: (EN ? `Lost <span class="num">${g}</span>G` : `<span class="num">${g}</span>G 落とした`), bad: true }] };
+      } },
+      { l: (EN ? 'Ask for a charm' : 'お守りを授かる'), cost: () => evGold(0.5), ok: () => !G.charm || (EN ? 'You already have a charm' : 'お守りはもうある'), d: () => (EN ? 'Next exploration offers 4 choices (Lucky Charm)' : '次の探索で候補が4つになる（幸運のお守り）'), f: () => { G.charm = 1; return { face: 'happy', say: (EN ? '"May good encounters find you."' : '「よい出会いがありますように」'), gains: [evPay(evGold(0.5)), { ico: 'i_charm', t: (EN ? 'Lucky Charm: your next exploration offers 4 choices' : '幸運のお守り：次の探索は4つの候補から選べる') }] }; } },
+      { l: (EN ? 'Ask her to bless the monsters' : 'モンスターをお祓いしてもらう'), d: () => (EN ? 'Placed monsters gain EXP' : '配置中のモンスターに経験値'), f: () => ({ face: 'normal', say: (EN ? '"...They are monsters, but they have good hearts." The monsters look refreshed.' : '「…魔物ですが、心はきれいですね」 モンスターたちはすっきりした顔です。'), gains: [evTrain(2.5, true)] }) },
+    ],
+  },
+  bookstall: {
+    name: (EN ? 'Secondhand Book Peddler' : '古本売り'), scene: ['merchant0'], bg: 'surface', setup: () => ({ book: evBookPick() }),
+    text: (EN ? 'A peddler with a towering pack of books shows up. "Talent Books that adventurers dropped! I\'ll give you a good price."' : '背中に本を山ほど背負った商人がやってきた。「冒険者の落とし物の才能の書だよ。安くしとくよ」'),
+    ch: [
+      { l: () => (EN ? `Buy the ${E.bookName(G.ev.data.book)}` : `「${E.bookName(G.ev.data.book)}」を買う`), cost: () => evGold(1.5), d: () => `${E.BOOKS[G.ev.data.book].kind === 'trap' ? (EN ? 'For traps' : '罠用') : (EN ? 'For monsters' : 'モンスター用')}：${E.bookDef(G.ev.data.book).desc}`, f: () => { const k = G.ev.data.book; E.addBook(G, k); return { face: 'happy', say: (EN ? '"Pleasure doing business! Unused books carry over to your next game, too."' : '「まいどあり！ 使わなかった書は、次のゲームにも持ち越せるよ」'), gains: [evPay(evGold(1.5)), { ico: advKey(E.BOOKS[k].cls), t: (EN ? `Got the ${E.bookName(k)}` : `「${E.bookName(k)}」を手に入れた`) }] }; } },
+      { l: (EN ? 'Just browse' : '立ち読みする'), d: () => (EN ? 'Placed monsters learn a little' : '配置中のモンスターが少し賢くなる'), f: () => ({ face: 'normal', say: (EN ? '"Hey, no reading for free!" ...But the monsters learned a thing or two.' : '「立ち読みはお断りだよ！」…でもモンスターたちは少し勉強になったみたい。'), gains: [evTrain(1.5, true)] }) },
+    ],
+  },
 };
 // イベント発生（その日のうちに1回だけ抽選）
 function eventToday() {
@@ -6986,7 +7189,7 @@ function eventSheet() {
     if (c.hide && c.hide()) return '';
     const cost = c.cost ? c.cost() : 0, ok = c.ok ? c.ok() : true, poor = cost && G.gold < cost;
     const why = ok !== true ? ok : poor ? (EN ? `Not enough gold (need ${cost - G.gold}G more)` : `お金が足りない（あと${cost - G.gold}G）`) : '';
-    return `<button class="pb place ev-ch" data-a="evPick" data-i="${i}" ${why ? 'disabled' : ''}><span><b>${c.l}</b><span>${why || c.d()}</span></span>${cost ? `<span class="ev-cost">${ico('i_gold', 's')}<span class="num">${cost}</span>G</span>` : ''}</button>`;
+    return `<button class="pb place ev-ch" data-a="evPick" data-i="${i}" ${why ? 'disabled' : ''}><span><b>${typeof c.l === 'function' ? c.l() : c.l}</b><span>${why || c.d()}</span></span>${cost ? `<span class="ev-cost">${ico('i_gold', 's')}<span class="num">${cost}</span>G</span>` : ''}</button>`;
   };
   return (EN ? `<h2>Event</h2>${evScene(ev)}
     <h3 class="ev-name">${d.name}</h3>
@@ -7674,7 +7877,7 @@ function helpSheet() {
     <p>Tap a room in the dungeon to swap its traps and monsters at any time. Drag the screen up and down to see deeper rooms.</p>
     <h3>Read the Forecast and Prepare</h3>
     <ul>
-      <li>Warriors have high HP. Thieves spot traps. Mages hit hard. Priests heal allies (from day 21). Archers, Paladins, Ninjas and Bards appear from days 11–51, and Merchants, Knights, Berserkers, Herbalists, Dancers, Monks, Sages, Sappers, Samurai and Seers from days 21–141 (see the list below). Boss Raids on days 110–190 are Demon Lord's Army units: Dark Knights and Dark Sorcerers leading human mercenaries.</li>
+      <li>Warriors have high HP. Thieves spot traps. Mages hit hard. Priests heal allies (from day 21). Archers, Paladins, Ninjas and Bards appear from days 11–51, and Merchants, Knights, Berserkers, Herbalists, Dancers, Monks, Sages, Sappers, Samurai and Seers from days 21–141, and Alchemists, Warders, Gladiators, Beast Tamers, Guardians, Hexers, Spellblades, Assassins, Shrine Maidens and Jesters from days 151–241 (see the list below). Boss Raids on days 110–190 are Demon Lord's Army units: Dark Knights and Dark Sorcerers leading human mercenaries.</li>
       <li>The boss party's classes are revealed on day 7 (day 4 with the "Scout Network" D-POINT upgrade).</li>
       <li>After day 300, a <span class="lv">legendary adventurer</span> (5 kinds) rarely joins a Boss Raid. You're warned 10 days ahead. Each has 3 Legend Books of their own that they may drop, and repelling one gives +50 D-POINTS at game over.</li>
       <li>Game Over earns you D-POINTS. Use them on the title screen to make your next game stronger.</li>
@@ -7747,7 +7950,7 @@ function helpSheet() {
     <p>ダンジョンの部屋をタップすると、いつでも罠とモンスターを置き換えられる。画面を上下にドラッグすると深い部屋も見られる。</p>
     <h3>予告を見て対策する</h3>
     <ul>
-      <li>戦士はHPが高い。盗賊は罠を見破る。魔法使いは攻撃力が高い。僧侶は仲間を回復する（21日目から）。弓使い・聖騎士・忍者・吟遊詩人は11〜51日目から、商人・騎士・狂戦士・薬師・踊り子・武闘家・賢者・工兵・侍・占い師は21〜141日目から（下の一覧）。110〜190日目の本番は、暗黒騎士と闇の魔導士が人間の傭兵を連れた魔王軍の部隊。</li>
+      <li>戦士はHPが高い。盗賊は罠を見破る。魔法使いは攻撃力が高い。僧侶は仲間を回復する（21日目から）。弓使い・聖騎士・忍者・吟遊詩人は11〜51日目から、商人・騎士・狂戦士・薬師・踊り子・武闘家・賢者・工兵・侍・占い師は21〜141日目から、錬金術師・結界師・剣闘士・猛獣使い・守護者・呪術師・魔法剣士・暗殺者・巫女・道化師は151〜241日目から（下の一覧）。110〜190日目の本番は、暗黒騎士と闇の魔導士が人間の傭兵を連れた魔王軍の部隊。</li>
       <li>7日目に本番の冒険者の職業が判明する（D・POINTの「偵察網」で4日目）。</li>
       <li>301日目より先は、まれに<span class="lv">伝説の冒険者</span>（5種）が本番にまじる。来る10日前に予告される。それぞれ専用の才能の書（伝説の書・3冊ずつ）を落とすことがあり、撃退するとゲームオーバー時のD・POINT +50。</li>
       <li>ゲームオーバーになるとD・POINTがもらえる。タイトルで次のゲームを強くできる。</li>

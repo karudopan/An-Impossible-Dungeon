@@ -125,9 +125,15 @@ let legendFc = null;
   ok('every class has 2 frames of 16x16', cls.every(k => SP[k] && [0, 1].every(f => SP[k][f] && SP[k][f].length === 16 && SP[k][f].every(r => r.length === 16))));
   ok('frame 2: bobbed down one row, feet squashed (same as the hero)', cls.every(k => SP[k][1][0] === '.'.repeat(16) && SP[k][1].slice(1, 15).join() === SP[k][0].slice(0, 14).join() && /#{6,}/.test(SP[k][1][15])));
   // 顔（目）の高さと、足元（影の行）の位置がそろっている
-  const eyeRow = a => a.findIndex(r => /SKSK|KSKS|xRxR|wRwR|K3KK3|R#R/.test(r));
+  const eyeRow = a => a.findIndex(r => /SKSK|KSKS|xRxR|wRwR|K3KK3|R#R|PrPrP/.test(r));
   const rows = cls.map(k => [k, eyeRow(SP[k][0])]);
   ok('eyes on rows 6-8 for every class (' + rows.filter(([, r]) => r < 6 || r > 8).map(([k, r]) => k + ':' + r).join(',') + ')', rows.every(([, r]) => r >= 6 && r <= 8));
+  // ch84 占い師と魔王の描き直し
+  const has = (k, re) => SP[k][0].some(r => re.test(r));
+  ok('ch84 seer: turban jewel (Y) on the head and a crystal ball (C) in the right hand', /Y/.test(SP.seer[0].slice(2, 7).join()) && SP.seer[0].slice(7, 12).some(r => /C/.test(r.slice(11))));
+  ok('ch84 seer: starry robe (v + Y on the body rows)', SP.seer[0].slice(10, 14).every(r => /v/.test(r)) && SP.seer[0].slice(10, 14).some(r => /Y/.test(r)));
+  ok('ch84 maou: horns (e) + gold crown (Y) + red cape (q/r on the left) + scepter (X)', has('maou', /e/) && /Y.*Y/.test(SP.maou[0][5]) && SP.maou[0].slice(7, 14).every(r => /[rq]/.test(r.slice(0, 3))) && SP.maou[0].slice(5, 13).every(r => /X/.test(r.slice(12))));
+  ok('ch84 maou: purple face, unlike the dark mage', /PrPrP/.test(SP.maou[0][7]) && !SP.darkmage[0].some(r => /PrPrP/.test(r)));
   ok('feet on the bottom rows for every class', cls.every(k => /#/.test(SP[k][0][15]) && SP[k][0][15].replace(/\./g, '').length >= 6));
 }
 

@@ -17,7 +17,7 @@ const fs = require('fs');
   // ピコの絵
   const spr = await p.evaluate(() => ({ face: ['normal', 'happy', 'worried', 'surprised'].map(e => SPR16['pico_' + e].length + 'x' + SPR16['pico_' + e][0].length), chibi: SPR16.pico0.length + 'x' + SPR16.pico0[0].length,
     unknown: [...new Set(['pico_normal', 'pico_happy', 'pico_worried', 'pico_surprised', 'pico0', 'pico1'].flatMap(k => SPR16[k].join('').split('')).filter(c => c !== '.' && !SP_PAL[c]))] }));
-  t(spr.face.every(x => x === '48x48') && spr.chibi === '20x20' && !spr.unknown.length, 'pico sprites ' + JSON.stringify(spr));
+  t(spr.face.every(x => x === '48x48') && spr.chibi === '16x16' && !spr.unknown.length, 'pico sprites ' + JSON.stringify(spr));
   await p.screenshot({ path: 'tour/e57_title.png' });
   await p.evaluate(() => { const m = loadMeta(); m.tutorial = true; m.runs = 2; m.goalsDone = true; m.tips = { combo: 1, cards: 1, boons: 1 }; saveMeta(m); OPT.tips = false; });
   await p.click('[data-a=tNew]'); await p.waitForTimeout(500);

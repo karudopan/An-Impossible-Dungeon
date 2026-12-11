@@ -264,6 +264,7 @@ body { background: radial-gradient(120% 80% at 50% 0%, #20243c 0%, #12131d 70%) 
   background: linear-gradient(100deg, transparent 0, rgba(255,255,255,.38) 45%, rgba(255,255,255,.12) 60%, transparent 100%); transform: skewX(-18deg);
   animation: shine 2.8s steps(14) infinite; }
 .pb.cta > * { position: relative; z-index: 1; }
+.pb.cta[data-a=boss] > span { display: flex; flex-direction: column; align-items: center; line-height: 1.25; } /* ch87: 本番のボタンの2行目が横に並んでいた */
 @keyframes shine { 0% { left: -40%; } 45%, 100% { left: 130%; } }
 .pb.pulse { animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 50% { filter: brightness(1.18) drop-shadow(0 0 6px rgba(239,125,87,.55)); } }
@@ -1453,6 +1454,8 @@ h3.up-h { display: flex; align-items: center; gap: 6px; }
 .trait { --bg: #2c1424; --bd: #a02c50; --fg: #ffc0da; }
 .tal { --bg: #12303c; --bd: #4fb4d0; --fg: #b8f0ff; }
 .tag.zz { --bg: #22264a; --bd: #5a5fa8; --fg: #b8c0ff; }
+.tag.prev { --bg: #2a3a22; --bd: #6aa84f; --fg: #c8f0b0; }
+.note.heir-prev { display: flex; align-items: center; gap: 8px; margin: 4px 2px 8px; }
 .loc.warn, .fc-tr i, .cut-tr i { --bg: #2a1420; --bd: #b13e53; --fg: #ef7d57; }
 .roomrow .loc.warn { line-height: 14px !important; padding: 1px 5px !important; font-size: 11px !important; vertical-align: 1px; }
 .sw { --bg: #1a1c2c; --bd: #3d4a6b; --fg: var(--silver); font-size: 12px; padding: 2px 8px; }
@@ -2085,6 +2088,10 @@ const Engine = (() => {
     return out;
   }
   const newRoom = (type = 'basic') => { const R = ROOMS[type] || ROOMS.basic; return { traps: [], trapSlots: R.traps, mon: null, type, noMon: !R.mon }; };
+  // ch87: 罠の枠は、1部屋につき1つまでしか増やせない（大工道具・ごほうび・イベントのどれでも）。room.up＝増やした数
+  const SLOT_UP_MAX = 1;
+  const canWiden = r => !!r && (ROOMS[r.type || 'basic'] || {}).traps > 0 && (r.up || 0) < SLOT_UP_MAX;
+  const widen = r => { if (!canWiden(r)) return false; r.trapSlots++; r.up = (r.up || 0) + 1; return true; };
 
   // ---- モンスターの特性（手に入れたときに抽選。同じ種類でも使い方が変わる） ----
   const TRAITS = {
@@ -2489,8 +2496,8 @@ const Engine = (() => {
     abyssLv: { cat: (EN ? 'Beyond Day 100' : '100日の先へ'), name: (EN ? 'Tome of the Abyss' : '深淵の書'), max: 10, cost: l => 80 * (l + 1), desc: l => (EN ? `Boss party level -${2 * l}` : `本番の冒険者のレベル -${2 * l}`) },
     kingGold: { cat: (EN ? 'Beyond Day 100' : '100日の先へ'), name: (EN ? 'Demon Lord\'s Treasure' : '魔王の財宝'), max: 5, cost: l => 60 * (l + 1), desc: l => (EN ? `Battle rewards after day 100 +${20 * l}%` : `100日目より後の戦いの報酬 +${20 * l}%`) },
     twin: { cat: (EN ? 'Beyond Day 100' : '100日の先へ'), name: (EN ? 'Twin Blueprints' : '双子の設計図'), max: 1, cost: () => 500, desc: () => (EN ? 'When Room Cards appear (each Boss Raid win), pick 2 and build 2 rooms' : '部屋カードが出たとき（本番に勝つたび）、2枚選んで部屋を2つ作れる') },
-    heirMon: { cat: (EN ? 'Legacy' : '引き継ぎ'), name: (EN ? 'Book of Legacy (Monsters)' : '継承の書（モンスター）'), max: 49, base: true, cost: l => 40 + 30 * l, desc: l => (EN ? `Monster legacy slots: ${1 + l} (each ★ uses one slot)` : `モンスターの引き継ぎ枠：${1 + l}枠（★の数だけ枠を使う）`) },
-    heirTrap: { cat: (EN ? 'Legacy' : '引き継ぎ'), name: (EN ? 'Book of Legacy (Traps)' : '継承の書（罠）'), max: 49, base: true, cost: l => 40 + 30 * l, desc: l => (EN ? `Trap legacy slots: ${1 + l} (each ★ uses one slot)` : `罠の引き継ぎ枠：${1 + l}枠（★の数だけ枠を使う）`) },
+    heirMon: { cat: (EN ? 'Legacy' : '引き継ぎ'), name: (EN ? 'Book of Legacy (Monsters)' : '継承の書（モンスター）'), max: 49, base: true, cost: l => 30 + 15 * l, desc: l => (EN ? `Monster legacy slots: ${1 + l} (each ★ uses one slot)` : `モンスターの引き継ぎ枠：${1 + l}枠（★の数だけ枠を使う）`) },
+    heirTrap: { cat: (EN ? 'Legacy' : '引き継ぎ'), name: (EN ? 'Book of Legacy (Traps)' : '継承の書（罠）'), max: 49, base: true, cost: l => 30 + 15 * l, desc: l => (EN ? `Trap legacy slots: ${1 + l} (each ★ uses one slot)` : `罠の引き継ぎ枠：${1 + l}枠（★の数だけ枠を使う）`) },
     heirLv: { cat: (EN ? 'Legacy' : '引き継ぎ'), name: (EN ? 'Legacy Training' : '継承の鍛錬'), max: 20, cost: l => 40 * (l + 1), desc: l => (EN ? `Inherited traps and monsters start at Lv${1 + l}` : `引き継いだ罠・モンスターが Lv${1 + l} から始まる`) },
   };
 
@@ -2531,7 +2538,7 @@ const Engine = (() => {
   // 撃退した節目：100（勇者）・200（魔王）・300（覚醒勇者）
   const milestone = s => (s.clear300 ? 300 : s.clear200 ? 200 : s.storyClear ? 100 : 0);
   const LEGEND_DP = 50; // ch82: 伝説の冒険者を1人撃退するごとに、ゲームオーバー時のD・POINT +50
-  const dpointOf = s => Math.round((2 * totalDays(s) + 10 * s.bossesBeaten + (s.dpExtra || 0) + LEGEND_DP * (s.legendsBeaten || 0) + (s.storyClear ? 100 : 0) + (s.clear200 ? 200 : 0) + (s.clear300 ? 300 : 0)) * (1 + 0.1 * metaLv(s, 'dpBonus')));
+  const dpointOf = s => Math.round((2.5 * totalDays(s) + 10 * s.bossesBeaten + (s.dpExtra || 0) + LEGEND_DP * (s.legendsBeaten || 0) + (s.storyClear ? 100 : 0) + (s.clear200 ? 200 : 0) + (s.clear300 ? 300 : 0)) * (1 + 0.1 * metaLv(s, 'dpBonus')));
 
   // 罠の枠の位置（ch72）：外しても残りの罠は動かない。room.tpos = {罠のid: 枠の番号}。
   // room.traps は位置の順に並べた詰めた配列のまま（戦闘はこの順に罠が動く）。位置がない・重なる罠は空いている枠へ
@@ -2627,7 +2634,7 @@ const Engine = (() => {
   const RANK_PRICE = { 1: 70, 2: 150, 3: 320 };
   const SHOP_SPECIALS = {
     letter: { name: (EN ? 'Scout\'s Letter' : '偵察の手紙'), desc: (EN ? 'Instantly reveals the boss party\'s classes and levels.' : '本番の冒険者の職業とレベルが、今すぐわかる') },
-    tools: { name: (EN ? 'Carpenter\'s Tools' : '大工道具'), desc: (EN ? 'Adds 1 trap slot to the chosen room.' : '選んだ部屋の罠の枠を1つ増やす') },
+    tools: { name: (EN ? 'Carpenter\'s Tools' : '大工道具'), desc: (EN ? 'Adds 1 trap slot to the chosen room (once per room).' : '選んだ部屋の罠の枠を1つ増やす（1部屋に1回まで）') },
     charm: { name: (EN ? 'Lucky Charm' : '幸運のお守り'), desc: (EN ? 'Next exploration offers 1 more choice (pick from 4).' : '次の探索で、選べる候補が1つ増える（4つから選べる）') },
     stone: { name: (EN ? 'Warp Stones (×2)' : '転移石（2つ）'), desc: (EN ? 'A stone used for exploring. Gain 2 (up to your carry limit).' : '探索に使う石。2つ増える（持てる数まで）') },
     elixir: { name: (EN ? 'Growth Elixir' : '成長の秘薬'), desc: (EN ? 'EXP for every placed trap and monster (60% of the next level).' : '配置中の罠とモンスター全部に経験値（次のLvまでの6割）') },
@@ -2666,7 +2673,7 @@ const Engine = (() => {
     const specials = [];
     for (const p of PLACES) if (!isOpen(s, p) && (!p.req || milestone(s) >= p.req)) specials.push({ kind: 'map', place: p.id, price: p.req ? 300 + p.req * 2 : p.map ? 200 : p.unlock >= 3 ? 260 : 160 });
     if (!s.forecast.revealed && s.day < 7) specials.push({ kind: 'letter', price: 60 });
-    specials.push({ kind: 'tools', price: 260 });
+    if (s.rooms.some(canWiden)) specials.push({ kind: 'tools', price: 260 }); // ch87: 広げられる部屋があるときだけ
     if (!s.charm) specials.push({ kind: 'charm', price: 70 });
     const pick = a => a.splice(Math.floor(rng() * a.length), 1)[0];
     // 特別な品は種類（地図・手紙・道具・お守り）を等確率で選んでから、その中の1つ
@@ -2724,7 +2731,7 @@ const Engine = (() => {
   function buy(s, idx, arg, merge = true) {
     const w = s.shop && s.shop.wares[idx];
     if (!w || w.sold || s.gold < w.price) return null;
-    if (w.kind === 'tools' && !s.rooms[arg]) return null;
+    if (w.kind === 'tools' && !canWiden(s.rooms[arg])) return null;
     if (w.kind === 'stone' && stonesOf(s) >= stoneCap(s)) return null;
     if (w.kind === 'spell' && spellCount(s) >= SPELL_CAP) return null;
     if ((w.kind === 'trap' || w.kind === 'mon') && !canTake(s, w.kind, w.type, merge)) return null;
@@ -2734,7 +2741,7 @@ const Engine = (() => {
     if (w.kind === 'map') { const woke = openMap(s, w.place); if (woke.length) return { ware: w, woke }; }
     if (w.kind === 'spell') addSpell(s, w.spell);
     if (w.kind === 'letter') s.forecast.revealed = true;
-    if (w.kind === 'tools') s.rooms[arg].trapSlots++;
+    if (w.kind === 'tools') widen(s.rooms[arg]);
     if (w.kind === 'charm') s.charm = 1;
     if (w.kind === 'curse') s.curse = 1;
     if (w.kind === 'stone') return { ware: w, stones: addStones(s, 2) };
@@ -3477,7 +3484,7 @@ const Engine = (() => {
   }
   // pos を渡すとその位置（0＝入口のすぐ）に作る。範囲の外は近いほうへ寄せる
   function expand(s, choice, arg, pos) {
-    if (choice === 'widen') { s.rooms[arg].trapSlots++; return; }
+    if (choice === 'widen') { widen(s.rooms[arg]); return; }
     const type = choice === 'room' ? arg : 'basic';
     const room = newRoom(type), [lo, hi] = roomRange(s, type);
     const i = pos == null ? hi : Math.max(lo, Math.min(hi, Math.floor(pos)));
@@ -3503,7 +3510,7 @@ const Engine = (() => {
   const nextRoomDay = s => (Math.floor(s.cycle / 2) + 1) * 20;
   const boonGold = s => Math.round(bossReward(s.cycle) * 0.8 / 10) * 10;
   const BOONS = {
-    tools: { name: (EN ? 'Carpenter\'s Tools' : '大工道具'), icon: 'i_tools', desc: () => (EN ? '+1 trap slot in a room' : '部屋の罠の枠 +1'), room: true },
+    tools: { name: (EN ? 'Carpenter\'s Tools' : '大工道具'), icon: 'i_tools', desc: () => (EN ? '+1 trap slot in a room (once per room)' : '部屋の罠の枠 +1（1部屋に1回まで）'), room: true },
     purse: { name: (EN ? 'War Chest' : '軍資金'), icon: 'i_gold', desc: s => `${boonGold(s)}G` },
     elixir: { name: (EN ? 'Growth Elixir' : '成長の秘薬'), icon: 'i_elixir', desc: () => (EN ? 'EXP for everything placed' : '配置中の全員に経験値') },
     egg: { name: (EN ? 'Bargain Find' : '掘り出し物'), icon: 'i_tchest', desc: () => (EN ? 'One ★★ item (10% chance of ★★★)' : '★★を1つ（1割で★★★）') },
@@ -3512,14 +3519,14 @@ const Engine = (() => {
     spell: { name: (EN ? 'Demon Lord\'s Spellbook' : '魔王の呪文書'), icon: 'sp_book', desc: () => (EN ? 'Two spells (usable in Boss Raids)' : '呪文を2つ（本番で使える）') },
   };
   function drawBoons(s, rng, n = 3) {
-    const pool = Object.keys(BOONS).filter(k => (k !== 'curse' || !s.curse) && (k !== 'tools' || s.rooms.some(r => ROOMS[r.type || 'basic'].traps > 0)) && (k !== 'travel' || stonesOf(s) < stoneCap(s) || !s.charm) && (k !== 'spell' || spellCount(s) <= SPELL_CAP - 2));
+    const pool = Object.keys(BOONS).filter(k => (k !== 'curse' || !s.curse) && (k !== 'tools' || s.rooms.some(canWiden)) && (k !== 'travel' || stonesOf(s) < stoneCap(s) || !s.charm) && (k !== 'spell' || spellCount(s) <= SPELL_CAP - 2));
     const out = [];
     while (out.length < n && pool.length) out.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
     return out;
   }
   // 戻り値：結果の要約（失敗は null）
   function applyBoon(s, id, arg, rng, merge = true) {
-    if (id === 'tools') { const r = s.rooms[arg]; if (!r || !(ROOMS[r.type || 'basic'].traps > 0)) return null; r.trapSlots++; return { room: arg }; }
+    if (id === 'tools') { const r = s.rooms[arg]; if (!widen(r)) return null; return { room: arg }; }
     if (id === 'purse') { const g = boonGold(s); s.gold += g; return { gold: g }; }
     if (id === 'elixir') { let ups = 0, n = 0; for (const it of s.items) if (roomOf(s, it.id) >= 0) { n++; ups += gainExp(it, Math.ceil(expNeed(it.lv, itemRank(it)) * 0.6)); } return { ups, n }; }
     if (id === 'egg') {
@@ -3568,7 +3575,7 @@ const Engine = (() => {
   return {
     TRAPS, MONSTERS, CLASSES, PARTY_TRAITS, PLACES, SPECIALS: ROOMS,
     bagCap, sameOf, canTake, acquire, MERCHANT_KINDS, stoneCap, stonesOf, useStone, addStones, STONE_DROP, trapDmg, monStats, itemStats, monDef, TRAITS, rollTrait, traitOf, INNATE, TRAP_TAL, MON_TAL, BOOK_CLS, BOOKS, BOOK_DROP, makeForecast, LEGENDS, LEGEND_RATE, LEGEND_FROM, LEGEND_LV, LEGEND_NAMES, legendTitle, LEGEND_DP, bookDef, bookName, talOf, trapDefOf, trapDmgIt, traitMix, bookFits, booksOf, bookCount, addBook, useBook, removeBook, dropBook, autoBooks, expNeed, upgradeCost, itemRank, RANK_GROW, raidReward, bossReward,
-    newGame, makeDailyParty, raidSpec, raidGoldOf, place, unplace, trapLayout, ADV_ORDER, classPool, explore, upgrade, battle, settle, analyze,
+    newGame, makeDailyParty, canWiden, widen, SLOT_UP_MAX, raidSpec, raidGoldOf, place, unplace, trapLayout, ADV_ORDER, classPool, explore, upgrade, battle, settle, analyze,
     nextSpecial, expand, roomRange, moveRoom, roomFixed, ROOM_EVERY, roomTurn, nextRoomDay, BOONS, drawBoons, applyBoon, boonGold, SECRET_RATE, startNextCycle, getItem, roomOf, inventory, makeAdv, gainExp, wakeHeirs, nextMap, openMap, placeOf,
     milestone, TIRE, tireMul, isBossCycle, bossDay, cycDay, daysToBoss, ARMY_TITLE, STACK, STACKABLE, AURA_NAME, auraOf, stackCap, SPELLS, SPELL_CAP, spellPrice, spellsOf, spellCount, addSpell, useSpell, randSpell, seeded, SPECIES_SKIN, ROOMS, roomType, drawCards, simulate, guessParty, autoPlace, sellValue, sell, isOpen, makeShop, buy, SHOP_SPECIALS, exploreRoll, exploreTake, META, metaLv, totalDays, dpointOf, STORY_CYCLE,
   };
@@ -3598,6 +3605,8 @@ function load() {
       if (s && s.v === 1) {
         // 旧セーブ：special → type
         s.rooms.forEach(r => { if (!r.type) r.type = r.special || 'basic'; delete r.special; r.noMon = !(E.ROOMS[r.type] || E.ROOMS.basic).mon; });
+        // ch87 より前のセーブ：はじめの枠より多い分を「もう広げた」として数える（広い床の+1はどの部屋も差し引く（甘めに数える））
+        s.rooms.forEach(r => { if (r.up == null) { const base = (E.ROOMS[r.type] || E.ROOMS.basic).traps + (s.meta && s.meta.slots ? 1 : 0); r.up = Math.max(0, r.trapSlots - base); } });
         // 旧セーブ：経験値の単位を10倍にした
         if (!s.xp10) { s.items.forEach(it => { it.exp = (it.exp || 0) * 10; }); s.xp10 = 1; }
         return s;
@@ -7055,11 +7064,11 @@ const EVENTS = {
     ],
   },
   spring: {
-    name: (EN ? 'Hollow Behind the Wall' : '壁の向こうの空洞'), scene: ['i_tools'], bg: 'cave',
+    name: (EN ? 'Hollow Behind the Wall' : '壁の向こうの空洞'), scene: ['i_tools'], bg: 'cave', cond: () => G.rooms.some(E.canWiden), // ch87: 広げられる部屋があるときだけ
     text: (EN ? 'When a monster knocks on the wall, you hear wind from the other side. There\'s something there.' : 'モンスターが壁をたたくと、向こう側から風の音がする。何かありそうだ。'),
     ch: [
       { l: (EN ? 'Dig through' : '掘り進める'), d: () => (EN ? 'If there\'s open space, you\'ll gain a trap slot. If it caves in, repairs cost money...' : '広い空間があれば、罠の枠が増える。崩れたら修理代が…'), f: () => {
-        if (rng() < 0.6) { const r = G.rooms[Math.floor(rng() * G.rooms.length)]; r.trapSlots++; return { face: 'happy', say: (EN ? 'You found a big open space! The room got a little bigger.' : '広い空間が見つかりました！ 部屋が少し広くなりました。'), gains: [{ ico: 'i_tools', t: (EN ? `+1 trap slot in Room ${G.rooms.indexOf(r) + 1}` : `部屋${G.rooms.indexOf(r) + 1}の罠の枠 +1`) }] }; }
+        const wr = G.rooms.filter(E.canWiden); if (wr.length && rng() < 0.6) { const r = wr[Math.floor(rng() * wr.length)]; E.widen(r); return { face: 'happy', say: (EN ? 'You found a big open space! The room got a little bigger.' : '広い空間が見つかりました！ 部屋が少し広くなりました。'), gains: [{ ico: 'i_tools', t: (EN ? `+1 trap slot in Room ${G.rooms.indexOf(r) + 1}` : `部屋${G.rooms.indexOf(r) + 1}の罠の枠 +1`) }] }; }
         const g = Math.min(G.gold, evGold(0.4)); G.gold -= g; return { face: 'worried', say: (EN ? 'Crash... it caved in. Repairs will cost you...' : 'ガラガラ…崩れちゃいました。修理代がかかります…'), gains: [{ ico: 'i_gold', t: (EN ? `Repairs <span class="num">${g}</span>G` : `修理代 <span class="num">${g}</span>G`), bad: true }] };
       } },
       { l: (EN ? 'Quietly seal it up' : 'そっとふさぐ'), d: () => (EN ? 'Nothing happens (safe)' : '何も起きない（安全）'), f: () => ({ face: 'normal', say: (EN ? 'Let sleeping walls lie, I suppose.' : '触らぬ神にたたりなし、ですね。'), gains: [] }) },
@@ -7242,20 +7251,27 @@ function doBuy(i, arg) {
   renderSheet();
   { const row = document.querySelectorAll('#sheet-root .list .row')[i]; if (row && !reduced()) { row.style.position = 'relative'; const st = document.createElement('span'); st.className = 'bought-stamp'; st.textContent = (EN ? 'Thanks!' : 'まいど！'); row.appendChild(st); } }
 }
+// ch87: 大工道具で広げる部屋を選ぶ（罠を置けない部屋・もう広げた部屋は選べない）
+function widenNote(r) {
+  if (!E.roomType(r).traps) return (EN ? 'No traps allowed here' : '罠を置けない部屋');
+  if (!E.canWiden(r)) return (EN ? `Already expanded (once per room) · Trap slots ${r.trapSlots}` : `もう広げた（1部屋に1回まで）・罠の枠 ${r.trapSlots}`);
+  return (EN ? `Trap slots ${r.trapSlots} → ${r.trapSlots + 1}` : `罠の枠 ${r.trapSlots} → ${r.trapSlots + 1}`);
+}
+const toolsRows = () => G.rooms.map((r, i) => `<button class="pb place" data-a="toolsRoom" data-i="${i}" ${E.canWiden(r) ? '' : 'disabled'}><span><b>${EN ? `Room ${i + 1} (${E.roomType(r).name})` : `部屋${i + 1}（${E.roomType(r).name}）`}</b><span>${widenNote(r)}</span></span></button>`).join('');
 function shopSheet() {
   if (flow.toolsIdx != null) {
     return (EN ? `<h2>${ico('i_tools', 'm')}Which room to expand?</h2>
-      <p class="sub">The Carpenter's Tools add a trap slot to the room you choose.</p>
-      <div class="list">${G.rooms.map((r, i) => (EN ? `<button class="pb place" data-a="toolsRoom" data-i="${i}" ${E.roomType(r).traps ? '' : 'disabled'}><span><b>Room ${i + 1} (${E.roomType(r).name})</b><span>${E.roomType(r).traps ? (EN ? `Trap slots ${r.trapSlots} → ${r.trapSlots + 1}` : `罠の枠 ${r.trapSlots} → ${r.trapSlots + 1}`) : (EN ? 'No traps allowed here' : '罠を置けない部屋')}</span></span></button>` : `<button class="pb place" data-a="toolsRoom" data-i="${i}" ${E.roomType(r).traps ? '' : 'disabled'}><span><b>部屋${i + 1}（${E.roomType(r).name}）</b><span>${E.roomType(r).traps ? (EN ? `Trap slots ${r.trapSlots} → ${r.trapSlots + 1}` : `罠の枠 ${r.trapSlots} → ${r.trapSlots + 1}`) : (EN ? 'No traps allowed here' : '罠を置けない部屋')}</span></span></button>`)).join('')}</div>
+      <p class="sub">The Carpenter's Tools add a trap slot to the room you choose. Each room can only be expanded once.</p>
+      <div class="list">${toolsRows()}</div>
       <button class="pb wide" data-a="toolsBack">Back</button>` : `<h2>${ico('i_tools', 'm')}どの部屋を広げる？</h2>
-      <p class="sub">大工道具で、選んだ部屋の罠の枠が1つ増える。</p>
-      <div class="list">${G.rooms.map((r, i) => (EN ? `<button class="pb place" data-a="toolsRoom" data-i="${i}" ${E.roomType(r).traps ? '' : 'disabled'}><span><b>Room ${i + 1} (${E.roomType(r).name})</b><span>${E.roomType(r).traps ? (EN ? `Trap slots ${r.trapSlots} → ${r.trapSlots + 1}` : `罠の枠 ${r.trapSlots} → ${r.trapSlots + 1}`) : (EN ? 'No traps allowed here' : '罠を置けない部屋')}</span></span></button>` : `<button class="pb place" data-a="toolsRoom" data-i="${i}" ${E.roomType(r).traps ? '' : 'disabled'}><span><b>部屋${i + 1}（${E.roomType(r).name}）</b><span>${E.roomType(r).traps ? (EN ? `Trap slots ${r.trapSlots} → ${r.trapSlots + 1}` : `罠の枠 ${r.trapSlots} → ${r.trapSlots + 1}`) : (EN ? 'No traps allowed here' : '罠を置けない部屋')}</span></span></button>`)).join('')}</div>
+      <p class="sub">大工道具で、選んだ部屋の罠の枠が1つ増える。広げられるのは1部屋に1回まで。</p>
+      <div class="list">${toolsRows()}</div>
       <button class="pb wide" data-a="toolsBack">戻る</button>`);
   }
   const rows = shopToday().map((w, i) => {
     const f = wareInfo(w);
     const isItem = w.kind === 'trap' || w.kind === 'mon', same = isItem && mergeOn() && E.sameOf(G, w.kind, w.type);
-    const blocked = isItem ? !E.canTake(G, w.kind, w.type, mergeOn()) : w.kind === 'stone' && E.stonesOf(G) >= E.stoneCap(G);
+    const blocked = isItem ? !E.canTake(G, w.kind, w.type, mergeOn()) : (w.kind === 'stone' && E.stonesOf(G) >= E.stoneCap(G)) || (w.kind === 'tools' && !G.rooms.some(E.canWiden));
     const right = w.sold ? (EN ? '<span class="soldout">Sold Out</span>' : '<span class="soldout">売り切れ</span>')
       : `<button class="pb gold" data-a="buy" data-i="${i}" ${G.gold < w.price || blocked ? 'disabled' : ''}><span class="num">${blocked ? (EN ? 'Full' : 'いっぱい') : w.price + 'G'}</span></button>`;
     return `<div class="row ${w.sold ? 'sold' : ''}">${ico(f.icon)}<div class="row-main"><b>${f.name}${f.special ? (EN ? ' <span class="tag">Special</span>' : ' <span class="tag">特別</span>') : ''}${same ? (EN ? ` <span class="stackb">Stacks onto yours: Lv${same.lv + 1}</span>` : ` <span class="stackb">手持ちに重ねる Lv${same.lv + 1}</span>`) : ''}</b><span class="l1">${f.desc}</span></div>${right}</div>`;
@@ -7420,9 +7436,9 @@ function buildPosView(id) {
 function boonView() {
   const b = G.boons, nd = E.nextRoomDay(G), left = nd - E.totalDays(G);
   if (flow.boonRoom) {
-    const rows = G.rooms.map((r, i) => { const RT = E.roomType(r); return RT.traps > 0 ? (EN ? `<button class="pb place roomrow" data-a="boonRoom" data-i="${i}">${roomMini(r, i, { noWarn: true })}<span class="bn-plus">Trap slots ${r.trapSlots}→${r.trapSlots + 1}</span></button>` : `<button class="pb place roomrow" data-a="boonRoom" data-i="${i}">${roomMini(r, i, { noWarn: true })}<span class="bn-plus">罠の枠 ${r.trapSlots}→${r.trapSlots + 1}</span></button>`) : ''; }).join('');
-    return (EN ? `<h2>${ico('i_tools', 'm')}Which room to expand?</h2><p class="sub">The chosen room gains a trap slot.</p><div class="list">${rows}</div>
-      <button class="pb wide" data-a="boonBack"><span>${ui('back')}Pick a different reward</span></button>` : `<h2>${ico('i_tools', 'm')}どの部屋を広げる？</h2><p class="sub">選んだ部屋の罠の枠が1つ増える。</p><div class="list">${rows}</div>
+    const rows = G.rooms.map((r, i) => { const RT = E.roomType(r); if (!(RT.traps > 0)) return ''; const ok = E.canWiden(r); return `<button class="pb place roomrow" data-a="boonRoom" data-i="${i}" ${ok ? '' : 'disabled'}>${roomMini(r, i, { noWarn: true })}<span class="bn-plus">${ok ? (EN ? `Trap slots ${r.trapSlots}→${r.trapSlots + 1}` : `罠の枠 ${r.trapSlots}→${r.trapSlots + 1}`) : (EN ? 'Already expanded' : 'もう広げた')}</span></button>`; }).join('');
+    return (EN ? `<h2>${ico('i_tools', 'm')}Which room to expand?</h2><p class="sub">The chosen room gains a trap slot. Each room can only be expanded once.</p><div class="list">${rows}</div>
+      <button class="pb wide" data-a="boonBack"><span>${ui('back')}Pick a different reward</span></button>` : `<h2>${ico('i_tools', 'm')}どの部屋を広げる？</h2><p class="sub">選んだ部屋の罠の枠が1つ増える。広げられるのは1部屋に1回まで。</p><div class="list">${rows}</div>
       <button class="pb wide" data-a="boonBack"><span>${ui('back')}ごほうびを選び直す</span></button>`);
   }
   const card = (id, i) => { const B = E.BOONS[id]; return (EN ? `<button class="bcard" data-a="boonPick" data-i="${i}"><span class="bc-ico">${ico(B.icon, 'l')}</span><span class="bc-main"><b>${B.name}</b><span>${B.desc(G)}</span></span><span class="rc-go">Take this ▶</span></button>` : `<button class="bcard" data-a="boonPick" data-i="${i}"><span class="bc-ico">${ico(B.icon, 'l')}</span><span class="bc-main"><b>${B.name}</b><span>${B.desc(G)}</span></span><span class="rc-go">これにする ▶</span></button>`); };
@@ -7500,6 +7516,20 @@ function heirAutoPick(m, kind) {
   let left = heirMax(kind);
   for (const it of G.items.filter(x => x.kind === kind).sort(heirOrder)) { const c = itemDef(it).rank; if (c <= left) { left -= c; m.heir.push({ id: it.id, kind: it.kind, type: it.type, trait: it.trait || null, book: it.book || null }); } }
 }
+// ch87: ゲームオーバーのとき、前回引き継いだ子（it.heir）を、枠に入るだけ自動で選んでおく（1回だけ。いつでも解除できる）
+function heirPrevPick() {
+  if (G.heirPrev) return;
+  G.heirPrev = true;
+  const m = loadMeta(); m.heir = m.heir || [];
+  for (const kind of ['mon', 'trap']) {
+    let left = heirMax(kind) - heirUsed(m, kind);
+    for (const it of G.items.filter(x => x.kind === kind && x.heir && !m.heir.some(h => h.id === x.id)).sort(heirOrder)) {
+      const c = itemDef(it).rank;
+      if (c <= left) { left -= c; m.heir.push({ id: it.id, kind: it.kind, type: it.type, trait: it.trait || null, book: it.book || null }); }
+    }
+  }
+  saveMeta(m); save();
+}
 function heirPanel(m) {
   const chosen = m.heir || [];
   const pickedIds = new Set(chosen.map(h => h.id));
@@ -7512,7 +7542,7 @@ function heirPanel(m) {
     else if (need <= 0) btn = (EN ? `<button class="pb hb" data-a="heir" data-id="${it.id}">Select<small>${rk} slot(s)</small></button>` : `<button class="pb hb" data-a="heir" data-id="${it.id}">選ぶ<small>${rk}枠</small></button>`);
     else if (sl.lv + need <= sl.d.max && metaAfford(m, sl.k, need).n >= need) btn = (EN ? `<button class="pb up-pick" data-a="heirUpPick" data-id="${it.id}"><small>+${need} slot(s) & select</small><span class="num">${metaCostN(m, sl.k, need)}DP</span></button>` : `<button class="pb up-pick" data-a="heirUpPick" data-id="${it.id}"><small>枠+${need}して選ぶ</small><span class="num">${metaCostN(m, sl.k, need)}DP</span></button>`);
     else btn = (EN ? `<button class="pb hb" disabled>Need<small>${need} more</small></button>` : `<button class="pb hb" disabled>枠が<small>あと${need}</small></button>`);
-    return `<div class="row ${on ? 'picked' : ''}" data-hid="${it.id}">${ico(itemKey(it))}<div class="row-main"><b>${stars(rk)} ${itemDef(it).name}${traitTag(it)}${zz ? (EN ? ' <span class="tag zz">Will sleep</span>' : ' <span class="tag zz">眠る</span>') : ''}</b><span>${it.kind === 'mon' ? (EN ? `Trait "${E.traitOf(it).name}": ${E.traitOf(it).desc}` : `特性「${E.traitOf(it).name}」：${E.traitOf(it).desc}`) : itemDef(it).desc}${zz ? (EN ? `<br><span class="zzt">Sleeps next game until ${sleepWhere(it)} opens</span>` : `<br><span class="zzt">次のゲームでは${sleepWhere(it)}が開くまで眠っている</span>`) : ''}</span></div>${btn}</div>`;
+    return `<div class="row ${on ? 'picked' : ''}" data-hid="${it.id}">${ico(itemKey(it))}<div class="row-main"><b>${stars(rk)} ${itemDef(it).name}${traitTag(it)}${it.heir ? (EN ? ' <span class="tag prev">Last time</span>' : ' <span class="tag prev">前回から</span>') : ''}${zz ? (EN ? ' <span class="tag zz">Will sleep</span>' : ' <span class="tag zz">眠る</span>') : ''}</b><span>${it.kind === 'mon' ? (EN ? `Trait "${E.traitOf(it).name}": ${E.traitOf(it).desc}` : `特性「${E.traitOf(it).name}」：${E.traitOf(it).desc}`) : itemDef(it).desc}${zz ? (EN ? `<br><span class="zzt">Sleeps next game until ${sleepWhere(it)} opens</span>` : `<br><span class="zzt">次のゲームでは${sleepWhere(it)}が開くまで眠っている</span>`) : ''}</span></div>${btn}</div>`;
   };
   const block = (kind, label) => {
     const list = G.items.filter(it => it.kind === kind).sort(heirOrder), n = heirMax(kind), sl = slot(kind), used = heirUsed(m, kind);
@@ -7539,20 +7569,23 @@ function heirPanel(m) {
       <div class="list">${list.map(row).join('')}</div></div>`);
   };
   const lvH = m.lv.heirLv || 0, dH = E.META.heirLv, cH = lvH < dH.max ? dH.cost(lvH) : null;
+  const prevN = chosen.filter(h => { const it = E.getItem(G, h.id); return it && it.heir; }).length;
+  const prevNote = prevN ? `<div class="note good heir-prev">${ico('pico_happy', 'm')}<span>${EN ? `I've already selected the <b>${prevN}</b> you carried over last time. Tap <b>Selected</b> to unselect one.` : `前回引き継いだ<b>${prevN}体</b>を、先に選んでおきました。外したいときは「選択中」をタップしてください。`}</span></div>` : '';
   return (EN ? `<h3>Carry Over to the Next Game</h3>
     <div class="dp-stick"><span>D-POINTS</span><b class="num" data-dp>${m.dp}</b><span class="sub">You can add slots here before choosing</span></div>
-    <p class="sub">Each ★ uses one slot (★ = 1 slot, ★★★ = 3). Traits, rank and Talent Books are kept. Anything from an area you can't reach yet will <span class="lv">sleep</span> (can't be placed) until that area opens.</p>
+    ${prevNote}<p class="sub">Each ★ uses one slot (★ = 1 slot, ★★★ = 3). Traits, rank and Talent Books are kept. Anything from an area you can't reach yet will <span class="lv">sleep</span> (can't be placed) until that area opens.</p>
     <div class="heir-lv" data-mk="heirLv">Inherited traps and monsters start at <b class="lv">Lv${1 + lvH}</b>
       ${cH == null ? (EN ? '<span class="sub">(max)</span>' : '<span class="sub">（最大）</span>') : (EN ? `<button class="chip" data-a="heirLvUp" ${m.dp < cH ? 'disabled' : ''}>Lv+1 (${cH}DP)</button>` : `<button class="chip" data-a="heirLvUp" ${m.dp < cH ? 'disabled' : ''}>Lv+1（${cH}DP）</button>`)}</div>
     ${block('mon', (EN ? 'Monsters' : 'モンスター'))}${block('trap', (EN ? 'Traps' : '罠'))}` : `<h3>次のゲームに引き継ぐ</h3>
     <div class="dp-stick"><span>所持D・POINT</span><b class="num" data-dp>${m.dp}</b><span class="sub">ここで枠を増やしてから選べる</span></div>
-    <p class="sub">★の数だけ枠を使う（★は1枠、★★★は3枠）。特性・ランク・才能の書はそのまま。まだ行けない土地の子は、その土地が開くまで<span class="lv">眠っている</span>（置けない）。</p>
+    ${prevNote}<p class="sub">★の数だけ枠を使う（★は1枠、★★★は3枠）。特性・ランク・才能の書はそのまま。まだ行けない土地の子は、その土地が開くまで<span class="lv">眠っている</span>（置けない）。</p>
     <div class="heir-lv" data-mk="heirLv">引き継いだ罠・モンスターは <b class="lv">Lv${1 + lvH}</b> から
       ${cH == null ? (EN ? '<span class="sub">(max)</span>' : '<span class="sub">（最大）</span>') : (EN ? `<button class="chip" data-a="heirLvUp" ${m.dp < cH ? 'disabled' : ''}>Lv+1 (${cH}DP)</button>` : `<button class="chip" data-a="heirLvUp" ${m.dp < cH ? 'disabled' : ''}>Lv+1（${cH}DP）</button>`)}</div>
     ${block('mon', (EN ? 'Monsters' : 'モンスター'))}${block('trap', (EN ? 'Traps' : '罠'))}`);
 }
 function gameOverSheet() {
-  const dp = awardDP(), m = loadMeta(), days = E.totalDays(G);
+  const dp = awardDP(); heirPrevPick();
+  const m = loadMeta(), days = E.totalDays(G);
   $('#app').classList.add('dim');
   return (EN ? `<div class="go-head"><div class="hero lose">GAME OVER</div><p>The dungeon fell to the Boss Raid on day ${days}.</p></div>
     <dl class="kv"><dt>Days defended</dt><dd class="num">${days}</dd><dt>Boss Raids repelled</dt><dd class="num">${G.bossesBeaten}</dd>
@@ -9867,7 +9900,7 @@ const TIPS = [
   { id: 'm_explorer', when: () => merchantNow('explorer'), delay: 2600, target: tipShop, face: 'happy',
     text: (EN ? 'An <span class="lv">Explorer</span> is here! They sell <span class="lv">Maps</span> to new places, <span class="lv">Warp Stones</span>, <span class="lv">Scouting Letters</span> that reveal the boss party, and lucky charms.' : '<span class="lv">探索者</span>が来ました！ 新しい探索先の<span class="lv">地図</span>・<span class="lv">転移石</span>・本番の正体がわかる<span class="lv">偵察の手紙</span>・幸運のお守りを売っています。') },
   { id: 'm_magic', when: () => merchantNow('magic'), delay: 2600, target: tipShop, face: 'happy',
-    text: (EN ? 'An <span class="lv">Artificer</span> is here! They sell <span class="lv">Carpentry Tools</span> that add trap slots, <span class="lv">Growth Elixirs</span> that give EXP to everyone placed, and <span class="lv">Weakening Charms</span> that cut the boss party\'s HP by 15%.' : '<span class="lv">魔具商人</span>が来ました！ 罠の枠を増やす<span class="lv">大工道具</span>、配置中のみんなに経験値の<span class="lv">成長の秘薬</span>、本番の冒険者のHPを15%減らす<span class="lv">弱体の呪符</span>を売っています。') },
+    text: (EN ? 'An <span class="lv">Artificer</span> is here! They sell <span class="lv">Carpentry Tools</span> that add a trap slot (once per room), <span class="lv">Growth Elixirs</span> that give EXP to everyone placed, and <span class="lv">Weakening Charms</span> that cut the boss party\'s HP by 15%.' : '<span class="lv">魔具商人</span>が来ました！ 罠の枠を増やす<span class="lv">大工道具</span>（1部屋に1回まで）、配置中のみんなに経験値の<span class="lv">成長の秘薬</span>、本番の冒険者のHPを15%減らす<span class="lv">弱体の呪符</span>を売っています。') },
   { id: 'boons', sheet: () => expandSheet, when: () => G.boons && G.boons.length && !flow.boonRoom, target: () => $('#sheet-root .bcards'), face: 'happy',
     text: (EN ? 'Congrats on repelling the Boss Raid! Choose <span class="lv">one</span> reward. Add trap slots, train up, learn a spell... pick what fits your plan for the next 10 days.' : '本番の撃退おめでとうございます！ ごほうびを<span class="lv">1つ</span>選んでください。罠の枠を増やしたり、育てたり、呪文を覚えたり。次の本番までの10日の作戦に合わせて選びましょう。') },
   { id: 'cards', sheet: () => expandSheet, when: () => G.cards && G.cards.length, target: () => $('#sheet-root .rcards'), face: 'happy',
@@ -9882,6 +9915,19 @@ const TIPS = [
     text: (EN ? 'One with a <span class="lv">Best</span> pairing joined you! Pair it with what\'s listed for a <span class="lv">Combo</span> boost (tap a row for details). Put <span class="lv">setup near the front</span> and payoff toward the back.' : '<span class="lv">得意</span>のある子が来ました！ 書かれた相手と組むと<span class="lv">コンボ</span>で強くなります（説明は行をタップ）。<span class="lv">かける役を手前</span>、活かす役を奥に置きましょう。') },
   { id: 'goal2', when: () => goalCh() === 2 && !G.cards && !G.boons, target: () => $('#goal'), face: 'happy', delay: 1500,
     text: (EN ? 'New <span class="lv">Goals</span> have arrived! These teach you <span class="lv">tactics</span> like combos and room order.' : '新しい<span class="lv">目標</span>が届きました！ ここからは、コンボや部屋の順番など<span class="lv">作戦</span>を覚える目標です。') },
+  // ch87: 新しい要素のチュートリアル（初めて出会ったときに1回だけ）
+  { id: 'event', when: () => !!$('.ev-banner'), target: () => $('.ev-banner'), face: 'surprised', delay: 900,
+    text: (EN ? 'An <span class="lv">Event</span> is happening up top! Tap it to see what\'s going on and pick what to do. Events <span class="lv">don\'t use up a day</span>, and if you close it you can still choose later today.' : '地上で<span class="lv">イベント</span>が起きています！ タップすると、何が起きたかと選択肢が見られます。イベントは<span class="lv">1日を使いません</span>。閉じても、今日のうちなら選び直せます。') },
+  { id: 'book', when: () => E.bookCount(G) > 0, target: () => $('[data-a=bag]'), face: 'happy', delay: 1200,
+    text: (EN ? 'You got a <span class="lv">Talent Book</span>! Open a trap or monster\'s details and use it on <span class="lv">one</span> of them (one book each). Strong effects come with a downside, like lower Attack. Books you own <span class="lv">stay even after Game Over</span>.' : '<span class="lv">才能の書</span>を手に入れました！ 罠やモンスターの詳細画面から、<span class="lv">1体に1冊</span>使えます。強い効果の代わりに、攻撃などが下がる書もあります。持っている書は<span class="lv">ゲームオーバーでも消えません</span>。') },
+  { id: 'legend', when: () => !!G.forecast.legend && !E.bossDay(G), target: () => $('#info .fc'), face: 'surprised', delay: 1200,
+    text: (EN ? 'A <span class="lv">Legendary Adventurer</span> is coming! They\'re much stronger than usual, but repelling one gives <span class="lv">+' + E.LEGEND_DP + ' D-POINTS</span> at Game Over, and they may drop a <span class="lv">Legend Book</span>. Tap the forecast to see what they do.' : '<span class="lv">伝説の冒険者</span>がやって来ます！ いつもよりずっと強いですが、撃退するとゲームオーバーのときの<span class="lv">D・POINTが+' + E.LEGEND_DP + '</span>。<span class="lv">伝説の書</span>を落とすこともあります。予告欄をタップすると、何をしてくるか見られます。') },
+  { id: 'spell', when: () => E.spellCount(G) > 0 && E.bossDay(G), target: () => $('[data-a=boss]'), face: 'happy', delay: 1200,
+    text: (EN ? 'You know a <span class="lv">Spell</span>! During today\'s Boss Raid, the buttons at the bottom of the battle screen cast it. Each spell can be used once.' : '<span class="lv">呪文</span>を覚えています！ 今日の本番の戦闘中に、画面の下のボタンで唱えられます。1つの呪文は1回だけ使えます。') },
+  { id: 'widened', when: () => G.rooms.some(r => (r.up || 0) >= E.SLOT_UP_MAX), target: () => $('#stage'), face: 'normal', delay: 1200,
+    text: (EN ? 'The room got bigger! Note that each room can only gain <span class="lv">one extra trap slot</span> (Carpenter\'s Tools, rewards and events alike). To get more traps in, build more rooms.' : '部屋が広くなりました！ ただし、罠の枠を増やせるのは<span class="lv">1部屋に1回まで</span>です（大工道具・ごほうび・イベントのどれでも）。もっと罠を置きたいときは、部屋を増やしましょう。') },
+  { id: 'heir', over: true, sheet: () => gameOverSheet, when: () => !!$('#sheet-root .heir-block'), target: () => $('#sheet-root .heir-block'), face: 'happy', delay: 900,
+    text: (EN ? 'Here you choose who to <span class="lv">bring to your next game</span>. The ones you carried over last time are <span class="lv">already selected</span>; tap to unselect. Spend D-POINTS here to add slots.' : 'ここで、<span class="lv">次のゲームに連れて行く</span>罠とモンスターを選べます。前回引き継いだ子は<span class="lv">先に選んであります</span>（タップで外せます）。枠はここでD・POINTを使って増やせます。') },
   { id: 'zkClaim', when: () => zkClaimable() > 0, target: () => $('[data-a=menu]'), face: 'happy',
     text: (EN ? 'You completed a place in the Bestiary! Collect your bonus D-POINTS from the Bestiary in the ≡ Menu.' : '図鑑の1つの場所を<span class="lv">コンプリート</span>しました！ ≡メニューの図鑑から、ごほうびのD・POINTを受け取ってくださいね。') },
 ];
@@ -9895,13 +9941,14 @@ function startHint(tp) {
   TUT.timer = setInterval(tutTick, 120);
 }
 function checkTips() {
-  if (!G || G.over || TUT.on || OPT.tips === false) return;
-  if (!bt || bt.mode !== 'home' || $('#title-root .title') || $('#talk-root .talk') || document.querySelector('.wipe') || document.querySelector('.cutin')) return;
+  if (!G || TUT.on || OPT.tips === false) return;
+  const over = !!G.over; // ch87: ゲームオーバーの画面でも出せるヒント（over: true）
+  if ((!over && (!bt || bt.mode !== 'home')) || $('#title-root .title') || $('#talk-root .talk') || document.querySelector('.wipe') || document.querySelector('.cutin')) return;
   const m = loadMeta();
   if (!m.tutorial) return;
   const tips = m.tips || {}, now = performance.now();
   for (const tp of TIPS) {
-    if (tips[tp.id]) continue;
+    if (tips[tp.id] || !!tp.over !== over) continue;
     const sheetOk = tp.sheet ? sheetFn === tp.sheet() : !sheetFn;
     let ok = false; try { ok = sheetOk && !!tp.when(); } catch (e) {}
     if (!ok) { delete tipArm[tp.id]; continue; }

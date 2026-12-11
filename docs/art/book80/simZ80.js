@@ -55,7 +55,7 @@ function play(seed){
       if(rt){ let c=E.drawCards(rng,3+(E.metaLv(s,'planner')||0)); c.sort((a,b)=>sc(b)-sc(a));
         for(let p=0;p<picks;p++) E.expand(s,'room',c[p]); }
       if(!rt||E.bossDay) { const b=E.drawBoons(s,rng,3+(E.metaLv(s,'planner')||0)); const pick=BOONPRI.find(x=>b.includes(x))||b[0];
-        let arg=null; if(pick==='tools'){ arg=s.rooms.map((r,i)=>[i,r.trapSlots]).sort((a,b)=>b[1]-a[1])[0][0]; }
+        let arg=null; if(pick==='tools'){ arg=s.rooms.map((r,i)=>[i,r.trapSlots]).filter(([i])=>!E.canWiden||E.canWiden(s.rooms[i])).sort((a,b)=>b[1]-a[1])[0][0]; }
         E.applyBoon(s,pick,arg,rng); BSTAT[pick]=(BSTAT[pick]||0)+1; }
       E.startNextCycle(s,rng); continue;
     }

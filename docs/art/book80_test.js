@@ -10,7 +10,7 @@ const mul = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Mat
 // ---------- エンジン ----------
 {
   const E = new Function(html.split('// ENGINE START')[1].split('// ENGINE END')[0] + ';return Engine;')();
-  const cls = Object.keys(E.CLASSES).filter(c => !E.CLASSES[c].legend); // ch82: 伝説の冒険者は職業の書を持たない（倒すとどれかの書を必ず落とす）
+  const cls = Object.keys(E.CLASSES); // ch83: 伝説の冒険者にも3冊ずつ
   ok(`every class has 3 books (${cls.length} classes)`, cls.every(c => (E.BOOK_CLS[c] || []).length === 3));
   ok(`${cls.length * 3} books, all different`, Object.keys(E.BOOKS).length === cls.length * 3);
   ok('every book has a talent (name/desc/add)', Object.keys(E.BOOKS).every(k => { const t = E.bookDef(k); return t && t.name && t.desc && t.add; }));

@@ -929,6 +929,7 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .tal-card:active { transform: translateY(2px); }
 /* 詳細の特性・書の欄は折り返す（.trait/.tal の札の nowrap を打ち消す） */
 .it-sec.trait, .it-sec.tal { white-space: normal; padding: 8px 12px; font-size: inherit; }
+.kv dd.tal-n { color: #b8f0ff; }
 .tal-card.off { opacity: .45; cursor: default; }
 .tal-card.off:active { transform: none; }
 .tal-card .bk-src { font-size: 11px; color: #8fa8c0; }
@@ -2094,7 +2095,7 @@ const Engine = (() => {
   const bookName = k => (bookDef(k) ? (EN ? `Book of ${bookDef(k).name}` : `${bookDef(k).name}の書`) : '');
   const talOf = it => (it && it.book && BOOKS[it.book] ? [it.book] : []);
   // 撃退したとき、倒した冒険者の誰かが書を落とす確率
-  const BOOK_DROP = { raid: 0.1, boss: 0.45 };
+  const BOOK_DROP = { raid: 0.03, boss: 0.15 }; // ch80: 書は次のゲームへ持ち越すので、落ちる率は低め
   // 罠の性能（才能を足したもの）
   function trapDefOf(it) {
     const T0 = TRAPS[it.type];
@@ -2260,7 +2261,7 @@ const Engine = (() => {
   };
 
   const metaLv = (s, k) => (s.meta && s.meta[k]) || 0;
-  function newGame(rng, meta, heirs) {
+  function newGame(rng, meta, heirs, books) {
     meta = meta || {};
     const s = { v: 1, xp10: 1, cycle: 1, day: 1, gold: 100 + 100 * (meta.gold || 0), nextId: 1, items: [], rooms: [newRoom()], bossesBeaten: 0, meta };
     for (let i = 0; i < (meta.rooms || 0); i++) s.rooms.push(newRoom());
@@ -2273,9 +2274,11 @@ const Engine = (() => {
     for (const h of heirs || []) {
       if (!(h.kind === 'trap' ? TRAPS : MONSTERS)[h.type]) continue;
       const dup = s.items.find(i => i.heir && i.kind === h.kind && i.type === h.type);
-      if (dup) { dup.lv++; dup.lv0 = dup.lv; dup.stack = (dup.stack || 1) + 1; continue; }   // 同じ種類は重ねる
+      const hb = h.book && BOOKS[h.book] && BOOKS[h.book].kind === h.kind ? h.book : null; // ch80: 引き継いだ子は才能の書も持ったまま
+      if (dup) { dup.lv++; dup.lv0 = dup.lv; dup.stack = (dup.stack || 1) + 1; if (hb) { if (!dup.book) dup.book = hb; else addBook(s, hb); } continue; }   // 同じ種類は重ねる（書が2冊になったら1冊は手持ちへ）
       const it = addItem(s, h.kind, h.type, rng);
       if (h.trait && TRAITS[h.trait]) it.trait = h.trait;
+      if (hb) it.book = hb;
       it.heir = true;
       it.lv = it.lv0 = 1 + (meta.heirLv || 0);
       if (!isOpen(s, placeOf(h.kind, h.type))) it.sleep = true; // まだ行けない土地の子は、その土地が開くまで眠っている
@@ -2286,6 +2289,7 @@ const Engine = (() => {
     }
     s.forecast = makeForecast(1, rng);
     s.stones = Math.min(3, stoneCap(s));   // 上限は5（強化で増える）、持って始めるのは3つ
+    for (const k of Object.keys(books || {})) if (books[k] > 0) addBook(s, k, Math.floor(books[k])); // ch80: 使っていない才能の書は前のゲームから持ち越す
     return s;
   }
   // 進んだ日数とD・POINT
@@ -6320,7 +6324,7 @@ function bookSec(it) {
     : `<button class="pb" data-a="bookOffAsk" data-id="${it.id}"><span>${EN ? 'Remove Book' : '書を外す'}</span></button>`;
   const use = fits.length ? `<button class="pb gold" data-a="bookOpen" data-id="${it.id}"><span>${k ? (EN ? 'Switch' : '付け替える') : (EN ? 'Use a Talent Book' : '才能の書を使う')}<small>${EN ? ` (${fits.length})` : `（${fits.length}種）`}</small></span></button>` : '';
   const body = B ? `<p class="bk-now"><b>${bkIco()}${E.bookName(k)}</b>${B.desc}</p>`
-    : `<p class="sub">${own ? (EN ? (fits.length ? 'You have Talent Books it can use.' : 'None of your books suit this one.') : (fits.length ? '使える才能の書を持っている。' : '持っている書は、この子には使えない。')) : (EN ? 'Adventurers you repel sometimes drop Talent Books (3 per class).' : '撃退した冒険者がときどき落とす（職業ごとに3種類）。')}</p>`;
+    : `<p class="sub">${own ? (EN ? (fits.length ? 'You have Talent Books it can use.' : 'None of your books suit this one.') : (fits.length ? '使える才能の書を持っている。' : '持っている書は、この子には使えない。')) : (EN ? 'Adventurers you repel sometimes drop Talent Books (3 per class). Unused books carry over to your next game.' : '撃退した冒険者がときどき落とす（職業ごとに3種類）。使っていない書は次のゲームへ持ち越せる。')}</p>`;
   return `<div class="it-sec tal"><h4>${EN ? 'Talent Book' : '才能の書'}</h4>${body}${use || off ? `<div class="bk-acts">${use}${off}</div>` : ''}</div>`;
 }
 function openBooks(id) { if (sheetFn !== bookSheet) flow.bookBack = sheetFn; flow.bookId = id; openSheet(bookSheet); }
@@ -7059,7 +7063,7 @@ const heirKey = kind => (kind === 'trap' ? 'heirTrap' : 'heirMon');
 function heirAutoPick(m, kind) {
   m.heir = (m.heir || []).filter(h => h.kind !== kind);
   let left = heirMax(kind);
-  for (const it of G.items.filter(x => x.kind === kind).sort(heirOrder)) { const c = itemDef(it).rank; if (c <= left) { left -= c; m.heir.push({ id: it.id, kind: it.kind, type: it.type, trait: it.trait || null }); } }
+  for (const it of G.items.filter(x => x.kind === kind).sort(heirOrder)) { const c = itemDef(it).rank; if (c <= left) { left -= c; m.heir.push({ id: it.id, kind: it.kind, type: it.type, trait: it.trait || null, book: it.book || null }); } }
 }
 function heirPanel(m) {
   const chosen = m.heir || [];
@@ -7102,12 +7106,12 @@ function heirPanel(m) {
   const lvH = m.lv.heirLv || 0, dH = E.META.heirLv, cH = lvH < dH.max ? dH.cost(lvH) : null;
   return (EN ? `<h3>Carry Over to the Next Game</h3>
     <div class="dp-stick"><span>D-POINTS</span><b class="num" data-dp>${m.dp}</b><span class="sub">You can add slots here before choosing</span></div>
-    <p class="sub">Each ★ uses one slot (★ = 1 slot, ★★★ = 3). Traits and rank are kept. Anything from an area you can't reach yet will <span class="lv">sleep</span> (can't be placed) until that area opens.</p>
+    <p class="sub">Each ★ uses one slot (★ = 1 slot, ★★★ = 3). Traits, rank and Talent Books are kept. Anything from an area you can't reach yet will <span class="lv">sleep</span> (can't be placed) until that area opens.</p>
     <div class="heir-lv" data-mk="heirLv">Inherited traps and monsters start at <b class="lv">Lv${1 + lvH}</b>
       ${cH == null ? (EN ? '<span class="sub">(max)</span>' : '<span class="sub">（最大）</span>') : (EN ? `<button class="chip" data-a="heirLvUp" ${m.dp < cH ? 'disabled' : ''}>Lv+1 (${cH}DP)</button>` : `<button class="chip" data-a="heirLvUp" ${m.dp < cH ? 'disabled' : ''}>Lv+1（${cH}DP）</button>`)}</div>
     ${block('mon', (EN ? 'Monsters' : 'モンスター'))}${block('trap', (EN ? 'Traps' : '罠'))}` : `<h3>次のゲームに引き継ぐ</h3>
     <div class="dp-stick"><span>所持D・POINT</span><b class="num" data-dp>${m.dp}</b><span class="sub">ここで枠を増やしてから選べる</span></div>
-    <p class="sub">★の数だけ枠を使う（★は1枠、★★★は3枠）。特性とランクはそのまま。まだ行けない土地の子は、その土地が開くまで<span class="lv">眠っている</span>（置けない）。</p>
+    <p class="sub">★の数だけ枠を使う（★は1枠、★★★は3枠）。特性・ランク・才能の書はそのまま。まだ行けない土地の子は、その土地が開くまで<span class="lv">眠っている</span>（置けない）。</p>
     <div class="heir-lv" data-mk="heirLv">引き継いだ罠・モンスターは <b class="lv">Lv${1 + lvH}</b> から
       ${cH == null ? (EN ? '<span class="sub">(max)</span>' : '<span class="sub">（最大）</span>') : (EN ? `<button class="chip" data-a="heirLvUp" ${m.dp < cH ? 'disabled' : ''}>Lv+1 (${cH}DP)</button>` : `<button class="chip" data-a="heirLvUp" ${m.dp < cH ? 'disabled' : ''}>Lv+1（${cH}DP）</button>`)}</div>
     ${block('mon', (EN ? 'Monsters' : 'モンスター'))}${block('trap', (EN ? 'Traps' : '罠'))}`);
@@ -7118,7 +7122,7 @@ function gameOverSheet() {
   return (EN ? `<div class="go-head"><div class="hero lose">GAME OVER</div><p>The dungeon fell to the Boss Raid on day ${days}.</p></div>
     <dl class="kv"><dt>Days defended</dt><dd class="num">${days}</dd><dt>Boss Raids repelled</dt><dd class="num">${G.bossesBeaten}</dd>
       ${G.storyClear ? (EN ? '<dt>Hero\'s Party repelled</dt><dd class="num">+100</dd>' : '<dt>勇者パーティー撃退</dt><dd class="num">+100</dd>') : ''}${G.clear200 ? (EN ? '<dt>Demon Lord repelled</dt><dd class="num">+200</dd>' : '<dt>魔王撃退</dt><dd class="num">+200</dd>') : ''}${G.clear300 ? (EN ? '<dt>Awakened Hero repelled</dt><dd class="num">+300</dd>' : '<dt>覚醒勇者撃退</dt><dd class="num">+300</dd>') : ''}
-      <dt>D-POINTS earned</dt><dd class="num" style="color:#ffc0da">${dp}</dd><dt>D-POINTS owned</dt><dd class="num">${m.dp}</dd></dl>
+      <dt>D-POINTS earned</dt><dd class="num" style="color:#ffc0da">${dp}</dd><dt>D-POINTS owned</dt><dd class="num">${m.dp}</dd>${E.bookCount(G) ? `<dt>Talent Books kept</dt><dd class="num tal-n">${E.bookCount(G)}</dd>` : ''}</dl>
     <p class="sub">Best record: day ${m.bestDays}${m.clears ? (EN ? ` · Story cleared ×${m.clears}` : `・ストーリークリア${m.clears}回`) : ''}</p>
     ${heirPanel(m)}
     <button class="pb gold wide" data-a="toMeta">Spend D-POINTS on more upgrades</button>
@@ -7126,7 +7130,7 @@ function gameOverSheet() {
     <button class="pb wide" data-a="toTitle">Back to Title</button>` : `<div class="go-head"><div class="hero lose">GAME OVER</div><p>${days}日目の本番で、ダンジョンは攻略されてしまった。</p></div>
     <dl class="kv"><dt>守り抜いた日数</dt><dd class="num">${days}日</dd><dt>撃退した本番</dt><dd class="num">${G.bossesBeaten}回</dd>
       ${G.storyClear ? (EN ? '<dt>Hero\'s Party repelled</dt><dd class="num">+100</dd>' : '<dt>勇者パーティー撃退</dt><dd class="num">+100</dd>') : ''}${G.clear200 ? (EN ? '<dt>Demon Lord repelled</dt><dd class="num">+200</dd>' : '<dt>魔王撃退</dt><dd class="num">+200</dd>') : ''}${G.clear300 ? (EN ? '<dt>Awakened Hero repelled</dt><dd class="num">+300</dd>' : '<dt>覚醒勇者撃退</dt><dd class="num">+300</dd>') : ''}
-      <dt>手に入れたD・POINT</dt><dd class="num" style="color:#ffc0da">${dp}</dd><dt>所持D・POINT</dt><dd class="num">${m.dp}</dd></dl>
+      <dt>手に入れたD・POINT</dt><dd class="num" style="color:#ffc0da">${dp}</dd><dt>所持D・POINT</dt><dd class="num">${m.dp}</dd>${E.bookCount(G) ? `<dt>持ち越す才能の書</dt><dd class="num tal-n">${E.bookCount(G)}冊</dd>` : ''}</dl>
     <p class="sub">最高記録：${m.bestDays}日目まで${m.clears ? (EN ? ` · Story cleared ×${m.clears}` : `・ストーリークリア${m.clears}回`) : ''}</p>
     ${heirPanel(m)}
     <button class="pb gold wide" data-a="toMeta">ほかの強化もD・POINTで買う</button>
@@ -7447,7 +7451,7 @@ function helpSheet() {
     <details class="fold"><summary>Boss Party Traits (${Object.keys(E.PARTY_TRAITS).length} kinds, from the day-40 Boss Raid)</summary>
       <div class="trait-list">${Object.values(E.PARTY_TRAITS).map(t => `<div><span class="trait">${t.name}</span> ${t.desc}</div>`).join('')}</div></details>
     <h3>Talent Books</h3>
-    <p>When you repel adventurers, a defeated one sometimes drops a <span class="tal">Talent Book</span> (${Math.round(E.BOOK_DROP.raid * 100)}% per repelled raid, ${Math.round(E.BOOK_DROP.boss * 100)}% per Boss Raid). Each class has 3 books, some for monsters and some for traps. Use 1 book per monster or trap from its details. A book boosts something <span class="lv">at a cost</span> elsewhere, so the same kind can play a different role. You can remove it anytime, but a used book is lost. Legacy items don't keep their book.</p>
+    <p>When you repel adventurers, a defeated one sometimes drops a <span class="tal">Talent Book</span> (${Math.round(E.BOOK_DROP.raid * 100)}% per repelled raid, ${Math.round(E.BOOK_DROP.boss * 100)}% per Boss Raid). Each class has 3 books, some for monsters and some for traps. Use 1 book per monster or trap from its details. A book boosts something <span class="lv">at a cost</span> elsewhere, so the same kind can play a different role. You can remove it anytime, but a used book is lost. <b>Unused books carry over to your next game</b> (even after Game Over), and Legacy items keep their book.</p>
     <details class="fold"><summary>All Talent Books (${Object.keys(E.BOOKS).length})</summary>
       <div class="trait-list">${Object.entries(E.BOOK_CLS).map(([c, ks]) => `<div><b>${E.CLASSES[c].name}</b></div>` + ks.map(k => `<div><span class="tal">${E.bookDef(k).name}</span> ${E.BOOKS[k].kind === 'trap' ? '(Trap) ' : ''}${E.bookDef(k).desc}</div>`).join('')).join('')}</div></details>
     <h3>Rank</h3>
@@ -7519,7 +7523,7 @@ function helpSheet() {
     <details class="fold"><summary>本番の冒険者の性質（${Object.keys(E.PARTY_TRAITS).length}種・40日目の本番から）</summary>
       <div class="trait-list">${Object.values(E.PARTY_TRAITS).map(t => `<div><span class="trait">${t.name}</span> ${t.desc}</div>`).join('')}</div></details>
     <h3>才能の書</h3>
-    <p>冒険者を撃退すると、倒した冒険者がときどき<span class="tal">才能の書</span>を落とす（襲来の撃退で${Math.round(E.BOOK_DROP.raid * 100)}%・本番で${Math.round(E.BOOK_DROP.boss * 100)}%）。書は職業ごとに3種類あり、モンスター用と罠用がある。モンスター・罠の詳細画面から1つに1冊使える。書は何かを伸ばす<span class="lv">代わりに何かが下がる</span>ので、同じ種類でも違う役割に育てられる。いつでも外せるが、使った書は戻らない。引き継ぎでは書は残らない。</p>
+    <p>冒険者を撃退すると、倒した冒険者がときどき<span class="tal">才能の書</span>を落とす（襲来の撃退で${Math.round(E.BOOK_DROP.raid * 100)}%・本番で${Math.round(E.BOOK_DROP.boss * 100)}%）。書は職業ごとに3種類あり、モンスター用と罠用がある。モンスター・罠の詳細画面から1つに1冊使える。書は何かを伸ばす<span class="lv">代わりに何かが下がる</span>ので、同じ種類でも違う役割に育てられる。いつでも外せるが、使った書は戻らない。<b>使っていない書は次のゲームへ持ち越せる</b>（ゲームオーバーでも消えない）。引き継いだ子は書を使ったまま次のゲームへ行く。</p>
     <details class="fold"><summary>才能の書の一覧（${Object.keys(E.BOOKS).length}種）</summary>
       <div class="trait-list">${Object.entries(E.BOOK_CLS).map(([c, ks]) => `<div><b>${E.CLASSES[c].name}</b></div>` + ks.map(k => `<div><span class="tal">${E.bookDef(k).name}</span> ${E.BOOKS[k].kind === 'trap' ? '（罠）' : ''}${E.bookDef(k).desc}</div>`).join('')).join('')}</div></details>
     <h3>ランク</h3>
@@ -8784,7 +8788,8 @@ function restart() {
   const m = loadMeta(), tutForce = !!flow.tutForce;
   if (TUT.on) { TUT.on = false; clearInterval(TUT.timer); $('#tut-root').innerHTML = ''; }
   const heirs = m.heir || [];
-  G = E.newGame(rng, Object.assign({}, m.lv), heirs);
+  const books = Object.assign({}, (G && G.books) || {}); // ch80: 才能の書はゲームオーバーでも消えない
+  G = E.newGame(rng, Object.assign({}, m.lv), heirs, books);
   if (!m.goalsDone) G.goalOn = true;
   m.heir = []; saveMeta(m);
   flow = {};
@@ -9100,7 +9105,7 @@ document.addEventListener('click', ev => {
       m.heir = m.heir || [];
       const i = m.heir.findIndex(h => h.id === it.id);
       if (i >= 0) m.heir.splice(i, 1);
-      else if (heirUsed(m, it.kind) + itemDef(it).rank <= heirMax(it.kind)) m.heir.push({ id: it.id, kind: it.kind, type: it.type, trait: it.trait || null });
+      else if (heirUsed(m, it.kind) + itemDef(it).rank <= heirMax(it.kind)) m.heir.push({ id: it.id, kind: it.kind, type: it.type, trait: it.trait || null, book: it.book || null });
       saveMeta(m); renderSheet();
       break;
     }
@@ -9135,7 +9140,7 @@ document.addEventListener('click', ev => {
       if (need > 0 && metaAfford(loadMeta(), heirKey(it.kind), need).n < need) break;
       if (need > 0 && !buyMeta(heirKey(it.kind), need)) break;
       const m = loadMeta(); m.heir = m.heir || [];
-      if (!m.heir.some(h => h.id === it.id) && heirUsed(m, it.kind) + itemDef(it).rank <= heirMax(it.kind)) m.heir.push({ id: it.id, kind: it.kind, type: it.type, trait: it.trait || null });
+      if (!m.heir.some(h => h.id === it.id) && heirUsed(m, it.kind) + itemDef(it).rank <= heirMax(it.kind)) m.heir.push({ id: it.id, kind: it.kind, type: it.type, trait: it.trait || null, book: it.book || null });
       if (!flow.metaFx) flow.metaFx = { k: heirKey(it.kind), n: 0, spent: 0, from: m.dp, to: m.dp };
       saveMeta(m); flow.metaFx.pick = it.id; metaRefresh();
       break;

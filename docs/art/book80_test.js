@@ -1,5 +1,5 @@
-// ch79 才能の書（職業ごとに3冊・撃退で落とす・1つに1冊・いつでも外せる）のテスト
-// node book79_test.js [index.html]   ※ scratchpad（ph/package/dist/phaser.min.js がある場所）で実行
+// ch79 才能の書（職業ごとに3冊・撃退で落とす・1つに1冊・いつでも外せる）＋ ch80 持ち越し・低いドロップ率のテスト
+// node book80_test.js [index.html]   ※ scratchpad（ph/package/dist/phaser.min.js がある場所）で実行
 const { chromium } = require('playwright'); const fs = require('fs');
 const FILE = process.argv[2] || '/home/user/An-Impossible-Dungeon/prototype/index.html';
 const SHOT = process.env.SHOT || __dirname;
@@ -79,8 +79,9 @@ const mul = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Mat
   ok('boss drop chance higher', E.BOOK_DROP.boss > E.BOOK_DROP.raid && E.BOOK_DROP.raid > 0);
   // 本当の撃退で落ちる率（襲来）
   { let n = 0, wins = 0; const r = mul(77);
-    for (let i = 0; i < 400; i++) { const g = E.newGame(r, {}, []); const res = E.battle(g, E.makeDailyParty(g, r), r); const st = E.settle(g, res, false, r); if (!res.breached && res.defeated) { wins++; if (st.book) n++; } }
-    ok(`raid drop rate ~${E.BOOK_DROP.raid} (${n}/${wins})`, wins > 100 && Math.abs(n / wins - E.BOOK_DROP.raid) < 0.06); }
+    for (let i = 0; i < 3000; i++) { const g = E.newGame(r, {}, []); const res = E.battle(g, E.makeDailyParty(g, r), r); const st = E.settle(g, res, false, r); if (!res.breached && res.defeated) { wins++; if (st.book) n++; } }
+    ok(`raid drop rate ~${E.BOOK_DROP.raid} (${n}/${wins})`, wins > 1000 && Math.abs(n / wins - E.BOOK_DROP.raid) < 0.015); }
+  ok('ch80: drop rate lowered (raid <= 4%, boss <= 20%)', E.BOOK_DROP.raid <= 0.04 && E.BOOK_DROP.boss <= 0.2);
   // 戦闘：鋭い仕掛けの罠はダメージが増える
   const fight = book => {
     Math.random = mul(5); const g = E.newGame(mul(3), {}, []);
@@ -92,7 +93,14 @@ const mul = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Mat
   ok('battle: sharp book trap deals more', fight('sharp') > fight(null));
   // 引き継ぎは書を持ち越さない
   { const g = E.newGame(mul(8), { heirLv: 3 }, [{ id: 1, kind: 'mon', type: 'goblin', trait: 'tough', book: 'brawn' }]);
-    const h = g.items.find(i => i.heir); ok('heir: book not kept', h && !h.book); }
+    const h = g.items.find(i => i.heir); ok('ch80 heir: book kept', h && h.book === 'brawn'); }
+  { const g = E.newGame(mul(8), {}, [{ id: 1, kind: 'mon', type: 'goblin', book: 'heavy' }, { id: 2, kind: 'trap', type: 'spike', book: 'brawn' }]);
+    ok('ch80 heir: wrong-kind book dropped', g.items.filter(i => i.heir).every(i => !i.book)); }
+  { const g = E.newGame(mul(8), {}, [{ id: 1, kind: 'mon', type: 'goblin', book: 'brawn' }, { id: 2, kind: 'mon', type: 'goblin', book: 'stout' }]);
+    const h = g.items.filter(i => i.heir); ok('ch80 heir: stacked twin\'s book goes to the bag', h.length === 1 && h[0].book === 'brawn' && E.booksOf(g).stout === 1); }
+  { const mr = Math.random; Math.random = mul(3); const g = E.newGame(mul(8), {}, [], { brawn: 2, sharp: 1, nope: 3 }); Math.random = mul(3); const g0 = E.newGame(mul(8), {}, []); Math.random = mr;
+    ok('ch80 newGame carries unused books', E.booksOf(g).brawn === 2 && E.booksOf(g).sharp === 1 && !E.booksOf(g).nope && E.bookCount(g) === 3);
+    ok('ch80 carrying books does not change the rest of the game', JSON.stringify(Object.assign({}, g, { books: undefined })) === JSON.stringify(Object.assign({}, g0, { books: undefined }))); }
   // 自動で使う
   { const g = E.newGame(mul(9), {}, []); E.addBook(g, 'brawn'); E.addBook(g, 'sharp'); const n = E.autoBooks(g, mul(2));
     ok('autoBooks uses books', n === 2 && !E.bookCount(g)); }
@@ -135,9 +143,16 @@ const mul = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Mat
     await p.click('[data-a=bookOff]'); await p.waitForTimeout(300);
     const a2 = await p.evaluate(id => ({ book: E.getItem(G, id).book, n: E.bookCount(G) }), st.id);
     ok(L + 'removed, not returned', !a2.book && a2.n === 1);
+    // ch80 ゲームオーバー → 書は持ち越し・引き継いだ子は書つき
+    const go = await p.evaluate(() => { closeSheet(); E.addBook(G, 'stout'); G.over = true; openSheet(gameOverSheet); const t = document.querySelector('#sheet-root').innerHTML; closeSheet(); $('#app').classList.remove('dim'); return /tal-n/.test(t); });
+    ok(L + 'game over shows books kept', go);
+    const rs = await p.evaluate(id => { const it = E.getItem(G, id); it.book = 'brawn'; const m = loadMeta(); m.heir = [{ id: it.id, kind: it.kind, type: it.type, trait: null, book: it.book }]; saveMeta(m); const before = E.bookCount(G); restart(); talkQ = []; renderTalk(); closeSheet();
+      const h = G.items.find(i => i.heir && i.type === it.type); return { before, after: E.bookCount(G), sharp: E.booksOf(G).sharp, hb: h && h.book, day: G.day, over: !!G.over }; }, st.id);
+    ok(L + 'restart keeps unused books', rs.before === 2 && rs.after === 2 && rs.sharp === 1 && rs.day === 1 && !rs.over);
+    ok(L + 'restart: legacy item keeps its book', rs.hb === 'brawn');
     // 手持ちタブに書の一覧
     const bag = await p.evaluate(() => { closeSheet(); flow.bagTab = 'bag'; openSheet(bagSheet); return document.querySelectorAll('#sheet-root .bk-row').length; });
-    ok(L + 'bag lists books', bag === 1);
+    ok(L + 'bag lists books', bag === 2);
     // 結果画面に落とした書
     const rn = await p.evaluate(() => { const t = bookNote({ book: { k: 'brawn', cls: 'warrior' } }); return t.includes(E.bookName('brawn')) && t.includes(E.CLASSES.warrior.name); });
     ok(L + 'result note names book and class', rn);
@@ -154,5 +169,5 @@ const mul = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Mat
   await b.close();
   const bad = Object.entries(res).filter(([, v]) => !v);
   for (const [k] of bad) console.log('NG', k);
-  console.log(`book79 ${Object.keys(res).length - bad.length}/${Object.keys(res).length}`);
+  console.log(`book80 ${Object.keys(res).length - bad.length}/${Object.keys(res).length}`);
 })();

@@ -1497,6 +1497,45 @@ h3.up-h { display: flex; align-items: center; gap: 6px; }
   background: linear-gradient(180deg, #303a60 0%, #252c4a 55%, #20263f 100%); box-shadow: inset 0 2px 0 #4a5680, inset 0 -2px 0 var(--rim), inset 0 -4px 0 #3d4a6b; text-shadow: 0 2px 0 var(--rim); }
 .title-panel > h2:first-child { font-size: 19px; line-height: 26px; color: var(--gold); font-weight: 400; display: flex; align-items: center; gap: 8px; }
 .title-panel > h2:first-child:not(:has(img, button))::before { content: ""; flex: none; width: 14px; height: 14px; background: var(--ui-dia) center / 14px 14px no-repeat; image-rendering: pixelated; }
+/* ch82: 予告欄は2段（上：日数と目盛り｜顔ぶれ／下：節目・伝説の予告｜性質・強さ）。5〜6人組でも高さの決まった枠からはみ出さない */
+.fc { flex-wrap: wrap; row-gap: 2px; padding-top: 4px; padding-bottom: 5px; }
+.fc-t { white-space: nowrap; }
+.fc-r { justify-content: center; }
+.fc-mem.n6 img + img { margin-left: -6px; }
+.fc-l { flex: none; }
+.fc-r { flex: 1 1 auto; min-width: 0; align-items: flex-end; }
+.fc-b { flex-basis: 100%; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.fc-b .fc-hero { flex: 1 1 auto; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; }
+.fc-br { flex: none; display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.fc-br small { font-size: 11px; color: var(--silver); white-space: nowrap; }
+.fc-tr { flex-wrap: nowrap; max-width: none; }
+.fc-l { gap: 2px; } .fc-t { line-height: 16px; }
+.fc-mem { margin: -5px 0 -3px; }
+.fc-b { height: 13px; }
+.fc-b .fc-tr i { line-height: 12px; }
+.fc-b small, .fc-b .fc-hero { line-height: 13px; }
+.fc.legend .fc-b .fc-hero { flex: none; }
+.fc.legend .fc-br { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+/* ch82: 伝説の冒険者（予告欄・予告シート・カットイン・結果） */
+.fc.legend { background-color: #33261f; animation: lgGlow 1.4s steps(3) infinite alternate; }
+@keyframes lgGlow { from { filter: drop-shadow(0 0 0 rgba(255,205,117,0)); } to { filter: drop-shadow(0 0 3px rgba(255,205,117,.9)); } }
+.fc-hero b.lg-flag, .fc-hero .lg-flag b { color: #ffcd75; }
+.fc-hero b.lg-flag { margin: 0; text-shadow: 0 1px 0 #6b3a1a; }
+.lg-card { display: flex; gap: 8px; align-items: center; margin: 2px 0 6px; padding: 2px 6px 2px 2px; border: 6px solid transparent; border-image: var(--fs-softY) 3 fill / 6px stretch; image-rendering: pixelated; }
+.lg-card > img { flex: none; filter: drop-shadow(0 0 4px rgba(255,205,117,.8)); }
+.lg-card > div { display: flex; flex-direction: column; gap: 1px; min-width: 0; font-size: 12px; color: var(--silver); }
+.lg-card small { color: #ffcd75; letter-spacing: .3em; font-size: 10px; }
+.lg-card b { font-weight: 400; color: var(--white); font-size: 15px; }
+.lg-card .lg-rw { color: #ffcd75; font-size: 11px; }
+.row.lg-row { border-image-source: var(--fs-softY); }
+.row.lg-row b { color: #ffcd75; }
+.cutin.legend .stripe { background: repeating-linear-gradient(-45deg, #ffcd75 0 14px, #1a1c2c 14px 28px); }
+.cutin.legend .band { background: linear-gradient(180deg, #3a2a14, #1a120a); box-shadow: inset 0 2px 0 #ffcd75, inset 0 -2px 0 #ffcd75; }
+.cutin.legend .band small { color: #ffcd75; }
+.cutin.legend .band b { font-size: 24px; text-shadow: 3px 3px 0 #b0603a, 0 3px 0 var(--rim); }
+.note.lg-got { border-image-source: var(--fs-softY); display: flex; gap: 6px; align-items: center; }
+.note.lg-got b { color: #ffcd75; font-weight: 400; }
+@media (prefers-reduced-motion: reduce) { .fc.legend { animation: none; filter: drop-shadow(0 0 2px rgba(255,205,117,.8)); } }
 </style>
 
 <div id="app">
@@ -1771,6 +1810,12 @@ const Engine = (() => {
     blackknight: { name: (EN ? 'Dark Knight' : '暗黒騎士'), ch: '暗', hp: [44, 12], atk: [6, 2.4], brave: true, boss: true, desc: (EN ? 'A knight of the Demon Lord\'s army. Cuts trap damage by 30%.' : '魔王軍の騎士。罠のダメージを3割減らす') },
     darkmage: { name: (EN ? 'Dark Sorcerer' : '闇の魔導士'), ch: '闇', hp: [22, 6], atk: [8, 3], detect: 0.25, boss: true, desc: (EN ? 'High Attack. Seals traps with dark magic (same as detecting them).' : '攻撃力が高い。闇の魔法で罠を封じる（見破るのと同じ）') },
     ahero: { name: (EN ? 'Awakened Hero' : '覚醒勇者'), ch: '覚', hp: [60, 15], atk: [9, 3.2], heal: [4, 2], brave: true, aura: 0.15, boss: true, desc: (EN ? 'A Hero awakened to true power. Cuts trap damage by 30% and heals allies. While alive, trap damage to all allies -15%.' : '真の力に目覚めた勇者。罠のダメージを3割減らし、仲間を回復する。生きている間、仲間全員の罠のダメージ-15%') },
+    // ch82: 伝説の冒険者（300日目より先の本番だけに、低い確率で1人まじる。来る10日前に予告される）
+    lsword: { name: (EN ? 'Sword Saint' : '剣聖'), ch: '剣', hp: [48, 13], atk: [9, 3.2], iai: 3, dodge: 0.2, brave: true, boss: true, legend: true, desc: (EN ? 'A legendary swordsman. Cuts trap damage by 30%, dodges 20% of traps and monster attacks, and their first counterattack against each monster is ×3.' : '伝説の剣士。罠のダメージを3割減らし、罠とモンスターの攻撃を2割かわす。モンスターごとの最初の反撃が3倍') },
+    lsage: { name: (EN ? 'Archsage' : '大賢者'), ch: '大', hp: [36, 9], atk: [8, 3], mend: [6, 2.4], detect: 0.3, sap: true, boss: true, legend: true, desc: (EN ? 'A legendary sage. On entering each room, heals every ally. Detects traps, even undetectable ones and those in Fog Rooms.' : '伝説の賢者。部屋に入るたび仲間全員を回復する。見破られない罠や霧の部屋の罠も見破る') },
+    lsaint: { name: (EN ? 'Saint' : '聖女'), ch: '女', hp: [42, 11], atk: [4, 1.6], heal: [8, 3.4], cure: true, grace: 0.2, aura: 0.15, boss: true, legend: true, desc: (EN ? 'A legendary saint. Heals allies a lot and cures Poison, Burn and Bleed. While alive, allies dodge 20% of monster attacks and take 15% less trap damage.' : '伝説の聖女。仲間を大きく回復し、毒・やけど・出血を治す。生きている間、仲間はモンスターの攻撃を2割かわし、罠のダメージ-15%') },
+    ldragoon: { name: (EN ? 'Dragoon' : '竜騎士'), ch: '竜', hp: [66, 17], atk: [7, 2.6], shield: 3, cover: 0.6, reflect: 0.3, brave: true, boss: true, legend: true, desc: (EN ? 'A legendary dragon knight. Cuts trap damage by 30%, blocks the first 3 traps with a shield, shields allies from single-target traps, and returns 30% of monster damage.' : '伝説の竜騎士。罠のダメージを3割減らし、最初の3回の罠を盾で防ぐ。1人をねらう罠から仲間をかばい、モンスターから受けたダメージの3割を返す') },
+    lshadow: { name: (EN ? 'Shadow King' : '影の王'), ch: '影', hp: [44, 11], atk: [10, 3.4], dodge: 0.35, terror: 0.2, foresee: true, boss: true, legend: true, desc: (EN ? 'The legendary king of assassins. Dodges 35% of traps and monster attacks. While alive, monster Attack -20%. Sees through monsters\' on-meeting tricks.' : '伝説の暗殺者の王。罠とモンスターの攻撃を35%かわす。生きている間、モンスターの攻撃-20%。出会った瞬間の技を見破る') },
   };
   // 本番の冒険者の性質（3周目から1つ、7周目から2つ、11周目から3つ）
   const PARTY_TRAITS = {
@@ -1786,7 +1831,10 @@ const Engine = (() => {
     hardy: { name: (EN ? 'Toughness' : 'たくましさ'), desc: (EN ? 'Takes half damage from Poison, Burn and Bleed.' : '毒・やけど・出血のダメージ半分'), hint: (EN ? 'Lean on direct damage, Chill, Sleep and Brittle' : '直接ダメージ・凍えや眠り・もろさを活かそう') },
     revenge: { name: (EN ? 'Tenacity' : '執念'), desc: (EN ? 'Each time an ally falls, the rest counterattack +15% harder.' : '仲間が倒れるたび、残りの反撃+15%'), hint: (EN ? 'Wear them all down together rather than one at a time' : '一人ずつより、まとめて削ろう') },
   };
-  const ADV_ORDER = ['paladin', 'knight', 'blackknight', 'ahero', 'hero', 'maou', 'warrior', 'berserker', 'samurai', 'monk', 'ninja', 'thief', 'sapper', 'dancer', 'mage', 'darkmage', 'bard', 'archer', 'merchant', 'herbalist', 'sage', 'priest', 'seer'];
+  const ADV_ORDER = ['ldragoon', 'paladin', 'knight', 'blackknight', 'ahero', 'hero', 'maou', 'lsword', 'warrior', 'berserker', 'samurai', 'monk', 'lshadow', 'ninja', 'thief', 'sapper', 'dancer', 'mage', 'darkmage', 'bard', 'archer', 'merchant', 'herbalist', 'lsage', 'sage', 'lsaint', 'priest', 'seer'];
+  // ch82: 伝説の冒険者。301日目より先（31周目から）の本番に、この確率で1人まじる（Lvは本番のLv+LEGEND_LV）
+  const LEGENDS = ['lsword', 'lsage', 'lsaint', 'ldragoon', 'lshadow'], LEGEND_RATE = 0.12, LEGEND_FROM = 31, LEGEND_LV = 6;
+  const LEGEND_NAMES = { lsword: (EN ? 'Murakumo' : 'ムラクモ'), lsage: (EN ? 'Merlina' : 'メルリナ'), lsaint: (EN ? 'Celestia' : 'セレスティア'), ldragoon: (EN ? 'Drago' : 'ドラグ'), lshadow: (EN ? 'Nox' : 'ノクス') };
   const byOrder = (a, b) => ADV_ORDER.indexOf(a.cls) - ADV_ORDER.indexOf(b.cls);
   const PLACES = [
     {"id": "forest", "name": (EN ? "Forest" : "森"), "desc": (EN ? "A sun-dappled forest. Full of beast and plant monsters." : "木漏れ日の森。動物や植物の魔物が多い"), "trend": (EN ? "Bleed, Poison, snares. Stacks ailments" : "出血・毒・足止め。状態異常を重ねて押す"), "tier": 1, "unlock": 1, "table": [["trap", "thorn", 10], ["trap", "log", 10], ["trap", "beehive", 10], ["trap", "snare", 10], ["trap", "acorn", 10], ["trap", "sleepshroom", 3], ["trap", "fallentree", 3], ["trap", "whipvine", 3], ["trap", "oldroot", 0.4], ["mon", "slime", 10], ["mon", "goblin", 10], ["mon", "wolf", 10], ["mon", "bat", 10], ["mon", "kinoko", 10], ["mon", "mandrake", 3], ["mon", "grizzly", 3], ["mon", "hornet", 3], ["mon", "treant", 0.4]]},
@@ -1913,7 +1961,8 @@ const Engine = (() => {
     const used = new Set(), pool = ADV_NAMES.slice(), cnt = {};
     for (const m of members) {
       let nm = null;
-      if (ARMY_NAMES[m.cls]) { const k = cnt[m.cls] = (cnt[m.cls] || 0) + 1; nm = ARMY_NAMES[m.cls][k - 1] || null; }
+      if (LEGEND_NAMES[m.cls]) nm = LEGEND_NAMES[m.cls];
+      else if (ARMY_NAMES[m.cls]) { const k = cnt[m.cls] = (cnt[m.cls] || 0) + 1; nm = ARMY_NAMES[m.cls][k - 1] || null; }
       else if (fixed && FIXED_NAMES[m.cls] && !used.has(FIXED_NAMES[m.cls])) nm = FIXED_NAMES[m.cls];
       if (!nm && m.cls !== 'maou') nm = pool.splice(Math.floor(rng() * pool.length), 1)[0];
       if (nm) used.add(nm);
@@ -1922,6 +1971,7 @@ const Engine = (() => {
     return members;
   }
   const ODD_BOSS = 0.9, ODD_BOSS_LATE = 0.72;
+  const legendTitle = cls => (EN ? `Legendary ${CLASSES[cls].name} ${LEGEND_NAMES[cls]}` : `伝説の${CLASSES[cls].name}${LEGEND_NAMES[cls]}`);
   function makeForecast(cycle, rng) {
     // ch60: 1回の本番を強くする（101日目以降はさらに段階的に）。ch66: 10・30・50…日目（部屋カードの出ない本番）は少し弱め
     const { n } = bossSpec(cycle), lv = Math.round(bossSpec(cycle).lv * (1.12 + 0.04 * Math.min(10, Math.max(0, cycle - 10))) * (cycle % 2 ? (cycle > 10 ? ODD_BOSS_LATE : ODD_BOSS) : 1));
@@ -1943,14 +1993,19 @@ const Engine = (() => {
     while (classes.length < n) classes.push(pick(rng, classPool(cycle)));
     const nt = cycle >= 11 ? 3 : cycle >= 7 ? 2 : cycle >= 3 ? 1 : 0, tpool = Object.keys(PARTY_TRAITS), traits = [];
     while (traits.length < nt) traits.push(tpool.splice(Math.floor(rng() * tpool.length), 1)[0]);
-    return {
+    // ch82: 伝説の冒険者（301日目より先だけ。それまでの乱数の流れは変わらない）。いちばん後ろに足した1人と入れかわる
+    const legend = cycle >= LEGEND_FROM && rng() < LEGEND_RATE ? pick(rng, LEGENDS) : null;
+    if (legend) classes[classes.length - 1] = legend;
+    const fc = {
       cycle, n, lv,
       stars: Math.min(5, cycle + 1),
-      name: army ? ARMY_TITLE[cycle] : cycle % 4 === 0 ? pick(rng, BOSS_NAMES) : null,
+      name: legend ? legendTitle(legend) : army ? ARMY_TITLE[cycle] : cycle % 4 === 0 ? pick(rng, BOSS_NAMES) : null,
       army,
-      members: nameMembers(classes.map(c => ({ cls: c, lv: Math.max(1, lv + rnd(rng, -1, 1)) })).sort(byOrder), rng),
+      members: nameMembers(classes.map(c => ({ cls: c, lv: LEGENDS.includes(c) ? lv + LEGEND_LV : Math.max(1, lv + rnd(rng, -1, 1)) })).sort(byOrder), rng),
       traits,
     };
+    if (legend) fc.legend = legend;
+    return fc;
   }
   // 襲来の強さ：周が進むほど、また本番の日が近づくほど強く・多くなる
   function raidSpec(s) {
@@ -2266,6 +2321,9 @@ const Engine = (() => {
   function dropBook(s, res, isBoss, rng) {
     if (res.breached) return null;
     const r = rng || Math.random;
+    // ch82: 伝説の冒険者を倒して撃退すると、どれかの職業の書を必ず1冊落とす
+    const lg = (res.party || []).find(a => a.hp <= 0 && LEGENDS.includes(a.cls));
+    if (lg) { const all = Object.keys(BOOKS), k = all[Math.floor(r() * all.length)]; addBook(s, k); return { k, cls: lg.cls, legend: true }; }
     if (r() >= BOOK_DROP[isBoss ? 'boss' : 'raid']) return null;
     const fallen = (res.party || []).filter(a => a.hp <= 0 && BOOK_CLS[a.cls]);
     if (!fallen.length) return null;
@@ -2405,7 +2463,8 @@ const Engine = (() => {
   const totalDays = s => (s.cycle - 1) * 10 + s.day;
   // 撃退した節目：100（勇者）・200（魔王）・300（覚醒勇者）
   const milestone = s => (s.clear300 ? 300 : s.clear200 ? 200 : s.storyClear ? 100 : 0);
-  const dpointOf = s => Math.round((2 * totalDays(s) + 10 * s.bossesBeaten + (s.dpExtra || 0) + (s.storyClear ? 100 : 0) + (s.clear200 ? 200 : 0) + (s.clear300 ? 300 : 0)) * (1 + 0.1 * metaLv(s, 'dpBonus')));
+  const LEGEND_DP = 50; // ch82: 伝説の冒険者を1人撃退するごとに、ゲームオーバー時のD・POINT +50
+  const dpointOf = s => Math.round((2 * totalDays(s) + 10 * s.bossesBeaten + (s.dpExtra || 0) + LEGEND_DP * (s.legendsBeaten || 0) + (s.storyClear ? 100 : 0) + (s.clear200 ? 200 : 0) + (s.clear300 ? 300 : 0)) * (1 + 0.1 * metaLv(s, 'dpBonus')));
 
   // 罠の枠の位置（ch72）：外しても残りの罠は動かない。room.tpos = {罠のid: 枠の番号}。
   // room.traps は位置の順に並べた詰めた配列のまま（戦闘はこの順に罠が動く）。位置がない・重なる罠は空いている枠へ
@@ -3194,7 +3253,9 @@ const Engine = (() => {
     let stones = null;
     if (!res.breached) { const n = isBoss ? 2 : (rng && res.defeated > 0 && rng() < STONE_DROP ? 1 : 0); if (n) stones = addStones(s, n); }
     const book = dropBook(s, res, isBoss, rng);
-    return { gold, exp, stones, book };
+    const legend = isBoss && !res.breached ? (res.party || []).find(a => a.hp <= 0 && LEGENDS.includes(a.cls)) : null;
+    if (legend) s.legendsBeaten = (s.legendsBeaten || 0) + 1;
+    return { gold, exp, stones, book, legend: legend ? legend.cls : null };
   }
 
   function analyze(s, res) {
@@ -3397,7 +3458,7 @@ const Engine = (() => {
 
   return {
     TRAPS, MONSTERS, CLASSES, PARTY_TRAITS, PLACES, SPECIALS: ROOMS,
-    bagCap, sameOf, canTake, acquire, MERCHANT_KINDS, stoneCap, stonesOf, useStone, addStones, STONE_DROP, trapDmg, monStats, itemStats, monDef, TRAITS, rollTrait, traitOf, INNATE, TRAP_TAL, MON_TAL, BOOK_CLS, BOOKS, BOOK_DROP, bookDef, bookName, talOf, trapDefOf, trapDmgIt, traitMix, bookFits, booksOf, bookCount, addBook, useBook, removeBook, dropBook, autoBooks, expNeed, upgradeCost, itemRank, RANK_GROW, raidReward, bossReward,
+    bagCap, sameOf, canTake, acquire, MERCHANT_KINDS, stoneCap, stonesOf, useStone, addStones, STONE_DROP, trapDmg, monStats, itemStats, monDef, TRAITS, rollTrait, traitOf, INNATE, TRAP_TAL, MON_TAL, BOOK_CLS, BOOKS, BOOK_DROP, makeForecast, LEGENDS, LEGEND_RATE, LEGEND_FROM, LEGEND_LV, LEGEND_NAMES, legendTitle, LEGEND_DP, bookDef, bookName, talOf, trapDefOf, trapDmgIt, traitMix, bookFits, booksOf, bookCount, addBook, useBook, removeBook, dropBook, autoBooks, expNeed, upgradeCost, itemRank, RANK_GROW, raidReward, bossReward,
     newGame, makeDailyParty, raidSpec, raidGoldOf, place, unplace, trapLayout, ADV_ORDER, classPool, explore, upgrade, battle, settle, analyze,
     nextSpecial, expand, roomRange, moveRoom, roomFixed, ROOM_EVERY, roomTurn, nextRoomDay, BOONS, drawBoons, applyBoon, boonGold, SECRET_RATE, startNextCycle, getItem, roomOf, inventory, makeAdv, gainExp, wakeHeirs, nextMap, openMap, placeOf,
     milestone, TIRE, tireMul, isBossCycle, bossDay, cycDay, daysToBoss, ARMY_TITLE, STACK, STACKABLE, AURA_NAME, auraOf, stackCap, SPELLS, SPELL_CAP, spellPrice, spellsOf, spellCount, addSpell, useSpell, randSpell, seeded, SPECIES_SKIN, ROOMS, roomType, drawCards, simulate, guessParty, autoPlace, sellValue, sell, isOpen, makeShop, buy, SHOP_SPECIALS, exploreRoll, exploreTake, META, metaLv, totalDays, dpointOf, STORY_CYCLE,
@@ -3631,6 +3692,16 @@ const SPR16 = {
   m_seraph1: ['.#w#....#YYYYYYY#...#w#.', '#Wwx#..#y#ooooo#y#.#wwx#', '#Wwwx##.#.#####.###wwwx#', '#Wwwwwx#.######.#WWwwwx#', 'wwwCwwwx#YYYYYo#wwwwwCww', '#xwwwwwwXYyyyyoXwwwwwwx#', '.#wwwwwXYyyyyyyoXwwwwx#.', '#WwwwxxXYyyKyKyoXxxwwwx#', '#Wwwx###Yooooooo###wwwx#', '#Wwwwwx#ykkkkkky#WWwwwx#', 'wwwwwwwXy#ssss#yXwwwwwww', '#xCwwwwwXWXXXXxXwwwwwwC#', '.#wwwwwXWwwwywwxXwwwwx#.', '#WwwwxxXWwwwywwxXxxwwwx#', '#Wwwx###Wwyyyyyx###wwwx#', '#Wwwwwx#Wwwwywwx#WWwwwx#', 'wwwwwwwXWwwwywwxXwwwwwww', '#xwCwwwXWwwwywwxXwwwwCx#', '.#xxwwXWwwwwywwwxXwwxx#.', '..##xxXWwwwwywwwxXxx##..', '....###Wwwwwywwwx###....', '......#Wwwwwywwwx#......', '......#Wwwwwywwwx#......', '......#xxxxxxxxxx#......'],
   ahero0: ['............#...', '...#.#.#...#C#..', '....#Y#Y#..#C#..', '...#YYYYY#.#C#..', '..#YyWWWyo##c#..', '..#yoyWyoy#yyy#.', '...#kSKSKs#.t#..', '..##ksKSKs##t#..', '.#W#lsssss#sS#..', '.#W#yYYYy##ss#..', '.#WW#WwWy##.....', '.#Wx#yYYy#......', '..#x#WwwW#......', '..#x#wwxx#......', '...####l#l#.....', '.....#######....'],
   ahero1: ['................', '............#...', '...#.#.#...#C#..', '....#Y#Y#..#C#..', '...#YYYYY#.#C#..', '..#YyWWWyo##c#..', '..#yoyWyoy#yyy#.', '...#kSKSKs#.t#..', '..##ksKSKs##t#..', '.#W#lsssss#sS#..', '.#W#yYYYy##ss#..', '.#WW#WwWy##.....', '.#Wx#yYYy#......', '..#x#WwwW#......', '..#x#wwxx#......', '...###########..'],
+  lsword0: ['................', '....#######.....', '...#MMMMMMm#....', '..#MMmMMMMmm#...', '..#mMSSSSSMm#...', '..#mSKSSKSsm#.#.', '..#MsSSSSssm##W#', '...#mssssm#.#W#.', '..#WWwrwWW##W#..', '.#WwwwrwwwW#W#..', '.#ss#wrww#sy#...', '..##rrqrrr#y#...', '...#qrrqrr#.#...', '...#qq##qq#.....', '...#LL##LL#.....', '....##..##......'],
+  lsword1: ['................', '................', '....#######.....', '...#MMMMMMm#....', '..#MMmMMMMmm#...', '..#mMSSSSSMm#...', '..#mSKSSKSsm#.#.', '..#MsSSSSssm##W#', '...#mssssm#.#W#.', '..#WWwrwWW##W#..', '.#WwwwrwwwW#W#..', '.#ss#wrww#sy#...', '..##rrqrrr#y#...', '...#qrrqrr#.#...', '...#qq##qq#.....', '...#LL##LL#.....'],
+  lsage0: ['.....#.......#..', '....#p#.....#P#.', '...#ppp#...#PWP#', '...#pPpp#...#P#.', '..#ppppPp#..#t#.', '.#yYyyyyYy#.#t#.', '..#SKSSKSs#.#t#.', '..#sWWWWss#.#t#.', '...#WWWWW###sS#.', '..#pWWWWWp#pt#..', '.#ppWWWWWpp#t#..', '.#p#pyppyp#.t#..', '..##ppppppU#t#..', '..#ppppppppU#...', '..#UUUUUUUUU#...', '...#########....'],
+  lsage1: ['................', '.....#.......#..', '....#p#.....#P#.', '...#ppp#...#PWP#', '...#pPpp#...#P#.', '..#ppppPp#..#t#.', '.#yYyyyyYy#.#t#.', '..#SKSSKSs#.#t#.', '..#sWWWWss#.#t#.', '...#WWWWW###sS#.', '..#pWWWWWp#pt#..', '.#ppWWWWWpp#t#..', '.#p#pyppyp#.t#..', '..##ppppppU#t#..', '..#ppppppppU#...', '..#UUUUUUUUU#...'],
+  lsaint0: ['....######......', '...#Y....Y#.#...', '....#####..#Y#..', '...#yYYYYy#YYY#.', '..#yYyyyyYy#Y#..', '..#ySKSSKSy#o#..', '..#ysSSSSsy#o#..', '..#y#ssss#y#o#..', '..#y#WWWW#ysS#..', '..##WWYWWW##o#..', '.#sWWwYYwWW#o#..', '..##wwYwwww#o#..', '...#wwwwwwx#o#..', '..#wwwwwwwxx#...', '..#xxxxxxxxX#...', '...##########...'],
+  lsaint1: ['................', '....######......', '...#Y....Y#.#...', '....#####..#Y#..', '...#yYYYYy#YYY#.', '..#yYyyyyYy#Y#..', '..#ySKSSKSy#o#..', '..#ysSSSSsy#o#..', '..#y#ssss#y#o#..', '..#y#WWWW#ysS#..', '..##WWYWWW##o#..', '.#sWWwYYwWW#o#..', '..##wwYwwww#o#..', '...#wwwwwwx#o#..', '..#wwwwwwwxx#...', '..#xxxxxxxxX#...'],
+  ldragoon0: ['..#.....#....#..', '.#d#...#d#..#W#.', '.#d#####d#..#W#.', '..#gGGGGg#..#x#.', '..#gdGGdgg#.#t#.', '..#HSKSKSH#.#t#.', '..#hsSSSsh#.#t#.', '.#r#hhhhh##.#t#.', '#rr#GgGgG##sS#..', '#rr#gYYYg##ss#..', '#rq#GgGgG#.#t#..', '#rq##ggg##.#t#..', '#q.#hhhhh#.#t#..', '.#.#hh#hh#..#...', '...#LL#LL#......', '....##.##.......'],
+  ldragoon1: ['................', '..#.....#....#..', '.#d#...#d#..#W#.', '.#d#####d#..#W#.', '..#gGGGGg#..#x#.', '..#gdGGdgg#.#t#.', '..#HSKSKSH#.#t#.', '..#hsSSSsh#.#t#.', '.#r#hhhhh##.#t#.', '#rr#GgGgG##sS#..', '#rr#gYYYg##ss#..', '#rq#GgGgG#.#t#..', '#rq##ggg##.#t#..', '#q.#hhhhh#.#t#..', '.#.#hh#hh#..#...', '...#LL#LL#......'],
+  lshadow0: ['....#.#.#.......', '...#y#Y#y#......', '...#yYYYy#......', '..#UUUUUUU#.....', '.#UuuuuuuuU#....', '.#UuKKKKKuU#....', '.#UK3KK3KKU#..#.', '.#UKKKKKKKU#.#M#', '..#UuKKKuU#.#M#.', '.#UuuUUUuuU#M#..', '#Uu#uUUUu#uX#...', '#U#.#uuuu#.#....', '#X#.#uuuuu#.....', '#M#.#uuuuuu#....', '.#..#UUUUUUU#...', '....#########...'],
+  lshadow1: ['................', '....#.#.#.......', '...#y#Y#y#......', '...#yYYYy#......', '..#UUUUUUU#.....', '.#UuuuuuuuU#....', '.#UuKKKKKuU#....', '.#UK3KK3KKU#..#.', '.#UKKKKKKKU#.#M#', '..#UuKKKuU#.#M#.', '.#UuuUUUuuU#M#..', '#Uu#uUUUu#uX#...', '#U#.#uuuu#.#....', '#X#.#uuuuu#.....', '#M#.#uuuuuu#....', '.#..#UUUUUUU#...'],
   maou0: ['#...........#...', 'E#.........#E#..', 'eE#.#y#y#.#Ee#..', '#eE#yYrYy#Ee#.#.', '.#e#NNNNN#e#.#R#', '..#NNVVVNN#..#R#', '.#UNVwwwVNU#.#q#', '#U#wRwwRw#U#.#t#', '#U#xwwwwx#U##t#.', '#u##xqqx##uU#t#.', '#u#NVrrVN#uUwx#.', '#u#VNNNNV#uU##..', '#Uu#VrrV#uUU#...', '#Uu#VVVV#uU#....', '..###N#N###.....', '....#######.....'],
   maou1: ['................', '#...........#...', 'E#.........#E#..', 'eE#.#y#y#.#Ee#..', '#eE#yYrYy#Ee#.#.', '.#e#NNNNN#e#.#R#', '..#NNVVVNN#..#R#', '.#UNVwwwVNU#.#q#', '#U#wRwwRw#U#.#t#', '#U#xwwwwx#U##t#.', '#u##xqqx##uU#t#.', '#u#NVrrVN#uUwx#.', '#u#VNNNNV#uU##..', '#Uu#VrrV#uUU#...', '#Uu#VVVV#uU#....', '...###########..'],
   blackknight0: ['................', '..#.......#.....', '.#E#.###.#E#.#..', '..#E#NNN#E#.#M#.', '...#NNNNNN#..#M#', '..#NVVVVVN#..#M#', '..#VRVVRVV#..#m#', '..#VVVVVVV##yyy#', '###NVqVVqN###t#.', '#rq#VNNNNV#VU#..', '#qRq#VrrV##UU#..', '#rqq#VNNV#......', '#qrr#VVVV#......', '.###VVUUVV#.....', '...####N#N#.....', '.....#######....'],
@@ -5704,16 +5775,24 @@ function homeTop() {
 function forecastHTML() {
   const fc = G.forecast, left = E.daysToBoss(G), reveal = revealed(), cd = E.cycDay(G);
   const track = Array.from({ length: 10 }, (_, i) => `<i class="${i + 1 < cd ? 'done' : ''} ${i + 1 === cd ? 'now' : ''} ${i === 9 ? 'boss' : ''}"></i>`).join('');
-  const mem = fc.members.map(m => ico(advKey(m.cls), 'm', reveal ? null : '#566c86')).join('');
-  return `<button class="win fc" data-a="forecast">
-    <div class="fc-l"><div class="fc-t">${left > 0 ? (EN ? `Boss Raid in <b class="num">${left}</b> days` : `本番の襲来まで あと<b class="num">${left}</b>日`) : (EN ? '<b>Boss Raid today</b>' : '<b>今日は本番の襲来</b>')}</div><div class="track">${track}</div>
-      <div class="fc-hero">${milestoneLine(left)}</div></div>
-    <div class="fc-r"><div class="fc-mem">${mem}</div>${(fc.traits || []).length ? `<div class="fc-tr">${reveal ? fc.traits.map(k => `<i>${E.PARTY_TRAITS[k].name}</i>`).join('') : (EN ? `<i>Traits ×${fc.traits.length}</i>` : `<i>性質×${fc.traits.length}</i>`)}</div>` : ''}<small>${reveal ? (fc.name ? (EN ? `"${fc.name}"` : `「${fc.name}」`) : (EN ? 'Identity revealed' : '正体が判明')) : (EN ? `<span class="stars">${'★'.repeat(fc.stars)}</span> Revealed on day ${revealAt()}` : `<span class="stars">${'★'.repeat(fc.stars)}</span> ${revealAt()}日目に判明`)}</small></div>
+  const mem = fc.members.map(m => ico(advKey(m.cls), 'm', reveal || E.CLASSES[m.cls].legend ? null : '#566c86')).join(''); // ch82: 伝説の冒険者は最初から姿が見える
+  const tr = fc.traits || [];
+  const trLong = fc.legend && tr.map(k => E.PARTY_TRAITS[k].name).join('').length > (EN ? 20 : 10); // 伝説の予告を優先（長い性質は数だけ。中身は予告シートとカットインに）
+  const trH = tr.length ? `<div class="fc-tr">${reveal && !trLong ? tr.map(k => `<i>${E.PARTY_TRAITS[k].name}</i>`).join('') : (EN ? `<i>Traits ×${tr.length}</i>` : `<i>性質×${tr.length}</i>`)}</div>` : '';
+  // ch82: 正体がわかったら、性質があるときは性質だけ（名前は予告シートとカットインに）
+  const sm = reveal ? (tr.length ? '' : `<small>${fc.name ? (EN ? `"${fc.name}"` : `「${fc.name}」`) : (EN ? 'Identity revealed' : '正体が判明')}</small>`)
+    : (EN ? `<small>${fc.legend ? '' : `<span class="stars">${'★'.repeat(fc.stars)}</span> `}Revealed day ${revealAt()}</small>` : `<small>${fc.legend ? '' : `<span class="stars">${'★'.repeat(fc.stars)}</span> `}${revealAt()}日目に判明</small>`);
+  // 予告欄は2段：上＝日数・10日の目盛り｜顔ぶれ、下＝節目／伝説の予告｜性質・強さ（高さの決まった枠からはみ出さない）
+  return `<button class="win fc${fc.legend ? ' legend' : ''}" data-a="forecast">
+    <div class="fc-l"><div class="fc-t">${left > 0 ? (EN ? `Boss Raid in <b class="num">${left}</b> days` : `本番まで あと<b class="num">${left}</b>日`) : (EN ? '<b>Boss Raid today</b>' : '<b>今日は本番</b>')}</div><div class="track">${track}</div></div>
+    <div class="fc-r"><div class="fc-mem${fc.members.length >= 5 ? ' n6' : ''}">${mem}</div></div>
+    <div class="fc-b"><div class="fc-hero">${milestoneLine(left)}</div><div class="fc-br">${trH}${sm}</div></div>
   </button>`;
 }
 // 次の節目（100日：勇者パーティー／200日：魔王軍／300日：覚醒勇者パーティー）
 function milestoneLine(left) {
   const fc = G.forecast;
+  if (fc.legend) return left > 0 ? (EN ? `<b class="lg-flag">Legendary ${clsName(fc.legend)} coming!</b>` : `<b class="lg-flag">伝説の${clsName(fc.legend)}が来る！</b>`) : (EN ? `<b class="lg-flag">Legendary ${clsName(fc.legend)} is here!</b>` : `<b class="lg-flag">伝説の${clsName(fc.legend)}襲来！</b>`);
   if ((fc.hero || fc.maou || fc.ahero) && left <= 0) return (EN ? `<b>${fc.name} incoming!</b>` : `<b>${fc.name}襲来！</b>`);
   const ms = E.milestone(G), days = E.totalDays(G);
   const next = ms < 100 ? [100, (EN ? 'Hero' : '勇者')] : ms < 200 ? [200, (EN ? 'Demon Lord' : '魔王')] : ms < 300 ? [300, (EN ? 'Awakened Hero' : '覚醒勇者')] : null;
@@ -5722,7 +5801,7 @@ function milestoneLine(left) {
 }
 function homeBottom() {
   if (E.bossDay(G)) {
-    return (EN ? `<button class="pb red wide cta pulse" data-a="boss"><span>${G.forecast.name && (G.forecast.hero || G.forecast.maou || G.forecast.ahero) ? (EN ? `Face the ${G.forecast.name}` : `${G.forecast.name}を迎え撃つ`) : (EN ? 'Face the boss party' : '本番の冒険者を迎え撃つ')}<br><span style="font-size:12px;opacity:.85">If they break through, it's Game Over</span></span></button>` : `<button class="pb red wide cta pulse" data-a="boss"><span>${G.forecast.name && (G.forecast.hero || G.forecast.maou || G.forecast.ahero) ? (EN ? `Face the ${G.forecast.name}` : `${G.forecast.name}を迎え撃つ`) : (EN ? 'Face the boss party' : '本番の冒険者を迎え撃つ')}<br><span style="font-size:12px;opacity:.85">突破されたらゲームオーバー</span></span></button>`);
+    return (EN ? `<button class="pb red wide cta pulse" data-a="boss"><span>${G.forecast.name && (G.forecast.hero || G.forecast.maou || G.forecast.ahero || G.forecast.legend) ? (EN ? `Face the ${G.forecast.name}` : `${G.forecast.name}を迎え撃つ`) : (EN ? 'Face the boss party' : '本番の冒険者を迎え撃つ')}<br><span style="font-size:12px;opacity:.85">If they break through, it's Game Over</span></span></button>` : `<button class="pb red wide cta pulse" data-a="boss"><span>${G.forecast.name && (G.forecast.hero || G.forecast.maou || G.forecast.ahero || G.forecast.legend) ? (EN ? `Face the ${G.forecast.name}` : `${G.forecast.name}を迎え撃つ`) : (EN ? 'Face the boss party' : '本番の冒険者を迎え撃つ')}<br><span style="font-size:12px;opacity:.85">突破されたらゲームオーバー</span></span></button>`);
   }
   const ev = eventToday();
   return `${ev && !ev.res ? (EN ? `<button class="pb ev-banner" data-a="event">${ico('pico_surprised', 'm')}<span><small>Event</small><b>${EVENTS[ev.id].name}</b></span><span class="ev-go">View ▶</span></button>` : `<button class="pb ev-banner" data-a="event">${ico('pico_surprised', 'm')}<span><small>イベント発生</small><b>${EVENTS[ev.id].name}</b></span><span class="ev-go">見る▶</span></button>`) : ''}<div class="acts">
@@ -6475,7 +6554,7 @@ function bookBlock() {
   if (!ks.length) return '';
   return `<h3>${EN ? 'Talent Books' : '才能の書'} <span class="sub num">${E.bookCount(G)}</span></h3><div class="list">${ks.map(k => `<div class="row bk-row">${bkIco()}<div class="row-main"><b>${E.bookName(k)} <span class="num lv">×${own[k]}</span> <span class="tag">${E.BOOKS[k].kind === 'trap' ? (EN ? 'Traps' : '罠用') : (EN ? 'Monsters' : 'モンスター用')}</span></b><span>${E.bookDef(k).desc}</span></div></div>`).join('')}</div><p class="sub">${EN ? 'Use them from a monster\'s or trap\'s details.' : 'モンスター・罠の詳細画面から使う。'}</p>`;
 }
-const bookNote = set => (set && set.book ? `<div class="note good bk-got">${bkIco()}<span>${EN ? `The ${clsName(set.book.cls)} dropped a Talent Book: <b>${E.bookName(set.book.k)}</b>!` : `${clsName(set.book.cls)}が才能の書「<b>${E.bookName(set.book.k)}</b>」を落とした！`}<small>${E.bookDef(set.book.k).desc}（${E.BOOKS[set.book.k].kind === 'trap' ? (EN ? 'for traps' : '罠用') : (EN ? 'for monsters' : 'モンスター用')}）</small></span></div>` : '');
+const bookNote = set => (set && set.legend ? (EN ? `<div class="note good lg-got">${ico(advKey(set.legend), 'm')}<span>You repelled the <b>Legendary ${clsName(set.legend)}</b>! (+${E.LEGEND_DP} D-POINTS at game over)</span></div>` : `<div class="note good lg-got">${ico(advKey(set.legend), 'm')}<span><b>伝説の${clsName(set.legend)}</b>を撃退した！（ゲームオーバー時のD・POINT +${E.LEGEND_DP}）</span></div>`) : '') + (set && set.book ? `<div class="note good bk-got">${bkIco()}<span>${EN ? `The ${set.book.legend ? 'Legendary ' : ''}${clsName(set.book.cls)} dropped a Talent Book: <b>${E.bookName(set.book.k)}</b>!` : `${set.book.legend ? '伝説の' : ''}${clsName(set.book.cls)}が才能の書「<b>${E.bookName(set.book.k)}</b>」を落とした！`}<small>${E.bookDef(set.book.k).desc}（${E.BOOKS[set.book.k].kind === 'trap' ? (EN ? 'for traps' : '罠用') : (EN ? 'for monsters' : 'モンスター用')}）</small></span></div>` : '');
 // 持っている魔王の呪文（本番の戦闘中に使える）
 function spellBlock() {
   const own = E.spellsOf(G), ids = Object.keys(E.SPELLS).filter(id => own[id] > 0);
@@ -6486,23 +6565,30 @@ function forecastSheet() {
   const fc = G.forecast, reveal = revealed();
   const rows = fc.members.map(m => {
     const c = E.CLASSES[m.cls];
-    return reveal
-      ? `<div class="row">${ico(advKey(m.cls))}<div class="row-main"><b>${c.name} <span class="lv">Lv${m.lv}</span></b><span>${c.desc}</span></div></div>`
+    return reveal || c.legend
+      ? `<div class="row${c.legend ? ' lg-row' : ''}">${ico(advKey(m.cls))}<div class="row-main"><b>${c.name} <span class="lv">Lv${m.lv}</span></b><span>${c.desc}</span></div></div>`
       : (EN ? `<div class="row">${ico(advKey(m.cls), '', '#566c86')}<div class="row-main"><b>???</b><span>Revealed on day ${revealAt()}</span></div></div>` : `<div class="row">${ico(advKey(m.cls), '', '#566c86')}<div class="row-main"><b>？？？</b><span>${revealAt()}日目に判明する</span></div></div>`);
   }).join('');
   return (EN ? `<h2>The Boss Party${fc.name ? (EN ? `"${fc.name}"` : `「${fc.name}」`) : ''}</h2>
     <p class="sub">Party of ${fc.n} · Strength <span class="stars">${'★'.repeat(fc.stars)}</span></p>
-    <div class="list">${rows}</div>
+    ${legendBlock()}<div class="list">${rows}</div>
     ${traitBlock()}
     ${spellBlock()}
     <button class="pb green wide" data-a="autoPlaceF"><span>Use Auto-Arrange</span></button>
     <button class="pb wide" data-a="close">Close</button>` : `<h2>本番の冒険者${fc.name ? (EN ? `"${fc.name}"` : `「${fc.name}」`) : ''}</h2>
     <p class="sub">${fc.n}人組・強さ <span class="stars">${'★'.repeat(fc.stars)}</span></p>
-    <div class="list">${rows}</div>
+    ${legendBlock()}<div class="list">${rows}</div>
     ${traitBlock()}
     ${spellBlock()}
     <button class="pb green wide" data-a="autoPlaceF"><span>おまかせ配置にする</span></button>
     <button class="pb wide" data-a="close">閉じる</button>`);
+}
+// ch82: 伝説の冒険者の予告（10日前から、正体がわかる日を待たずに見える）
+function legendBlock() {
+  const fc = G.forecast, k = fc.legend;
+  if (!k) return '';
+  const c = E.CLASSES[k], m = fc.members.find(x => x.cls === k);
+  return (EN ? `<div class="lg-card">${ico(advKey(k), 'l')}<div><small>LEGEND</small><b>${fc.name} <span class="lv">Lv${m ? m.lv : ''}</span></b><span>${c.desc}</span><span class="lg-rw">Repel them: a guaranteed Talent Book, and +${E.LEGEND_DP} D-POINTS at game over</span></div></div>` : `<div class="lg-card">${ico(advKey(k), 'l')}<div><small>LEGEND</small><b>${fc.name} <span class="lv">Lv${m ? m.lv : ''}</span></b><span>${c.desc}</span><span class="lg-rw">撃退すると才能の書を必ず1冊・ゲームオーバー時のD・POINT +${E.LEGEND_DP}</span></div></div>`);
 }
 // 本番の冒険者の性質
 function traitBlock() {
@@ -7251,7 +7337,7 @@ function gameOverSheet() {
   return (EN ? `<div class="go-head"><div class="hero lose">GAME OVER</div><p>The dungeon fell to the Boss Raid on day ${days}.</p></div>
     <dl class="kv"><dt>Days defended</dt><dd class="num">${days}</dd><dt>Boss Raids repelled</dt><dd class="num">${G.bossesBeaten}</dd>
       ${G.storyClear ? (EN ? '<dt>Hero\'s Party repelled</dt><dd class="num">+100</dd>' : '<dt>勇者パーティー撃退</dt><dd class="num">+100</dd>') : ''}${G.clear200 ? (EN ? '<dt>Demon Lord repelled</dt><dd class="num">+200</dd>' : '<dt>魔王撃退</dt><dd class="num">+200</dd>') : ''}${G.clear300 ? (EN ? '<dt>Awakened Hero repelled</dt><dd class="num">+300</dd>' : '<dt>覚醒勇者撃退</dt><dd class="num">+300</dd>') : ''}
-      <dt>D-POINTS earned</dt><dd class="num" style="color:#ffc0da">${dp}</dd><dt>D-POINTS owned</dt><dd class="num">${m.dp}</dd>${E.bookCount(G) ? `<dt>Talent Books kept</dt><dd class="num tal-n">${E.bookCount(G)}</dd>` : ''}</dl>
+      <dt>D-POINTS earned</dt><dd class="num" style="color:#ffc0da">${dp}</dd><dt>D-POINTS owned</dt><dd class="num">${m.dp}</dd>${G.legendsBeaten ? `<dt>Legends repelled</dt><dd class="num">${G.legendsBeaten} (+${E.LEGEND_DP * G.legendsBeaten})</dd>` : ''}${E.bookCount(G) ? `<dt>Talent Books kept</dt><dd class="num tal-n">${E.bookCount(G)}</dd>` : ''}</dl>
     <p class="sub">Best record: day ${m.bestDays}${m.clears ? (EN ? ` · Story cleared ×${m.clears}` : `・ストーリークリア${m.clears}回`) : ''}</p>
     ${heirPanel(m)}
     <button class="pb gold wide" data-a="toMeta">Spend D-POINTS on more upgrades</button>
@@ -7259,7 +7345,7 @@ function gameOverSheet() {
     <button class="pb wide" data-a="toTitle">Back to Title</button>` : `<div class="go-head"><div class="hero lose">GAME OVER</div><p>${days}日目の本番で、ダンジョンは攻略されてしまった。</p></div>
     <dl class="kv"><dt>守り抜いた日数</dt><dd class="num">${days}日</dd><dt>撃退した本番</dt><dd class="num">${G.bossesBeaten}回</dd>
       ${G.storyClear ? (EN ? '<dt>Hero\'s Party repelled</dt><dd class="num">+100</dd>' : '<dt>勇者パーティー撃退</dt><dd class="num">+100</dd>') : ''}${G.clear200 ? (EN ? '<dt>Demon Lord repelled</dt><dd class="num">+200</dd>' : '<dt>魔王撃退</dt><dd class="num">+200</dd>') : ''}${G.clear300 ? (EN ? '<dt>Awakened Hero repelled</dt><dd class="num">+300</dd>' : '<dt>覚醒勇者撃退</dt><dd class="num">+300</dd>') : ''}
-      <dt>手に入れたD・POINT</dt><dd class="num" style="color:#ffc0da">${dp}</dd><dt>所持D・POINT</dt><dd class="num">${m.dp}</dd>${E.bookCount(G) ? `<dt>持ち越す才能の書</dt><dd class="num tal-n">${E.bookCount(G)}冊</dd>` : ''}</dl>
+      <dt>手に入れたD・POINT</dt><dd class="num" style="color:#ffc0da">${dp}</dd><dt>所持D・POINT</dt><dd class="num">${m.dp}</dd>${G.legendsBeaten ? `<dt>撃退した伝説の冒険者</dt><dd class="num">${G.legendsBeaten}人（+${E.LEGEND_DP * G.legendsBeaten}）</dd>` : ''}${E.bookCount(G) ? `<dt>持ち越す才能の書</dt><dd class="num tal-n">${E.bookCount(G)}冊</dd>` : ''}</dl>
     <p class="sub">最高記録：${m.bestDays}日目まで${m.clears ? (EN ? ` · Story cleared ×${m.clears}` : `・ストーリークリア${m.clears}回`) : ''}</p>
     ${heirPanel(m)}
     <button class="pb gold wide" data-a="toMeta">ほかの強化もD・POINTで買う</button>
@@ -7573,10 +7659,11 @@ function helpSheet() {
     <ul>
       <li>Warriors have high HP. Thieves spot traps. Mages hit hard. Priests heal allies (from day 21). Archers, Paladins, Ninjas and Bards appear from days 11–51, and Merchants, Knights, Berserkers, Herbalists, Dancers, Monks, Sages, Sappers, Samurai and Seers from days 21–141 (see the list below). Boss Raids on days 110–190 are Demon Lord's Army units: Dark Knights and Dark Sorcerers leading human mercenaries.</li>
       <li>The boss party's classes are revealed on day 7 (day 4 with the "Scout Network" D-POINT upgrade).</li>
+      <li>After day 300, a <span class="lv">legendary adventurer</span> (5 kinds) rarely joins a Boss Raid. You're warned 10 days ahead. Repel them for a guaranteed Talent Book and +50 D-POINTS at game over.</li>
       <li>Game Over earns you D-POINTS. Use them on the title screen to make your next game stronger.</li>
     </ul>
     <h3>Adventurer Classes</h3>
-    <div class="trait-list" style="margin:0">${Object.entries(E.CLASSES).map(([k, c]) => (EN ? `<div style="display:flex;gap:8px;align-items:center">${ico(advKey(k), 'm')}<span><b class="lv" style="font-weight:400">${c.name}</b>${c.from ? (EN ? ` (from cycle ${c.from})` : `（${c.from}周目から）`) : ''}: ${c.desc}</span></div>` : `<div style="display:flex;gap:8px;align-items:center">${ico(advKey(k), 'm')}<span><b class="lv" style="font-weight:400">${c.name}</b>${c.from ? (EN ? ` (from cycle ${c.from})` : `（${c.from}周目から）`) : ''}：${c.desc}</span></div>`)).join('')}</div>
+    <div class="trait-list" style="margin:0">${Object.entries(E.CLASSES).map(([k, c]) => (EN ? `<div style="display:flex;gap:8px;align-items:center">${ico(advKey(k), 'm')}<span><b class="lv" style="font-weight:400">${c.name}</b>${c.legend ? (EN ? ' (Legend: Boss Raids after day 300 only)' : '（伝説・301日目より先の本番だけ）') : c.from ? (EN ? ` (from cycle ${c.from})` : `（${c.from}周目から）`) : ''}: ${c.desc}</span></div>` : `<div style="display:flex;gap:8px;align-items:center">${ico(advKey(k), 'm')}<span><b class="lv" style="font-weight:400">${c.name}</b>${c.legend ? (EN ? ' (Legend: Boss Raids after day 300 only)' : '（伝説・301日目より先の本番だけ）') : c.from ? (EN ? ` (from cycle ${c.from})` : `（${c.from}周目から）`) : ''}：${c.desc}</span></div>`)).join('')}</div>
     <details class="fold"><summary>Boss Party Traits (${Object.keys(E.PARTY_TRAITS).length} kinds, from the day-40 Boss Raid)</summary>
       <div class="trait-list">${Object.values(E.PARTY_TRAITS).map(t => `<div><span class="trait">${t.name}</span> ${t.desc}</div>`).join('')}</div></details>
     <h3>Talent Books</h3>
@@ -7645,10 +7732,11 @@ function helpSheet() {
     <ul>
       <li>戦士はHPが高い。盗賊は罠を見破る。魔法使いは攻撃力が高い。僧侶は仲間を回復する（21日目から）。弓使い・聖騎士・忍者・吟遊詩人は11〜51日目から、商人・騎士・狂戦士・薬師・踊り子・武闘家・賢者・工兵・侍・占い師は21〜141日目から（下の一覧）。110〜190日目の本番は、暗黒騎士と闇の魔導士が人間の傭兵を連れた魔王軍の部隊。</li>
       <li>7日目に本番の冒険者の職業が判明する（D・POINTの「偵察網」で4日目）。</li>
+      <li>301日目より先は、まれに<span class="lv">伝説の冒険者</span>（5種）が本番にまじる。来る10日前に予告される。撃退すると才能の書が必ず1冊・ゲームオーバー時のD・POINT +50。</li>
       <li>ゲームオーバーになるとD・POINTがもらえる。タイトルで次のゲームを強くできる。</li>
     </ul>
     <h3>冒険者の職業</h3>
-    <div class="trait-list" style="margin:0">${Object.entries(E.CLASSES).map(([k, c]) => (EN ? `<div style="display:flex;gap:8px;align-items:center">${ico(advKey(k), 'm')}<span><b class="lv" style="font-weight:400">${c.name}</b>${c.from ? (EN ? ` (from cycle ${c.from})` : `（${c.from}周目から）`) : ''}: ${c.desc}</span></div>` : `<div style="display:flex;gap:8px;align-items:center">${ico(advKey(k), 'm')}<span><b class="lv" style="font-weight:400">${c.name}</b>${c.from ? (EN ? ` (from cycle ${c.from})` : `（${c.from}周目から）`) : ''}：${c.desc}</span></div>`)).join('')}</div>
+    <div class="trait-list" style="margin:0">${Object.entries(E.CLASSES).map(([k, c]) => (EN ? `<div style="display:flex;gap:8px;align-items:center">${ico(advKey(k), 'm')}<span><b class="lv" style="font-weight:400">${c.name}</b>${c.legend ? (EN ? ' (Legend: Boss Raids after day 300 only)' : '（伝説・301日目より先の本番だけ）') : c.from ? (EN ? ` (from cycle ${c.from})` : `（${c.from}周目から）`) : ''}: ${c.desc}</span></div>` : `<div style="display:flex;gap:8px;align-items:center">${ico(advKey(k), 'm')}<span><b class="lv" style="font-weight:400">${c.name}</b>${c.legend ? (EN ? ' (Legend: Boss Raids after day 300 only)' : '（伝説・301日目より先の本番だけ）') : c.from ? (EN ? ` (from cycle ${c.from})` : `（${c.from}周目から）`) : ''}：${c.desc}</span></div>`)).join('')}</div>
     <details class="fold"><summary>本番の冒険者の性質（${Object.keys(E.PARTY_TRAITS).length}種・40日目の本番から）</summary>
       <div class="trait-list">${Object.values(E.PARTY_TRAITS).map(t => `<div><span class="trait">${t.name}</span> ${t.desc}</div>`).join('')}</div></details>
     <h3>才能の書</h3>
@@ -8058,7 +8146,7 @@ function wipe(cb) {
 function cutIn(spec, hero, cb) {
   if (reduced()) { cb(); return; }
   const c = document.createElement('div');
-  c.className = 'cutin';
+  c.className = 'cutin' + (G.forecast.legend ? ' legend' : '');
   c.innerHTML = `<div class="stripe a"></div><div class="band"><small>WARNING</small><b>${hero ? (EN ? `${G.forecast.name} Incoming!` : `${G.forecast.name} 襲来！`) : (EN ? 'Boss Party Incoming!' : '本番の冒険者 襲来！')}</b>
     <div class="mem">${spec.map((m, i) => ico(advKey(m.cls), 'l').replace('<img ', `<img style="animation-delay:${0.25 + i * 0.08}s" `)).join('')}</div>${(G.forecast.traits || []).length ? `<div class="cut-tr">${G.forecast.traits.map(k => `<i>${E.PARTY_TRAITS[k].name}</i>`).join('')}</div>` : ''}</div><div class="stripe b"></div>`;
   document.body.appendChild(c);
@@ -8071,7 +8159,7 @@ function goBoss() {
   if (flow.bossBusy) return;
   if (sceneDue()) { closeSheet(); playScene(goBoss); return; } // 本番前の会話をまだ見ていなければ先に
   flow.bossBusy = true; closeSheet();
-  cutIn(G.forecast.members, !!(G.forecast.hero || G.forecast.maou || G.forecast.ahero), () => wipe(() => { flow.bossBusy = false; startBattle(G.forecast.members, true); }));
+  cutIn(G.forecast.members, !!(G.forecast.hero || G.forecast.maou || G.forecast.ahero || G.forecast.legend), () => wipe(() => { flow.bossBusy = false; startBattle(G.forecast.members, true); }));
 }
 function startBattle(spec, isBoss) {
   closeSheet();
@@ -8884,6 +8972,7 @@ function nextDay() {
     if (G.forecast.hero) talk(STORY.bossHero);
     else if (G.forecast.maou) talk(STORY.bossMaou);
     else if (G.forecast.ahero) talk(STORY.bossAwaken);
+    else if (G.forecast.legend) talk(legendLines('boss'));
     else if (G.cycle === 2) talk(STORY.boss1);
     else if (G.cycle === 6) talk(STORY.boss5);
     else toast((EN ? 'The boss party arrives today. Check your layout.' : '今日は本番の冒険者がやってくる。配置を確認しよう。'));
@@ -8934,6 +9023,22 @@ function restart() {
   else if (!m.tutorial) talk(STORY.introFirst, () => startTutorial());
   else talk(STORY.introFirst);
 }
+// ch82: 伝説の冒険者のせりふ（予告のとき・本番の朝）
+const LEGEND_TALK = {
+  lsword: [(EN ? 'There is no labyrinth my blade cannot reach.' : '……この剣が届かぬ迷宮など、あるものか'), (EN ? 'Show me your traps. I\'ll cut through every one.' : '罠も魔物も、まとめて斬り伏せるまで')],
+  lsage: [(EN ? 'A thousand traps, and not one will fool my eyes.' : '千の罠も、わたしの目はごまかせませんよ'), (EN ? 'Shall we see whose wisdom runs deeper?' : 'さて、どちらの知恵が深いか、くらべてみましょうか')],
+  lsaint: [(EN ? 'Salvation for the lost... and an end to this dungeon.' : '迷える魂に救いを。……そして、この迷宮に終わりを'), (EN ? 'As long as I stand, no one in my party will fall.' : 'わたしがいる限り、仲間はだれも倒れさせません')],
+  ldragoon: [(EN ? 'If you have a trap that can pierce dragon scale, show me.' : '竜の鱗を貫ける罠があるなら、見せてもらおう'), (EN ? 'Stand behind me. Nothing will touch you.' : '俺の後ろにいろ。何ひとつ通しはしない')],
+  lshadow: [(EN ? 'Darkness is my garden. Even a dungeon\'s.' : '闇はわたしの庭だ。迷宮の闇もな'), (EN ? 'Your monsters will never even see me.' : 'おまえの魔物には、わたしの影すら踏めぬ')],
+};
+function legendLines(when) {
+  const fc = G.forecast, k = fc.legend;
+  if (!k) return [];
+  const m = fc.members.find(x => x.cls === k) || {}, who = { cls: k, nm: m.nm || null }, c = E.CLASSES[k];
+  if (when === 'boss') return [[who, LEGEND_TALK[k][1]], ['worried', (EN ? `It's the ${fc.name}... Hold the line!` : `${fc.name}です……！ 守り抜きましょう！`)]];
+  return [['surprised', (EN ? `B-big news! "${fc.name}" is coming to the day-${fc.cycle * 10} Boss Raid!` : `た、大変です！ 「${fc.name}」が、${fc.cycle * 10}日目の本番にやってくるそうです……！`)], [who, LEGEND_TALK[k][0]],
+    ['worried', (EN ? `${c.desc} Tap the forecast to see more. Repel them and you're sure to get a Talent Book!` : `${c.desc}。予告欄から詳しく見られます。撃退できれば、才能の書が必ず手に入りますよ！`)]];
+}
 function finishCycle() {
   E.startNextCycle(G, rng);
   flow = {};
@@ -8945,7 +9050,7 @@ function finishCycle() {
   SFX.play('start');
   const lines = G.cycle === 2 ? STORY.cycle2 : G.cycle === 6 ? STORY.cycle6 : G.forecast.hero ? STORY.cycleHero : G.forecast.maou ? STORY.cycleMaou : G.forecast.ahero ? STORY.cycleAwaken
     : G.cycle === E.STORY_CYCLE + 1 ? STORY.endless : G.cycle === E.STORY_CYCLE * 3 + 1 ? STORY.endless2 : null;
-  const nl = revealDay() === 1 ? newcomerLines() : [];
+  const nl = legendLines('flag').concat(revealDay() === 1 ? newcomerLines() : []);
   const wk = (G.woke || []).map(id => E.getItem(G, id)).filter(Boolean); G.woke = null;
   if (wk.length) nl.push(['happy', (EN ? `The way to ${E.placeOf(wk[0].kind, wk[0].type).name} has opened, and the sleeping "${wk.slice(0, 3).map(it => itemDef(it).name).join((EN ? '", "' : '」「'))}"${wk.length > 3 ? (EN ? ` (${wk.length} in all)` : `など${wk.length}つ`) : ''} woke up! You can place them now.` : `${E.placeOf(wk[0].kind, wk[0].type).name}への道が開いて、眠っていた「${wk.slice(0, 3).map(it => itemDef(it).name).join((EN ? '", "' : '」「'))}」${wk.length > 3 ? (EN ? ` (${wk.length} in all)` : `など${wk.length}つ`) : ''}が目覚めました！ 配置できますよ。`)]);
   if (lines || nl.length) setTimeout(() => talk((lines || []).concat(nl)), 400);

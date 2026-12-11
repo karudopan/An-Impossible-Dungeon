@@ -1,4 +1,4 @@
-<title>絶対にクリア出来ないダンジョン</title>
+<title>クリアできないダンジョンを作ろう</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.80.1/phaser.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3584,7 +3584,7 @@ const Engine = (() => {
 
 // ---------- UI の基本 ----------
 const E = Engine;
-if (EN) { document.title = 'An Impossible Dungeon'; document.documentElement.lang = 'en'; }
+if (EN) { document.title = 'Build an Unclearable Dungeon'; document.documentElement.lang = 'en'; }
 const rng = Math.random;
 const SAVE_KEY = 'impossible-dungeon-v1';
 let G = null;
@@ -7026,7 +7026,7 @@ const EVENTS = {
   },
   bard: {
     name: (EN ? 'Wandering Bard' : '旅の吟遊詩人'), scene: ['bard0'], bg: 'surface',
-    text: (EN ? 'A bard wants to write a song about "An Impossible Dungeon."' : '吟遊詩人が「絶対にクリア出来ないダンジョン」の歌を作りたいと言っている。'),
+    text: (EN ? 'A bard wants to write a song about "The Unclearable Dungeon."' : '吟遊詩人が「クリアできないダンジョン」の歌を作りたいと言っている。'),
     ch: [
       { l: (EN ? 'Tip generously' : 'おひねりをはずむ'), cost: () => evGold(0.6), d: () => (EN ? 'Word spreads: D-POINTS earned at Game Over +10' : 'うわさが広まり、ゲームオーバーでもらえるD・POINT +10'), f: () => { G.dpExtra = (G.dpExtra || 0) + 10; return { face: 'happy', say: (EN ? '♪ A dungeon of dread, from which none return~ ♪ What a song!' : '♪おそろしきダンジョン、帰った者なし～♪ いい歌です！'), gains: [evPay(evGold(0.6)), { ico: 'i_letter', t: (EN ? 'D-POINTS earned at Game Over +10' : 'ゲームオーバーでもらえるD・POINT +10') }] }; } },
       { l: (EN ? 'Just listen' : '歌だけ聞く'), d: () => (EN ? 'Lifts your monsters\' spirits' : 'モンスターたちが元気になる'), f: () => ({ face: 'normal', say: (EN ? 'What a lovely song. Even the monsters were enchanted.' : 'いい歌でした。モンスターたちも聞きほれています。'), gains: [evTrain(2, true)] }) },
@@ -8707,7 +8707,7 @@ function showTitle() {
   }
   const medal = (key, on, d, nm) => (EN ? `<div class="md ${on ? 'on' : ''}" title="Day ${d} ${nm}"><span class="md-c">${ico(key, '', on ? null : '#272c48')}</span><b>${on ? nm : d + (EN ? ' days' : '日')}</b></div>` : `<div class="md ${on ? 'on' : ''}" title="${d}日目 ${nm}"><span class="md-c">${ico(key, '', on ? null : '#272c48')}</span><b>${on ? nm : d + (EN ? ' days' : '日')}</b></div>`);
   $('#title-root').innerHTML = (EN ? `<div class="title" role="dialog" aria-label="Title">${art}${titleOpts()}
-    <div class="title-top"><div class="title-logo en" aria-label="An Impossible Dungeon"><small>A Dungeon Defense Sim</small><span class="tl-rib">An</span><span class="tl-big" data-t="IMPOSSIBLE" aria-hidden="true">IMPOSSIBLE<span class="tl-f">IMPOSSIBLE</span></span><span class="tl-big tl-xl" data-t="DUNGEON" aria-hidden="true">DUNGEON<span class="tl-f">DUNGEON</span></span><i class="tl-spk"></i><i class="tl-spk"></i><i class="tl-spk"></i><i class="tl-spk"></i></div></div>
+    <div class="title-top"><div class="title-logo en" aria-label="Build an Unclearable Dungeon"><small>A Dungeon Defense Sim</small><span class="tl-rib">Build an</span><span class="tl-big" data-t="UNCLEARABLE" aria-hidden="true">UNCLEARABLE<span class="tl-f">UNCLEARABLE</span></span><span class="tl-big tl-xl" data-t="DUNGEON" aria-hidden="true">DUNGEON<span class="tl-f">DUNGEON</span></span><i class="tl-spk"></i><i class="tl-spk"></i><i class="tl-spk"></i><i class="tl-spk"></i></div></div>
     <div class="title-stage"></div>
     <div class="win title-menu">
       <div class="tm-rec"><div class="md-row">${medal('hero0', m.clears, 100, (EN ? 'Hero' : '勇者'))}${medal('maou0', m.clears200, 200, (EN ? 'Demon Lord' : '魔王'))}${medal('ahero0', m.clears300, 300, (EN ? 'Awakened' : '覚醒'))}</div>
@@ -8726,7 +8726,7 @@ function showTitle() {
       <div class="title-foot">ver 1.4</div>
     </div>
   </div>` : `<div class="title" role="dialog" aria-label="タイトル">${art}${titleOpts()}
-    <div class="title-top"><div class="title-logo" aria-label="絶対にクリア出来ないダンジョン"><small>ダンジョン防衛シミュレーション</small><span class="tl-rib">絶対に</span><span class="tl-big" data-t="クリア出来ない" aria-hidden="true">クリア出来ない<span class="tl-f">クリア出来ない</span></span><span class="tl-big tl-xl" data-t="ダンジョン" aria-hidden="true">ダンジョン<span class="tl-f">ダンジョン</span></span><i class="tl-spk"></i><i class="tl-spk"></i><i class="tl-spk"></i><i class="tl-spk"></i></div></div>
+    <div class="title-top"><div class="title-logo" aria-label="クリアできないダンジョンを作ろう"><small>ダンジョン防衛シミュレーション</small><span class="tl-rib">クリアできない</span><span class="tl-big" data-t="ダンジョンを" aria-hidden="true">ダンジョンを<span class="tl-f">ダンジョンを</span></span><span class="tl-big tl-xl" data-t="作ろう！" aria-hidden="true">作ろう！<span class="tl-f">作ろう！</span></span><i class="tl-spk"></i><i class="tl-spk"></i><i class="tl-spk"></i><i class="tl-spk"></i></div></div>
     <div class="title-stage"></div>
     <div class="win title-menu">
       <div class="tm-rec"><div class="md-row">${medal('hero0', m.clears, 100, (EN ? 'Hero' : '勇者'))}${medal('maou0', m.clears200, 200, (EN ? 'Demon Lord' : '魔王'))}${medal('ahero0', m.clears300, 300, (EN ? 'Awakened' : '覚醒'))}</div>
@@ -8834,7 +8834,7 @@ let talkTimer = null;
 // 本番の日の朝の会話（周の番号＝本番の周）。0〜100日：人間の冒険者／101〜200日：魔王軍／201〜300日：ふたたび人間の冒険者
 const SCENES = {
   2: { where: (EN ? 'Morning, day 20 — at the dungeon entrance' : '20日目の朝　ダンジョンの入口で'), lines: [
-    ['A', (EN ? 'So this is the place. They call it "An Impossible Dungeon."' : 'ここが例のダンジョンか。「絶対にクリア出来ないダンジョン」だってよ。')],
+    ['A', (EN ? 'So this is the place. They call it "The Unclearable Dungeon."' : 'ここが例のダンジョンか。「クリアできないダンジョン」だってよ。')],
     ['B', (EN ? 'Big talk for a sign. At the guild they said it just opened and it\'s practically empty inside.' : '看板だけは立派ね。できたばかりで、中はスカスカだってギルドで聞いたわ。')],
     ['C', (EN ? 'Bring back the Orb and we split the reward. Perfect job for rookies like us.' : '宝玉を持ち帰れば報酬は山分け。駆け出しのおれたちには、ちょうどいい仕事だ。')],
     ['A', (EN ? 'A few folks tried it these past 20 days and never came back, but... they were just unlucky.' : 'この20日で何人か挑んで、帰ってこなかったらしいが……運が悪かっただけさ。')],
@@ -8943,13 +8943,13 @@ const SCENES = {
     ['mage', (EN ? 'Master who repelled even the Demon Lord. We challenge you with the Goddess\'s power.' : '魔王さえ退けた主よ。わたしたちは、女神の力で挑むわ。')],
     ['bard', (EN ? 'This battle will surely become a song. No matter who wins.' : 'この戦いは、きっと歌になる。どちらが勝っても、ね。')],
     ['priest', (EN ? 'Goddess, please grant us your blessing one last time...' : '女神さま、どうか最後の加護を……。')],
-    ['ahero', (EN ? 'Let\'s go. Let\'s beat the dungeon no one can beat!' : '行こう。絶対にクリア出来ないダンジョンを、クリアしに！')],
+    ['ahero', (EN ? 'Let\'s go. Let\'s beat the dungeon no one can beat!' : '行こう。クリアできないダンジョンを、クリアしに！')],
   ] },
 };
 const STORY = {
   introFirst: [
     ['happy', (EN ? 'Nice to meet you, Master! I\'m Pico, an apprentice imp. Starting today, I\'m the caretaker of this dungeon!' : 'はじめまして、マスター！ わたしは見習い小悪魔のピコ。今日からこのダンジョンのお世話係です！')],
-    ['normal', (EN ? 'This is "An Impossible Dungeon"... well, the sign sounds impressive, but it\'s a brand-new dungeon.' : 'ここは「絶対にクリア出来ないダンジョン」……って、看板だけは立派な、できたてのダンジョンなんです。')],
+    ['normal', (EN ? 'This is "The Unclearable Dungeon"... well, the sign sounds impressive, but it\'s a brand-new dungeon.' : 'ここは「クリアできないダンジョン」……って、看板だけは立派な、できたてのダンジョンなんです。')],
     ['worried', (EN ? 'And, um... according to my fortune-telling, a "Hero\'s Party" is coming to conquer this place in 100 days...' : 'それでですね……占いによると、100日後に「勇者パーティー」がここを攻略しに来るそうで……。')],
     ['surprised', (EN ? 'If they take the Orb from the deepest room, that\'s the end of the sign and the dungeon!' : '最深部の宝玉を取られたら、看板もダンジョンもおしまいです！')],
     ['normal', (EN ? 'Even before then, strong adventurers will show up every 10 days. Let\'s collect traps and monsters, train them up, and fight back!' : 'それまでにも、10日ごとに強い冒険者がやってきます。罠とモンスターを集めて、育てて、迎え撃ちましょう！')],
@@ -8966,7 +8966,7 @@ const STORY = {
   bossHero: [
     ['surprised', (EN ? 'They\'re here... it\'s the Hero\'s Party!' : '来ました……勇者パーティーです！')],
     ['worried', (EN ? 'The Hero cuts trap damage by 30%. Your monsters\' strength matters too!' : '勇者は罠のダメージを3割減らしてしまいます。モンスターの力も大事ですよ。')],
-    ['happy', (EN ? 'If we hold out here, this really will be "An Impossible Dungeon." I believe in you, Master!' : 'ここを守り抜けば、このダンジョンは本当に「絶対にクリア出来ないダンジョン」です。マスター、信じてます！')],
+    ['happy', (EN ? 'If we hold out here, this really will be "The Unclearable Dungeon." I believe in you, Master!' : 'ここを守り抜けば、このダンジョンは本当に「クリアできないダンジョン」です。マスター、信じてます！')],
   ],
   cycle2: [['happy', (EN ? 'You did it, Master! You repelled your first Boss Raid!' : 'やりましたね、マスター！ はじめての本番、撃退です！')], ['normal', (EN ? 'Boss Raids come every 10 days, and each win lets you pick a reward.' : '本番は10日ごと。勝つたびに、ごほうびを1つ選べます。')], ['normal', (EN ? 'On days 20, 40, 60 and so on, you also get a Room Card and your dungeon grows by one room. There are 34 kinds!' : '20・40・60…日目の本番に勝つと、部屋カードで部屋が1つ増えます。部屋カードは全部で34種類ですよ！')]],
   cycle6: [['happy', (EN ? 'It\'s already day 50! We\'re halfway to the Hero\'s Party!' : 'もう50日です！ 勇者パーティーまで、あと半分ですよ！')]],
@@ -8978,7 +8978,7 @@ const STORY = {
   ending: [
     ['surprised', (EN ? '...The Hero\'s Party is retreating!' : '……勇者パーティーが、撤退していきます！')],
     ['happy', (EN ? 'We did it! We really did it, Master!!' : 'やりました！ やりましたよ、マスター！！')],
-    ['happy', (EN ? 'Now this dungeon is truly, truly "An Impossible Dungeon"!' : 'これでこのダンジョンは、本当の本当に「絶対にクリア出来ないダンジョン」です！')],
+    ['happy', (EN ? 'Now this dungeon is truly, truly "The Unclearable Dungeon"!' : 'これでこのダンジョンは、本当の本当に「クリアできないダンジョン」です！')],
     ['normal', (EN ? '...But word will spread, and even stronger adventurers might come. I\'ll keep doing my best as your caretaker!' : '……でも、うわさが広まって、もっと強い冒険者が来ちゃうかも。わたし、これからもお世話係がんばりますね！')],
   ],
   endless: [
@@ -9013,7 +9013,7 @@ const STORY = {
   endingAwaken: [
     ['surprised', (EN ? '...The light is fading. The Awakened Hero\'s Party is retreating!' : '……光が、消えていきます。覚醒勇者パーティー、撤退です！')],
     ['happy', (EN ? 'Master... we finally, finally did it! The Hero, the Demon Lord, the Awakened Hero... nobody could beat it!' : 'マスター……ついに、ついにやりました！ 勇者も、魔王も、覚醒勇者も、だれもクリア出来ませんでした！')],
-    ['happy', (EN ? 'This dungeon is the genuine "An Impossible Dungeon"!' : 'このダンジョンは、正真正銘の「絶対にクリア出来ないダンジョン」です！')],
+    ['happy', (EN ? 'This dungeon is the one and only "Unclearable Dungeon"!' : 'このダンジョンは、正真正銘の「クリアできないダンジョン」です！')],
     ['normal', (EN ? 'The Explorer will bring a map to the "Sky Temple" above the clouds. From here on, your legend continues, Master!' : '雲の上の「天空の神殿」の地図を、探索者が持ってきます。ここから先は、マスターの伝説のつづきです！')],
   ],
   endless2: [['normal', (EN ? 'From here on, it\'s endless defense. Let\'s see how far you can push your record!' : 'ここから先は、終わりなき防衛です。どこまで記録をのばせるか、挑戦しましょう！')]],
@@ -9145,7 +9145,7 @@ metaSheet.locked = true;
 function storyPanel() {
   return (EN ? `<div class="win title-panel story">
     <h2>Story</h2>
-    <p>You're an apprentice dungeon master, and you've been put in charge of "An Impossible Dungeon" — a place whose only impressive feature is its sign.</p>
+    <p>You're an apprentice dungeon master, and you've been put in charge of "The Unclearable Dungeon" — a place whose only impressive feature is its sign.</p>
     <p>According to a fortune-teller, the legendary <span class="lv">Hero's Party</span> will come to conquer it <span class="lv">in 100 days</span>. Until then, skilled adventurers will come for the Orb in the deepest room every 10 days.</p>
     <p>Collect and train traps and monsters, and defend your dungeon. Repel the Hero's Party to clear the story. Beyond that, an endless defense against even stronger adventurers awaits.</p>
     <h3>How a Day Works</h3>
@@ -9158,7 +9158,7 @@ function storyPanel() {
     <p>A bit clumsy, but always gives it her all. She'll cheer you on with everything she's got, Master.</p>
     <button class="pb wide" data-a="tBack">Back</button></div>` : `<div class="win title-panel story">
     <h2>あらすじ</h2>
-    <p>見習いダンジョンマスターのあなたが任されたのは、看板だけは立派な「絶対にクリア出来ないダンジョン」。</p>
+    <p>見習いダンジョンマスターのあなたが任されたのは、看板だけは立派な「クリアできないダンジョン」。</p>
     <p>占いによれば、<span class="lv">100日後</span>に伝説の<span class="lv">勇者パーティー</span>が攻略にやってくる。それまでにも10日ごとに、腕利きの冒険者たちが最深部の宝玉を狙ってくる。</p>
     <p>罠とモンスターを集めて育て、ダンジョンを守り抜こう。勇者パーティーを撃退すればストーリークリア。その先は、さらに強い冒険者との終わりなき防衛が待っている。</p>
     <h3>ゲームの流れ</h3>
@@ -9173,7 +9173,7 @@ function storyPanel() {
 }
 function storyClearSheet() {
   const lv = flow.clearLv || 100;
-  const T = { 100: ['STORY CLEAR', (EN ? 'Day 100: you repelled the Hero\'s Party! This dungeon has truly become "An Impossible Dungeon."' : '100日目、勇者パーティーを撃退した！ このダンジョンは本当に「絶対にクリア出来ないダンジョン」になった。'), (EN ? 'Next milestone: the Demon Lord\'s Army on day 200. A new map, "Demon Gate," is now for sale.' : '次の節目は200日目の魔王軍。お店に新しい地図「魔界の門」が並ぶ。')],
+  const T = { 100: ['STORY CLEAR', (EN ? 'Day 100: you repelled the Hero\'s Party! This dungeon has truly become "The Unclearable Dungeon."' : '100日目、勇者パーティーを撃退した！ このダンジョンは本当に「クリアできないダンジョン」になった。'), (EN ? 'Next milestone: the Demon Lord\'s Army on day 200. A new map, "Demon Gate," is now for sale.' : '次の節目は200日目の魔王軍。お店に新しい地図「魔界の門」が並ぶ。')],
     200: [(EN ? 'DEMON LORD REPELLED' : '魔王撃退'), (EN ? 'Day 200: you drove back the Demon Lord\'s Army! Your dungeon\'s name now echoes through the demon realm.' : '200日目、魔王軍を退けた！ 魔界にもこのダンジョンの名がとどろいた。'), (EN ? 'Final milestone: the Awakened Hero\'s Party on day 300. A new map, "Demon Lord\'s Castle," is now for sale.' : '最後の節目は300日目の覚醒勇者パーティー。お店に新しい地図「魔王城」が並ぶ。')],
     300: ['TRUE CLEAR', (EN ? 'Day 300: you repelled the Awakened Hero\'s Party! Not the Hero, not the Demon Lord — nobody could clear it.' : '300日目、覚醒勇者パーティーを撃退した！ 勇者も魔王も、だれもクリア出来なかった。'), (EN ? 'From here on, it\'s an endless defense. A new map, "Sky Temple," is now for sale.' : 'ここから先は終わりなき防衛。お店に新しい地図「天空の神殿」が並ぶ。')] }[lv];
   return (EN ? `<div class="res-head boss"><div class="hero clear">${T[0]}</div><div class="party-res">${ico('pico_happy', 'l')}</div></div>

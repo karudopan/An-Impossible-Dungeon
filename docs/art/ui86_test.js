@@ -25,7 +25,8 @@ fs.mkdirSync('tour86', { recursive: true });
     const help = await p.evaluate(() => document.querySelector('.sheet').innerText);
     const names = await p.evaluate(NEW => NEW.map(k => E.CLASSES[k].name), NEW);
     names.forEach(n => ok(help.includes(n), lang + ' help lists ' + n));
-    ok(lang === 'ja' ? help.includes('錬金術師・結界師') && help.includes('151〜241日目') : help.includes('Alchemists, Warders') && help.includes('151–241'), lang + ' help appearance line');
+    // ch89：日数つきの長い列挙はやめ、下の職業一覧の「（○周目から）」で示す
+    ok(lang === 'ja' ? /錬金術師（\d+周目から）/.test(help) : /Alchemist \(from cycle \d+\)/.test(help), lang + ' help appearance line');
     await p.evaluate(() => { document.querySelectorAll('.sheet details').forEach(d => d.open = true); const t = [...document.querySelectorAll('.sheet .trait-list')].find(x => x.innerText.includes(E.CLASSES.miko.name)); if (t) t.scrollIntoView(); });
     await p.waitForTimeout(200); await p.screenshot({ path: `tour86/${lang}_help.png` });
     // ---- 2. 予告 ----

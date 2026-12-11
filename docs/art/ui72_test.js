@@ -88,7 +88,8 @@ const NEW = ['merchant', 'knight', 'berserker', 'herbalist', 'dancer', 'monk', '
     const help = await p.evaluate(() => document.querySelector('.sheet').innerText);
     const names = await p.evaluate(NEW => NEW.map(k => E.CLASSES[k].name), NEW);
     names.forEach(n => ok(help.includes(n), lang + ' help lists ' + n));
-    ok(lang === 'ja' ? help.includes('商人・騎士・狂戦士') : help.includes('Merchants, Knights'), lang + ' help appearance line');
+    // ch89：日数つきの長い列挙はやめ、下の職業一覧の「（○周目から）」で示す
+    ok(lang === 'ja' ? /騎士（\d+周目から）/.test(help) : /Knight \(from cycle \d+\)/.test(help), lang + ' help appearance line');
     await p.evaluate(() => { document.querySelectorAll('.sheet details').forEach(d => d.open = true); const t = [...document.querySelectorAll('.sheet .trait-list')].find(x => x.innerText.includes(E.CLASSES.seer.name)); if (t) t.scrollIntoView(); });
     await p.waitForTimeout(200); await p.screenshot({ path: `tour72/${lang}_help.png` });
     // 予告：新しい職のパーティー

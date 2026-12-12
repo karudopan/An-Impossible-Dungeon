@@ -1213,6 +1213,7 @@ h3.up-h { display: flex; align-items: center; gap: 6px; }
 @media (hover: hover) { .cd:not(:disabled):hover .cd-bg { filter: contrast(.8) saturate(.5) brightness(calc(var(--bgk, .3) * 1.5)); } .cd:not(:disabled):hover .cd-spr { animation: curBob .45s steps(2) infinite alternate; } }
 .cd-rk { position: absolute; left: 3px; top: 1px; z-index: 2; font-size: 11px; text-shadow: 0 1px 0 #0b0c14, 1px 0 0 #0b0c14; }
 .cd-badge { position: absolute; right: 2px; top: 2px; z-index: 2; font-size: 10px; line-height: 1.3; padding: 0 4px; box-shadow: 0 0 0 1px #0b0c14; }
+.sp-cp > span { display: flex; flex-direction: column; align-items: center; gap: 3px; line-height: 1.25; } .sp-cp small { display: block; font-size: 11px; opacity: .85; letter-spacing: 0; }
 .thanks { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 6px 0; padding: 10px 8px; text-align: center; background: linear-gradient(180deg, rgba(255,205,117,.16), rgba(255,205,117,.04)); box-shadow: inset 0 0 0 2px var(--gold); } .thanks b { color: var(--gold); letter-spacing: .12em; font-size: 15px; } .thanks span { font-size: 12px; color: #f4f4f4; }
 .cd-badge.new { background: var(--green); color: #0b0c14; } .cd-badge.own { background: var(--slate); color: var(--white); }
 .cd-name { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 4px 2px 3px; font-size: 13px; line-height: 1.15; text-align: center; color: var(--white); background: linear-gradient(180deg, rgba(11,12,20,0), rgba(11,12,20,.92) 35%); text-shadow: 0 2px 0 #0b0c14; white-space: nowrap; }
@@ -2533,6 +2534,20 @@ const Engine = (() => {
   };
 
   const metaLv = (s, k) => (s.meta && s.meta[k]) || 0;
+  // 引き継いだ子を手持ちに加える（ch101: 節目から始め直すときにも使う）
+  function addHeirs(s, heirs, rng) {
+    for (const h of heirs || []) {
+      if (!(h.kind === 'trap' ? TRAPS : MONSTERS)[h.type]) continue;
+      const hb = h.book && BOOKS[h.book] && BOOKS[h.book].kind === h.kind ? h.book : null; // ch80: 引き継いだ子は才能の書も持ったまま
+      // ch92: 同じ種類を2体以上引き継いでも、1体ずつ別の子として連れて行く（前は1体に重なってレベルが上がり、もう1体が消えていた）
+      const it = addItem(s, h.kind, h.type, rng);
+      if (h.trait && TRAITS[h.trait]) it.trait = h.trait;
+      if (hb) it.book = hb;
+      it.heir = true;
+      it.lv = it.lv0 = 1 + ((s.meta || {}).heirLv || 0);
+      if (!isOpen(s, placeOf(h.kind, h.type))) it.sleep = true; // まだ行けない土地の子は、その土地が開くまで眠っている
+    }
+  }
   function newGame(rng, meta, heirs, books, start) {
     meta = meta || {};
     const s = { v: 1, xp10: 1, cycle: 1, day: 1, gold: 100 + 130 * (meta.gold || 0), nextId: 1, items: [], rooms: [newRoom()], bossesBeaten: 0, meta };
@@ -2544,17 +2559,7 @@ const Engine = (() => {
     slime.lv = spike.lv = slime.lv0 = spike.lv0 = 1 + (meta.train || 0);
     s.rooms[0].mon = slime.id;
     s.rooms[0].traps.push(spike.id);
-    for (const h of heirs || []) {
-      if (!(h.kind === 'trap' ? TRAPS : MONSTERS)[h.type]) continue;
-      const hb = h.book && BOOKS[h.book] && BOOKS[h.book].kind === h.kind ? h.book : null; // ch80: 引き継いだ子は才能の書も持ったまま
-      // ch92: 同じ種類を2体以上引き継いでも、1体ずつ別の子として連れて行く（前は1体に重なってレベルが上がり、もう1体が消えていた）
-      const it = addItem(s, h.kind, h.type, rng);
-      if (h.trait && TRAITS[h.trait]) it.trait = h.trait;
-      if (hb) it.book = hb;
-      it.heir = true;
-      it.lv = it.lv0 = 1 + (meta.heirLv || 0);
-      if (!isOpen(s, placeOf(h.kind, h.type))) it.sleep = true; // まだ行けない土地の子は、その土地が開くまで眠っている
-    }
+    addHeirs(s, heirs, rng);
     if (meta.cache) {
       const pool = Object.keys(MONSTERS).filter(k => MONSTERS[k].rank === 2 && PLACES.find(p => p.id === MONSTERS[k].place).tier === 1);
       addItem(s, 'mon', pick(rng, pool));
@@ -2569,7 +2574,7 @@ const Engine = (() => {
   // 撃退した節目：100（勇者）・200（魔王）・300（覚醒勇者）
   const milestone = s => (s.clear300 ? 300 : s.clear200 ? 200 : s.storyClear ? 100 : 0);
   const LEGEND_DP = 50; // ch82: 伝説の冒険者を1人撃退するごとに、ゲームオーバー時のD・POINT +50
-  const dpointOf = s => Math.round((2.5 * totalDays(s) + 10 * s.bossesBeaten + (s.dpExtra || 0) + LEGEND_DP * (s.legendsBeaten || 0) + (s.storyClear ? 100 : 0) + (s.clear200 ? 200 : 0) + (s.clear300 ? 300 : 0)) * (1 + 0.1 * metaLv(s, 'dpBonus')));
+  const dpointOf = s => Math.max(0, Math.round((2.5 * totalDays(s) + 10 * s.bossesBeaten + (s.dpExtra || 0) + LEGEND_DP * (s.legendsBeaten || 0) + (s.storyClear ? 100 : 0) + (s.clear200 ? 200 : 0) + (s.clear300 ? 300 : 0)) * (1 + 0.1 * metaLv(s, 'dpBonus')) - (s.dpBase || 0))); // ch101: 節目から始めたときは、それまでの分を引く
 
   // 罠の枠の位置（ch72）：外しても残りの罠は動かない。room.tpos = {罠のid: 枠の番号}。
   // room.traps は位置の順に並べた詰めた配列のまま（戦闘はこの順に罠が動く）。位置がない・重なる罠は空いている枠へ
@@ -3620,7 +3625,7 @@ const Engine = (() => {
     bagCap, sameOf, canTake, acquire, MERCHANT_KINDS, stoneCap, stonesOf, useStone, addStones, STONE_DROP, trapDmg, monStats, itemStats, monDef, TRAITS, rollTrait, traitOf, INNATE, TRAP_TAL, MON_TAL, BOOK_CLS, BOOKS, BOOK_DROP, makeForecast, LEGENDS, LEGEND_RATE, LEGEND_FROM, LEGEND_LV, LEGEND_NAMES, legendTitle, LEGEND_DP, bookDef, bookName, talOf, trapDefOf, trapDmgIt, traitMix, bookFits, booksOf, bookCount, addBook, useBook, removeBook, dropBook, autoBooks, expNeed, upgradeCost, itemRank, RANK_GROW, raidReward, bossReward,
     newGame, makeDailyParty, canWiden, widen, SLOT_UP_MAX, raidSpec, raidGoldOf, place, unplace, trapLayout, ADV_ORDER, classPool, explore, upgrade, battle, settle, analyze,
     nextSpecial, expand, roomRange, moveRoom, roomFixed, ROOM_EVERY, roomTurn, nextRoomDay, BOONS, drawBoons, applyBoon, boonGold, SECRET_RATE, startNextCycle, getItem, roomOf, inventory, makeAdv, gainExp, wakeHeirs, nextMap, openMap, placeOf,
-    rollStart, START_POOL1, START_POOL2,
+    rollStart, START_POOL1, START_POOL2, addHeirs,
     milestone, TIRE, tireMul, isBossCycle, bossDay, cycDay, daysToBoss, ARMY_TITLE, STACK, STACKABLE, AURA_NAME, auraOf, stackCap, SPELLS, SPELL_CAP, spellPrice, spellsOf, spellCount, addSpell, useSpell, randSpell, seeded, SPECIES_SKIN, ROOMS, roomType, drawCards, simulate, guessParty, autoPlace, sellValue, sell, isOpen, makeShop, buy, SHOP_SPECIALS, exploreRoll, exploreTake, META, metaLv, totalDays, dpointOf, STORY_CYCLE,
   };
 })();
@@ -8014,19 +8019,19 @@ function gameOverSheet() {
   return (EN ? `<div class="go-head"><div class="hero lose">GAME OVER</div><p>The dungeon fell to the Boss Raid on day ${days}.</p></div>
     <dl class="kv"><dt>Days defended</dt><dd class="num">${days}</dd><dt>Boss Raids repelled</dt><dd class="num">${G.bossesBeaten}</dd>
       ${G.storyClear ? (EN ? '<dt>Hero\'s Party repelled</dt><dd class="num">+100</dd>' : '<dt>勇者パーティー撃退</dt><dd class="num">+100</dd>') : ''}${G.clear200 ? (EN ? '<dt>Demon Lord repelled</dt><dd class="num">+200</dd>' : '<dt>魔王撃退</dt><dd class="num">+200</dd>') : ''}${G.clear300 ? (EN ? '<dt>Awakened Hero repelled</dt><dd class="num">+300</dd>' : '<dt>覚醒勇者撃退</dt><dd class="num">+300</dd>') : ''}
-      <dt>D-POINTS earned</dt><dd class="num" style="color:#ffc0da">${dp}</dd><dt>D-POINTS owned</dt><dd class="num">${m.dp}</dd>${G.legendsBeaten ? `<dt>Legends repelled</dt><dd class="num">${G.legendsBeaten} (+${E.LEGEND_DP * G.legendsBeaten})</dd>` : ''}${E.bookCount(G) ? `<dt>Talent Books kept</dt><dd class="num tal-n">${E.bookCount(G)}</dd>` : ''}</dl>
+      ${G.dpBase ? `<dt>Started from day ${G.cpFrom + 1} (earlier part)</dt><dd class="num">−${G.dpBase} DP</dd>` : ''}<dt>D-POINTS earned</dt><dd class="num" style="color:#ffc0da">${dp}</dd><dt>D-POINTS owned</dt><dd class="num">${m.dp}</dd>${G.legendsBeaten ? `<dt>Legends repelled</dt><dd class="num">${G.legendsBeaten} (+${E.LEGEND_DP * G.legendsBeaten})</dd>` : ''}${E.bookCount(G) ? `<dt>Talent Books kept</dt><dd class="num tal-n">${E.bookCount(G)}</dd>` : ''}</dl>
     <p class="sub">Best record: day ${m.bestDays}${m.clears ? (EN ? ` · Story cleared ×${m.clears}` : `・ストーリークリア${m.clears}回`) : ''}</p>
     ${heirPanel(m)}
     <button class="pb gold wide" data-a="toMeta">Spend D-POINTS on more upgrades</button>
-    <button class="pb wide" data-a="restart">Try again from the start</button>
+    <button class="pb wide" data-a="restart">${hasCP() ? 'Try again (choose where to start)' : 'Try again from the start'}</button>
     <button class="pb wide" data-a="toTitle">Back to Title</button>` : `<div class="go-head"><div class="hero lose">GAME OVER</div><p>${days}日目の本番で、ダンジョンは攻略されてしまった。</p></div>
     <dl class="kv"><dt>守り抜いた日数</dt><dd class="num">${days}日</dd><dt>撃退した本番</dt><dd class="num">${G.bossesBeaten}回</dd>
       ${G.storyClear ? (EN ? '<dt>Hero\'s Party repelled</dt><dd class="num">+100</dd>' : '<dt>勇者パーティー撃退</dt><dd class="num">+100</dd>') : ''}${G.clear200 ? (EN ? '<dt>Demon Lord repelled</dt><dd class="num">+200</dd>' : '<dt>魔王撃退</dt><dd class="num">+200</dd>') : ''}${G.clear300 ? (EN ? '<dt>Awakened Hero repelled</dt><dd class="num">+300</dd>' : '<dt>覚醒勇者撃退</dt><dd class="num">+300</dd>') : ''}
-      <dt>手に入れたD・POINT</dt><dd class="num" style="color:#ffc0da">${dp}</dd><dt>所持D・POINT</dt><dd class="num">${m.dp}</dd>${G.legendsBeaten ? `<dt>撃退した伝説の冒険者</dt><dd class="num">${G.legendsBeaten}人（+${E.LEGEND_DP * G.legendsBeaten}）</dd>` : ''}${E.bookCount(G) ? `<dt>持ち越す才能の書</dt><dd class="num tal-n">${E.bookCount(G)}冊</dd>` : ''}</dl>
+      ${G.dpBase ? `<dt>${G.cpFrom + 1}日目から再開（それまでの分）</dt><dd class="num">−${G.dpBase} DP</dd>` : ''}<dt>手に入れたD・POINT</dt><dd class="num" style="color:#ffc0da">${dp}</dd><dt>所持D・POINT</dt><dd class="num">${m.dp}</dd>${G.legendsBeaten ? `<dt>撃退した伝説の冒険者</dt><dd class="num">${G.legendsBeaten}人（+${E.LEGEND_DP * G.legendsBeaten}）</dd>` : ''}${E.bookCount(G) ? `<dt>持ち越す才能の書</dt><dd class="num tal-n">${E.bookCount(G)}冊</dd>` : ''}</dl>
     <p class="sub">最高記録：${m.bestDays}日目まで${m.clears ? (EN ? ` · Story cleared ×${m.clears}` : `・ストーリークリア${m.clears}回`) : ''}</p>
     ${heirPanel(m)}
     <button class="pb gold wide" data-a="toMeta">ほかの強化もD・POINTで買う</button>
-    <button class="pb wide" data-a="restart">そのまま最初から挑戦する</button>
+    <button class="pb wide" data-a="restart">${hasCP() ? 'もう一度挑戦する（始める日を選ぶ）' : 'そのまま最初から挑戦する'}</button>
     <button class="pb wide" data-a="toTitle">タイトルへ</button>`);
 }
 function menuSheet() {
@@ -9831,6 +9836,64 @@ function legendLines(when) {
   return [['surprised', (EN ? `B-big news! "${fc.name}" is coming to the day-${fc.cycle * 10} Boss Raid!` : `た、大変です！ 「${fc.name}」が、${fc.cycle * 10}日目の本番にやってくるそうです……！`)], [who, LEGEND_TALK[k][0]],
     ['worried', (EN ? `${c.desc} Tap the forecast to see more. Beat them and they might drop one of their own Legend Books!` : `${c.desc}。予告欄から詳しく見られます。倒せば、伝説の才能の書を落とすかもしれません！`)]];
 }
+// ch101: 節目（100・200・300日）を達成したときのダンジョンを残し、ゲームオーバーのあと、そこから始め直せる
+const CP_KEY = 'impossible-dungeon-cp', CP_LV = [100, 200, 300];
+function loadCP() { try { return JSON.parse(localStorage.getItem(CP_KEY)) || {}; } catch (e) { return {}; } }
+const hasCP = () => CP_LV.some(lv => loadCP()[lv]);
+// 節目を越えた次の日の朝（finishCycle のあと）に残す。同じ節目にまた届いたら新しい方で上書き
+function cpCheck() {
+  const c = G.cycle, S = E.STORY_CYCLE;
+  const lv = c === S + 1 && G.storyClear ? 100 : c === S * 2 + 1 && G.clear200 ? 200 : c === S * 3 + 1 && G.clear300 ? 300 : 0;
+  if (!lv || G.cpSaved === lv) return 0;
+  G.cpSaved = lv;
+  const snap = JSON.parse(JSON.stringify(G)); delete snap.dpAwarded; delete snap.over; delete snap.dpBase; delete snap.cpFrom;
+  const cp = loadCP(); cp[lv] = snap;
+  try { localStorage.setItem(CP_KEY, JSON.stringify(cp)); } catch (e) { return 0; }
+  save();
+  return lv;
+}
+// どこから始めるか（節目のダンジョンが残っているときだけ出す）
+function startPickSheet() {
+  const cp = loadCP();
+  const row = lv => {
+    const c = cp[lv], items = c.items.filter(i => !i.sleep).length;
+    return `<button class="pb wide sp-cp" data-a="startFrom" data-lv="${lv}"><span>${EN ? `Start from day ${lv + 1}` : `${lv + 1}日目から`}<small>${EN ? `State when you repelled the ${lv === 100 ? 'Hero' : lv === 200 ? 'Demon Lord' : 'Awakened Hero'} · ${c.rooms.length} room${c.rooms.length > 1 ? 's' : ''} · ${items} traps/monsters · ${c.gold}G` : `${lv === 100 ? '勇者' : lv === 200 ? '魔王' : '覚醒勇者'}を撃退したときのダンジョン・部屋${c.rooms.length}つ・罠とモンスター${items}体・${c.gold}G`}</small></span></button>`;
+  };
+  return `<h2>${EN ? 'Where do you start?' : 'どこから始める？'}</h2>
+    <button class="pb gold wide cta sp-cp" data-a="startFrom" data-lv="0"><span>${EN ? 'From the start (day 1)' : 'はじめから（1日目）'}<small>${EN ? 'A new dungeon with your upgrades and heirs' : '強化と引き継ぎを使って、新しいダンジョンで'}</small></span></button>
+    ${CP_LV.filter(lv => cp[lv]).map(row).join('')}
+    <p class="sub">${EN ? 'Starting from a milestone: you continue that dungeon. Upgrades bought since then that work over time (D-POINT bonus, etc.) apply; your heirs and Talent Books come along. D-POINTS at game over only count what you add after the milestone.' : '節目から始めると、そのときのダンジョンの続きから。引き継ぎの子と才能の書もいっしょに連れて行ける。ゲームオーバー時のD・POINTは、節目から先に進んだ分だけ。'}</p>
+    ${flow.spTitle ? `<button class="pb wide" data-a="startBack">${EN ? 'Cancel' : 'やめる'}</button>` : ''}`;
+}
+startPickSheet.locked = true;
+// 新しく始める入口：節目が残っていれば、どこから始めるか選ぶ
+function newStart(fromTitle) {
+  if (!hasCP()) { restart(); return; }
+  flow.spTitle = !!fromTitle;
+  openSheet(startPickSheet);
+}
+function restartFrom(lv) {
+  const c = loadCP()[lv];
+  if (!c) { restart(); return; }
+  const m = loadMeta();
+  if (TUT.on) { TUT.on = false; clearInterval(TUT.timer); $('#tut-root').innerHTML = ''; }
+  const heirs = m.heir || [];
+  const books = Object.assign({}, (G && G.books) || {});
+  const s = JSON.parse(JSON.stringify(c));
+  s.meta = Object.assign({}, m.lv); // 強化は今のものを使う
+  s.books = books;                   // 才能の書は持ち越し（ch80）
+  E.addHeirs(s, heirs, rng);
+  s.dpBase = 0; s.dpBase = E.dpointOf(s); s.cpFrom = lv; s.cpSaved = lv;
+  G = s;
+  m.heir = []; saveMeta(m);
+  flow = {};
+  homeScroll = -1e9;
+  save();
+  goHome();
+  setTimeout(() => dayBanner((EN ? `Day ${E.totalDays(G)}` : `${E.totalDays(G)}日目`)), 150);
+  const nm = lv === 100 ? (EN ? 'the Hero\'s Party' : '勇者パーティー') : lv === 200 ? (EN ? 'the Demon Lord' : '魔王') : (EN ? 'the Awakened Hero\'s Party' : '覚醒勇者パーティー');
+  talk([['happy', EN ? `Welcome back, Master! We're picking up from the dungeon that repelled ${nm} — day ${lv + 1}.` : `おかえりなさい、マスター！ ${nm}を撃退したときのダンジョン、${lv + 1}日目から再開です！`]].concat(heirs.length ? [['normal', EN ? 'Your heirs are waiting in your bag.' : '引き継いだ子たちは手持ちに入っています。']] : []).concat([['normal', EN ? 'D-POINTS at game over count only how far you get from here.' : 'ゲームオーバーのときのD・POINTは、ここから進んだ分だけ手に入ります。']]));
+}
 function finishCycle() {
   E.startNextCycle(G, rng);
   flow = {};
@@ -9845,6 +9908,7 @@ function finishCycle() {
   const nl = legendLines('flag').concat(revealDay() === 1 ? newcomerLines() : []);
   const wk = (G.woke || []).map(id => E.getItem(G, id)).filter(Boolean); G.woke = null;
   if (wk.length) nl.push(['happy', (EN ? `The way to ${E.placeOf(wk[0].kind, wk[0].type).name} has opened, and the sleeping "${wk.slice(0, 3).map(it => itemDef(it).name).join((EN ? '", "' : '」「'))}"${wk.length > 3 ? (EN ? ` (${wk.length} in all)` : `など${wk.length}つ`) : ''} woke up! You can place them now.` : `${E.placeOf(wk[0].kind, wk[0].type).name}への道が開いて、眠っていた「${wk.slice(0, 3).map(it => itemDef(it).name).join((EN ? '", "' : '」「'))}」${wk.length > 3 ? (EN ? ` (${wk.length} in all)` : `など${wk.length}つ`) : ''}が目覚めました！ 配置できますよ。`)]);
+  if (cpCheck()) setTimeout(() => toast(EN ? 'Milestone saved: you can start from here after a game over' : '節目のダンジョンを記録した。ゲームオーバーのあと、ここから始め直せる'), 2600);
   if (lines || nl.length) setTimeout(() => talk((lines || []).concat(nl)), 400);
   else toast((EN ? `Next Boss Raid: a party of ${G.forecast.n}.` : `次の本番は${G.forecast.n}人組。`));
 }
@@ -9886,7 +9950,9 @@ document.addEventListener('click', ev => {
     case 'wipeAsk': if (!flow.wipeAck) break; flow.wipeFinal = true; flow.wipeAt = performance.now(); buzz(40); renderSheet(); { const f = $('#sheet-root .wp-final'); if (f) f.scrollIntoView({ block: 'center' }); } break;
     case 'wipeCancel': if (flow.wipeFinal) { flow.wipeFinal = false; renderSheet(); break; } flow.wipeAck = false; openSheet(menuSheet); break;
     case 'wipeGo': if (!flow.wipeFinal || !flow.wipeAck || performance.now() - (flow.wipeAt || 0) < 600) break; doWipe(); break;
-    case 'restart': closeSheet(); restart(); break;
+    case 'restart': closeSheet(); newStart(false); break;
+    case 'startFrom': { const lv = +el.dataset.lv; closeSheet(); flow.spTitle = false; if (lv) restartFrom(lv); else restart(); break; }
+    case 'startBack': closeSheet(); flow.spTitle = false; showTitle(); break;
     case 'place': {
       const id = +el.dataset.id;
       if (E.place(G, id, +el.dataset.i, el.dataset.s != null ? +el.dataset.s : undefined)) { const it = E.getItem(G, id); if (it) it.isNew = false; SFX.play('item'); placeFx(id); }
@@ -10207,8 +10273,8 @@ document.addEventListener('click', ev => {
     case 'toTitle': closeSheet(); showTitle(); break;
     case 'tContinue': hideTitle(); SFX.play('start');
       if (!loadMeta().tutorial && !TUT.on && G.cycle === 1 && G.day <= 3) setTimeout(() => startTutorial(G.day === 1 ? (G.pick ? 'take' : 'explore') : G.day === 2 ? 'room' : 'merchant'), 500); if ((G.cards && G.cards.length) || (G.boons && G.boons.length)) { openSheet(expandSheet); break; } if (G.pick && G.pick.key === `${G.cycle}-${G.day}`) openSheet(pickSheet); break;
-    case 'tNew': if (G && !G.over && (G.day > 1 || G.cycle > 1)) { flow.confirmNew = true; showTitle(); } else { hideTitle(); SFX.play('start'); restart(); } break;
-    case 'tNewYes': hideTitle(); SFX.play('start'); restart(); break;
+    case 'tNew': if (G && !G.over && (G.day > 1 || G.cycle > 1)) { flow.confirmNew = true; showTitle(); } else { hideTitle(); SFX.play('start'); newStart(true); } break;
+    case 'tNewYes': hideTitle(); SFX.play('start'); newStart(true); break;
     case 'tNewNo': flow.confirmNew = false; showTitle(); break;
   }
 });

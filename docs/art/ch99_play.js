@@ -55,7 +55,7 @@ const ok = (c, m) => { if (c) pass++; else issues.push('FAIL ' + m); };
   };
   const state = () => p.evaluate(() => ({ mode: bt && bt.mode, done: bt && bt.done, sheet: sheetFn ? sheetFn.name || 'fn' : null, day: G ? E.totalDays(G) : 0, cyc: G && G.cycle, d: G && G.day, over: G && G.over, talk: !!document.querySelector('#talk-root [data-a=talkNext]'), tut: !!document.querySelector('#tut-root [data-a=tutNext]') }));
   // 1歩進める（何もできなければ false）
-  const SHEET_BTNS = ['[data-a=take]', '[data-a=exPos]', '[data-a=exCard]', '[data-a=gameover]', '[data-a=boonPick]', '[data-a=boonRoom]', '[data-a=toolsRoom]', '[data-a=bookPick]', '[data-a=boonDone]', '[data-a=bossGo]', '[data-a=evPick]', '[data-a=expandOpen]', '[data-a=nextday]', '[data-a=shopDone]', '#sheet-root [data-a=close]'];
+  const SHEET_BTNS = ['[data-a=take]', '[data-a=startFrom][data-lv="0"]', '[data-a=exPos]', '[data-a=exCard]', '[data-a=gameover]', '[data-a=boonPick]', '[data-a=boonRoom]', '[data-a=toolsRoom]', '[data-a=bookPick]', '[data-a=boonDone]', '[data-a=bossGo]', '[data-a=evPick]', '[data-a=expandOpen]', '[data-a=nextday]', '[data-a=shopDone]', '#sheet-root [data-a=close]'];
   const step = async (plan) => {
     const s = await state();
     if (s.talk) { await press('#talk-root [data-a=talkNext]', 'talk'); return true; }
@@ -134,6 +134,12 @@ const ok = (c, m) => { if (c) pass++; else issues.push('FAIL ' + m); };
   ok(ov === 'over' || ov === true, 'reached game over');
   await shot('gameover'); await layout('game over');
   ok(await press('#sheet-root [data-a=restart]', 'restart'), 'restart button');
+  await p.waitForTimeout(700);
+  // ch101: 節目のダンジョンが残っているので、どこから始めるか選ぶ（ここでは1日目から）
+  ok((await state()).sheet === 'startPickSheet', 'start picker after milestones');
+  ok(await p.evaluate(() => [...document.querySelectorAll('#sheet-root [data-a=startFrom]')].map(e => e.dataset.lv).join()) === '0,100,200,300', 'picker lists day 1 + 3 milestones');
+  await shot('start_pick'); await layout('start picker');
+  ok(await press('#sheet-root [data-a=startFrom][data-lv="0"]', 'startFrom'), 'start from day 1');
   await p.waitForTimeout(700);
   const st2 = await p.evaluate(() => ({ start: G.start, talk: talkQ.map(t => t[1]).join(' '), runs: loadMeta().runs }));
   ok(st2.runs === 1 && st2.start && st2.start.length === 4, 'second run with new start places ' + JSON.stringify(st2.start));

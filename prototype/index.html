@@ -6823,7 +6823,7 @@ function pkDetail() {
     <div class="pk-d-top"><div class="pk-portrait r${d.rank}">${ico(itemKey(it), 'l')}</div><div class="pk-d-main"><b>${stars(d.rank)} ${d.name} <span class="lv">Lv${it.lv}</span>${it.isNew ? ' <span class="newb">NEW</span>' : ''}</b>
       <div class="pk-bars">${bars}</div></div>
       <button class="pb sq pk-x" data-a="pkSel" data-id="${it.id}" aria-label="Deselect">${ui('close', '', 1)}</button></div>
-    <span class="sub">${it.stack > 1 ? (EN ? `Stack ×${it.stack} · ` : `重ね×${it.stack}・`) : ''}${r >= 0 ? (EN ? `Placed in Room ${r + 1} (${E.roomType(G.rooms[r]).name})` : `部屋${r + 1}（${E.roomType(G.rooms[r]).name}）に配置中`) : (EN ? 'In bag' : '手持ち')}${pl ? (EN ? ` · Found in ${pl.name}` : `・${pl.name}で見つかる`) : ''}${cmpWith ? (EN ? ` · Faint bar = current ${itemDef(cmpWith).name} Lv${cmpWith.lv}` : `・うすい棒は今の${itemDef(cmpWith).name} Lv${cmpWith.lv}`) : ''}</span>
+    <span class="sub">${r >= 0 ? (EN ? `Placed in Room ${r + 1} (${E.roomType(G.rooms[r]).name})` : `部屋${r + 1}（${E.roomType(G.rooms[r]).name}）に配置中`) : (EN ? 'In bag' : '手持ち')}${pl ? (EN ? ` · Found in ${pl.name}` : `・${pl.name}で見つかる`) : ''}${cmpWith ? (EN ? ` · Faint bar = current ${itemDef(cmpWith).name} Lv${cmpWith.lv}` : `・うすい棒は今の${itemDef(cmpWith).name} Lv${cmpWith.lv}`) : ''}</span>
     ${T && T.name ? `<div class="pk-trait"><span class="trait">${T.name}</span> ${T.desc}</div>` : ''}
     <div class="pk-desc">${d.desc}</div>
     <div class="pk-cmd">${main.startsWith('<div') ? `<div style="grid-column:1/-1">${main}</div>` : main}<button class="pb gold" data-a="pkUp" ${G.gold < cost ? 'disabled' : ''}><span>${ui('up')}Lv${it.lv + 1} (${cost}G)</span></button>${sell}<button class="pb" data-a="itemOpen" data-id="${it.id}"><span>Details</span></button></div>
@@ -6831,7 +6831,7 @@ function pkDetail() {
     <div class="pk-d-top"><div class="pk-portrait r${d.rank}">${ico(itemKey(it), 'l')}</div><div class="pk-d-main"><b>${stars(d.rank)} ${d.name} <span class="lv">Lv${it.lv}</span>${it.isNew ? ' <span class="newb">NEW</span>' : ''}</b>
       <div class="pk-bars">${bars}</div></div>
       <button class="pb sq pk-x" data-a="pkSel" data-id="${it.id}" aria-label="選択をやめる">${ui('close', '', 1)}</button></div>
-    <span class="sub">${it.stack > 1 ? (EN ? `Stack ×${it.stack} · ` : `重ね×${it.stack}・`) : ''}${r >= 0 ? (EN ? `Placed in Room ${r + 1} (${E.roomType(G.rooms[r]).name})` : `部屋${r + 1}（${E.roomType(G.rooms[r]).name}）に配置中`) : (EN ? 'In bag' : '手持ち')}${pl ? (EN ? ` · Found in ${pl.name}` : `・${pl.name}で見つかる`) : ''}${cmpWith ? (EN ? ` · Faint bar = current ${itemDef(cmpWith).name} Lv${cmpWith.lv}` : `・うすい棒は今の${itemDef(cmpWith).name} Lv${cmpWith.lv}`) : ''}</span>
+    <span class="sub">${r >= 0 ? (EN ? `Placed in Room ${r + 1} (${E.roomType(G.rooms[r]).name})` : `部屋${r + 1}（${E.roomType(G.rooms[r]).name}）に配置中`) : (EN ? 'In bag' : '手持ち')}${pl ? (EN ? ` · Found in ${pl.name}` : `・${pl.name}で見つかる`) : ''}${cmpWith ? (EN ? ` · Faint bar = current ${itemDef(cmpWith).name} Lv${cmpWith.lv}` : `・うすい棒は今の${itemDef(cmpWith).name} Lv${cmpWith.lv}`) : ''}</span>
     ${T && T.name ? `<div class="pk-trait"><span class="trait">${T.name}</span> ${T.desc}</div>` : ''}
     <div class="pk-desc">${d.desc}</div>
     <div class="pk-cmd">${main.startsWith('<div') ? `<div style="grid-column:1/-1">${main}</div>` : main}<button class="pb gold" data-a="pkUp" ${G.gold < cost ? 'disabled' : ''}><span>${ui('up')}Lv${it.lv + 1}（${cost}G）</span></button>${sell}<button class="pb" data-a="itemOpen" data-id="${it.id}"><span>くわしく</span></button></div>

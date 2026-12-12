@@ -9063,6 +9063,7 @@ function taBuild(L) {
   return c;
 }
 function taFrame(now) {
+  buildWalkFrames();
   const L = TA.L, x = TA.cv && TA.cv.getContext('2d');
   if (!x || !TA.bg) return;
   const t = Math.max(0, now - TA.t0) / 1000, { W, H, gy, gx } = L;
@@ -9121,10 +9122,11 @@ function taFrame(now) {
     party.forEach((cls, i) => {
       const cx = -10 + tt * sp - i * gap; if (cx < -12) return;
       const into = cx - (gx - 2); if (into > 6) return;
-      const fr = Math.floor(t * 5 + i) % 2;
+      // ch95: ゲームの中と同じ歩く絵（足を開く・体が上がる）。歩いた距離で足を出す（3ドットで1歩、人ごとに少しずらす）
+      const fr = SPR16[cls + '2'] ? (Math.floor(Math.max(0, cx + 12 + i * 1.5) / 3) % 2 ? 3 : 2) : Math.floor(t * 5 + i) % 2;
       x.globalAlpha = into > 0 ? Math.max(0, 1 - into / 6) : 1;
       x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(Math.round(cx) - 5, gy, 10, 1);
-      taSpr(x, cls + fr, cx, gy + 1 - (fr ? 1 : 0), false);
+      taSpr(x, cls + fr, cx, gy + 1 - (fr === 1 ? 1 : 0), false);
       x.globalAlpha = 1;
     });
   }

@@ -1020,8 +1020,6 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .pk-multi .pm-b { display: flex; gap: 6px; }
 .pk-multi .pm-b .pb { flex: 1; font-size: 13px; padding: 5px 6px; }
 .xbtn .uic, .pk-x .uic { display: block; }
-.stackb { font-size: 10px; padding: 0 4px; color: #2a1a12; background: var(--gold); box-shadow: 0 0 0 1px #0b0c14; white-space: nowrap; }
-.place .stackb { display: inline !important; opacity: 1 !important; font-size: 10px !important; }
 .num.full { color: var(--orange); }
 
 /* 探索先：正方形のボタン（探索先ごとの背景） */
@@ -1215,7 +1213,8 @@ h3.up-h { display: flex; align-items: center; gap: 6px; }
 @media (hover: hover) { .cd:not(:disabled):hover .cd-bg { filter: contrast(.8) saturate(.5) brightness(calc(var(--bgk, .3) * 1.5)); } .cd:not(:disabled):hover .cd-spr { animation: curBob .45s steps(2) infinite alternate; } }
 .cd-rk { position: absolute; left: 3px; top: 1px; z-index: 2; font-size: 11px; text-shadow: 0 1px 0 #0b0c14, 1px 0 0 #0b0c14; }
 .cd-badge { position: absolute; right: 2px; top: 2px; z-index: 2; font-size: 10px; line-height: 1.3; padding: 0 4px; box-shadow: 0 0 0 1px #0b0c14; }
-.cd-badge.new { background: var(--green); color: #0b0c14; } .cd-badge.stack { background: var(--gold); color: #2a1a12; } .cd-badge.own { background: var(--slate); color: var(--white); }
+.thanks { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 6px 0; padding: 10px 8px; text-align: center; background: linear-gradient(180deg, rgba(255,205,117,.16), rgba(255,205,117,.04)); box-shadow: inset 0 0 0 2px var(--gold); } .thanks b { color: var(--gold); letter-spacing: .12em; font-size: 15px; } .thanks span { font-size: 12px; color: #f4f4f4; }
+.cd-badge.new { background: var(--green); color: #0b0c14; } .cd-badge.own { background: var(--slate); color: var(--white); }
 .cd-name { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 4px 2px 3px; font-size: 13px; line-height: 1.15; text-align: center; color: var(--white); background: linear-gradient(180deg, rgba(11,12,20,0), rgba(11,12,20,.92) 35%); text-shadow: 0 2px 0 #0b0c14; white-space: nowrap; }
 .cd-name small { font-size: 10px; opacity: .8; }
 .cd-name.n-l { font-size: 11px; } .cd-name.n-l small { font-size: 9px; }
@@ -1225,7 +1224,6 @@ h3.up-h { display: flex; align-items: center; gap: 6px; }
 .cd.r3::after, .zk2.r3:not(.no)::after, .zk-hero.r3::after { box-shadow: inset 0 0 0 2px #ff8ad8, inset 0 0 14px rgba(255,138,216,.45); }
 .cd.r3::after { animation: cdGlow 1.2s ease-in-out infinite alternate; }
 @keyframes cdGlow { to { box-shadow: inset 0 0 0 2px #ffc0da, inset 0 0 20px rgba(255,138,216,.7); } }
-.cd.stack::after { box-shadow: inset 0 0 0 2px var(--gold), inset 0 0 14px rgba(255,205,117,.4); }
 .cd:disabled { cursor: default; } .cd:disabled > :not(.cd-full) { filter: grayscale(.85) brightness(.6); }
 .cd-full { position: absolute; z-index: 3; font-size: 12px; padding: 1px 6px; color: var(--white); background: rgba(177,62,83,.9); box-shadow: 0 0 0 1px #0b0c14; }
 .cd-stat { font-size: 11px; color: var(--gold); line-height: 1.3; }
@@ -1494,7 +1492,7 @@ h3.up-h { display: flex; align-items: center; gap: 6px; }
 .sw { --bg: #1a1c2c; --bd: #3d4a6b; --fg: var(--silver); font-size: 12px; padding: 2px 8px; }
 .sw.on { --bg: #38b764; --bd: #a7f070; --fg: #0b2a14; }
 /* 数の札・NEW・MVP（塗りつぶし）も同じ形 */
-.newb, .stackb, .area-tag, .cb, .xp-mvp, .bag i, .cd-badge {
+.newb, .area-tag, .cb, .xp-mvp, .bag i, .cd-badge {
   font-size: 10px; line-height: 14px; padding: 0 5px; clip-path: var(--notch); box-shadow: inset 0 -2px 0 rgba(0,0,0,.28); text-shadow: none; }
 .xp-mvp { font-size: 11px; padding: 1px 8px; }
 .bag i { font-size: 10px; line-height: 14px; padding: 0 4px; }
@@ -4495,7 +4493,6 @@ const speed4Open = () => !!(G && G.storyClear) || (loadMeta().clears || 0) > 0;
 const speedMax = () => (speed4Open() ? 2 : 1);
 const speedPref = () => Math.max(0, Math.min(speedMax(), OPT.speed == null ? 1 : +OPT.speed || 0));
 
-function hexNum(c) { return parseInt(PAL[c].slice(1), 16); }
 
 function makeTex(sc, key, rows, solid, pal = PAL) {
   if (sc.textures.exists(key)) return;
@@ -6649,7 +6646,6 @@ function focusRoom(i) {
   homeScroll = ceilY(i) - 6;
 }
 const roomName = i => (EN ? `Room ${i + 1}` : `部屋${i + 1}`);
-const locTag = it => { const r = E.roomOf(G, it.id); return r >= 0 ? `<span class="loc">${roomName(r)}</span>` : (EN ? `<span class="loc bag">Bag</span>` : `<span class="loc bag">手持ち</span>`); };
 const newTag = it => (it.isNew ? ' <span class="newb">NEW</span>' : '');
 const itemPower = it => (it.kind === 'trap' ? tDmg(it) : (s => s.hp * s.atk)(E.itemStats(it)));
 // 一覧の絞り込みと並べ替え
@@ -7233,54 +7229,46 @@ function exploreSheet() {
     ${G.start ? (EN ? `<p class="sub start-note">Starting lands this time: ${startNames(G.start)} (they change each time you start over)</p>` : `<p class="sub start-note">今回の最初の探索先：${startNames(G.start)}（始め直すたびに入れ替わる）</p>`) : ''}
     <button class="pb wide" data-a="close">やめる</button>`);
 }
-function exploreResultSheet(place, results, got) {
-  const merged = got && got.merged;
+function exploreResultSheet(place, results) {
   const fn = () => (EN ? `<h2>${place.name} Exploration Results</h2>
-    <div class="gain">${results.map(r => `<div class="gain-item">${ico(itemKey(r), 'l')}<span>${stars(itemDef(r).rank)}<br>${itemDef(r).name}${merged ? (EN ? `<br><span class="lv">Stacked! Lv${got.from}→${r.lv}</span>` : `<br><span class="lv">重ねた！ Lv${got.from}→${r.lv}</span>`) : r.kind === 'mon' ? (EN ? '<br><span class="sub">Hatched from an egg</span>' : '<br><span class="sub">卵から孵った</span>') : ''}</span></div>`).join('')}</div>
-    ${merged ? (EN ? '<div class="note good">You already had one of these, so it was stacked to make it stronger (your count doesn\'t go up).</div>' : '<div class="note good">同じ種類が手持ちにあったので、重ねて強くした（数は増えない）。</div>') : results.filter(r => r.kind === 'mon').map(r => (EN ? `<div class="note good">Trait "${E.traitOf(r).name}": ${E.traitOf(r).desc}</div>` : `<div class="note good">特性「${E.traitOf(r).name}」：${E.traitOf(r).desc}</div>`)).join('')}
-    <p class="sub">${merged ? '' : (EN ? 'Tap a room to place it.' : '部屋をタップして配置しよう。')}</p>
+    <div class="gain">${results.map(r => `<div class="gain-item">${ico(itemKey(r), 'l')}<span>${stars(itemDef(r).rank)}<br>${itemDef(r).name}${r.kind === 'mon' ? (EN ? '<br><span class="sub">Hatched from an egg</span>' : '<br><span class="sub">卵から孵った</span>') : ''}</span></div>`).join('')}</div>
+    ${results.filter(r => r.kind === 'mon').map(r => (EN ? `<div class="note good">Trait "${E.traitOf(r).name}": ${E.traitOf(r).desc}</div>` : `<div class="note good">特性「${E.traitOf(r).name}」：${E.traitOf(r).desc}</div>`)).join('')}
+    <p class="sub">${EN ? 'Tap a room to place it.' : '部屋をタップして配置しよう。'}</p>
     <button class="pb gold wide cta" data-a="nextday"><span>Next Day</span></button>` : `<h2>${place.name}の探索結果</h2>
-    <div class="gain">${results.map(r => `<div class="gain-item">${ico(itemKey(r), 'l')}<span>${stars(itemDef(r).rank)}<br>${itemDef(r).name}${merged ? (EN ? `<br><span class="lv">Stacked! Lv${got.from}→${r.lv}</span>` : `<br><span class="lv">重ねた！ Lv${got.from}→${r.lv}</span>`) : r.kind === 'mon' ? (EN ? '<br><span class="sub">Hatched from an egg</span>' : '<br><span class="sub">卵から孵った</span>') : ''}</span></div>`).join('')}</div>
-    ${merged ? (EN ? '<div class="note good">You already had one of these, so it was stacked to make it stronger (your count doesn\'t go up).</div>' : '<div class="note good">同じ種類が手持ちにあったので、重ねて強くした（数は増えない）。</div>') : results.filter(r => r.kind === 'mon').map(r => (EN ? `<div class="note good">Trait "${E.traitOf(r).name}": ${E.traitOf(r).desc}</div>` : `<div class="note good">特性「${E.traitOf(r).name}」：${E.traitOf(r).desc}</div>`)).join('')}
-    <p class="sub">${merged ? '' : (EN ? 'Tap a room to place it.' : '部屋をタップして配置しよう。')}</p>
+    <div class="gain">${results.map(r => `<div class="gain-item">${ico(itemKey(r), 'l')}<span>${stars(itemDef(r).rank)}<br>${itemDef(r).name}${r.kind === 'mon' ? (EN ? '<br><span class="sub">Hatched from an egg</span>' : '<br><span class="sub">卵から孵った</span>') : ''}</span></div>`).join('')}</div>
+    ${results.filter(r => r.kind === 'mon').map(r => (EN ? `<div class="note good">Trait "${E.traitOf(r).name}": ${E.traitOf(r).desc}</div>` : `<div class="note good">特性「${E.traitOf(r).name}」：${E.traitOf(r).desc}</div>`)).join('')}
+    <p class="sub">${EN ? 'Tap a room to place it.' : '部屋をタップして配置しよう。'}</p>
     <button class="pb gold wide cta" data-a="nextday"><span>次の日へ</span></button>`);
   fn.locked = true;
   return fn;
 }
-// 同じ種類を重ねるか（設定。チュートリアル中は重ねない）
-// ch96: 同じ種類は重ならない（重ねてレベルを上げる仕組みと、その設定はなくした）
-const mergeOn = () => false;
+// ch96: 同じ種類は重ならない（エンジンの merge 引数は常に false で呼ぶ）
 const bagCount = () => E.inventory(G).filter(i => !i.sleep).length;
 // 眠っている引き継ぎの子：どこが開けば目覚めるか
 const sleepWhere = it => { const p = E.placeOf(it.kind, it.type); return (EN ? `${p.name} (Explorer's map)` : `${p.name}（探索者の地図）`); };
-// 手に入れたときの知らせ
-function gotText(r) {
-  const d = itemDef(r.item);
-  return r.merged ? (EN ? `Stacked ${d.name}! Lv${r.from}→${r.item.lv}` : `${d.name}を重ねた！ Lv${r.from}→${r.item.lv}`) : (EN ? `Got ${d.name}` : `${d.name}を手に入れた`);
-}
 // ch76: カードの名前を1行に収める文字の大きさ（全角1・半角0.56で数える。卵は小さい字）
 const nameFit = (name, egg) => { const w = [...name].reduce((t, ch) => t + (/[ -~]/.test(ch) ? 0.56 : 1), 0) + (egg ? (EN ? 2.1 : 1.6) : 0); return w > 8.4 ? 'n-xl' : w > 6.4 ? 'n-l' : ''; };
 // 探索先で見つかった候補から1つ選ぶ
 function pickSheet() {
   const pk = G.pick, place = E.PLACES.find(p => p.id === pk.place);
-  const merge = mergeOn(), cap = E.bagCap(G), full = bagCount() >= cap;
+  const cap = E.bagCap(G), full = bagCount() >= cap;
   const rows = pk.cands.map((c, i) => {
     const it = { kind: c.kind, type: c.type, lv: 1, exp: 0, trait: null }, d = itemDef(it);
-    const seen = (loadMeta().seen || {})[seenKey(it)], same = merge && E.sameOf(G, c.kind, c.type);
-    const ok = E.canTake(G, c.kind, c.type, merge);
+    const seen = (loadMeta().seen || {})[seenKey(it)];
+    const ok = E.canTake(G, c.kind, c.type, false);
     const owned = G.items.filter(x => x.kind === c.kind && x.type === c.type).length;
-    const badge = same ? `<span class="cd-badge stack">Lv${same.lv}→${same.lv + 1}</span>` : !seen ? '<span class="cd-badge new">NEW</span>' : owned ? (EN ? '<span class="cd-badge own">+1</span>' : '<span class="cd-badge own">+1体</span>') : '';
+    const badge = !seen ? '<span class="cd-badge new">NEW</span>' : owned ? (EN ? '<span class="cd-badge own">+1</span>' : '<span class="cd-badge own">+1体</span>') : '';
     const [eff, good] = splitDesc(d.desc);
-    const stat = same ? (EN ? `Stack onto yours (Lv${same.lv + 1})` : `手持ちに重ねる（Lv${same.lv + 1}）`) : owned && !merge ? (EN ? `Another one (you have ${owned})` : `もう1体（${owned}体いる）`) : c.kind === 'mon' ? (st => (EN ? `HP ${st.hp} · ATK ${st.atk}` : `HP${st.hp}・攻撃${st.atk}`))(E.itemStats(it)) : trapPow(c.type, 1);
+    const stat = owned ? (EN ? `Another one (you have ${owned})` : `もう1体（${owned}体いる）`) : c.kind === 'mon' ? (st => (EN ? `HP ${st.hp} · ATK ${st.atk}` : `HP${st.hp}・攻撃${st.atk}`))(E.itemStats(it)) : trapPow(c.type, 1);
     const burst = d.rank >= 2 ? `<span class="cd-burst">${[...Array(d.rank === 3 ? 10 : 6)].map((_, k, a) => { const an = (Math.PI * 2 * k) / a.length; return `<i style="--x:${Math.round(Math.cos(an) * 40)}px;--y:${Math.round(Math.sin(an) * 34)}px"></i>`; }).join('')}</span>` : '';
-    return (EN ? `<div class="cd-cell" style="--i:${i};--d:${(0.45 + i * 0.3).toFixed(2)}s"><button class="cd r${d.rank} ${same ? 'stack' : ''}" data-a="take" data-i="${i}" ${ok ? '' : 'disabled'} aria-label="Take ${d.name}">
+    return (EN ? `<div class="cd-cell" style="--i:${i};--d:${(0.45 + i * 0.3).toFixed(2)}s"><button class="cd r${d.rank}" data-a="take" data-i="${i}" ${ok ? '' : 'disabled'} aria-label="Take ${d.name}">
       <span class="cd-back"></span>${burst}<span class="cd-bg abg-${pk.place}"></span>${ico(itemKey(it), 'xl cd-spr')}
       <span class="cd-rk">${stars(d.rank)}</span>${badge}
-      <span class="cd-name ${nameFit(d.name, c.kind === 'mon' && !same)}">${d.name}${c.kind === 'mon' && !same ? (EN ? '<small> Egg</small>' : '<small>の卵</small>') : ''}</span>${ok ? '' : (EN ? '<span class="cd-full">Full</span>' : '<span class="cd-full">いっぱい</span>')}</button>
-      <span class="cd-stat">${stat}</span><span class="cd-desc">${eff}</span></div>` : `<div class="cd-cell" style="--i:${i};--d:${(0.45 + i * 0.3).toFixed(2)}s"><button class="cd r${d.rank} ${same ? 'stack' : ''}" data-a="take" data-i="${i}" ${ok ? '' : 'disabled'} aria-label="${d.name}を持ち帰る">
+      <span class="cd-name ${nameFit(d.name, c.kind === 'mon')}">${d.name}${c.kind === 'mon' ? (EN ? '<small> Egg</small>' : '<small>の卵</small>') : ''}</span>${ok ? '' : (EN ? '<span class="cd-full">Full</span>' : '<span class="cd-full">いっぱい</span>')}</button>
+      <span class="cd-stat">${stat}</span><span class="cd-desc">${eff}</span></div>` : `<div class="cd-cell" style="--i:${i};--d:${(0.45 + i * 0.3).toFixed(2)}s"><button class="cd r${d.rank}" data-a="take" data-i="${i}" ${ok ? '' : 'disabled'} aria-label="${d.name}を持ち帰る">
       <span class="cd-back"></span>${burst}<span class="cd-bg abg-${pk.place}"></span>${ico(itemKey(it), 'xl cd-spr')}
       <span class="cd-rk">${stars(d.rank)}</span>${badge}
-      <span class="cd-name ${nameFit(d.name, c.kind === 'mon' && !same)}">${d.name}${c.kind === 'mon' && !same ? (EN ? '<small> Egg</small>' : '<small>の卵</small>') : ''}</span>${ok ? '' : (EN ? '<span class="cd-full">Full</span>' : '<span class="cd-full">いっぱい</span>')}</button>
+      <span class="cd-name ${nameFit(d.name, c.kind === 'mon')}">${d.name}${c.kind === 'mon' ? (EN ? '<small> Egg</small>' : '<small>の卵</small>') : ''}</span>${ok ? '' : (EN ? '<span class="cd-full">Full</span>' : '<span class="cd-full">いっぱい</span>')}</button>
       <span class="cd-stat">${stat}</span><span class="cd-desc">${eff}</span></div>`);
   }).join('');
   return (EN ? `${pk.secret ? (EN ? `<div class="secret-banner"><b>Hidden grounds found!</b><span>Everything is ★★ or better</span></div>` : `<div class="secret-banner"><b>秘境を見つけた！</b><span>すべて★★以上</span></div>`) : ''}<h2>${ico(PLACE_ICON[place.id], 'm')}Found in ${place.name}${pk.secret ? (EN ? '\'s Hidden Grounds' : 'の秘境') : ''}</h2>
@@ -7351,10 +7339,10 @@ const evGetGold = g => { G.gold += g; return { ico: 'i_gold', t: (EN ? `Got <spa
 const evPay = g => { G.gold -= g; return { ico: 'i_gold', t: (EN ? `Paid <span class="num">${g}</span>G` : `<span class="num">${g}</span>G 支払った`), bad: true }; };
 const evStone = n => { const r = E.addStones(G, n); if (!r.got) { const g = evGold(0.15 * n); G.gold += g; return { ico: 'i_gold', t: (EN ? `Couldn't carry more Warp Stones, so sold the extra (<span class="num">${g}</span>G)` : `転移石は持ちきれないので売った（<span class="num">${g}</span>G）`) }; } return { ico: 'i_stone', t: (EN ? `Warp Stones +${r.got} (${r.now}/${E.stoneCap(G)})` : `転移石 +${r.got}（${r.now}/${E.stoneCap(G)}）`) }; };
 function evItem(kind, type) {
-  const r = E.acquire(G, kind, type, rng, mergeOn());
+  const r = E.acquire(G, kind, type, rng, false);
   if (!r) return { ico: 'i_bag', t: (EN ? 'Your bag was full, so it couldn\'t come home with you...' : '手持ちがいっぱいで連れて帰れなかった…'), bad: true };
   const d = (kind === 'mon' ? E.MONSTERS : E.TRAPS)[type];
-  return { ico: itemKey(r.item), t: r.merged ? (EN ? `${stars(d.rank)} Stacked onto ${d.name} (Lv${r.from}→${r.item.lv})` : `${stars(d.rank)} ${d.name}に重ねた（Lv${r.from}→${r.item.lv}）`) : (EN ? `${stars(d.rank)} ${d.name} added to your bag${r.item.trait ? (EN ? ` (Trait: ${E.traitOf(r.item).name})` : `（特性「${E.traitOf(r.item).name}」）`) : ''}` : `${stars(d.rank)} ${d.name}が手持ちに入った${r.item.trait ? (EN ? ` (Trait: ${E.traitOf(r.item).name})` : `（特性「${E.traitOf(r.item).name}」）`) : ''}`) };
+  return { ico: itemKey(r.item), t: (EN ? `${stars(d.rank)} ${d.name} added to your bag${r.item.trait ? (EN ? ` (Trait: ${E.traitOf(r.item).name})` : `（特性「${E.traitOf(r.item).name}」）`) : ''}` : `${stars(d.rank)} ${d.name}が手持ちに入った${r.item.trait ? (EN ? ` (Trait: ${E.traitOf(r.item).name})` : `（特性「${E.traitOf(r.item).name}」）`) : ''}`) };
 }
 const evReveal = () => { G.forecast.revealed = true; return { ico: 'i_letter', t: (EN ? `The boss party (party of ${G.forecast.n}) has been revealed. Tap the forecast to see` : `本番の冒険者（${G.forecast.n}人組）の正体がわかった。予告欄をタップしよう`) }; };
 // 出来事の地図：用意した場所がもう開いていたら、ほかの近い場所に
@@ -7425,7 +7413,7 @@ const EVENTS = {
     name: (EN ? 'A Stray Monster Visits' : '野良モンスターの訪問'), scene: ['$wild'], bg: 'cave', setup: () => ({ type: evPool('mon', rng() < 0.2 ? 2 : 1) }),
     text: () => (EN ? `A stray ${E.MONSTERS[G.ev.data.type].name} is peeking in from the entrance. Maybe it wants to move in?` : `野良の${E.MONSTERS[G.ev.data.type].name}が入口からこちらをのぞいている。住みたいのかな？`),
     ch: [
-      { l: (EN ? 'Recruit it' : '仲間にする'), d: () => (EN ? `${stars(E.MONSTERS[G.ev.data.type].rank)} ${E.MONSTERS[G.ev.data.type].name} joins your bag` : `${stars(E.MONSTERS[G.ev.data.type].rank)} ${E.MONSTERS[G.ev.data.type].name}が手持ちに入る`), ok: () => E.canTake(G, 'mon', G.ev.data.type, mergeOn()) || (EN ? 'Bag full' : '手持ちがいっぱい'), f: () => ({ face: 'happy', say: (EN ? 'Welcome aboard, newbie!' : 'よろしくね、新入りさん！'), gains: [evItem('mon', G.ev.data.type)] }) },
+      { l: (EN ? 'Recruit it' : '仲間にする'), d: () => (EN ? `${stars(E.MONSTERS[G.ev.data.type].rank)} ${E.MONSTERS[G.ev.data.type].name} joins your bag` : `${stars(E.MONSTERS[G.ev.data.type].rank)} ${E.MONSTERS[G.ev.data.type].name}が手持ちに入る`), ok: () => E.canTake(G, 'mon', G.ev.data.type, false) || (EN ? 'Bag full' : '手持ちがいっぱい'), f: () => ({ face: 'happy', say: (EN ? 'Welcome aboard, newbie!' : 'よろしくね、新入りさん！'), gains: [evItem('mon', G.ev.data.type)] }) },
       { l: (EN ? 'Spar with it' : '腕試しの相手にする'), d: () => (EN ? 'EXP for placed monsters' : '配置中のモンスターに経験値'), f: () => ({ face: 'normal', say: (EN ? 'Good match! The stray monster went home satisfied.' : 'いい勝負でした！ 野良モンスターは満足して帰っていきました。'), gains: [evTrain(4, true)] }) },
     ],
   },
@@ -7544,7 +7532,7 @@ const EVENTS = {
     name: (EN ? 'A Runaway Beast' : '逃げ出した猛獣'), scene: ['tamer0', '$wild'], bg: 'surface', setup: () => ({ type: evPool('mon', 2) }),
     text: () => (EN ? `A beast tamer comes running up, out of breath. "My ${E.MONSTERS[G.ev.data.type].name} got loose and ran into your dungeon!"` : `猛獣使いが息を切らして走ってきた。「うちの${E.MONSTERS[G.ev.data.type].name}が逃げ出して、このダンジョンに入っていったんだ！」`),
     ch: [
-      { l: (EN ? 'Catch it and keep it' : '捕まえて仲間にする'), d: () => (EN ? `${stars(E.MONSTERS[G.ev.data.type].rank)} ${E.MONSTERS[G.ev.data.type].name} joins your bag. The tamer won't be happy...` : `${stars(E.MONSTERS[G.ev.data.type].rank)} ${E.MONSTERS[G.ev.data.type].name}が手持ちに入る。猛獣使いはがっかり…`), ok: () => E.canTake(G, 'mon', G.ev.data.type, mergeOn()) || (EN ? 'Bag full' : '手持ちがいっぱい'), f: () => ({ face: 'happy', say: (EN ? 'It seems to like it here. Sorry, Mr. Tamer!' : 'ここが気に入ったみたいです。ごめんなさい、猛獣使いさん！'), gains: [evItem('mon', G.ev.data.type)] }) },
+      { l: (EN ? 'Catch it and keep it' : '捕まえて仲間にする'), d: () => (EN ? `${stars(E.MONSTERS[G.ev.data.type].rank)} ${E.MONSTERS[G.ev.data.type].name} joins your bag. The tamer won't be happy...` : `${stars(E.MONSTERS[G.ev.data.type].rank)} ${E.MONSTERS[G.ev.data.type].name}が手持ちに入る。猛獣使いはがっかり…`), ok: () => E.canTake(G, 'mon', G.ev.data.type, false) || (EN ? 'Bag full' : '手持ちがいっぱい'), f: () => ({ face: 'happy', say: (EN ? 'It seems to like it here. Sorry, Mr. Tamer!' : 'ここが気に入ったみたいです。ごめんなさい、猛獣使いさん！'), gains: [evItem('mon', G.ev.data.type)] }) },
       { l: (EN ? 'Catch it and give it back' : '捕まえて返してあげる'), d: () => (EN ? `About ${evGold(1)}G as thanks` : `お礼に約${evGold(1)}G`), f: () => ({ face: 'happy', say: (EN ? '"Thank you! Here, take this for your trouble!"' : '「ありがとう！ これはお礼だ、受け取ってくれ！」'), gains: [evGetGold(evGold(1))] }) },
       { l: (EN ? 'Learn some tricks from the tamer' : '猛獣使いに調教を教わる'), d: () => (EN ? 'Placed monsters gain EXP' : '配置中のモンスターに経験値'), f: () => ({ face: 'normal', say: (EN ? 'The beast went home with its master, and your monsters picked up a few tricks.' : '猛獣は飼い主と帰っていきました。モンスターたちは調教のコツを覚えたみたい。'), gains: [evTrain(3, true)] }) },
     ],
@@ -7656,16 +7644,16 @@ function wareInfo(w) {
   return { icon: SHOP_ICON[w.kind], name: sp.name, desc: sp.desc, special: true };
 }
 function doBuy(i, arg) {
-  const r = E.buy(G, i, arg, mergeOn());
+  const r = E.buy(G, i, arg, false);
   if (!r) { const k = shopToday()[i] && shopToday()[i].kind; toast(k === 'stone' ? (EN ? 'Can\'t carry more Warp Stones' : '転移石はもう持てない') : k === 'spell' ? (EN ? `You can only hold ${E.SPELL_CAP} spells` : `呪文は${E.SPELL_CAP}つまでしか持てない`) : (EN ? 'Bag full. Place or sell something to make room' : '手持ちがいっぱい。置くか売って空きを作ろう')); return; }
   flow.shopBought = (flow.shopBought || 0) + 1;
   gflag('shop');
   const w = r.ware, f = wareInfo(w);
   { const b = document.querySelector(`#sheet-root [data-a=buy][data-i="${i}"]`) || document.querySelector('#sheet-root .list'); coinFly($('#hud-gold'), b, 5); }
   setTimeout(() => SFX.play('buy'), 380);
-  if (r.item && !r.merged) r.item.isNew = true;
-  SFX.play(r.item ? (r.merged ? 'levelup' : 'item') : 'coin');
-  if (r.item) toast(r.merged ? gotText(r) : (EN ? `Got ${itemDef(r.item).name}${r.item.kind === 'mon' ? (EN ? ` (Trait: ${E.traitOf(r.item).name})` : `（特性「${E.traitOf(r.item).name}」）`) : ''}. Tap a room to place it` : `${itemDef(r.item).name}を手に入れた${r.item.kind === 'mon' ? (EN ? ` (Trait: ${E.traitOf(r.item).name})` : `（特性「${E.traitOf(r.item).name}」）`) : ''}。部屋をタップして配置しよう`));
+  if (r.item) r.item.isNew = true;
+  SFX.play(r.item ? 'item' : 'coin');
+  if (r.item) toast((EN ? `Got ${itemDef(r.item).name}${r.item.kind === 'mon' ? (EN ? ` (Trait: ${E.traitOf(r.item).name})` : `（特性「${E.traitOf(r.item).name}」）`) : ''}. Tap a room to place it` : `${itemDef(r.item).name}を手に入れた${r.item.kind === 'mon' ? (EN ? ` (Trait: ${E.traitOf(r.item).name})` : `（特性「${E.traitOf(r.item).name}」）`) : ''}。部屋をタップして配置しよう`));
   else if (w.kind === 'map') toast((EN ? `Got ${f.name}. Added to your exploration areas!${r.woke ? (EN ? `${r.woke.length} sleeping legacy companion(s) woke up!` : `眠っていた引き継ぎの子が${r.woke.length}つ目覚めた！`) : ''}` : `${f.name}を手に入れた。探索先に加わった！${r.woke ? (EN ? `${r.woke.length} sleeping legacy companion(s) woke up!` : `眠っていた引き継ぎの子が${r.woke.length}つ目覚めた！`) : ''}`));
   else if (w.kind === 'letter') toast((EN ? 'The boss party has been revealed! Tap the forecast to see' : '本番の冒険者の正体がわかった！予告欄をタップしよう'));
   else if (w.kind === 'tools') toast((EN ? `Room ${arg + 1} gained a trap slot` : `部屋${arg + 1}の罠の枠が1つ増えた`));
@@ -7697,11 +7685,11 @@ function shopSheet() {
   }
   const rows = shopToday().map((w, i) => {
     const f = wareInfo(w);
-    const isItem = w.kind === 'trap' || w.kind === 'mon', same = isItem && mergeOn() && E.sameOf(G, w.kind, w.type);
-    const blocked = isItem ? !E.canTake(G, w.kind, w.type, mergeOn()) : (w.kind === 'stone' && E.stonesOf(G) >= E.stoneCap(G)) || (w.kind === 'tools' && !G.rooms.some(E.canWiden));
+    const isItem = w.kind === 'trap' || w.kind === 'mon';
+    const blocked = isItem ? !E.canTake(G, w.kind, w.type, false) : (w.kind === 'stone' && E.stonesOf(G) >= E.stoneCap(G)) || (w.kind === 'tools' && !G.rooms.some(E.canWiden));
     const right = w.sold ? (EN ? '<span class="soldout">Sold Out</span>' : '<span class="soldout">売り切れ</span>')
       : `<button class="pb gold" data-a="buy" data-i="${i}" ${G.gold < w.price || blocked ? 'disabled' : ''}><span class="num">${blocked ? (EN ? 'Full' : 'いっぱい') : w.price + 'G'}</span></button>`;
-    return `<div class="row ${w.sold ? 'sold' : ''}">${ico(f.icon)}<div class="row-main"><b>${f.name}${f.special ? (EN ? ' <span class="tag">Special</span>' : ' <span class="tag">特別</span>') : ''}${same ? (EN ? ` <span class="stackb">Stacks onto yours: Lv${same.lv + 1}</span>` : ` <span class="stackb">手持ちに重ねる Lv${same.lv + 1}</span>`) : ''}</b><span class="l1">${f.desc}</span></div>${right}</div>`;
+    return `<div class="row ${w.sold ? 'sold' : ''}">${ico(f.icon)}<div class="row-main"><b>${f.name}${f.special ? (EN ? ' <span class="tag">Special</span>' : ' <span class="tag">特別</span>') : ''}</b><span class="l1">${f.desc}</span></div>${right}</div>`;
   }).join('');
   const mi = merchantInfo();
   return (EN ? `<h2>${ico('i_shop', 'm')}${mi.name}</h2>
@@ -7890,13 +7878,13 @@ function boonView() {
     <div class="ex-foot">${G.cardRerolls ? (EN ? `<button class="pb" data-a="cardReroll"><span>Reroll (${G.cardRerolls} left)</span></button>` : `<button class="pb" data-a="cardReroll"><span>引き直す（残り${G.cardRerolls}回）</span></button>`) : ''}</div>`);
 }
 function takeBoon(id, arg) {
-  const r = E.applyBoon(G, id, arg, rng, mergeOn());
+  const r = E.applyBoon(G, id, arg, rng, false);
   if (!r) { toast((EN ? 'Couldn\'t choose that' : '選べなかった')); return; }
   const B = E.BOONS[id];
   let msg = (EN ? `Received "${B.name}"!` : `「${B.name}」を受け取った！`);
   if (r.gold && !r.full) msg = (EN ? `War chest +${r.gold}G!` : `軍資金 +${r.gold}G！`);
   if (r.full) msg = (EN ? `Your bag was full, so it was converted to ${r.gold}G` : `手持ちがいっぱいだったので、${r.gold}G に替えた`);
-  if (r.item) msg = r.merged ? (EN ? `Stacked ${itemDef(r.item).name}! Lv${r.from}→${r.item.lv}` : `${itemDef(r.item).name}を重ねた！ Lv${r.from}→${r.item.lv}`) : (EN ? `Got ${stars(itemDef(r.item).rank)} ${itemDef(r.item).name}!` : `${stars(itemDef(r.item).rank)} ${itemDef(r.item).name}を手に入れた！`);
+  if (r.item) msg = (EN ? `Got ${stars(itemDef(r.item).rank)} ${itemDef(r.item).name}!` : `${stars(itemDef(r.item).rank)} ${itemDef(r.item).name}を手に入れた！`);
   if (r.room != null) { msg = (EN ? `Room ${r.room + 1} gained a trap slot!` : `部屋${r.room + 1}の罠の枠が増えた！`); homeFx.push({ t: 'moved', room: r.room }); }
   if (r.ups != null) msg = (EN ? `EXP for ${r.n} allies!${r.ups ? (EN ? ` (${r.ups} level-up(s))` : `（Lvアップ ${r.ups}回）`) : ''}` : `${r.n}体に経験値！${r.ups ? (EN ? ` (${r.ups} level-up(s))` : `（Lvアップ ${r.ups}回）`) : ''}`);
   if (r.stones) msg = (EN ? `Warp Stones +${r.stones.got} and a Lucky Charm` : `転移石 +${r.stones.got}・幸運のお守り`);
@@ -7905,7 +7893,7 @@ function takeBoon(id, arg) {
   SFX.play(r.ups ? 'levelup' : 'coin');
   G.boons = null; flow.boonRoom = false;
   // ch67: 持ち物が手に入るごほうび（掘り出し物）は、何が手に入ったかを画面で見せる
-  if (r.item) { flow.boonGot = { boon: id, id: r.item.id, merged: !!r.merged, from: r.from }; openSheet(boonGotSheet); SFX.play(itemDef(r.item).rank >= 3 ? 'levelup' : 'choose'); return; }
+  if (r.item) { flow.boonGot = { boon: id, id: r.item.id }; openSheet(boonGotSheet); SFX.play(itemDef(r.item).rank >= 3 ? 'levelup' : 'choose'); return; }
   finishCycle();
   setTimeout(() => toast(msg), 300);
 }
@@ -7915,11 +7903,10 @@ function boonGotSheet() {
   const d = itemDef(it), [eff, good] = splitDesc(d.desc);
   const stat = it.kind === 'mon' ? (st => (EN ? `HP ${st.hp} · ATK ${st.atk}` : `HP${st.hp}・攻撃${st.atk}`))(E.itemStats(it)) : trapPow(it.type, it.lv);
   const place = E.placeOf(it.kind, it.type);
-  const head = g.merged ? (EN ? `Stacked onto your ${d.name}! <b class="lv">Lv${g.from}→${it.lv}</b>` : `手持ちの${d.name}に重ねた！ <b class="lv">Lv${g.from}→${it.lv}</b>`)
-    : (EN ? `You got ${it.kind === 'mon' ? 'a monster' : 'a trap'}! It's waiting in your bag.` : `${it.kind === 'mon' ? 'モンスター' : '罠'}を手に入れた！ 手持ちに入っている。`);
-  const card = `<div class="cd-cell" style="--i:0;--d:.35s"><div class="cd r${d.rank}${g.merged ? ' stack' : ''}">
+  const head = (EN ? `You got ${it.kind === 'mon' ? 'a monster' : 'a trap'}! It's waiting in your bag.` : `${it.kind === 'mon' ? 'モンスター' : '罠'}を手に入れた！ 手持ちに入っている。`);
+  const card = `<div class="cd-cell" style="--i:0;--d:.35s"><div class="cd r${d.rank}">
       <span class="cd-back"></span><span class="cd-bg abg-${place ? place.id : ''}"></span>${ico(itemKey(it), 'xl cd-spr')}
-      <span class="cd-rk">${stars(d.rank)}</span>${g.merged ? `<span class="cd-badge stack">Lv${g.from}→${it.lv}</span>` : ''}
+      <span class="cd-rk">${stars(d.rank)}</span>
       <span class="cd-name">${d.name}</span></div></div>`;
   return `<h2>${ico(B.icon, 'm')}${B.name}</h2>
     <p class="sub">${head}</p>
@@ -9270,7 +9257,7 @@ function showTitle() {
         <button class="pb" data-a="tZukan">${ico('sp_book', 'm')}<span>Bestiary</span>${zukanCount().fresh + advCount().fresh ? '<span class="newb">NEW</span>' : ''}</button>
         <button class="pb" data-a="tStory">${ico('i_letter', 'm')}<span>Story</span></button>
       </div>
-      <div class="title-foot">ver 1.4</div>
+      <div class="title-foot">ver 2.0</div>
     </div>
   </div>` : `<div class="title" role="dialog" aria-label="タイトル">${art}${titleOpts()}
     <div class="title-top"><div class="title-logo" aria-label="クリアできないダンジョンを作ろう"><small>ダンジョン防衛シミュレーション</small><span class="tl-rib">クリアできない</span><span class="tl-big" data-t="ダンジョンを" aria-hidden="true">ダンジョンを<span class="tl-f">ダンジョンを</span></span><span class="tl-big tl-xl" data-t="作ろう！" aria-hidden="true">作ろう！<span class="tl-f">作ろう！</span></span><i class="tl-spk"></i><i class="tl-spk"></i><i class="tl-spk"></i><i class="tl-spk"></i></div></div>
@@ -9289,7 +9276,7 @@ function showTitle() {
         <button class="pb" data-a="tZukan">${ico('sp_book', 'm')}<span>図鑑</span>${zukanCount().fresh + advCount().fresh ? '<span class="newb">NEW</span>' : ''}</button>
         <button class="pb" data-a="tStory">${ico('i_letter', 'm')}<span>あらすじ</span></button>
       </div>
-      <div class="title-foot">ver 1.4</div>
+      <div class="title-foot">ver 2.0</div>
     </div>
   </div>`);
   taStart();
@@ -9727,11 +9714,11 @@ function storyClearSheet() {
   return (EN ? `<div class="res-head boss"><div class="hero clear">${T[0]}</div><div class="party-res">${ico('pico_happy', 'l')}</div></div>
     <p>${T[1]}</p>
     <dl class="kv"><dt>Boss Raids repelled</dt><dd class="num">${G.bossesBeaten}</dd><dt>Days defended</dt><dd class="num">${E.totalDays(G)}</dd></dl>
-    <div class="note good">${T[2]} Bonus: +${lv} D-POINTS at game over.</div>${lv === 100 ? (EN ? '<div class="note">Battle speed <b class="lv">×4</b> is now unlocked.</div>' : '<div class="note">戦いの速さ <b class="lv">×4</b> が使えるようになった。</div>') : ''}
+    <div class="note good">${T[2]} Bonus: +${lv} D-POINTS at game over.</div>${lv === 300 ? `<div class="thanks"><b>THANK YOU FOR PLAYING!</b><span>${EN ? 'You built a dungeon nobody can clear. Your record keeps going from here.' : 'だれにもクリアできないダンジョンが完成した。ここからは記録への挑戦！'}</span></div>` : ''}${lv === 100 ? (EN ? '<div class="note">Battle speed <b class="lv">×4</b> is now unlocked.</div>' : '<div class="note">戦いの速さ <b class="lv">×4</b> が使えるようになった。</div>') : ''}
     <button class="pb gold wide cta" data-a="expandOpen"><span>Expand the Dungeon and Continue</span></button>` : `<div class="res-head boss"><div class="hero clear">${T[0]}</div><div class="party-res">${ico('pico_happy', 'l')}</div></div>
     <p>${T[1]}</p>
     <dl class="kv"><dt>撃退した本番</dt><dd class="num">${G.bossesBeaten}回</dd><dt>守り抜いた日数</dt><dd class="num">${E.totalDays(G)}日</dd></dl>
-    <div class="note good">${T[2]}ゲームオーバー時のD・POINTに +${lv} のボーナス。</div>${lv === 100 ? (EN ? '<div class="note">Battle speed <b class="lv">×4</b> is now unlocked.</div>' : '<div class="note">戦いの速さ <b class="lv">×4</b> が使えるようになった。</div>') : ''}
+    <div class="note good">${T[2]}ゲームオーバー時のD・POINTに +${lv} のボーナス。</div>${lv === 300 ? `<div class="thanks"><b>THANK YOU FOR PLAYING!</b><span>${EN ? 'You built a dungeon nobody can clear. Your record keeps going from here.' : 'だれにもクリアできないダンジョンが完成した。ここからは記録への挑戦！'}</span></div>` : ''}${lv === 100 ? (EN ? '<div class="note">Battle speed <b class="lv">×4</b> is now unlocked.</div>' : '<div class="note">戦いの速さ <b class="lv">×4</b> が使えるようになった。</div>') : ''}
     <button class="pb gold wide cta" data-a="expandOpen"><span>ダンジョンを拡張して続ける</span></button>`);
 }
 
@@ -10041,14 +10028,14 @@ document.addEventListener('click', ev => {
     case 'take': {
       if (!G.pick) break;
       const place = E.PLACES.find(x => x.id === G.pick.place);
-      const got = E.exploreTake(G, G.pick, +el.dataset.i, mergeOn());
+      const got = E.exploreTake(G, G.pick, +el.dataset.i, false);
       if (!got) { toast((EN ? 'Bag full. Place or sell something to make room' : '手持ちがいっぱい。置くか売って空きを作ろう')); break; }
       const it = got.item;
       G.pick = null;
-      if (!got.merged) it.isNew = true;
+      it.isNew = true;
       SFX.play('levelup');
       refreshHome();
-      openSheet(exploreResultSheet(place, [it], got));
+      openSheet(exploreResultSheet(place, [it]));
       break;
     }
     case 'upgrade': openSheet(upgradeSheet); break;

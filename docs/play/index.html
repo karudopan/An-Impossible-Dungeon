@@ -1583,6 +1583,12 @@ h3.up-h { display: flex; align-items: center; gap: 6px; }
 .note.lg-got { border-image-source: var(--fs-softY); display: flex; gap: 6px; align-items: center; }
 .note.lg-got b { color: #ffcd75; font-weight: 400; }
 @media (prefers-reduced-motion: reduce) { .fc.legend { animation: none; filter: drop-shadow(0 0 2px rgba(255,205,117,.8)); } }
+/* ch107: タイトルの図鑑・強化・ストーリーの「戻る」は、長い中身でも常に画面の下に見えるようにする */
+.title-panel > [data-a=tBack]:last-child, .title-panel > [data-a=zkBack]:last-child, #sheet-root .sheet > [data-a=zkBack]:last-child, .title-panel > .zk-nav:last-child, #sheet-root .sheet > .zk-nav:last-child { position: sticky; bottom: 0; z-index: 4; flex-shrink: 0; box-shadow: 0 -8px 12px rgba(10, 11, 24, .85), 0 6px 0 rgba(10, 11, 24, .95); }
+.zk-nav:last-child { background: rgba(14, 15, 32, .96); border-radius: 6px; }
+h2 > .zk-top { margin-left: auto; flex: none; min-height: 30px; padding: 2px 12px; font-size: 14px; }
+.title-panel { max-height: min(78vh, calc(100dvh - 24px)); }
+@media (max-height: 520px) and (orientation: landscape) { .title-panel { max-height: min(92vh, calc(100dvh - 16px)); } }
 </style>
 </head>
 <body>
@@ -8178,13 +8184,13 @@ function zukanSheet() {
     return `<section class="zk-sec"><div class="zk-head">${pl ? `<span class="zk-thumb abg-${pid}"></span>` : ''}<b>${pl ? pl.name : (EN ? 'Other' : 'そのほか')}</b><span class="num">${g} / ${list.length}</span>${right}</div>
       <div class="zk-grid">${shown.map(id => zkTile(m, kind, id, ids.indexOf(id) + 1)).join('')}</div></section>`;
   }).join('');
-  return (EN ? `<h2>${ico(kind === 'mon' ? 'm_slime0' : 'i_spike', 'm')}${kind === 'mon' ? (EN ? 'Monster Bestiary' : 'モンスター図鑑') : (EN ? 'Trap Compendium' : '罠図鑑')}</h2>
+  return (EN ? `<h2>${ico(kind === 'mon' ? 'm_slime0' : 'i_spike', 'm')}${kind === 'mon' ? (EN ? 'Monster Bestiary' : 'モンスター図鑑') : (EN ? 'Trap Compendium' : '罠図鑑')}${zkTop()}</h2>
     ${zkTabs(kind)}
     <div class="pred"><div class="pred-l"><small>Found </small><b class="num">${got} / ${ids.length}</b></div><div class="pred-bar"><i style="width:${(got / ids.length * 100).toFixed(0)}%;background:var(--gold)"></i></div></div>
     <div class="chips">${[0, 1, 2, 3].map(r => `<button class="chip ${rk === r ? 'on' : ''}" data-a="zkRank" data-v="${r}">${r ? '★'.repeat(r) : (EN ? 'All' : 'すべて')}</button>`).join('')}</div>
     <p class="sub">Tap a square for details. Anything you haven't found yet shows only as a silhouette. Complete an area's set for a <span class="lv">reward</span>.</p>
     ${secs}
-    <button class="pb wide" data-a="zkBack">Back</button>` : `<h2>${ico(kind === 'mon' ? 'm_slime0' : 'i_spike', 'm')}${kind === 'mon' ? (EN ? 'Monster Bestiary' : 'モンスター図鑑') : (EN ? 'Trap Compendium' : '罠図鑑')}</h2>
+    <button class="pb wide" data-a="zkBack">Back</button>` : `<h2>${ico(kind === 'mon' ? 'm_slime0' : 'i_spike', 'm')}${kind === 'mon' ? (EN ? 'Monster Bestiary' : 'モンスター図鑑') : (EN ? 'Trap Compendium' : '罠図鑑')}${zkTop()}</h2>
     ${zkTabs(kind)}
     <div class="pred"><div class="pred-l"><small>発見</small><b class="num">${got} / ${ids.length}</b></div><div class="pred-bar"><i style="width:${(got / ids.length * 100).toFixed(0)}%;background:var(--gold)"></i></div></div>
     <div class="chips">${[0, 1, 2, 3].map(r => `<button class="chip ${rk === r ? 'on' : ''}" data-a="zkRank" data-v="${r}">${r ? '★'.repeat(r) : (EN ? 'All' : 'すべて')}</button>`).join('')}</div>
@@ -8296,6 +8302,8 @@ const zkTabs = kind => {
   const tab = (k, label) => `<button class="tab ${kind === k ? 'on' : ''}" data-a="zkKind" data-v="${k}">${label}${cnt[k].fresh ? ` <span class="zk-dot">${cnt[k].fresh}</span>` : ''}</button>`;
   return `<div class="tabs zk-tabs">${tab('mon', (EN ? 'Monsters' : 'モンスター'))}${tab('trap', (EN ? 'Traps' : '罠'))}${tab('adv', (EN ? 'Adventurers' : '冒険者'))}</div>`;
 };
+// ch107: 図鑑の一覧は上にも「戻る」（長い一覧の下まで行かなくてよい）
+const zkTop = () => `<button class="pb zk-top" data-a="zkBack">${EN ? 'Back' : '戻る'}</button>`;
 function advZukan() {
   const m = advMeta(), ids = advList();
   if (flow.zkSel && E.CLASSES[flow.zkSel]) return advDetail(m, ids);
@@ -8305,7 +8313,7 @@ function advZukan() {
     return `<section class="zk-sec"><div class="zk-head"><span class="zk-thumb abg-${g.bg}"></span><b>${g.name}</b><span class="num">${n} / ${list.length}</span></div>
       <div class="zk-grid">${list.map(k => advTile(m, k, ids.indexOf(k) + 1)).join('')}</div></section>`;
   }).join('');
-  return `<h2>${ico(advKey('warrior'), 'm')}${EN ? 'Adventurer Records' : '冒険者図鑑'}</h2>
+  return `<h2>${ico(advKey('warrior'), 'm')}${EN ? 'Adventurer Records' : '冒険者図鑑'}${zkTop()}</h2>
     ${zkTabs('adv')}
     <div class="pred"><div class="pred-l"><small>${EN ? 'Met ' : '遭遇'}</small><b class="num">${got} / ${ids.length}</b></div><div class="pred-bar"><i style="width:${(got / ids.length * 100).toFixed(0)}%;background:var(--gold)"></i></div></div>
     <p class="sub">${EN ? 'Adventurers you have fought in a Raid or Boss Raid are recorded here. Tap one to see what it does and when it shows up.' : '襲来や本番で戦った冒険者が載る。マスをタップすると、特徴と出てくる時期が見られる。'}</p>

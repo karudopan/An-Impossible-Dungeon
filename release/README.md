@@ -20,7 +20,7 @@
 3. **Uploads**：`impossible-dungeon-web.zip` を上げ、「This file will be played in the browser」にチェック
 4. **Embed options**
    - Viewport dimensions：`960 × 640`（PCでは縦長の画面が中央に出る）
-   - ☑ Mobile friendly（Orientation：Default）
+   - ☑ Mobile friendly（**Orientation：Portrait**＝スマホは縦。PCの枠は横長なので、ゲームが自動で2列の横向き表示になる）
    - ☑ Fullscreen button
    - Automatically start on page load：オフ（クリックで始めると、BGMがすぐ鳴る）
 5. **Title**：`Build an Unclearable Dungeon`。**Short description**・**Description**・**Tags** は `store_en.md` から貼る

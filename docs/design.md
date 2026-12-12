@@ -3319,3 +3319,13 @@ itch.io では Mobile friendly の Orientation を **Portrait** にして、ス�
 - 告知画像 `x_main_ja/en.png`（1600×900）：カバー絵と見出し、スマホ画面3枚を並べたもの。16:9 なのでタイムラインで切れない。
 - 遊んでいる動画 `x_play_ja/en.mp4`（720×1560・約24秒・音なし）：タイトル → ダンジョン → 冒険者の襲来 → 撃退。Playwright の録画は高解像度で撮れないので、ブラウザの画面配信（CDP screencast）のコマを時刻どおりに並べて H.264 にした。
 - 投稿文と手順 `release/x/README.md`：日本語・英語それぞれ本文と返信（スレッド）の2つ。文字数は X の数え方（日本語=2、URL=23、上限280）で確かめてある。
+
+## 106. 開いてすぐ遊べるURL（GitHub Pages）
+
+itch.io はスマホではページを開いてから「Run game」を押す必要があり、Xアプリの中のブラウザでは「Restore game」を押しても始まらないことがあった。そこで GitHub Pages で、開いた瞬間にゲームが始まるURLを用意する。
+
+- `tools/build_release.py` が公開用ビルドを `docs/play/` にも置く。`docs/index.html` は `play/` へ転送するだけのページ、`docs/.nojekyll` で Jekyll の変換を止める。
+- Xのカード用に description・OGP・`twitter:card=summary_large_image` を付け、画像 `og.png`（1200×630、告知画像から切り出し）を置く。
+- リポジトリの設定（Settings → Pages → ブランチ `ccr-78529614-nxynmw` の `/docs`）を1回すると `https://karudopan.github.io/An-Impossible-Dungeon/` で遊べる。手順は `release/README.md`。
+
+確認：`docs/art/pages_test.js`（スマホ・PC）12/12。転送 → 初回の言語選択 → ゲーム開始、フォント、外部への通信なし、エラーなし。

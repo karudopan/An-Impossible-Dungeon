@@ -6,7 +6,8 @@ prototype/index.html は Phaser とフォントをネットから読む。公開
 
   python3 tools/build_release.py <phaser.min.js> <DotGothic16-Regular.ttf> <OFL.txt> <Phaser LICENSE.md>
 
-出力：release/web/（そのまま遊べるフォルダ）と release/impossible-dungeon-web.zip
+出力：release/web/（そのまま遊べるフォルダ）と release/impossible-dungeon-web.zip、
+      GitHub Pages 用の docs/play/（開いてすぐ遊べるURL。docs/index.html から転送）
 必要：pip install fonttools brotli
 """
 import re, sys, os, shutil, zipfile
@@ -16,6 +17,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'prototype', 'index.html')
 OUT = os.path.join(ROOT, 'release', 'web')
 ZIP = os.path.join(ROOT, 'release', 'impossible-dungeon-web.zip')
+PAGES = os.path.join(ROOT, 'docs', 'play')
+SITE = 'https://karudopan.github.io/An-Impossible-Dungeon/'
 
 def main(phaser, ttf, ofl, phaser_license):
     html = open(SRC, encoding='utf-8').read()
@@ -67,6 +70,28 @@ def main(phaser, ttf, ofl, phaser_license):
         p = os.path.join(OUT, f)
         if os.path.isfile(p): print(f'{f:24s} {os.path.getsize(p)/1024:8.0f} KB')
     print(f'zip: {os.path.getsize(ZIP)/1024:.0f} KB  {ZIP}')
+
+    # 6) GitHub Pages 用（リポジトリの設定で「ブランチの /docs」を公開すると SITE で遊べる）
+    shutil.rmtree(PAGES, ignore_errors=True); shutil.copytree(OUT, PAGES)
+    shutil.copy(os.path.join(ROOT, 'release', 'x', 'og_ja.png'), os.path.join(PAGES, 'og.png'))
+    desc = '罠とモンスターで冒険者を迎え撃つダンジョン防衛シミュレーション。スマホ・PCのブラウザで無料で遊べます。'
+    og = (f'<meta name="description" content="{desc}">\n'
+          '<meta property="og:type" content="website">\n'
+          '<meta property="og:title" content="クリアできないダンジョンを作ろう">\n'
+          f'<meta property="og:description" content="{desc}">\n'
+          f'<meta property="og:url" content="{SITE}play/">\n'
+          f'<meta property="og:image" content="{SITE}play/og.png">\n'
+          '<meta name="twitter:card" content="summary_large_image">\n')
+    page = html.replace('<meta name="theme-color" content="#1a1c2c">\n', '<meta name="theme-color" content="#1a1c2c">\n' + og, 1)
+    open(os.path.join(PAGES, 'index.html'), 'w', encoding='utf-8').write(page)
+    docs = os.path.join(ROOT, 'docs')
+    open(os.path.join(docs, '.nojekyll'), 'w').close()
+    open(os.path.join(docs, 'index.html'), 'w', encoding='utf-8').write(
+        '<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>クリアできないダンジョンを作ろう</title>\n'
+        + og.replace(f'{SITE}play/"', f'{SITE}"', 1) +
+        '<meta http-equiv="refresh" content="0; url=play/"><link rel="canonical" href="play/"></head>'
+        '<body style="background:#1a1c2c;color:#eee"><a href="play/" style="color:#f5c542">ゲームを始める / Play</a></body></html>\n')
+    print(f'pages: {PAGES}  →  {SITE}')
 
 if __name__ == '__main__':
     if len(sys.argv) != 5: print(__doc__); sys.exit(1)

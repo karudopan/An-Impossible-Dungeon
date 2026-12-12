@@ -1,6 +1,7 @@
 # X（旧Twitter）で告知する準備
 
-`https://xxxx.itch.io/xxxx` は itch.io のゲームページのURLに置きかえてください（ページ右上「View page」で開いたときのURL）。
+`https://xxxx.itch.io/xxxx` は、開いてすぐ遊べる **`https://karudopan.github.io/An-Impossible-Dungeon/`**（GitHub Pages。設定は `release/README.md`）か、itch.io のゲームページのURLに置きかえてください。
+おすすめは、本文にすぐ遊べるURL、2つ目の返信に itch.io のURL（評価・コメント用）。
 文字数はどれも X の上限（280。日本語は1文字=2、URLは23）に収まるように数えてあります。
 
 ## 用意した素材（このフォルダ）

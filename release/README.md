@@ -42,3 +42,15 @@
 - **セーブはサイトごと・ブラウザごと**：itch.io とふりーむ！、この Artifact のページでは、セーブも D・POINT も別々。
 - **ライセンス**：Phaser（MIT）と DotGothic16（SIL OFL 1.1）を同梱している。ライセンス文は zip の `licenses/` に入っている。ページのクレジットにも書いておく（紹介文の最後に入れてある）。
 - BGM・効果音・ドット絵はゲーム内で作ったもの（外部素材なし）。
+
+## GitHub Pages（開いてすぐ遊べるURL）
+
+`tools/build_release.py` を実行すると `docs/play/` に公開用のゲームが入る（`docs/index.html` は `play/` へ転送、Xのカード用の画像 `og.png` つき）。
+
+最初に1回だけ設定する：
+1. GitHub のリポジトリ → **Settings** → 左の **Pages**
+2. 「Build and deployment」の Source を **Deploy from a branch**
+3. Branch を **ccr-78529614-nxynmw**、フォルダを **/docs** にして **Save**
+4. 1〜2分後、`https://karudopan.github.io/An-Impossible-Dungeon/` で遊べる（そのページの上にもURLが出る）
+
+以後は push するたびに自動で更新される。セーブデータは itch.io 版とは別。

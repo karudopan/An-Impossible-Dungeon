@@ -76,11 +76,10 @@ const fs = require('fs');
   await p.waitForTimeout(800); await talkAll();
   seen = null; for (let k = 0; k < 14 && !seen; k++) { await p.waitForTimeout(300); seen = await tipNow(); }
   chk(seen === 'goal2', 'goal2 tip ' + seen); await closeTip();
-  chk(await p.evaluate(() => $('#goal').textContent.includes('0/5')), 'chapter 2 pill 0/5');
+  chk(await p.evaluate(() => $('#goal').textContent.includes('0/4')), 'chapter 2 pill 0/4 (ch96: おまかせ配置の目標はなくした)');
   await p.evaluate(() => { flow.bagTab = 'rooms'; openSheet(bagSheet); }); await p.waitForTimeout(300);
-  await p.click('#sheet-root [data-a=autoPlace]'); await p.waitForTimeout(400);
-  await p.evaluate(() => closeSheet()); await p.waitForTimeout(900);
-  chk(await p.evaluate(() => !!G.goalGot.auto), 'auto goal');
+  chk(await p.evaluate(() => !$('#sheet-root [data-a=autoPlace]') && !GOALS.some(g => g.id === 'auto')), 'no auto-place (ch96)');
+  await p.evaluate(() => closeSheet()); await p.waitForTimeout(500);
   await p.click('#goal'); await p.waitForTimeout(500); await p.screenshot({ path: 'goal_sheet2.png' }); await p.evaluate(() => closeSheet());
   // 3周目で目標は終わり、次のゲームでは出ない
   await p.evaluate(() => { E.startNextCycle(G, rng); save(); goHome(); }); await p.waitForTimeout(900); await talkAll();

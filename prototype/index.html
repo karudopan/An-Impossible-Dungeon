@@ -137,6 +137,8 @@ img.ico.dim { opacity: .35; }
 .cam-follow { display: block; align-self: center; margin: 0 auto 6px; font-size: 13px; padding: 4px 14px; white-space: nowrap; }
 /* 魔王の呪文（本番の戦闘中） */
 .spellbar small { display: flex; justify-content: space-between; font-size: 11px; color: #c47ae0; margin: 0 2px 4px; }
+.spellbar small .sp-info { margin-left: auto; padding: 1px 8px; font: inherit; font-size: 11px; color: #f0d8ff; background: #3a2450; border: 0; border-radius: 4px; box-shadow: inset 0 0 0 1px #8a4aa8; cursor: pointer; min-height: 22px; }
+.spellbar small .sp-wait { margin-left: 8px; }
 .spellbar .sp-wait { color: var(--gold); animation: spBlink .8s steps(2) infinite; }
 .sp-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; }
 .pb.sp { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px; padding: 5px 7px; text-align: left; box-shadow: inset 0 0 0 2px #5d275d, inset 0 -3px 0 #3a1a48; background: #2a1d3c; }
@@ -1102,6 +1104,24 @@ textarea.code { width: 100%; box-sizing: border-box; height: 72px; resize: verti
 .rr-hint { margin: 2px 0 6px; font-size: 12px; }
 .rr-wrap { display: flex; align-items: stretch; gap: 6px; }
 .rr-wrap > .roomrow { flex: 1; min-width: 0; }
+/* ch96: 部屋一覧のカード（見出し＋枠のボタン） */
+.rr-card { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0; background: var(--panel2, #262c42); box-shadow: inset 0 0 0 1px #3c4766; border-radius: 6px; }
+.rr-card > .roomrow { min-height: 40px; padding-top: 6px; padding-bottom: 6px; box-shadow: none; background: transparent; }
+.rr-card > .roomrow .rr-go { margin-left: auto; color: var(--slate); font-size: 18px; padding: 0 4px; }
+.rr-slots { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 8px 8px; }
+.rs { position: relative; width: 58px; height: 58px; padding: 2px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: #1c2133; border: 0; border-radius: 6px; box-shadow: inset 0 0 0 1px #4a5878; color: var(--white); font: inherit; cursor: pointer; }
+.rs.m { box-shadow: inset 0 0 0 1px #7a6a9e; }
+.rs small { font-size: 9px; line-height: 1; color: var(--slate); white-space: nowrap; }
+.rs.empty { background: repeating-linear-gradient(45deg, #2a3048 0 3px, #222739 3px 6px); box-shadow: inset 0 0 0 1px #d8b04a; }
+.rs.empty small { color: #f0d080; }
+.rs-plus { font-size: 22px; line-height: 28px; color: #f0d080; font-weight: bold; }
+.rs-lv { position: absolute; top: 1px; right: 3px; font-size: 9px; color: #9fe0a0; }
+.prs { display: flex; flex-direction: column; gap: 3px; padding: 8px; background: var(--panel2); box-shadow: inset 0 0 0 1px #3c4766; border-radius: 6px; }
+.prs.off { opacity: .55; }
+.prs-desc { font-size: 11px; color: var(--silver); line-height: 1.4; }
+.prs .rr-slots { padding: 4px 0 0; }
+.rs:active { transform: translateY(1px); filter: brightness(1.15); }
+.rs:focus-visible { outline: 2px solid var(--gold, #f0c040); outline-offset: 1px; }
 .rr-mv { display: flex; flex-direction: column; gap: 4px; flex: none; justify-content: center; }
 .rr-mv .pb.mv { width: 44px; height: 30px; padding: 0; font-size: 15px; line-height: 1; color: var(--white); display: grid; place-items: center; }
 .roomrow .rr-n { display: grid !important; opacity: 1 !important; font-size: 15px !important; }
@@ -2460,13 +2480,13 @@ const Engine = (() => {
     return it;
   }
   const getItem = (s, id) => s.items.find(i => i.id === id);
-  // ---- 手に入れ方：同じ種類は「重ねて」Lv+1。手持ち（置いていないもの）には上限がある ----
+  // ---- 手に入れ方：同じ種類でも1体ずつ別に手に入る（ch96：前は「重ねて」Lv+1だった）。手持ち（置いていないもの）には上限がある ----
   const bagCap = s => Infinity;   // ch67: 手持ちの上限はなし
   // 重ねる相手は「手持ち（置いていない）」の同じ種類だけ。全部配置中なら、新しい1体として手に入る
   const sameOf = (s, kind, type) => s.items.filter(i => i.kind === kind && i.type === type && roomOf(s, i.id) < 0)
     .sort((a, b) => b.lv - a.lv)[0] || null;
-  const canTake = (s, kind, type, merge = true) => !!(merge && sameOf(s, kind, type)) || s.items.filter(i => roomOf(s, i.id) < 0 && !i.sleep).length < bagCap(s);
-  function acquire(s, kind, type, rng, merge = true) {
+  const canTake = (s, kind, type, merge = false) => !!(merge && sameOf(s, kind, type)) || s.items.filter(i => roomOf(s, i.id) < 0 && !i.sleep).length < bagCap(s);
+  function acquire(s, kind, type, rng, merge = false) {
     const same = merge ? sameOf(s, kind, type) : null;
     if (same) { const from = same.lv; same.lv++; same.stack = (same.stack || 1) + 1; return { item: same, merged: true, from }; }
     if (!canTake(s, kind, type, false)) return null;
@@ -2482,7 +2502,7 @@ const Engine = (() => {
   const TIRE = { from: 5, step: 0.35 };
   const tireMul = round => (round >= TIRE.from ? 1 + TIRE.step * (round - TIRE.from + 1) : 1);
   const META = {
-    gold: { cat: (EN ? 'Funds' : '資金'), name: (EN ? 'War Chest' : '軍資金'), max: 10, cost: l => 20 * (l + 1), desc: l => (EN ? `Starting gold +${100 * l}G` : `最初のお金 +${100 * l}G`) },
+    gold: { cat: (EN ? 'Funds' : '資金'), name: (EN ? 'War Chest' : '軍資金'), max: 10, cost: l => 20 * (l + 1), desc: l => (EN ? `Starting gold +${130 * l}G` : `最初のお金 +${130 * l}G`) },
     raidGold: { cat: (EN ? 'Funds' : '資金'), name: (EN ? 'Debt Collector' : '取り立て上手'), max: 5, cost: l => 25 * (l + 1), desc: l => (EN ? `Rewards for winning raids +${6 * l}%` : `襲来で勝ったときの報酬 +${6 * l}%`) },
     bossGold: { cat: (EN ? 'Funds' : '資金'), name: (EN ? 'Spoils Ledger' : '戦利品の目録'), max: 3, cost: l => 40 * (l + 1), desc: l => (EN ? `Rewards for winning Boss Raids +${10 * l}%` : `本番に勝ったときの報酬 +${10 * l}%`) },
     smith: { cat: (EN ? 'Funds' : '資金'), name: (EN ? 'Smith\'s Craft' : '鍛冶の腕'), max: 10, cost: l => 35 * (l + 1), desc: l => (EN ? `Upgrade costs -${3 * l}%` : `強化の費用 -${3 * l}%`) },
@@ -2513,9 +2533,10 @@ const Engine = (() => {
   };
 
   const metaLv = (s, k) => (s.meta && s.meta[k]) || 0;
-  function newGame(rng, meta, heirs, books) {
+  function newGame(rng, meta, heirs, books, start) {
     meta = meta || {};
-    const s = { v: 1, xp10: 1, cycle: 1, day: 1, gold: 100 + 100 * (meta.gold || 0), nextId: 1, items: [], rooms: [newRoom()], bossesBeaten: 0, meta };
+    const s = { v: 1, xp10: 1, cycle: 1, day: 1, gold: 100 + 130 * (meta.gold || 0), nextId: 1, items: [], rooms: [newRoom()], bossesBeaten: 0, meta };
+    if (start && start.length) s.start = start.slice(); // ch96: 2回目からは最初に行ける探索先が入れ替わる
     for (let i = 0; i < (meta.rooms || 0); i++) s.rooms.push(newRoom());
     if (meta.slots) s.rooms.forEach(r => r.trapSlots++);
     const slime = addItem(s, 'mon', 'slime');
@@ -2562,12 +2583,13 @@ const Engine = (() => {
     room.tpos = {}; L.forEach((id, k) => { if (id != null) room.tpos[id] = k; });
     room.traps = L.filter(id => id != null);
   }
-  function place(s, id, ri) {
+  // ch96: slot を指定すると、その罠の枠が空いていればそこに置く（前は罠1が空いていると必ず罠1に入っていた）
+  function place(s, id, ri, slot) {
     const it = getItem(s, id), room = s.rooms[ri];
     if (!it || !room || roomOf(s, id) >= 0 || it.sleep) return false;
     if (it.kind === 'trap') {
       if (room.traps.length >= room.trapSlots) return false;
-      const L = trapLayout(room), k = L.indexOf(null);
+      const L = trapLayout(room), k = slot != null && slot >= 0 && slot < L.length && L[slot] == null ? slot : L.indexOf(null);
       if (k < 0) return false;
       L[k] = id; setLayout(room, L);
     } else {
@@ -2590,7 +2612,7 @@ const Engine = (() => {
   function useStone(s) { const n = stonesOf(s); if (n <= 0) return false; s.stones = n - 1; return true; }
   function addStones(s, n) { const before = stonesOf(s), after = Math.min(stoneCap(s), before + n); s.stones = after; return { got: after - before, lost: n - (after - before), now: after }; }
   const SECRET_RATE = 0.04, SECRET_STAR3 = 0.1;
-  // 探索：選んだ場所で候補を引く（同じ種類は重ならない。お守りがあれば4つ）。1つだけ持ち帰る
+  // 探索：選んだ場所で候補を引く（同じ種類は重ならない。お守りがあれば6つ）。1つだけ持ち帰る
   function exploreRoll(s, placeId, rng) {
     const p = PLACES.find(x => x.id === placeId);
     const luck = metaLv(s, 'luck');
@@ -2601,7 +2623,7 @@ const Engine = (() => {
     });
     const charm = !!s.charm;
     s.charm = 0;
-    const n = 3 + (charm || metaLv(s, 'eye') ? 1 : 0) + (charm && metaLv(s, 'eye') ? 1 : 0), cands = [];
+    const n = charm ? 6 : 3 + (metaLv(s, 'eye') ? 1 : 0), cands = []; // ch96: お守りがあれば候補は6つ
     // ごくまれに秘境：候補は全部★★以上、それぞれ1割で★★★
     if (rng() < SECRET_RATE) {
       const rk = e => (e[0] === 'trap' ? TRAPS : MONSTERS)[e[1]].rank;
@@ -2624,7 +2646,7 @@ const Engine = (() => {
     return { place: placeId, cands, charm };
   }
   // 戻り値：{ item, merged, from }（手持ちがいっぱいで取れないときは null）
-  function exploreTake(s, pick, i, merge = true) {
+  function exploreTake(s, pick, i, merge = false) {
     const c = pick && pick.cands[i];
     return c ? acquire(s, c.kind, c.type, null, merge) : null;
   }
@@ -2640,12 +2662,23 @@ const Engine = (() => {
 
   // ---- 商人 ----
   // はじめの4か所のほかは、探索者から地図を買わないと行けない
-  const isOpen = (s, p) => p.unlock <= 1 || (s.maps || []).includes(p.id);
+  // ch96: s.start があれば、最初に行ける探索先はその土地（ゲームオーバーのあと新しく始めるたびに入れ替わる）
+  const isOpen = (s, p) => (s.start ? s.start.includes(p.id) : p.unlock <= 1) || (s.maps || []).includes(p.id);
+  const START_POOL1 = ['forest', 'mine', 'cave', 'swamp'], START_POOL2 = ['grave', 'castle'];
+  // 最初の探索先の組み合わせ：★1の土地4つ、または★1の土地3つ＋★2の土地1つ。前回と同じ組み合わせは避ける
+  function rollStart(prev, rng) {
+    rng = rng || Math.random;
+    const sets = [START_POOL1.slice()];
+    for (const drop of START_POOL1) for (const add of START_POOL2) sets.push(START_POOL1.filter(x => x !== drop).concat(add));
+    const key = a => (a || []).slice().sort().join(',');
+    const c = sets.filter(a => key(a) !== key(prev || START_POOL1));
+    return c[Math.floor(rng() * c.length)];
+  }
   const RANK_PRICE = { 1: 70, 2: 150, 3: 320 };
   const SHOP_SPECIALS = {
     letter: { name: (EN ? 'Scout\'s Letter' : '偵察の手紙'), desc: (EN ? 'Instantly reveals the boss party\'s classes and levels.' : '本番の冒険者の職業とレベルが、今すぐわかる') },
     tools: { name: (EN ? 'Carpenter\'s Tools' : '大工道具'), desc: (EN ? 'Adds 1 trap slot to the chosen room (once per room).' : '選んだ部屋の罠の枠を1つ増やす（1部屋に1回まで）') },
-    charm: { name: (EN ? 'Lucky Charm' : '幸運のお守り'), desc: (EN ? 'Next exploration offers 1 more choice (pick from 4).' : '次の探索で、選べる候補が1つ増える（4つから選べる）') },
+    charm: { name: (EN ? 'Lucky Charm' : '幸運のお守り'), desc: (EN ? 'Next exploration offers 6 choices (pick 1).' : '次の探索で、選べる候補が6つになる') },
     stone: { name: (EN ? 'Warp Stones (×2)' : '転移石（2つ）'), desc: (EN ? 'A stone used for exploring. Gain 2 (up to your carry limit).' : '探索に使う石を2つ（持てる数まで）') },
     elixir: { name: (EN ? 'Growth Elixir' : '成長の秘薬'), desc: (EN ? 'EXP for every placed trap and monster (60% of the next level).' : '配置中の罠とモンスター全部に経験値（次のLvまでの6割）') },
     curse: { name: (EN ? 'Weakening Talisman' : '弱体の呪符'), desc: (EN ? 'Lowers the next boss party\'s max HP by 15%.' : '次の本番の冒険者の最大HPを15%下げる') },
@@ -2738,7 +2771,7 @@ const Engine = (() => {
     const disc = 1 - 0.1 * metaLv(s, 'shop');
     return wares.map(w => ({ ...w, price: Math.max(10, Math.round(w.price * disc / 10) * 10), sold: false }));
   }
-  function buy(s, idx, arg, merge = true) {
+  function buy(s, idx, arg, merge = false) {
     const w = s.shop && s.shop.wares[idx];
     if (!w || w.sold || s.gold < w.price) return null;
     if (w.kind === 'tools' && !canWiden(s.rooms[arg])) return null;
@@ -3518,7 +3551,7 @@ const Engine = (() => {
   const ROOM_EVERY = 2;
   const roomTurn = s => s.bossesBeaten > 0 && isBossCycle(s);
   const nextRoomDay = s => (Math.floor(s.cycle / 2) + 1) * 20;
-  const boonGold = s => Math.round(bossReward(s.cycle) * 0.8 / 10) * 10;
+  const boonGold = s => Math.round(bossReward(s.cycle) * 0.95 / 10) * 10; // ch96: 0.8→0.95
   const BOONS = {
     tools: { name: (EN ? 'Carpenter\'s Tools' : '大工道具'), icon: 'i_tools', desc: () => (EN ? '+1 trap slot in a room (once per room)' : '部屋の罠の枠 +1（1部屋に1回まで）'), room: true },
     purse: { name: (EN ? 'War Chest' : '軍資金'), icon: 'i_gold', desc: s => `${boonGold(s)}G` },
@@ -3535,7 +3568,7 @@ const Engine = (() => {
     return out;
   }
   // 戻り値：結果の要約（失敗は null）
-  function applyBoon(s, id, arg, rng, merge = true) {
+  function applyBoon(s, id, arg, rng, merge = false) {
     if (id === 'tools') { const r = s.rooms[arg]; if (!widen(r)) return null; return { room: arg }; }
     if (id === 'purse') { const g = boonGold(s); s.gold += g; return { gold: g }; }
     if (id === 'elixir') { let ups = 0, n = 0; for (const it of s.items) if (roomOf(s, it.id) >= 0) { n++; ups += gainExp(it, Math.ceil(expNeed(it.lv, itemRank(it)) * 0.6)); } return { ups, n }; }
@@ -3587,6 +3620,7 @@ const Engine = (() => {
     bagCap, sameOf, canTake, acquire, MERCHANT_KINDS, stoneCap, stonesOf, useStone, addStones, STONE_DROP, trapDmg, monStats, itemStats, monDef, TRAITS, rollTrait, traitOf, INNATE, TRAP_TAL, MON_TAL, BOOK_CLS, BOOKS, BOOK_DROP, makeForecast, LEGENDS, LEGEND_RATE, LEGEND_FROM, LEGEND_LV, LEGEND_NAMES, legendTitle, LEGEND_DP, bookDef, bookName, talOf, trapDefOf, trapDmgIt, traitMix, bookFits, booksOf, bookCount, addBook, useBook, removeBook, dropBook, autoBooks, expNeed, upgradeCost, itemRank, RANK_GROW, raidReward, bossReward,
     newGame, makeDailyParty, canWiden, widen, SLOT_UP_MAX, raidSpec, raidGoldOf, place, unplace, trapLayout, ADV_ORDER, classPool, explore, upgrade, battle, settle, analyze,
     nextSpecial, expand, roomRange, moveRoom, roomFixed, ROOM_EVERY, roomTurn, nextRoomDay, BOONS, drawBoons, applyBoon, boonGold, SECRET_RATE, startNextCycle, getItem, roomOf, inventory, makeAdv, gainExp, wakeHeirs, nextMap, openMap, placeOf,
+    rollStart, START_POOL1, START_POOL2,
     milestone, TIRE, tireMul, isBossCycle, bossDay, cycDay, daysToBoss, ARMY_TITLE, STACK, STACKABLE, AURA_NAME, auraOf, stackCap, SPELLS, SPELL_CAP, spellPrice, spellsOf, spellCount, addSpell, useSpell, randSpell, seeded, SPECIES_SKIN, ROOMS, roomType, drawCards, simulate, guessParty, autoPlace, sellValue, sell, isOpen, makeShop, buy, SHOP_SPECIALS, exploreRoll, exploreTake, META, metaLv, totalDays, dpointOf, STORY_CYCLE,
   };
 })();
@@ -6285,7 +6319,7 @@ function battleBottom0() {
   const wait = (bt.casts || []).filter(c => !c.shown).map(c => c.id);
   if (!bt.isBoss || (!ids.length && !wait.length)) return (EN ? '<div class="watch">The adventurers are making their way through...</div>' : '<div class="watch">冒険者がダンジョンを進んでいる…</div>');
   // 本番：魔王の呪文（タップすると、次の「使える時」に発動する）
-  return (EN ? `<div class="spellbar"><small>Demon Lord's Spells${wait.length ? (EN ? '<span class="sp-wait">Casting...</span>' : '<span class="sp-wait">詠唱中…</span>') : ''}</small><div class="sp-list">${ids.map(id => (EN ? `<button class="pb sp ${wait.includes(id) ? 'on' : ''}" data-a="cast" data-v="${id}" ${bt.skipping ? 'disabled' : ''} aria-label="Cast ${E.SPELLS[id].name}">${ico('sp_' + id)}<b>${E.SPELLS[id].name}</b><span class="num">×${own[id]}</span></button>` : `<button class="pb sp ${wait.includes(id) ? 'on' : ''}" data-a="cast" data-v="${id}" ${bt.skipping ? 'disabled' : ''} aria-label="${E.SPELLS[id].name}を使う">${ico('sp_' + id)}<b>${E.SPELLS[id].name}</b><span class="num">×${own[id]}</span></button>`)).join('')}</div></div>` : `<div class="spellbar"><small>魔王の呪文${wait.length ? (EN ? '<span class="sp-wait">Casting...</span>' : '<span class="sp-wait">詠唱中…</span>') : ''}</small><div class="sp-list">${ids.map(id => (EN ? `<button class="pb sp ${wait.includes(id) ? 'on' : ''}" data-a="cast" data-v="${id}" ${bt.skipping ? 'disabled' : ''} aria-label="Cast ${E.SPELLS[id].name}">${ico('sp_' + id)}<b>${E.SPELLS[id].name}</b><span class="num">×${own[id]}</span></button>` : `<button class="pb sp ${wait.includes(id) ? 'on' : ''}" data-a="cast" data-v="${id}" ${bt.skipping ? 'disabled' : ''} aria-label="${E.SPELLS[id].name}を使う">${ico('sp_' + id)}<b>${E.SPELLS[id].name}</b><span class="num">×${own[id]}</span></button>`)).join('')}</div></div>`);
+  return (EN ? `<div class="spellbar"><small><span>Demon Lord's Spells</span>${wait.length ? (EN ? '<span class="sp-wait">Casting...</span>' : '<span class="sp-wait">詠唱中…</span>') : ''}${ids.length ? '<button class="sp-info" data-a="spInfo" aria-label="Spell details">? Details</button>' : ''}</small><div class="sp-list">${ids.map(id => (EN ? `<button class="pb sp ${wait.includes(id) ? 'on' : ''}" data-a="cast" data-v="${id}" ${bt.skipping ? 'disabled' : ''} aria-label="Cast ${E.SPELLS[id].name}">${ico('sp_' + id)}<b>${E.SPELLS[id].name}</b><span class="num">×${own[id]}</span></button>` : `<button class="pb sp ${wait.includes(id) ? 'on' : ''}" data-a="cast" data-v="${id}" ${bt.skipping ? 'disabled' : ''} aria-label="${E.SPELLS[id].name}を使う">${ico('sp_' + id)}<b>${E.SPELLS[id].name}</b><span class="num">×${own[id]}</span></button>`)).join('')}</div></div>` : `<div class="spellbar"><small><span>魔王の呪文</span>${wait.length ? (EN ? '<span class="sp-wait">Casting...</span>' : '<span class="sp-wait">詠唱中…</span>') : ''}${ids.length ? '<button class="sp-info" data-a="spInfo" aria-label="呪文の詳細">？ 詳細</button>' : ''}</small><div class="sp-list">${ids.map(id => (EN ? `<button class="pb sp ${wait.includes(id) ? 'on' : ''}" data-a="cast" data-v="${id}" ${bt.skipping ? 'disabled' : ''} aria-label="Cast ${E.SPELLS[id].name}">${ico('sp_' + id)}<b>${E.SPELLS[id].name}</b><span class="num">×${own[id]}</span></button>` : `<button class="pb sp ${wait.includes(id) ? 'on' : ''}" data-a="cast" data-v="${id}" ${bt.skipping ? 'disabled' : ''} aria-label="${E.SPELLS[id].name}を使う">${ico('sp_' + id)}<b>${E.SPELLS[id].name}</b><span class="num">×${own[id]}</span></button>`)).join('')}</div></div>`);
 }
 // 呪文を使う：今見ている場面の次の「使える時」に発動するよう、同じ乱数の種で戦闘を計算し直す
 function castSpell(id) {
@@ -6341,7 +6375,9 @@ function renderSheet() {
   if (old) $('#sheet-root .sheet').scrollTop = top;
 }
 function closeSheet() {
+  const wasSpell = sheetFn === spellInfoSheet;
   sheetFn = null;
+  if (wasSpell) spellInfoResume();
   const sc = $('#sheet-root .scrim');
   if (sc && !sc.classList.contains('leave')) {
     sc.classList.remove('enter'); sc.classList.add('leave'); sc.querySelector('.sheet').classList.add('gone');
@@ -6632,15 +6668,6 @@ function placeable() {
   const inv = E.inventory(G);
   return inv.filter(it => G.rooms.some(r => it.kind === 'trap' ? r.traps.length < r.trapSlots : (r.mon == null && !r.noMon)));
 }
-function doAutoPlace() {
-  const members = revealed() ? G.forecast.members : E.guessParty(G);
-  E.autoPlace(G, members, 60, revealed() ? (G.forecast.traits || []) : []);
-  gflag('auto');
-  G.items.forEach(it => { if (E.roomOf(G, it.id) >= 0) it.isNew = false; });
-  SFX.play('choose'); buzz(15);
-  refreshHome(); renderSheet();
-  toast((EN ? 'Auto-placed' : 'おまかせで配置した'));
-}
 function roomSheet(i) {
   const fn = () => {
     const r = G.rooms[i];
@@ -6650,8 +6677,8 @@ function roomSheet(i) {
     for (let k = 0; k < r.trapSlots; k++) {
       const id = TL[k];
       trapRows.push(id != null
-        ? itemRow(E.getItem(G, id), `<div class="rbtns">${upBtn(E.getItem(G, id))}${EN ? `<button class="pb" data-a="unplace" data-id="${id}">${ui('out')}Remove</button>` : `<button class="pb" data-a="unplace" data-id="${id}">${ui('out')}外す</button>`}</div>`)
-        : (EN ? `<div class="row"><span class="slot-empty"></span><div class="row-main"><span>Empty trap slot</span></div><button class="pb gold" data-a="pkOpen" data-k="trap" data-i="${i}">${ui('plus')}Choose</button></div>` : `<div class="row"><span class="slot-empty"></span><div class="row-main"><span>罠の空き枠</span></div><button class="pb gold" data-a="pkOpen" data-k="trap" data-i="${i}">${ui('plus')}選ぶ</button></div>`));
+        ? itemRow(E.getItem(G, id), `<div class="rbtns">${upBtn(E.getItem(G, id))}${EN ? `<button class="pb green" data-a="pkOpen" data-k="trap" data-i="${i}" data-s="${k}">${ui('swap')}Swap</button><button class="pb" data-a="unplace" data-id="${id}">${ui('out')}Remove</button>` : `<button class="pb green" data-a="pkOpen" data-k="trap" data-i="${i}" data-s="${k}">${ui('swap')}入れ替え</button><button class="pb" data-a="unplace" data-id="${id}">${ui('out')}外す</button>`}</div>`)
+        : (EN ? `<div class="row"><span class="slot-empty"></span><div class="row-main"><span>Empty trap slot</span></div><button class="pb gold" data-a="pkOpen" data-k="trap" data-i="${i}" data-s="${k}">${ui('plus')}Choose</button></div>` : `<div class="row"><span class="slot-empty"></span><div class="row-main"><span>罠の空き枠</span></div><button class="pb gold" data-a="pkOpen" data-k="trap" data-i="${i}" data-s="${k}">${ui('plus')}選ぶ</button></div>`));
     }
     const monRow = r.mon != null
       ? itemRow(E.getItem(G, r.mon), (EN ? `<div class="rbtns">${upBtn(E.getItem(G, r.mon))}<button class="pb green" data-a="pkOpen" data-k="mon" data-i="${i}">${ui('swap')}Swap</button><button class="pb" data-a="unplace" data-id="${r.mon}">${ui('out')}Remove</button></div>` : `<div class="rbtns">${upBtn(E.getItem(G, r.mon))}<button class="pb green" data-a="pkOpen" data-k="mon" data-i="${i}">${ui('swap')}入替</button><button class="pb" data-a="unplace" data-id="${r.mon}">${ui('out')}外す</button></div>`))
@@ -6694,9 +6721,10 @@ function roomSheet(i) {
 // ---------- モンスター・罠の選択画面（たくさん持っていても選びやすい） ----------
 // flow.pk = { kind, room, status, ranks, sort, q, place, group, sel }
 const PK_SORTS = { power: (EN ? 'Strongest' : '強い順'), lv: (EN ? 'By Lv' : 'Lv順'), rank: (EN ? 'By ★' : '★順'), hp: (EN ? 'By HP' : 'HP順'), atk: (EN ? 'By ATK' : '攻撃順'), new: (EN ? 'Newest' : '新しい順'), name: (EN ? 'By Name' : '名前順') };
-function pkInit(kind, room) {
+function pkInit(kind, room, slot) {
   const old = flow.pk || {};
-  flow.pk = { kind, room, status: room != null ? 'bag' : 'all', ranks: old.ranks || [1, 2, 3], sort: old.sort || 'power', q: '', place: old.place || '', group: !!old.group, sel: null, sellAsk: null };
+  // ch96: slot＝罠の枠（何番目か）。その枠に置く／その枠の罠と入れ替える
+  flow.pk = { kind, room, slot: kind === 'trap' && slot != null && !isNaN(slot) ? slot : null, status: room != null ? 'bag' : 'all', ranks: old.ranks || [1, 2, 3], sort: old.sort || 'power', q: '', place: old.place || '', group: !!old.group, sel: null, sellAsk: null };
 }
 const trapScore = it => { const T = E.TRAPS[it.type], d = tDmg(it); return Math.round((T.percent ? d * 4 : d) * (T.target === 'all' ? 2.6 : T.target === 'multi' ? (T.shots || 1) * 0.9 : T.target === 'front2' || T.target === 'back2' ? 1.8 : 1)); };
 const pkPower = it => it.kind === 'trap' ? trapScore(it) : (st => Math.round(st.hp * st.atk / 10))(E.itemStats(it));
@@ -6813,7 +6841,8 @@ function pickerSheet() {
   const P = flow.pk, room = P.room != null ? G.rooms[P.room] : null;
   const chip = (a, v, label, on) => `<button class="chip ${on ? 'on' : ''}" data-a="${a}" data-v="${v}">${label}</button>`;
   const places = [...new Set(G.items.filter(it => it.kind === P.kind).map(it => itemDef(it).place))].map(id => E.PLACES.find(x => x.id === id)).filter(Boolean);
-  const title = room ? (EN ? `Place in Room ${P.room + 1}${P.kind === 'mon' ? (EN ? 'Monsters' : 'モンスター') : (EN ? 'Traps' : '罠')}` : `部屋${P.room + 1}に置く${P.kind === 'mon' ? (EN ? 'Monsters' : 'モンスター') : (EN ? 'Traps' : '罠')}`) : (EN ? 'Monsters & Traps' : 'モンスター・罠の一覧');
+  const slotTag = room && P.kind === 'trap' && P.slot != null ? (EN ? ` (Trap ${P.slot + 1})` : `（罠${P.slot + 1}）`) : '';
+  const title = room ? (EN ? `Place in Room ${P.room + 1}: ${P.kind === 'mon' ? 'Monsters' : 'Traps'}${slotTag}` : `部屋${P.room + 1}に置く${P.kind === 'mon' ? 'モンスター' : '罠'}${slotTag}`) : (EN ? 'Monsters & Traps' : 'モンスター・罠の一覧');
   return (EN ? `<h2>${title}</h2>
     <div class="tabs"><button class="tab ${P.kind === 'mon' ? 'on' : ''}" data-a="pkKind" data-v="mon">${ico('m_slime0', 's')}Monsters <span class="num">${G.items.filter(i => i.kind === 'mon').length}</span></button><button class="tab ${P.kind === 'trap' ? 'on' : ''}" data-a="pkKind" data-v="trap">${ico('i_spike', 's')}Traps <span class="num">${G.items.filter(i => i.kind === 'trap').length}</span></button></div>
     <div class="pk-row1"><div class="pk-search"><input id="pk-q" type="search" placeholder="Search by name or effect (e.g. poison, front)" value="${esc(P.q)}" autocomplete="off"></div><span class="sel"><select id="pk-sort" aria-label="Sort">${Object.entries(PK_SORTS).filter(([k]) => P.kind === 'mon' || (k !== 'hp')).map(([k, v]) => `<option value="${k}" ${P.sort === k ? 'selected' : ''}>${k === 'atk' && P.kind === 'trap' ? (EN ? 'By Damage' : 'ダメージ順') : v}</option>`).join('')}</select></span></div>
@@ -6838,17 +6867,21 @@ function pkBack() {
   else { flow.bagTab = 'rooms'; openSheet(bagSheet); }
 }
 // 選んだものを部屋 ri に置く（いっぱいなら入れ替え。別の部屋にあったものは交換）
-function pkPlaceTo(id, ri) {
+function pkPlaceTo(id, ri, slot) {
   const it = E.getItem(G, id), room = G.rooms[ri];
   if (!it || !room) return false;
   const from = E.roomOf(G, id);
   if (from === ri) return false;
   let out = null;
   if (it.kind === 'mon') { if (room.noMon) return false; if (room.mon != null) out = room.mon; }
-  else { if (!room.trapSlots) return false; if (room.traps.length >= room.trapSlots) out = room.traps.map(t => E.getItem(G, t)).sort((a, b) => pkPower(a) - pkPower(b))[0].id; }
+  else {
+    if (!room.trapSlots) return false;
+    const TL = E.trapLayout(room);
+    if (slot != null && TL[slot] != null) out = TL[slot]; // ch96: 選んだ枠の罠と入れ替える
+    else if (slot == null && room.traps.length >= room.trapSlots) out = room.traps.map(t => E.getItem(G, t)).sort((a, b) => pkPower(a) - pkPower(b))[0].id; }
   E.unplace(G, id);
   if (out != null) E.unplace(G, out);
-  const ok = E.place(G, id, ri);
+  const ok = E.place(G, id, ri, slot);
   if (out != null && from >= 0) E.place(G, out, from);
   if (ok) it.isNew = false;
   return ok;
@@ -6859,7 +6892,20 @@ function roomMini(r, i, opt = {}) {
   const TL = E.trapLayout(r), traps = Array.from({ length: r.trapSlots }, (_, k) => TL[k] != null ? ico(itemKey(E.getItem(G, TL[k])), 's') : '<span class="mini-empty"></span>').join('');
   const mon = r.noMon ? '' : r.mon != null ? ico(itemKey(E.getItem(G, r.mon)), 'm') : '<span class="mini-empty m"></span>';
   const empty = !opt.noWarn && ((r.trapSlots && r.traps.length < r.trapSlots) || (!r.noMon && r.mon == null));
-  return `<span class="rr-n num">${i + 1}</span><span class="rr-main"><b>${RT.name}${empty ? (EN ? ' <span class="loc warn">Open slot</span>' : ' <span class="loc warn">空きあり</span>') : ''}</b><span class="rr-icons">${mon}${traps}</span></span>`;
+  return `<span class="rr-n num">${i + 1}</span><span class="rr-main"><b>${RT.name}${empty ? (EN ? ' <span class="loc warn">Open slot</span>' : ' <span class="loc warn">空きあり</span>') : ''}</b>${opt.noIcons ? '' : `<span class="rr-icons">${mon}${traps}</span>`}</span>`;
+}
+// ch96: 編成の部屋一覧：モンスターと罠の枠を1つずつボタンにする（空き枠→置く・埋まった枠→入れ替え）
+function roomSlots(r, i) {
+  const cell = (kind, id, k, label) => {
+    const it = id != null ? E.getItem(G, id) : null;
+    const sk = kind === 'trap' ? ` data-s="${k}"` : '';
+    const aria = it ? (EN ? `${label}: ${itemDef(it).name} Lv${it.lv} (swap)` : `${label}：${itemDef(it).name} Lv${it.lv}（入れ替え）`) : (EN ? `${label}: empty (place)` : `${label}：空き（置く）`);
+    return `<button class="rs ${kind === 'mon' ? 'm' : 't'} ${it ? '' : 'empty'}" data-a="pkOpen" data-k="${kind}" data-i="${i}"${sk} aria-label="${aria}">${it ? ico(itemKey(it), 'm') + `<span class="rs-lv num">${it.lv}</span>` : '<span class="rs-plus">+</span>'}<small>${label}</small></button>`;
+  };
+  const TL = E.trapLayout(r), cells = [];
+  if (!r.noMon) cells.push(cell('mon', r.mon, 0, EN ? 'Monster' : 'モンスター'));
+  for (let k = 0; k < r.trapSlots; k++) cells.push(cell('trap', TL[k], k, EN ? `Trap ${k + 1}` : `罠${k + 1}`));
+  return `<div class="rr-slots">${cells.join('')}</div>`;
 }
 // 部屋 i を手前・奥へ動かせるか
 function roomMoves(i) {
@@ -6883,16 +6929,15 @@ function doRoomMove(i, d) {
 function bagSheet() {
   const tab = flow.bagTab || (bagCount() ? 'bag' : 'rooms');
   const tabs = (EN ? `<div class="tabs"><button class="tab ${tab === 'rooms' ? 'on' : ''}" data-a="bagTab" data-v="rooms">Rooms</button><button class="tab ${tab === 'bag' ? 'on' : ''}" data-a="bagTab" data-v="bag">Bag <span class="num">${bagCount()}</span></button><button class="tab" data-a="pkOpen" data-k="mon">All <span class="num">${G.items.length}</span></button></div>` : `<div class="tabs"><button class="tab ${tab === 'rooms' ? 'on' : ''}" data-a="bagTab" data-v="rooms">部屋一覧</button><button class="tab ${tab === 'bag' ? 'on' : ''}" data-a="bagTab" data-v="bag">手持ち <span class="num">${bagCount()}</span></button><button class="tab" data-a="pkOpen" data-k="mon">一覧 <span class="num">${G.items.length}</span></button></div>`);
-  const auto = (EN ? `<button class="pb green wide" data-a="autoPlace"><span>Auto-Arrange</span></button>` : `<button class="pb green wide" data-a="autoPlace"><span>おまかせ配置</span></button>`);
   let body;
   if (tab === 'rooms') {
-    body = (EN ? `<p class="sub rr-hint">Use ▲▼ to reorder rooms (their traps and monsters move with them). Adventurers go through them in order from 1.</p><div class="list">${G.rooms.map((r, i) => {
+    body = (EN ? `<p class="sub rr-hint">Tap a slot to place or swap. Use ▲▼ to reorder rooms (their contents move too). Adventurers go from room 1.</p><div class="list">${G.rooms.map((r, i) => {
       const [up, dn] = roomMoves(i);
-      return `<div class="rr-wrap" data-ri="${i}"><button class="pb place roomrow" data-a="openRoom" data-i="${i}">${roomMini(r, i)}</button><span class="rr-mv">${E.roomFixed(r) ? (EN ? '<span class="rr-fix">Fixed</span>' : '<span class="rr-fix">固定</span>')
+      return `<div class="rr-wrap" data-ri="${i}"><div class="rr-card"><button class="pb place roomrow" data-a="openRoom" data-i="${i}">${roomMini(r, i, { noIcons: true })}<span class="rr-go">›</span></button>${roomSlots(r, i)}</div><span class="rr-mv">${E.roomFixed(r) ? (EN ? '<span class="rr-fix">Fixed</span>' : '<span class="rr-fix">固定</span>')
         : (EN ? `<button class="pb mv" data-a="roomMv" data-i="${i}" data-d="-1" ${up ? '' : 'disabled'} aria-label="Move forward">▲</button><button class="pb mv" data-a="roomMv" data-i="${i}" data-d="1" ${dn ? '' : 'disabled'} aria-label="Move deeper">▼</button>` : `<button class="pb mv" data-a="roomMv" data-i="${i}" data-d="-1" ${up ? '' : 'disabled'} aria-label="手前へ">▲</button><button class="pb mv" data-a="roomMv" data-i="${i}" data-d="1" ${dn ? '' : 'disabled'} aria-label="奥へ">▼</button>`)}</span></div>`;
-    }).join('')}</div>` : `<p class="sub rr-hint">▲▼で部屋の場所を入れ替えられる（置いた罠・モンスターもいっしょに動く）。冒険者は1から順に進む。</p><div class="list">${G.rooms.map((r, i) => {
+    }).join('')}</div>` : `<p class="sub rr-hint">枠をタップすると置く・入れ替えができる。▲▼で部屋の順番を入れ替え（中身もいっしょに動く）。冒険者は1から順に進む。</p><div class="list">${G.rooms.map((r, i) => {
       const [up, dn] = roomMoves(i);
-      return `<div class="rr-wrap" data-ri="${i}"><button class="pb place roomrow" data-a="openRoom" data-i="${i}">${roomMini(r, i)}</button><span class="rr-mv">${E.roomFixed(r) ? (EN ? '<span class="rr-fix">Fixed</span>' : '<span class="rr-fix">固定</span>')
+      return `<div class="rr-wrap" data-ri="${i}"><div class="rr-card"><button class="pb place roomrow" data-a="openRoom" data-i="${i}">${roomMini(r, i, { noIcons: true })}<span class="rr-go">›</span></button>${roomSlots(r, i)}</div><span class="rr-mv">${E.roomFixed(r) ? (EN ? '<span class="rr-fix">Fixed</span>' : '<span class="rr-fix">固定</span>')
         : (EN ? `<button class="pb mv" data-a="roomMv" data-i="${i}" data-d="-1" ${up ? '' : 'disabled'} aria-label="Move forward">▲</button><button class="pb mv" data-a="roomMv" data-i="${i}" data-d="1" ${dn ? '' : 'disabled'} aria-label="Move deeper">▼</button>` : `<button class="pb mv" data-a="roomMv" data-i="${i}" data-d="-1" ${up ? '' : 'disabled'} aria-label="手前へ">▲</button><button class="pb mv" data-a="roomMv" data-i="${i}" data-d="1" ${dn ? '' : 'disabled'} aria-label="奥へ">▼</button>`)}</span></div>`;
     }).join('')}</div>`);
   } else {
@@ -6903,20 +6948,25 @@ function bagSheet() {
     }).join('') || (EN ? '<p class="sub">Everything is placed.</p>' : '<p class="sub">すべて配置済み。</p>')}</div>` + bookBlock();
   }
   const back = flow.returnPick && G.pick ? (EN ? `<button class="pb gold wide" data-a="backPick"><span>${ui('back')}Back to your finds (bag ${bagCount()})</span></button>` : `<button class="pb gold wide" data-a="backPick"><span>${ui('back')}見つけたものを選びに戻る（手持ち ${bagCount()}）</span></button>`) : (EN ? '<button class="pb wide" data-a="close">Close</button>' : '<button class="pb wide" data-a="close">閉じる</button>');
-  return (EN ? `<h2>${ico('i_bag', 'm')}Arrange</h2>${tabs}${flow.returnPick ? '' : auto}${body}${back}` : `<h2>${ico('i_bag', 'm')}編成</h2>${tabs}${flow.returnPick ? '' : auto}${body}${back}`);
+  return (EN ? `<h2>${ico('i_bag', 'm')}Arrange</h2>${tabs}${body}${back}` : `<h2>${ico('i_bag', 'm')}編成</h2>${tabs}${body}${back}`);
 }
 // 手持ちの1つを置く部屋を選ぶ
 function pickRoomSheet() {
   const it = E.getItem(G, flow.pickItem);
   if (!it) return (EN ? '<p class="sub">Nothing left.</p><button class="pb wide" data-a="bagBack">Back</button>' : '<p class="sub">もうありません。</p><button class="pb wide" data-a="bagBack">戻る</button>');
+  // ch96: 部屋ごとに枠を並べ、置きたい枠を直接選ぶ（空き枠→置く・埋まった枠→入れ替え）
   const rows = G.rooms.map((r, i) => {
-    const RT = E.roomType(r);
-    if (it.kind === 'trap' ? !r.trapSlots : r.noMon) return (EN ? `<button class="pb place" disabled><span><b>Room ${i + 1} (${RT.name})</b><span>${it.kind === 'trap' ? (EN ? 'No traps allowed here' : '罠を置けない部屋') : (EN ? 'No monsters allowed here' : 'モンスターを置けない部屋')}</span></span></button>` : `<button class="pb place" disabled><span><b>部屋${i + 1}（${RT.name}）</b><span>${it.kind === 'trap' ? (EN ? 'No traps allowed here' : '罠を置けない部屋') : (EN ? 'No monsters allowed here' : 'モンスターを置けない部屋')}</span></span></button>`);
-    const full = it.kind === 'trap' ? r.traps.length >= r.trapSlots : r.mon != null;
-    const now = it.kind === 'trap' ? (EN ? `Traps ${r.traps.length}/${r.trapSlots}` : `罠 ${r.traps.length}/${r.trapSlots}`) : r.mon != null ? (EN ? `Now: ${itemDef(E.getItem(G, r.mon)).name} Lv${E.getItem(G, r.mon).lv}` : `今：${itemDef(E.getItem(G, r.mon)).name} Lv${E.getItem(G, r.mon).lv}`) : (EN ? 'Monster slot open' : 'モンスターの空きあり');
-    return (EN ? `<button class="pb place ${full ? '' : 'gold'}" data-a="${full ? 'swap' : 'place'}" data-id="${it.id}" data-i="${i}" data-back="1"><span><b>Room ${i + 1} (${RT.name})${full ? (EN ? ' <span class="loc">Swap</span>' : ' <span class="loc">入替</span>') : ''}</b><span>${now} · ${RT.desc}</span></span></button>` : `<button class="pb place ${full ? '' : 'gold'}" data-a="${full ? 'swap' : 'place'}" data-id="${it.id}" data-i="${i}" data-back="1"><span><b>部屋${i + 1}（${RT.name}）${full ? (EN ? ' <span class="loc">Swap</span>' : ' <span class="loc">入替</span>') : ''}</b><span>${now}・${RT.desc}</span></span></button>`);
+    const RT = E.roomType(r), head = EN ? `Room ${i + 1} (${RT.name})` : `部屋${i + 1}（${RT.name}）`;
+    if (it.kind === 'trap' ? !r.trapSlots : r.noMon) return `<div class="prs off"><b>${head}</b><span class="sub">${it.kind === 'trap' ? (EN ? 'No traps allowed here' : '罠を置けない部屋') : (EN ? 'No monsters allowed here' : 'モンスターを置けない部屋')}</span></div>`;
+    const TL = E.trapLayout(r), ids = it.kind === 'trap' ? Array.from({ length: r.trapSlots }, (_, k) => TL[k]) : [r.mon];
+    const cells = ids.map((id, k) => {
+      const cur = id != null ? E.getItem(G, id) : null, label = it.kind === 'trap' ? (EN ? `Trap ${k + 1}` : `罠${k + 1}`) : (EN ? 'Monster' : 'モンスター');
+      const sk = it.kind === 'trap' ? ` data-s="${k}"` : '';
+      return `<button class="rs ${it.kind === 'mon' ? 'm' : 't'} ${cur ? '' : 'empty'}" data-a="${cur ? 'swap' : 'place'}" data-id="${it.id}" data-i="${i}"${sk} data-back="1" aria-label="${label}">${cur ? ico(itemKey(cur), 'm') + `<span class="rs-lv num">${cur.lv}</span>` : '<span class="rs-plus">+</span>'}<small>${cur ? (EN ? 'Swap' : '入れ替え') : label}</small></button>`;
+    }).join('');
+    return `<div class="prs"><b>${head}</b><span class="prs-desc">${RT.desc}</span><div class="rr-slots">${cells}</div></div>`;
   }).join('');
-  return (EN ? `<h2>Where to place it?</h2>${itemRow(it)}<div class="list">${rows}</div><button class="pb wide" data-a="bagBack">Back</button>` : `<h2>どこに置く？</h2>${itemRow(it)}<div class="list">${rows}</div><button class="pb wide" data-a="bagBack">戻る</button>`);
+  return (EN ? `<h2>Where to place it?</h2>${itemRow(it)}<p class="sub">Tap a slot. Filled slots swap.</p><div class="list">${rows}</div><button class="pb wide" data-a="bagBack">Back</button>` : `<h2>どこに置く？</h2>${itemRow(it)}<p class="sub">置きたい枠をタップ。埋まっている枠は入れ替えになる。</p><div class="list">${rows}</div><button class="pb wide" data-a="bagBack">戻る</button>`);
 }
 // ---- 罠・モンスターの詳細：持っている子の情報を1画面にまとめる ----
 const TARGET_NAME = { all: (EN ? 'Everyone' : '全員'), one: (EN ? '1 random' : 'ランダムな1人'), multi: (EN ? 'Several random hits' : 'ランダムに数回'), front: (EN ? 'Front' : '先頭'), front2: (EN ? 'Front 2' : '前の2人'), back: (EN ? 'Last' : '最後尾'), back2: (EN ? 'Back 2' : '後ろの2人'), strongest: (EN ? 'Highest HP' : 'HPが一番高い相手'), weakest: (EN ? 'Lowest HP' : 'HPが一番低い相手'), random: (EN ? 'Random' : 'ランダム'), priest: (EN ? 'Priests first' : '僧侶を優先'), mage: (EN ? 'Mages first' : '魔法使いを優先'), thief: (EN ? 'Thieves first' : '盗賊を優先'), warrior: (EN ? 'Warriors first' : '戦士を優先') };
@@ -7021,6 +7071,26 @@ function spellBlock() {
   if (!ids.length) return '';
   return (EN ? `<h3>Demon Lord's Spells <span class="sub num">${E.spellCount(G)}/${E.SPELL_CAP}</span></h3><div class="list">${ids.map(id => `<div class="row">${ico('sp_' + id)}<div class="row-main"><b>${E.SPELLS[id].name} <span class="num lv">×${own[id]}</span></b><span>${E.SPELLS[id].desc}</span></div></div>`).join('')}</div><p class="sub">Cast them with the buttons at the bottom during a Boss Raid.</p>` : `<h3>魔王の呪文 <span class="sub num">${E.spellCount(G)}/${E.SPELL_CAP}</span></h3><div class="list">${ids.map(id => `<div class="row">${ico('sp_' + id)}<div class="row-main"><b>${E.SPELLS[id].name} <span class="num lv">×${own[id]}</span></b><span>${E.SPELLS[id].desc}</span></div></div>`).join('')}</div><p class="sub">本番の戦闘中に、下のボタンで唱える。</p>`);
 }
+// ch96: 本番の最中に、持っている呪文の詳細を見る（開いている間は戦闘を止める）
+function spellInfoSheet() {
+  const own = E.spellsOf(G), ids = Object.keys(E.SPELLS).filter(id => own[id] > 0);
+  const wait = ((bt && bt.casts) || []).filter(c => !c.shown).map(c => c.id);
+  const rows = ids.map(id => `<div class="row sp-row">${ico('sp_' + id)}<div class="row-main"><b>${E.SPELLS[id].name} <span class="num lv">×${own[id]}</span>${wait.includes(id) ? (EN ? ' <span class="tag">Casting</span>' : ' <span class="tag">詠唱中</span>') : ''}</b><span>${E.SPELLS[id].desc}</span></div></div>`).join('');
+  return (EN ? `<h2>Demon Lord's Spells</h2><p class="sub">The battle is paused while you read. Tap a spell button and it fires at the next chance.</p><div class="list">${rows || '<p class="sub">No spells.</p>'}</div><button class="pb gold wide" data-a="close"><span>Back to battle</span></button>`
+    : `<h2>魔王の呪文</h2><p class="sub">見ている間、戦闘は止まっている。呪文のボタンをタップすると、次に使える時に発動する。</p><div class="list">${rows || '<p class="sub">呪文はない。</p>'}</div><button class="pb gold wide" data-a="close"><span>戦闘に戻る</span></button>`);
+}
+// 戦闘を止めて呪文の詳細を開く／閉じたら（自分で止めていたときだけ）再開する
+function spellInfoOpen() {
+  if (!bt || bt.mode !== 'battle' || bt.done) return;
+  if (!bt.paused && bt.sc) { bt.paused = true; bt.sc.time.paused = true; bt.sc.tweens.pauseAll(); bt.spPaused = true; $('#top').innerHTML = battleTop(); }
+  openSheet(spellInfoSheet);
+}
+function spellInfoResume() {
+  if (!bt || !bt.spPaused) return;
+  bt.spPaused = false;
+  if (bt.mode !== 'battle' || !bt.sc || !bt.paused) return;
+  bt.paused = false; bt.sc.time.paused = false; bt.sc.tweens.resumeAll(); $('#top').innerHTML = battleTop();
+}
 function forecastSheet() {
   const fc = G.forecast, reveal = revealed();
   const rows = fc.members.map(m => {
@@ -7034,13 +7104,11 @@ function forecastSheet() {
     ${legendBlock()}<div class="list">${rows}</div>
     ${traitBlock()}
     ${spellBlock()}
-    <button class="pb green wide" data-a="autoPlaceF"><span>Use Auto-Arrange</span></button>
     <button class="pb wide" data-a="close">Close</button>` : `<h2>本番の冒険者${fc.name ? (EN ? `"${fc.name}"` : `「${fc.name}」`) : ''}</h2>
     <p class="sub">${fc.n}人組・強さ <span class="stars">${'★'.repeat(fc.stars)}</span></p>
     ${legendBlock()}<div class="list">${rows}</div>
     ${traitBlock()}
     ${spellBlock()}
-    <button class="pb green wide" data-a="autoPlaceF"><span>おまかせ配置にする</span></button>
     <button class="pb wide" data-a="close">閉じる</button>`);
 }
 // ch82: 伝説の冒険者の予告（10日前から、正体がわかる日を待たずに見える）
@@ -7065,7 +7133,7 @@ function bossCheckSheet() {
     ${emptyR.length ? (EN ? `<div class="note">${emptyR.map(roomName).join((EN ? ', ' : '・'))} is empty.</div>` : `<div class="note">${emptyR.map(roomName).join((EN ? ', ' : '・'))}が空っぽ。</div>`) : ''}
     ${up.n ? `<div class="note up-note">${ico('i_up', 's')}<span>You have <b class="num">${G.gold}G</b>. You can still upgrade your placed traps and monsters <b class="lv">${up.n} more time(s)</b> (${up.spent}G).</span></div>` : ''}
     ${up.n && !needPlace ? `<button class="pb green wide" data-a="upBoss"><span>Upgrade all, then fight</span></button>` : ''}
-    ${needPlace ? `<button class="pb green wide" data-a="autoBoss"><span>Auto-Arrange, then fight</span></button>` : ''}
+    ${needPlace ? `<button class="pb green wide" data-a="bag"><span>Place them in Arrange</span></button>` : ''}
     ${up.n ? `<button class="pb wide" data-a="upgrade"><span>Choose in the Upgrade screen</span></button>` : ''}
     <button class="pb red wide" data-a="bossGo"><span>Fight as is</span></button>
     <button class="pb wide" data-a="close">Review layout</button>` : `<h2>迎え撃つ前に確認</h2>
@@ -7073,7 +7141,7 @@ function bossCheckSheet() {
     ${emptyR.length ? (EN ? `<div class="note">${emptyR.map(roomName).join((EN ? ', ' : '・'))} is empty.</div>` : `<div class="note">${emptyR.map(roomName).join((EN ? ', ' : '・'))}が空っぽ。</div>`) : ''}
     ${up.n ? `<div class="note up-note">${ico('i_up', 's')}<span>お金が<b class="num">${G.gold}G</b>ある。配置中の罠・モンスターを<b class="lv">あと${up.n}回</b>強化できる（${up.spent}G）。</span></div>` : ''}
     ${up.n && !needPlace ? `<button class="pb green wide" data-a="upBoss"><span>まとめて強化してから迎え撃つ</span></button>` : ''}
-    ${needPlace ? `<button class="pb green wide" data-a="autoBoss"><span>おまかせ配置してから迎え撃つ</span></button>` : ''}
+    ${needPlace ? `<button class="pb green wide" data-a="bag"><span>編成で置く</span></button>` : ''}
     ${up.n ? `<button class="pb wide" data-a="upgrade"><span>強化画面で選ぶ</span></button>` : ''}
     <button class="pb red wide" data-a="bossGo"><span>このまま迎え撃つ</span></button>
     <button class="pb wide" data-a="close">配置を見直す</button>`);
@@ -7148,8 +7216,9 @@ function exploreSheet() {
       <span class="area-rare">${p.trend}</span></div>` : `<div class="area-cell"><button class="area" data-a="go" data-p="${p.id}" aria-label="${p.name}へ行く">
       <img class="area-bg" src="${areaBG(p.id)}" alt=""><span class="area-name">${p.name}</span>${p.req ? (EN ? '<span class="area-tag">Map</span>' : '<span class="area-tag">地図</span>') : ''}</button>
       <span class="area-rare">${p.trend}</span></div>`)).join('')}</div>
-    ${G.charm ? (EN ? '<div class="note good">Lucky Charm: pick from 4 choices on today\'s exploration</div>' : '<div class="note good">幸運のお守り：今日の探索は4つの候補から選べる</div>') : ''}
+    ${G.charm ? (EN ? '<div class="note good">Lucky Charm: pick from 6 choices on today\'s exploration</div>' : '<div class="note good">幸運のお守り：今日の探索は6つの候補から選べる</div>') : ''}
     ${locked ? (EN ? `<p class="sub">New areas: unlocked with the <span class="lv">Explorer</span>'s maps</p>` : `<p class="sub">新しい探索先：<span class="lv">探索者</span>の地図で解放</p>`) : ''}
+    ${G.start ? (EN ? `<p class="sub start-note">Starting lands this time: ${startNames(G.start)} (they change each time you start over)</p>` : `<p class="sub start-note">今回の最初の探索先：${startNames(G.start)}（始め直すたびに入れ替わる）</p>`) : ''}
     <button class="pb wide" data-a="close">Cancel</button>` : `<h2>${ico('i_bag', 'm')}どこを探索する？</h2>
     <div class="stone-use">${ico('i_stone', 'm')}<span>転移石を<b>1つ</b>使う</span><span class="num">残り ${E.stonesOf(G)} → ${E.stonesOf(G) - 1}</span></div>
     <div class="areas">${offer.map(p => (EN ? `<div class="area-cell"><button class="area" data-a="go" data-p="${p.id}" aria-label="Go to ${p.name}">
@@ -7157,8 +7226,9 @@ function exploreSheet() {
       <span class="area-rare">${p.trend}</span></div>` : `<div class="area-cell"><button class="area" data-a="go" data-p="${p.id}" aria-label="${p.name}へ行く">
       <img class="area-bg" src="${areaBG(p.id)}" alt=""><span class="area-name">${p.name}</span>${p.req ? (EN ? '<span class="area-tag">Map</span>' : '<span class="area-tag">地図</span>') : ''}</button>
       <span class="area-rare">${p.trend}</span></div>`)).join('')}</div>
-    ${G.charm ? (EN ? '<div class="note good">Lucky Charm: pick from 4 choices on today\'s exploration</div>' : '<div class="note good">幸運のお守り：今日の探索は4つの候補から選べる</div>') : ''}
+    ${G.charm ? (EN ? '<div class="note good">Lucky Charm: pick from 6 choices on today\'s exploration</div>' : '<div class="note good">幸運のお守り：今日の探索は6つの候補から選べる</div>') : ''}
     ${locked ? (EN ? `<p class="sub">New areas: unlocked with the <span class="lv">Explorer</span>'s maps</p>` : `<p class="sub">新しい探索先：<span class="lv">探索者</span>の地図で解放</p>`) : ''}
+    ${G.start ? (EN ? `<p class="sub start-note">Starting lands this time: ${startNames(G.start)} (they change each time you start over)</p>` : `<p class="sub start-note">今回の最初の探索先：${startNames(G.start)}（始め直すたびに入れ替わる）</p>`) : ''}
     <button class="pb wide" data-a="close">やめる</button>`);
 }
 function exploreResultSheet(place, results, got) {
@@ -7176,7 +7246,8 @@ function exploreResultSheet(place, results, got) {
   return fn;
 }
 // 同じ種類を重ねるか（設定。チュートリアル中は重ねない）
-const mergeOn = () => OPT.merge !== false && !(typeof TUT !== 'undefined' && TUT.on);
+// ch96: 同じ種類は重ならない（重ねてレベルを上げる仕組みと、その設定はなくした）
+const mergeOn = () => false;
 const bagCount = () => E.inventory(G).filter(i => !i.sleep).length;
 // 眠っている引き継ぎの子：どこが開けば目覚めるか
 const sleepWhere = it => { const p = E.placeOf(it.kind, it.type); return (EN ? `${p.name} (Explorer's map)` : `${p.name}（探索者の地図）`); };
@@ -7212,11 +7283,11 @@ function pickSheet() {
   }).join('');
   return (EN ? `${pk.secret ? (EN ? `<div class="secret-banner"><b>Hidden grounds found!</b><span>Everything is ★★ or better</span></div>` : `<div class="secret-banner"><b>秘境を見つけた！</b><span>すべて★★以上</span></div>`) : ''}<h2>${ico(PLACE_ICON[place.id], 'm')}Found in ${place.name}${pk.secret ? (EN ? '\'s Hidden Grounds' : 'の秘境') : ''}</h2>
     <p class="sub">Pick <span class="lv">1</span> · Bag ${bagCount()}</p>
-    ${pk.charm ? (EN ? '<div class="note good">+1 choice from your charm</div>' : '<div class="note good">お守りで候補+1</div>') : ''}
+    ${pk.charm ? (EN ? '<div class="note good">6 choices thanks to your charm</div>' : '<div class="note good">お守りで候補が6つ</div>') : ''}
     ${full ? (EN ? `<div class="note">Your bag is full. Place or sell something to make room.</div><button class="pb wide" data-a="pickBag"><span>${ui('out')}Sort your bag</span></button>` : `<div class="note">手持ちがいっぱい。置くか売って空きを作ろう。</div><button class="pb wide" data-a="pickBag"><span>${ui('out')}手持ちを整理する</span></button>`) : ''}
     <div class="cards">${rows}</div>` : `${pk.secret ? (EN ? `<div class="secret-banner"><b>Hidden grounds found!</b><span>Everything is ★★ or better</span></div>` : `<div class="secret-banner"><b>秘境を見つけた！</b><span>すべて★★以上</span></div>`) : ''}<h2>${ico(PLACE_ICON[place.id], 'm')}${place.name}${pk.secret ? (EN ? '\'s Hidden Grounds' : 'の秘境') : ''}で見つけた</h2>
     <p class="sub"><span class="lv">1つ</span>選ぶ・手持ち ${bagCount()}</p>
-    ${pk.charm ? (EN ? '<div class="note good">+1 choice from your charm</div>' : '<div class="note good">お守りで候補+1</div>') : ''}
+    ${pk.charm ? (EN ? '<div class="note good">6 choices thanks to your charm</div>' : '<div class="note good">お守りで候補が6つ</div>') : ''}
     ${full ? (EN ? `<div class="note">Your bag is full. Place or sell something to make room.</div><button class="pb wide" data-a="pickBag"><span>${ui('out')}Sort your bag</span></button>` : `<div class="note">手持ちがいっぱい。置くか売って空きを作ろう。</div><button class="pb wide" data-a="pickBag"><span>${ui('out')}手持ちを整理する</span></button>`) : ''}
     <div class="cards">${rows}</div>`);
 }
@@ -7342,9 +7413,9 @@ const EVENTS = {
     ch: [
       { l: (EN ? '"I want to be rich"' : '「お金持ちになりたい」'), d: () => (EN ? `About ${evGold(1)}G` : `約${evGold(1)}G`), f: () => ({ face: 'happy', say: (EN ? 'Sparkling gold coins rained down from the sky!' : '空からキラキラした金貨が降ってきました！'), gains: [evGetGold(evGold(1))] }) },
       { l: (EN ? '"Make everyone stronger"' : '「みんな強くなって」'), d: () => (EN ? `All placed allies share ${evPoolExp(4)} EXP` : `配置中のみんなで経験値${evPoolExp(4)}を分け合う`), f: () => ({ face: 'happy', say: (EN ? 'Bathed in starlight, everyone in the dungeon is fired up!' : 'ダンジョンのみんなが、星の光を浴びてやる気まんまん！'), gains: [evTrain(4)] }) },
-      { l: (EN ? '"I hope I meet someone nice"' : '「いい出会いがありますように」'), d: () => (G.charm ? (EN ? 'You already have a charm. You might get a Warp Stone instead' : 'お守りはもうある。転移石がもらえるかも') : (EN ? 'Next exploration offers 4 choices (Lucky Charm)' : '次の探索で候補が4つになる（幸運のお守り）')), f: () => {
+      { l: (EN ? '"I hope I meet someone nice"' : '「いい出会いがありますように」'), d: () => (G.charm ? (EN ? 'You already have a charm. You might get a Warp Stone instead' : 'お守りはもうある。転移石がもらえるかも') : (EN ? 'Next exploration offers 6 choices (Lucky Charm)' : '次の探索で候補が6つになる（幸運のお守り）')), f: () => {
         if (G.charm) return { face: 'normal', say: (EN ? 'A fragment of the shooting star turned into a Warp Stone.' : '流れ星のかけらが転移石になりました。'), gains: [evStone(1)] };
-        G.charm = 1; return { face: 'happy', say: (EN ? 'You feel lucky!' : '幸運の予感がします！'), gains: [{ ico: 'i_charm', t: (EN ? 'Lucky Charm: your next exploration offers 4 choices' : '幸運のお守り：次の探索は4つの候補から選べる') }] };
+        G.charm = 1; return { face: 'happy', say: (EN ? 'You feel lucky!' : '幸運の予感がします！'), gains: [{ ico: 'i_charm', t: (EN ? 'Lucky Charm: your next exploration offers 6 choices' : '幸運のお守り：次の探索は6つの候補から選べる') }] };
       } },
     ],
   },
@@ -7500,7 +7571,7 @@ const EVENTS = {
         if (r < 0.75) return { face: 'happy', say: (EN ? '"Blessing. Small joys await you."' : '「吉。小さな幸せが訪れるでしょう」'), gains: [evPay(evGold(0.2)), evGetGold(evGold(0.5))] };
         const g = Math.min(G.gold, evGold(0.3)); G.gold -= g; return { face: 'worried', say: (EN ? '"...Curse. Beware of losing things." You dropped your purse on the way back.' : '「…凶。失せ物に注意」 帰り道でお財布を落としました…'), gains: [evPay(evGold(0.2)), { ico: 'i_gold', t: (EN ? `Lost <span class="num">${g}</span>G` : `<span class="num">${g}</span>G 落とした`), bad: true }] };
       } },
-      { l: (EN ? 'Ask for a charm' : 'お守りを授かる'), cost: () => evGold(0.5), ok: () => !G.charm || (EN ? 'You already have a charm' : 'お守りはもうある'), d: () => (EN ? 'Next exploration offers 4 choices (Lucky Charm)' : '次の探索で候補が4つになる（幸運のお守り）'), f: () => { G.charm = 1; return { face: 'happy', say: (EN ? '"May good encounters find you."' : '「よい出会いがありますように」'), gains: [evPay(evGold(0.5)), { ico: 'i_charm', t: (EN ? 'Lucky Charm: your next exploration offers 4 choices' : '幸運のお守り：次の探索は4つの候補から選べる') }] }; } },
+      { l: (EN ? 'Ask for a charm' : 'お守りを授かる'), cost: () => evGold(0.5), ok: () => !G.charm || (EN ? 'You already have a charm' : 'お守りはもうある'), d: () => (EN ? 'Next exploration offers 6 choices (Lucky Charm)' : '次の探索で候補が6つになる（幸運のお守り）'), f: () => { G.charm = 1; return { face: 'happy', say: (EN ? '"May good encounters find you."' : '「よい出会いがありますように」'), gains: [evPay(evGold(0.5)), { ico: 'i_charm', t: (EN ? 'Lucky Charm: your next exploration offers 6 choices' : '幸運のお守り：次の探索は6つの候補から選べる') }] }; } },
       { l: (EN ? 'Ask her to bless the monsters' : 'モンスターをお祓いしてもらう'), d: () => (EN ? 'Placed monsters gain EXP' : '配置中のモンスターに経験値'), f: () => ({ face: 'normal', say: (EN ? '"...They are monsters, but they have good hearts." The monsters look refreshed.' : '「…魔物ですが、心はきれいですね」 モンスターたちはすっきりした顔です。'), gains: [evTrain(2.5, true)] }) },
     ],
   },
@@ -7596,7 +7667,7 @@ function doBuy(i, arg) {
   else if (w.kind === 'map') toast((EN ? `Got ${f.name}. Added to your exploration areas!${r.woke ? (EN ? `${r.woke.length} sleeping legacy companion(s) woke up!` : `眠っていた引き継ぎの子が${r.woke.length}つ目覚めた！`) : ''}` : `${f.name}を手に入れた。探索先に加わった！${r.woke ? (EN ? `${r.woke.length} sleeping legacy companion(s) woke up!` : `眠っていた引き継ぎの子が${r.woke.length}つ目覚めた！`) : ''}`));
   else if (w.kind === 'letter') toast((EN ? 'The boss party has been revealed! Tap the forecast to see' : '本番の冒険者の正体がわかった！予告欄をタップしよう'));
   else if (w.kind === 'tools') toast((EN ? `Room ${arg + 1} gained a trap slot` : `部屋${arg + 1}の罠の枠が1つ増えた`));
-  else if (w.kind === 'charm') toast((EN ? 'Got a charm. Your next exploration offers 4 choices' : 'お守りを手に入れた。次の探索は4つの候補から選べる'));
+  else if (w.kind === 'charm') toast((EN ? 'Got a charm. Your next exploration offers 6 choices' : 'お守りを手に入れた。次の探索は6つの候補から選べる'));
   else if (w.kind === 'elixir') toast((EN ? `Sprinkled the elixir on ${r.n} placed allies${r.ups ? (EN ? `. Lv+${r.ups} in total!` : `。合わせてLv+${r.ups}！`) : (EN ? ' (EXP increased)' : '（経験値が増えた）')}` : `配置中の${r.n}つに秘薬をふりかけた${r.ups ? (EN ? `. Lv+${r.ups} in total!` : `。合わせてLv+${r.ups}！`) : (EN ? ' (EXP increased)' : '（経験値が増えた）')}`));
   else if (w.kind === 'stone') toast((EN ? `Got ${r.stones.got} Warp Stone(s) (${r.stones.now}/${E.stoneCap(G)})` : `転移石が${r.stones.got}つ増えた（${r.stones.now}/${E.stoneCap(G)}）`));
   else if (w.kind === 'curse') toast((EN ? 'Got a Weakening Talisman. The next boss party\'s max HP -15%' : '弱体の呪符を手に入れた。次の本番の冒険者は最大HP-15%'));
@@ -7900,7 +7971,7 @@ function heirPanel(m) {
   const slot = kind => { const k = heirKey(kind), d = E.META[k], lv = m.lv[k] || 0; return { k, d, lv, cost: lv < d.max ? d.cost(lv) : null }; };
   const row = it => {
     const on = pickedIds.has(it.id), rk = itemDef(it).rank, need = heirUsed(m, it.kind) + rk - heirMax(it.kind), sl = slot(it.kind);
-    const zz = !E.isOpen({ cycle: 1, maps: [] }, E.placeOf(it.kind, it.type));
+    const zz = !E.isOpen({ cycle: 1, maps: [], start: m.nextStart }, E.placeOf(it.kind, it.type));
     let btn;
     if (on) btn = (EN ? `<button class="pb gold" data-a="heir" data-id="${it.id}">Selected</button>` : `<button class="pb gold" data-a="heir" data-id="${it.id}">選択中</button>`);
     else if (need <= 0) btn = (EN ? `<button class="pb hb" data-a="heir" data-id="${it.id}">Select<small>${rk} slot(s)</small></button>` : `<button class="pb hb" data-a="heir" data-id="${it.id}">選ぶ<small>${rk}枠</small></button>`);
@@ -7991,7 +8062,6 @@ function menuSheet() {
       <button class="pb place" data-a="bgmVol"><span><b>BGM Volume</b></span><span class="sw on">${[(EN ? 'Low' : '小'), (EN ? 'Mid' : '中'), (EN ? 'High' : '大')][OPT.bgmVol == null ? 1 : OPT.bgmVol]}</span></button>
       ${tg('sfx', (EN ? 'Sound Effects' : '効果音'), SFX.on)}
       ${tg('optVib', (EN ? 'Vibration' : '振動'), OPT.vibrate)}
-      ${tg('optMerge', (EN ? 'Stack duplicates' : '同じ種類は重ねる'), OPT.merge !== false)}
       ${tg('optTips', (EN ? 'Pico\'s Tips' : 'ピコのヒント'), OPT.tips !== false)}
       <button class="pb place" data-a="optText"><span><b>Text Speed</b></span><span class="sw on">${sp}</span></button>
     </div>
@@ -8022,7 +8092,6 @@ function menuSheet() {
       <button class="pb place" data-a="bgmVol"><span><b>BGMの音量</b></span><span class="sw on">${[(EN ? 'Low' : '小'), (EN ? 'Mid' : '中'), (EN ? 'High' : '大')][OPT.bgmVol == null ? 1 : OPT.bgmVol]}</span></button>
       ${tg('sfx', (EN ? 'Sound Effects' : '効果音'), SFX.on)}
       ${tg('optVib', (EN ? 'Vibration' : '振動'), OPT.vibrate)}
-      ${tg('optMerge', (EN ? 'Stack duplicates' : '同じ種類は重ねる'), OPT.merge !== false)}
       ${tg('optTips', (EN ? 'Pico\'s Tips' : 'ピコのヒント'), OPT.tips !== false)}
       <button class="pb place" data-a="optText"><span><b>会話の文字送り</b></span><span class="sw on">${sp}</span></button>
     </div>
@@ -8400,7 +8469,7 @@ function helpSheet() {
     <p>Traps and monsters are ranked from <span class="rk">★</span> to <span class="rk r3">★★★</span>. More stars means stronger but harder to find. Fewer stars means <span class="lv">easier to raise</span> (cheaper upgrades, faster leveling), so a well-trained ★ can beat a freshly found ★★★. Each area has species you can't get anywhere else.</p>
     <h3>Handy Features</h3>
     <ul>
-      <li><span class="lv">Arrange</span> (the bag at top right): room list, place directly from your bag, sell, and <span class="lv">Auto-Arrange</span>.</li>
+      <li><span class="lv">Arrange</span> (the bag at top right): tap slots in the room list to place or swap, place directly from your bag, and sell.</li>
       <li>Use ◀▶ on a room's screen to move between rooms. Even in a full room, "Swap" trades items.</li>
       <li>"Upgrade shown" upgrades everything currently shown (use the filters), cheapest first. Items are listed by room.</li>
       <li>Tap the forecast to see the boss party's <span class="lv">classes and traits</span> (from day 7) and how to counter them.</li>
@@ -8471,7 +8540,7 @@ function helpSheet() {
     <p>罠とモンスターには<span class="rk">★</span>〜<span class="rk r3">★★★</span>のランクがある。★が多いほど強いが、見つかりにくい。★が少ないほど<span class="lv">育てやすい</span>（強化が安く、Lvが上がりやすい）ので、よく育てた★が拾ったばかりの★★★に勝つこともある。探索先ごとに、ほかでは手に入らない種類がいる。</p>
     <h3>便利な機能</h3>
     <ul>
-      <li><span class="lv">編成</span>（右上の袋）：部屋一覧・手持ちから直接置く・売る・<span class="lv">おまかせ配置</span>。</li>
+      <li><span class="lv">編成</span>（右上の袋）：部屋一覧の枠をタップして置く・入れ替える・手持ちから直接置く・売る。</li>
       <li>部屋の画面の◀▶でほかの部屋へ。いっぱいの部屋でも「入替」で交換できる。</li>
       <li>強化の「表示中をまとめて強化」で、表示しているもの（絞り込みで選べる）を安い順に一気に強化。部屋ごとに並ぶ。</li>
       <li>予告欄をタップすると、本番の冒険者の<span class="lv">職業と性質</span>（7日目から）と、その対策がわかる。</li>
@@ -9507,7 +9576,8 @@ const STORY = {
 function awardDP() {
   if (G.dpAwarded != null) return G.dpAwarded;
   const m = loadMeta(), dp = E.dpointOf(G);
-  m.dp += dp; m.runs++; m.bestDays = Math.max(m.bestDays, E.totalDays(G));
+  m.dp += dp; m.runs++; if (!m.nextStart) m.nextStart = E.rollStart(m.lastStart, rng); // ch96: 次のダンジョンで最初に行ける探索先を決めておく
+  m.bestDays = Math.max(m.bestDays, E.totalDays(G));
   saveMeta(m);
   G.dpAwarded = dp;
   save();
@@ -9731,14 +9801,18 @@ function bossScene(done) {
   }, 1500);
 }
 function heirMax(kind) { const lv = loadMeta().lv; return 1 + ((kind === 'trap' ? lv.heirTrap : lv.heirMon) || 0); }
+// ch96: 最初に行ける探索先の名前（「森・廃坑・…」）
+const startNames = ids => ids.map(id => E.PLACES.find(p => p.id === id).name).join(EN ? ', ' : '・');
 function restart() {
   const m = loadMeta(), tutForce = !!flow.tutForce;
   if (TUT.on) { TUT.on = false; clearInterval(TUT.timer); $('#tut-root').innerHTML = ''; }
   const heirs = m.heir || [];
   const books = Object.assign({}, (G && G.books) || {}); // ch80: 才能の書はゲームオーバーでも消えない
-  G = E.newGame(rng, Object.assign({}, m.lv), heirs, books);
+  // ch96: いちばん最初（とチュートリアル）はいつもの4か所。ゲームオーバーのあとは最初の探索先が入れ替わる
+  const start = m.runs && !tutForce ? (m.nextStart || E.rollStart(m.lastStart, rng)) : null;
+  G = E.newGame(rng, Object.assign({}, m.lv), heirs, books, start);
   if (!m.goalsDone) G.goalOn = true;
-  m.heir = []; saveMeta(m);
+  m.heir = []; m.lastStart = start || E.START_POOL1.slice(); delete m.nextStart; saveMeta(m);
   flow = {};
   homeScroll = -1e9;
   save();
@@ -9748,7 +9822,7 @@ function restart() {
   const hText = heirs.length <= 3 ? (EN ? `"${heirs.map(hName).join((EN ? '", "' : '」「'))}"` : `「${heirs.map(hName).join((EN ? '", "' : '」「'))}」`) : (EN ? `"${heirs.slice(0, 2).map(hName).join((EN ? '", "' : '」「'))}" and more: ${[hm ? (EN ? `monsters ×${hm}` : `モンスター${hm}体`) : '', ht ? (EN ? `traps ×${ht}` : `罠${ht}個`) : ''].filter(Boolean).join((EN ? ', ' : 'と'))}` : `「${heirs.slice(0, 2).map(hName).join((EN ? '", "' : '」「'))}」など、${[hm ? (EN ? `monsters ×${hm}` : `モンスター${hm}体`) : '', ht ? (EN ? `traps ×${ht}` : `罠${ht}個`) : ''].filter(Boolean).join((EN ? ', ' : 'と'))}`);
   const zz = G.items.filter(it => it.sleep).length;
   if (tutForce) talk([['happy', (EN ? 'Let\'s start the tutorial! Just follow my lead.' : 'チュートリアルを始めますね！ わたしの案内どおりに操作してください。')]], () => startTutorial());
-  else if (m.runs) talk(STORY.introAgain(m).concat(heirs.length ? [['happy', (EN ? `I brought ${hText} over from your last dungeon! They're in your bag.` : `前のダンジョンから${hText}を連れてきました！ 手持ちに入っていますよ。`)]] : [], zz ? [['normal', (EN ? `${zz} of them are from lands you can't reach yet, so they're asleep. They'll wake up once that land opens.` : `そのうち${zz}つは、まだ行けない土地の子なので眠っています。その土地が開くと目覚めますよ。`)]] : []));
+  else if (m.runs) talk(STORY.introAgain(m).concat(start ? [['surprised', (EN ? `Oh! This time, the lands you can explore first have changed: ${startNames(start)}.` : `あっ！ 今回は、最初に行ける探索先が変わっています。「${startNames(start)}」です。`)], ['normal', (EN ? 'They change every time you start over after a game over. Other lands open when you buy their maps.' : 'ゲームオーバーから始め直すたびに入れ替わるんです。ほかの土地は、地図を手に入れると行けるようになりますよ。')]] : [], heirs.length ? [['happy', (EN ? `I brought ${hText} over from your last dungeon! They're in your bag.` : `前のダンジョンから${hText}を連れてきました！ 手持ちに入っていますよ。`)]] : [], zz ? [['normal', (EN ? `${zz} of them are from lands you can't reach yet, so they're asleep. They'll wake up once that land opens.` : `そのうち${zz}つは、まだ行けない土地の子なので眠っています。その土地が開くと目覚めますよ。`)]] : []));
   else if (!m.tutorial) talk(STORY.introFirst, () => startTutorial());
   else talk(STORY.introFirst);
 }
@@ -9826,7 +9900,7 @@ document.addEventListener('click', ev => {
     case 'restart': closeSheet(); restart(); break;
     case 'place': {
       const id = +el.dataset.id;
-      if (E.place(G, id, +el.dataset.i)) { const it = E.getItem(G, id); if (it) it.isNew = false; SFX.play('item'); placeFx(id); }
+      if (E.place(G, id, +el.dataset.i, el.dataset.s != null ? +el.dataset.s : undefined)) { const it = E.getItem(G, id); if (it) it.isNew = false; SFX.play('item'); placeFx(id); }
       if (el.dataset.back) { flow.bagTab = 'bag'; sheetFn = bagSheet; }
       refreshHome(); renderSheet(); break;
     }
@@ -9834,14 +9908,16 @@ document.addEventListener('click', ev => {
       const id = +el.dataset.id, i = +el.dataset.i, it = E.getItem(G, id), r = G.rooms[i];
       if (!it || !r) break;
       if (it.kind === 'mon') { if (r.mon != null) E.unplace(G, r.mon); }
+      else if (el.dataset.s != null && E.trapLayout(r)[+el.dataset.s] != null) E.unplace(G, E.trapLayout(r)[+el.dataset.s]); // ch96: 選んだ枠の罠と入れ替える
       else if (r.traps.length >= r.trapSlots) { const w = r.traps.map(t => E.getItem(G, t)).sort((a2, b2) => itemPower(a2) - itemPower(b2))[0]; if (w) E.unplace(G, w.id); }
-      if (E.place(G, id, i)) { it.isNew = false; SFX.play('item'); placeFx(id); }
+      if (E.place(G, id, i, el.dataset.s != null ? +el.dataset.s : undefined)) { it.isNew = false; SFX.play('item'); placeFx(id); }
       if (el.dataset.back) { flow.bagTab = 'bag'; sheetFn = bagSheet; }
       refreshHome(); renderSheet(); break;
     }
+    case 'spInfo': spellInfoOpen(); break;
     case 'pause': {
       if (!bt || bt.mode !== 'battle' || bt.done || !bt.sc) break;
-      bt.paused = !bt.paused;
+      bt.paused = !bt.paused; bt.spPaused = false;
       bt.sc.time.paused = bt.paused;
       if (bt.paused) bt.sc.tweens.pauseAll(); else bt.sc.tweens.resumeAll();
       $('#top').innerHTML = battleTop();
@@ -9889,8 +9965,8 @@ document.addEventListener('click', ev => {
     case 'tutNext': if (TUT.on && TUT.steps[TUT.i] && TUT.steps[TUT.i].wait === 'tap' && performance.now() - TUT.shownAt > 250) nextTut(); break;
     case 'tutSkip': endTutorial(true); break;
     case 'tutAgain': if (!flow.tutAsk) { flow.tutAsk = true; renderSheet(); break; } flow.tutAsk = false; flow.tutForce = true; { const m = loadMeta(); m.tips = {}; m.goalsDone = false; saveMeta(m); } closeSheet(); restart(); break;
-    case 'pkOpen': { const ri = el.dataset.i != null ? +el.dataset.i : null; pkInit(el.dataset.k, ri); if (ri != null) focusRoom(ri); sheetFn = pickerSheet; renderSheet(); { const sh = $('#sheet-root .sheet'); if (sh) sh.scrollTop = 0; } break; }
-    case 'pkKind': flow.pk.kind = el.dataset.v; flow.pk.sel = null; flow.pk.place = ''; renderSheet(); break;
+    case 'pkOpen': { const ri = el.dataset.i != null ? +el.dataset.i : null; pkInit(el.dataset.k, ri, el.dataset.s != null ? +el.dataset.s : null); if (ri != null) focusRoom(ri); sheetFn = pickerSheet; renderSheet(); { const sh = $('#sheet-root .sheet'); if (sh) sh.scrollTop = 0; } break; }
+    case 'pkKind': flow.pk.kind = el.dataset.v; flow.pk.sel = null; flow.pk.slot = null; flow.pk.place = ''; renderSheet(); break;
     case 'pkStatus': flow.pk.status = el.dataset.v; renderSheet(); break;
     case 'pkRank': { const k = +el.dataset.v, R = flow.pk.ranks; flow.pk.ranks = R.includes(k) ? (R.length > 1 ? R.filter(x => x !== k) : R) : R.concat(k); renderSheet(); break; }
     case 'pkGroup': flow.pk.group = !flow.pk.group; renderSheet(); break;
@@ -9901,7 +9977,7 @@ document.addEventListener('click', ev => {
       let g = 0; ids.forEach(id => { g += E.sell(G, id); }); P.picked = []; P.multiAsk = false; SFX.play('coin'); toast(EN ? `Sold ${ids.length} for ${g}G` : `${ids.length}つを${g}Gで売った`); refreshHome(); renderSheet(); break; }
     case 'pkSel': if (flow.pk.multi) { const P = flow.pk, id = +el.dataset.id, it = E.getItem(G, id); const grp = P.group && it ? G.items.filter(x => x.kind === it.kind && x.type === it.type).map(x => x.id) : [id]; const on = (P.picked || []).includes(id); P.picked = on ? P.picked.filter(x => !grp.includes(x)) : [...new Set([...(P.picked || []), ...grp])]; P.multiAsk = false; renderSheet(); break; }
     { const id = +el.dataset.id; flow.pk.sel = flow.pk.sel === id ? null : id; flow.pk.sellAsk = null; renderSheet(); if (flow.pk.sel != null) { const d = $('#sheet-root .pk-detail'); if (d && d.getBoundingClientRect().top > innerHeight - 120) d.scrollIntoView({ block: 'end' }); } break; }
-    case 'pkPlace': { const P = flow.pk; if (P.sel != null && pkPlaceTo(P.sel, P.room)) { SFX.play('item'); buzz(10); toast((EN ? `Placed ${itemDef(E.getItem(G, P.sel)).name} in Room ${P.room + 1}` : `${itemDef(E.getItem(G, P.sel)).name}を部屋${P.room + 1}に置いた`)); refreshHome(); pkBack(); } break; }
+    case 'pkPlace': { const P = flow.pk; if (P.sel != null && pkPlaceTo(P.sel, P.room, P.slot)) { SFX.play('item'); buzz(10); toast((EN ? `Placed ${itemDef(E.getItem(G, P.sel)).name} in Room ${P.room + 1}` : `${itemDef(E.getItem(G, P.sel)).name}を部屋${P.room + 1}に置いた`)); refreshHome(); pkBack(); } break; }
     case 'pkTo': { const P = flow.pk, ri = +el.dataset.i; if (P.sel != null && pkPlaceTo(P.sel, ri)) { SFX.play('item'); toast((EN ? `Placed in Room ${ri + 1}` : `部屋${ri + 1}に置いた`)); refreshHome(); renderSheet(); } break; }
     case 'pkUnplace': { const P = flow.pk; if (P.sel != null) { E.unplace(G, P.sel); refreshHome(); renderSheet(); } break; }
     case 'pkUp': { const P = flow.pk; if (P.sel != null && E.upgrade(G, P.sel)) { SFX.play('levelup'); refreshHome(); renderSheet(); } break; }
@@ -9910,13 +9986,11 @@ document.addEventListener('click', ev => {
     case 'pkBack': pkBack(); break;
     case 'pickBag': flow.returnPick = true; flow.bagTab = 'bag'; openSheet(bagSheet); break;
     case 'backPick': flow.returnPick = false; openSheet(pickSheet); break;
-    case 'optMerge': OPT.merge = OPT.merge === false; saveOpt(); renderSheet(); break;
     case 'optTips': OPT.tips = OPT.tips === false; saveOpt(); renderSheet(); break;
     case 'fKind': listFilter.kind = el.dataset.v; renderSheet(); break;
     case 'fSort': listFilter.sort = el.dataset.v; renderSheet(); break;
     case 'fUpSt': listFilter.upSt = el.dataset.v; renderSheet(); break;
     case 'bagTab': flow.bagTab = el.dataset.v; flow.sellAsk = null; renderSheet(); break;
-    case 'autoPlace': case 'autoPlaceF': doAutoPlace(); break;
     case 'openRoom': focusRoom(+el.dataset.i); openSheet(roomSheet(+el.dataset.i)); break;
     case 'roomNav': focusRoom(+el.dataset.i); sheetFn = roomSheet(+el.dataset.i); renderSheet(); { const sh = $('#sheet-root .sheet'); if (sh) sh.scrollTop = 0; } break;
     case 'pickRoom': flow.pickItem = +el.dataset.id; openSheet(pickRoomSheet); break;
@@ -9939,7 +10013,6 @@ document.addEventListener('click', ev => {
       refreshHome(); renderSheet(); break;
     }
     case 'bossGo': closeSheet(); goBoss(); break;
-    case 'autoBoss': doAutoPlace(); closeSheet(); setTimeout(goBoss, 250); break;
     case 'unplace': E.unplace(G, +el.dataset.id); refreshHome(); renderSheet(); break;
     case 'roomClear': { const r = G.rooms[+el.dataset.i]; if (!r) break; const ids = [...r.traps, r.mon].filter(x => x != null); ids.forEach(id => E.unplace(G, id)); SFX.play('choose'); toast(EN ? `Moved ${ids.length} back to your bag` : `${ids.length}つを手持ちに戻した`); refreshHome(); renderSheet(); break; }
     case 'raid': { const sp = E.makeDailyParty(G, rng); closeSheet(); merchantGone(); wipe(() => startBattle(sp, false)); break; }
@@ -10178,7 +10251,7 @@ const TUT_STEPS = [
   { id: 'up', target: () => $('[data-a=upgrade]'), face: 'normal', enter: () => { closeSheet(); TUT.up0 = G.upN || 0; }, done: () => sheetFn === upgradeSheet, text: (EN ? 'You earned gold from the Raid. The ↑ in the top right is <span class="lv">Upgrade</span>. Spend gold to raise your traps\' and monsters\' Lv. Tap <span class="lv">↑</span> now!' : '襲来でお金が入りましたね。右上の↑は<span class="lv">強化</span>。お金で罠やモンスターのLvを上げられます。さっそく<span class="lv">↑</span>をタップ！') },
   { id: 'upDo', target: () => $('#sheet-root [data-a=up]:not([disabled])'), skip: () => sheetFn !== upgradeSheet || !$('#sheet-root [data-a=up]:not([disabled])'), done: () => (G.upN || 0) > (TUT.up0 || 0), text: (EN ? 'Use the <span class="lv">Lv2</span> button on the right to upgrade. The ones placed in rooms are listed at the top.' : '右の<span class="lv">Lv2</span>のボタンで強化します。部屋に置いている子が上に並んでいます。') },
   { id: 'upClose', target: () => $('#sheet-root .pb.wide[data-a=close]'), skip: () => sheetFn !== upgradeSheet, done: () => !sheetFn, face: 'happy', text: (EN ? 'It got stronger! Upgrading <span class="lv">doesn\'t use up a day</span>, so do it whenever you have gold. Placed ones also grow with EXP every battle. Let\'s close this.' : '強くなりました！ 強化は<span class="lv">日が進まない</span>ので、お金があるときにいつでもどうぞ。置いた子は戦うたびに経験値でも育ちます。閉じましょう。') },
-  { id: 'bag', target: () => $('[data-a=bag]'), wait: 'tap', text: (EN ? 'The bag is <span class="lv">Arrange</span>. You can see your room list and use <span class="lv">Auto-Arrange</span>.' : '袋は<span class="lv">編成</span>。部屋の一覧や、<span class="lv">おまかせ配置</span>が使えます。') },
+  { id: 'bag', target: () => $('[data-a=bag]'), wait: 'tap', text: (EN ? 'The bag is <span class="lv">Arrange</span>. Tap any slot in the room list to place or swap.' : '袋は<span class="lv">編成</span>。部屋の一覧で、枠をタップして置いたり入れ替えたりできます。') },
   { id: 'zukan', target: () => $('[data-a=menu]'), face: 'happy', wait: 'tap', text: (EN ? 'The ≡ <span class="lv">Menu</span> has the <span class="lv">Bestiary</span> and <span class="lv">Trap Compendium</span>. Everything you get is recorded, and completing a place earns you bonus D-POINTS.' : '≡の<span class="lv">メニュー</span>には<span class="lv">モンスター図鑑</span>と<span class="lv">罠図鑑</span>。手に入れたものが記録されて、1つの場所をコンプリートするとD・POINTのごほうびがもらえます。') },
   { id: 'fc2', target: () => $('#info .fc'), face: 'worried', wait: 'tap', text: (EN ? 'On day 7, you\'ll find out who the boss party is. Tap the forecast to see their <span class="lv">classes and traits</span>, and how to counter them.' : '7日目に本番の冒険者の正体がわかります。予告欄をタップすると、<span class="lv">職業と性質</span>、その対策が見られます。') },
   { id: 'goals', target: () => $('#goal'), skip: () => !$('#goal'), face: 'happy', wait: 'tap', text: (EN ? 'I put what to do next in your <span class="lv">Goals</span> at the top left. Complete them for <span class="lv">bonus gold</span>! Tap them and I\'ll show you how.' : 'これから何をすればいいかは、左上の<span class="lv">目標</span>にまとめておきました。達成すると<span class="lv">ごほうびのお金</span>！ タップすると、やり方も案内しますよ。') },
@@ -10279,7 +10352,7 @@ const GOALS = [
   { ch: 1, id: 'collect', name: (EN ? 'Collect 4 traps or monsters' : '罠とモンスターを4つ集める'), gold: 30, prog: () => [G.items.length, 4],
     target: () => $('[data-a=explore]'), text: (EN ? '<span class="lv">Explore</span> lets you bring home one find per day. Out of Warp Stones? Repelling a Raid sometimes drops one. You can also buy from a visiting merchant.' : '<span class="lv">探索</span>で1日に1つ持ち帰れます。転移石がないときは襲来で撃退すると拾えることも。来ている商人から買うのも手です。') },
   { ch: 1, id: 'fill', name: (EN ? 'Fill every slot in your rooms' : '部屋の枠をすべて埋める'), gold: 30, prog: () => [G.rooms.reduce((n, r) => n + r.traps.length + (r.noMon || r.mon == null ? 0 : 1), 0), G.rooms.reduce((n, r) => n + r.trapSlots + (r.noMon ? 0 : 1), 0)],
-    target: () => $('[data-a=bag]'), text: (EN ? 'Rooms have <span class="lv">trap slots</span> and <span class="lv">monster slots</span>. Put items from your bag in the empty (dotted) slots. <span class="lv">Auto-Arrange</span> places everything at once.' : '部屋には<span class="lv">罠の枠</span>と<span class="lv">モンスターの枠</span>があります。空いた枠（点線）に手持ちを置きましょう。<span class="lv">おまかせ配置</span>なら一度に置けます。') },
+    target: () => $('[data-a=bag]'), text: (EN ? 'Rooms have <span class="lv">trap slots</span> and <span class="lv">monster slots</span>. Tap an empty (dotted) slot in <span class="lv">Arrange</span> to place something from your bag.' : '部屋には<span class="lv">罠の枠</span>と<span class="lv">モンスターの枠</span>があります。<span class="lv">編成</span>で空いた枠（点線）をタップして、手持ちを置きましょう。') },
   { ch: 1, id: 'up', name: (EN ? 'Upgrade something to Lv3' : '強化でどれかをLv3にする'), gold: 30, prog: () => [Math.max(1, ...G.items.map(i => i.lv)), 3],
     target: () => $('[data-a=upgrade]'), text: (EN ? 'Use <span class="lv">↑ Upgrade</span> in the top right to spend gold on Lv. It doesn\'t use up a day. Start with the ones that work hardest.' : '右上の<span class="lv">↑ 強化</span>でお金を使ってLvを上げます。日は進みません。よく働く子から上げるのがおすすめ。') },
   { ch: 1, id: 'raid', name: (EN ? 'Repel 3 Raids' : '襲来で冒険者を3回撃退する'), gold: 40, prog: () => [G.raidWon || 0, 3],
@@ -10287,11 +10360,9 @@ const GOALS = [
   { ch: 1, id: 'scout', name: (EN ? 'Check the boss party on day 7' : '7日目に本番の正体を確かめる'), gold: 20, prog: () => [gf('fc') ? 1 : 0, 1],
     target: () => $('#info .fc'), text: () => (EN ? `On <span class="lv">day ${revealDay()}</span>, you'll find out who the boss party is. Then tap the <span class="lv">forecast</span> to see their <span class="lv">classes and traits</span>, and how to counter them.` : `<span class="lv">${revealDay()}日目</span>になると本番の冒険者の正体がわかります。そうしたら<span class="lv">予告欄</span>をタップ。<span class="lv">職業と性質</span>と、その対策が見られます。`) },
   { ch: 1, id: 'boss', name: (EN ? 'Repel the day 10 Boss Raid' : '10日目の本番を撃退する'), gold: 50, prog: () => [G.bossesBeaten, 1],
-    target: () => $('#info .fc'), text: (EN ? 'The Boss Raid comes on day 10. Prepare with upgrades, a layout review, and Auto-Arrange. If they reach the Orb, it\'s game over!' : '10日目に本番がやってきます。強化・配置の見直し・おまかせ配置で備えましょう。宝玉まで行かれたらゲームオーバーです！') },
+    target: () => $('#info .fc'), text: (EN ? 'The Boss Raid comes on day 10. Prepare with upgrades and a layout review. If they reach the Orb, it\'s game over!' : '10日目に本番がやってきます。強化と配置の見直しで備えましょう。宝玉まで行かれたらゲームオーバーです！') },
   { ch: 2, id: 'combo', name: (EN ? 'Land a "Combo!" in battle' : '戦闘で「コンボ！」を出す'), gold: 40, prog: () => [gf('combo') ? 1 : 0, 1],
     target: () => $('[data-a=bag]'), text: (EN ? 'Pair something with what\'s listed under <span class="lv">Best:</span> in its description to get a "Combo!" For example, after a poison trap, put something strong vs. poisoned foes. Adventurers come in from the entrance, so put <span class="lv">setup near the front</span> and payoff toward the back.' : '説明の<span class="lv">「得意」</span>に書かれた相手と組むと「コンボ！」。たとえば毒にする罠のあとに、毒の相手に強い役。冒険者は入口から進むので、<span class="lv">かける役を手前</span>、活かす役を奥に置きましょう。') },
-  { ch: 2, id: 'auto', name: (EN ? 'Try Auto-Arrange' : 'おまかせ配置を使ってみる'), gold: 20, prog: () => [gf('auto') ? 1 : 0, 1],
-    target: () => $('[data-a=bag]'), text: (EN ? '<span class="lv">Auto-Arrange</span> is at the top of <span class="lv">Arrange</span> in the bag. It runs mock battles over and over to find a strong layout for the Boss Raid.' : '袋の<span class="lv">編成</span>のいちばん上が<span class="lv">おまかせ配置</span>。模擬戦をくり返して、本番に強い並びを探してくれます。') },
   { ch: 2, id: 'move', name: (EN ? 'Swap the order of your rooms' : '部屋の場所を入れ替える'), gold: 20, prog: () => [gf('move') ? 1 : 0, 1],
     target: () => $('[data-a=bag]'), text: (EN ? 'Use ▲▼ in <span class="lv">Arrange → Room List</span> to reorder rooms. Their traps and monsters move with them. Use this to set up combo order.' : '<span class="lv">編成 → 部屋一覧</span>の▲▼で部屋の順番を入れ替えられます。罠やモンスターもいっしょに動きます。コンボの順番を作るのに使いましょう。') },
   { ch: 2, id: 'shop', name: (EN ? 'Buy something from a merchant' : '商人から買い物をする'), gold: 30, prog: () => [gf('shop') ? 1 : 0, 1],
@@ -10381,7 +10452,7 @@ const TIPS = [
   { id: 'reveal', when: () => G.cycle <= 2 && !E.bossDay(G) && revealed() && !gf('fc'), target: () => $('#info .fc'), face: 'surprised', delay: 1200,
     text: (EN ? 'We know who the boss party is! Tap the forecast to see their <span class="lv">classes and traits</span>, and how to counter them.' : '本番の冒険者の<span class="lv">正体</span>がわかりました！ 予告欄をタップすると、<span class="lv">職業と性質</span>と、その対策が見られます。') },
   { id: 'eve', when: () => G.cycle === 2 && G.day === 9, target: () => $('#info .fc'), face: 'worried', delay: 1200,
-    text: (EN ? 'Tomorrow is the <span class="lv">Boss Raid</span>. Prepare well with upgrades, Auto-Arrange, and exploring. Don\'t forget anything in your bag!' : 'いよいよ明日は<span class="lv">本番</span>です。強化・おまかせ配置・探索で、しっかり備えましょう。手持ちの置き忘れにも気をつけて！') },
+    text: (EN ? 'Tomorrow is the <span class="lv">Boss Raid</span>. Prepare well with upgrades, your layout, and exploring. Don\'t forget anything in your bag!' : 'いよいよ明日は<span class="lv">本番</span>です。強化・配置の見直し・探索で、しっかり備えましょう。手持ちの置き忘れにも気をつけて！') },
   { id: 'bossDay', when: () => G.cycle === 2 && E.bossDay(G), target: () => $('[data-a=boss]'), face: 'surprised', delay: 1000,
     text: (EN ? 'Today\'s the <span class="lv">Boss Raid</span>! The button below has changed. Once you\'ve finished upgrading and reviewing your layout, take them on. If they reach the Orb, it\'s game over.' : '今日は<span class="lv">本番</span>！ 下のボタンが本番に変わりました。強化や配置の見直しが済んだら、迎え撃ちましょう。宝玉まで行かれたらゲームオーバーです。') },
   { id: 'combo', when: () => G.items.some(it => /仲間|all(y|ies)/.test(splitDesc(itemDef(it).desc)[1])), target: () => $('[data-a=bag]'), face: 'happy', delay: 1500,

@@ -39,7 +39,7 @@ const mul = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Mat
     await p.goto('http://localhost/'); await p.waitForTimeout(700);
     await p.click('[data-a=tNew]'); await p.waitForTimeout(400);
     await p.evaluate(() => { talkQ = []; renderTalk(); closeSheet(); TUT.on = false; clearInterval(TUT.timer); $('#tut-root').innerHTML = ''; const m = loadMeta(); m.tips = {}; TIPS.forEach(t => { m.tips[t.id] = 1; }); saveMeta(m); });
-    const home = async (day, gold) => { await p.evaluate(([d, g]) => { G.day = d; G.gold = g; doAutoPlace(); G.rooms.forEach((r, i) => { if (!r.traps.length && r.mon == null) { const it = E.inventory(G)[0]; if (it) E.place(G, it.id, i); } }); save(); closeSheet(); goHome(); }, [day, gold]); await p.waitForTimeout(600); };
+    const home = async (day, gold) => { await p.evaluate(([d, g]) => { G.day = d; G.gold = g; E.autoPlace(G, E.guessParty(G), 60, []); G.rooms.forEach((r, i) => { if (!r.traps.length && r.mon == null) { const it = E.inventory(G)[0]; if (it) E.place(G, it.id, i); } }); save(); closeSheet(); goHome(); }, [day, gold]); await p.waitForTimeout(600); };
     const st = () => p.evaluate(() => ({ dot: !!$('.up-dot'), ready: !!$('[data-a=upgrade].up-ready'), hint: (nextHint() || {}).t || '', go: (nextHint() || {}).go, plan: bossUpPlan(), empty: G.rooms.some(r => !r.traps.length && r.mon == null), pl: placeable().length }));
     // 本番の日でない：点も出ない
     await home(5, 99999);
@@ -61,7 +61,7 @@ const mul = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Mat
     ok(box.w <= 10 && box.near, lang + ' dot is small, on the top-right corner ' + JSON.stringify(box));
     if (lang === 'ja') { await p.evaluate(() => { bt.sc.cameras.main.scrollY = 0; }); await p.waitForTimeout(150); await p.screenshot({ path: `${SHOT}/home_dot.png`, clip: { x: 0, y: 0, width: 390, height: 844 } }); }
     await p.evaluate(() => { $('[data-a=boss]').click(); }); await p.waitForTimeout(400);
-    const sh = await p.evaluate(() => ({ note: !!$('#sheet-root .up-note'), upBoss: !!$('#sheet-root [data-a=upBoss]'), auto: !!$('#sheet-root [data-a=autoBoss]'), go: !!$('#sheet-root [data-a=bossGo]'), pick: !!$('#sheet-root [data-a=upgrade]'), txt: $('#sheet-root') ? $('#sheet-root').innerText : '' }));
+    const sh = await p.evaluate(() => ({ note: !!$('#sheet-root .up-note'), upBoss: !!$('#sheet-root [data-a=upBoss]'), auto: !!$('#sheet-root .pb.green[data-a=bag]'), go: !!$('#sheet-root [data-a=bossGo]'), pick: !!$('#sheet-root [data-a=upgrade]'), txt: $('#sheet-root') ? $('#sheet-root').innerText : '' }));
     ok(sh.note && sh.go && sh.pick, lang + ' check sheet shows upgrade note ' + JSON.stringify(sh));
     ok(sh.upBoss !== sh.auto, lang + ' one green action (upBoss or autoBoss) ' + JSON.stringify(sh));
     if (lang === 'ja') await p.screenshot({ path: `${SHOT}/boss_check.png` });

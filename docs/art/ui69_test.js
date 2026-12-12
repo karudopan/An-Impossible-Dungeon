@@ -19,7 +19,7 @@ const html = fs.readFileSync(FILE, 'utf8');
       for (let i = 0; i < 3; i++) { G.rooms.push(JSON.parse(JSON.stringify(G.rooms[0]))); G.rooms[i + 1].traps = []; G.rooms[i + 1].mon = null; }
       for (let i = 0; i < 10; i++) E.acquire(G, 'mon', mk[(i * 7) % mk.length], rng, false);
       for (let i = 0; i < 12; i++) E.acquire(G, 'trap', tk[(i * 5) % tk.length], rng, false);
-      doAutoPlace(); refreshHome(); });
+      E.autoPlace(G, E.guessParty(G), 60, []); refreshHome(); });
     const click = sel => p.evaluate(s => { const e = document.querySelector(s); if (!e) return false; e.click(); return true; }, sel);
     // ---- 部屋 ----
     await p.evaluate(() => openSheet(roomSheet(1))); await p.waitForTimeout(300);

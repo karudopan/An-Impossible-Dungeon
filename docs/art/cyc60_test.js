@@ -1,4 +1,4 @@
-// ch60：本番は20日ごと・本番前の会話・部屋も20日ごと
+// ch60：本番前の会話（ch96: 周期の確認は cyc66_test.js へ）
 const { chromium } = require('playwright');
 const fs = require('fs');
 (async () => {
@@ -17,36 +17,10 @@ const fs = require('fs');
   await p.click('[data-a=tNew]'); await p.waitForTimeout(500);
   const drain = async () => { let n = 0; while (await p.$('[data-a=talkNext]') && n < 60) { await p.click('[data-a=talkNext]'); n++; await p.waitForTimeout(30); } return n; };
   await drain();
-  // エンジン：判定
-  const eng = await p.evaluate(() => {
-    const s = { cycle: 1, day: 10 }, r = [];
-    r.push(E.isBossCycle(s), E.bossDay(s), E.cycDay(s), E.daysToBoss(s));
-    s.cycle = 2; s.day = 10; r.push(E.isBossCycle(s), E.bossDay(s), E.cycDay(s), E.daysToBoss(s));
-    return r;
-  });
-  t(JSON.stringify(eng) === '[false,false,10,10,true,true,20,0]', 'engine helpers ' + JSON.stringify(eng));
-  t(await p.evaluate(() => G.cycle === 1 && G.forecast.cycle === 2), 'first forecast is cycle 2');
+  // ch96: 周期・予告・カウントダウンは ch66 で10日ごとに変わり、cyc66_test.js が確かめる。ここでは本番前の会話シーンだけ見る
   t(await p.evaluate(() => G.forecast.members.every(m => m.nm)), 'members named');
-  // 1周目10日目 → 次の日は11日目（本番ではない）
-  await p.evaluate(() => { G.day = 9; save(); nextDay(); });
-  await drain();
-  t(await p.evaluate(() => G.cycle === 1 && G.day === 10 && !E.bossDay(G)), 'day10 is normal day');
-  const left = await p.evaluate(() => document.querySelector('#info .fc-t').textContent);
-  t(/あと\s*10\s*日/.test(left), 'countdown 10 ' + left);
-  t(await p.evaluate(() => document.querySelectorAll('.track i').length === 20), 'track has 20 cells');
-  await p.screenshot({ path: 'tour/c60_track.png' });
-  await p.evaluate(() => { nextDay(); });
-  await p.waitForTimeout(300); await drain();
-  t(await p.evaluate(() => G.cycle === 2 && G.day === 1 && E.totalDays(G) === 11), 'rolled to day 11');
-  t(await p.evaluate(() => G.forecast.cycle === 2), 'forecast kept across rollover');
-  // 17日目に判明
-  await p.evaluate(() => { G.day = 6; save(); nextDay(); });
-  await p.waitForTimeout(200);
-  const rv = await p.evaluate(() => [revealed(), E.totalDays(G)]);
-  t(rv[0] && rv[1] === 17, 'reveal at day 17 ' + rv);
-  await drain();
-  // 20日目：会話シーン
-  await p.evaluate(() => { G.day = 9; G.sceneSeen = 0; save(); nextDay(); });
+  // 20日目（2周目の本番の日）：会話シーン（会話は20日ごと）
+  await p.evaluate(() => { E.startNextCycle(G, rng); G.day = 9; G.sceneSeen = 0; save(); goHome(); nextDay(); });
   await p.waitForTimeout(1900);
   const sc = await p.evaluate(() => { const el = document.querySelector('.talk'); return el ? { cls: el.className, txt: el.textContent } : null; });
   t(sc && /narr/.test(sc.cls), 'scene starts with narration ' + JSON.stringify(sc));
@@ -95,7 +69,7 @@ const fs = require('fs');
   const who = await p.evaluate(() => {
     const out = {}; const rng2 = E.seeded(5);
     for (const c of [4, 10, 12, 18, 20, 22, 30]) {
-      const s = E.newGame(rng2, {}, []); s.cycle = c - 2; s.day = 10; E.startNextCycle(s, rng2);
+      const s = E.newGame(rng2, {}, []); s.cycle = c - 1; s.day = 10; E.startNextCycle(s, rng2); // ch96: 10日周期では c-1 から進めると c 周目の予告になる
       const fc = s.forecast, L = sceneLines(c, fc);
       out[c] = { ok: !!L && L.slice(1).every(l => l[0].cls && E.CLASSES[l[0].cls]), army: !!fc.army, name: fc.name, speakers: [...new Set(L.slice(1).map(l => l[0].cls))].join(',') };
     }
@@ -125,7 +99,7 @@ const fs = require('fs');
   await p.evaluate(() => { closeSheet(); flow = {}; openSheet(helpSheet); });
   await p.waitForTimeout(300);
   const help = await p.evaluate(() => document.querySelector('#sheet-root').textContent);
-  t(/20日ごと/.test(help) && /魔王/.test(help), 'help mentions 20 days');
+  t(/10日ごと/.test(help) && /魔王/.test(help), 'help mentions 10 days');
   console.log('ok', ok, 'bad', bad); console.log('errors:', JSON.stringify(errs));
   await b.close();
 })();

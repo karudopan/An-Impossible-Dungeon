@@ -18,7 +18,7 @@ const fs = require('fs');
   const talkAll = async () => { let n = 0; while (await p.$('[data-a=talkNext]') && n < 40) { await p.click('[data-a=talkNext]'); n++; await p.waitForTimeout(40); } };
   await talkAll(); await p.waitForTimeout(800);
   const st = await p.evaluate(() => ({ n: E.stonesOf(G), cap: E.stoneCap(G), btn: document.querySelector('[data-a=explore]').textContent }));
-  t(st.n === 5 && st.cap === 5 && /5\/5/.test(st.btn), 'stones 5/5 ' + JSON.stringify(st));
+  t(st.n === 3 && st.cap === 5 && /3\/5/.test(st.btn), 'stones 3/5 (start with 3, cap 5) ' + JSON.stringify(st));
   t(await p.evaluate(() => E.META.stones.desc(3)) === '転移石を8つまで持てる', 'meta desc');
   // 襲来で×4を選ぶ
   await p.click('[data-a=raid]'); await p.waitForTimeout(1500);

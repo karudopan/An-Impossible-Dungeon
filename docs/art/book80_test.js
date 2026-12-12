@@ -26,6 +26,7 @@ const mul = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Mat
   // 使う・付け替え・外す
   const s = E.newGame(mul(3), {}, []);
   const m = s.items.find(i => i.kind === 'mon'), t = s.items.find(i => i.kind === 'trap');
+  delete m.trait; // ch97: 特性はランダムで付き、書と合わないことがある（たまに落ちていた）
   ok('no book: cannot use', !E.useBook(s, m.id, 'brawn') && !m.book);
   E.addBook(s, 'brawn'); E.addBook(s, 'sharp', 2);
   ok('bookCount', E.bookCount(s) === 3);

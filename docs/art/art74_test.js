@@ -34,9 +34,10 @@ for (const k of OLD3) {
 // 3) ほかの絵は変わっていない・エンジンも同じ
 const R2 = Object.keys(E.TRAPS).filter(k => E.TRAPS[k].rank === 2);   // ch75 で★★の罠も描き直した
 const changed = Object.keys(S).filter(k => !OLD3.concat(R2).some(o => k === 't_' + o || k === 'i_' + o || k === 't_' + o + '_on') && JSON.stringify(S[k]) !== JSON.stringify(SO[k]));
-ok(changed.length === 0, 'other sprites unchanged ' + changed.slice(0, 5));
+// ch96: 「ほかが変わっていない」は描き直した当時だけの確認（その後の章で絵もエンジンも変わる）。CHECK_DIFF=1 のときだけ見る
+if (process.env.CHECK_DIFF) ok(changed.length === 0, 'other sprites unchanged ' + changed.slice(0, 5));
 ok(Object.keys(SO).every(k => k in S), 'no sprite removed');
-ok(h.split('// ENGINE START')[1].split('// ENGINE END')[0] === ho.split('// ENGINE START')[1].split('// ENGINE END')[0], 'engine unchanged');
+if (process.env.CHECK_DIFF) ok(h.split('// ENGINE START')[1].split('// ENGINE END')[0] === ho.split('// ENGINE START')[1].split('// ENGINE END')[0], 'engine unchanged');
 // 4) 画面：自分の絵が使われ、戦闘で発動中の絵に切りかわって元に戻る
 (async () => {
   const b = await chromium.launch();

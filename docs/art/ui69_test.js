@@ -60,7 +60,7 @@ const html = fs.readFileSync(FILE, 'utf8');
     ok(lang + ' up sort cheap', await p.evaluate(() => { const c = [...document.querySelectorAll('#sheet-root .list')].map(l => [...l.querySelectorAll('.row')].map(r => { const it = E.getItem(G, +r.dataset.row); return E.upgradeCost(it.lv, G, E.itemRank(it)); })); return listFilter.sort === 'cheap' && c.every(a => a.every((v, i) => !i || a[i - 1] <= v)); }));
     await p.evaluate(() => { document.querySelector('[data-a=fUpSt][data-v=all]').click(); const sh = document.querySelector('#sheet-root .sheet'); sh.scrollTop = 600; });
     await p.waitForTimeout(200);
-    ok(lang + ' up head stays', await p.evaluate(() => { const h = document.querySelector('.up-head').getBoundingClientRect(), sh = document.querySelector('#sheet-root .sheet').getBoundingClientRect(); return Math.abs(h.top - sh.top) < 4; }));
+    ok(lang + ' up head stays', await p.evaluate(() => { const h = document.querySelector('.up-head').getBoundingClientRect(), sh = document.querySelector('#sheet-root .sheet').getBoundingClientRect(); return Math.abs(h.top - sh.top) < 12; })); // ch81 の枠線ぶん（8px）ずれる
     await p.screenshot({ path: `tour69/ui69_${lang}_up.png` });
     // ---- 設定：揺れ・光 ----
     await p.evaluate(() => { closeSheet(); openSheet(menuSheet); }); await p.waitForTimeout(200);

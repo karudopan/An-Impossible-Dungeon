@@ -18,7 +18,7 @@ const fs = require('fs');
   await p.evaluate(() => { talkQ = []; renderTalk(); closeSheet(); OPT.tips = false; const m = loadMeta(); m.dp = 300; m.runs = 1; saveMeta(m); });
   await p.evaluate(() => { const add = (k, t) => { const it = { id: G.nextId++, kind: k, type: t, lv: 9, exp: 0 }; if (k === 'mon') it.trait = E.rollTrait(t, rng); G.items.push(it); }; add('mon', 'vampire'); add('mon', 'goblin'); add('mon', 'dragonking'); add('trap', 'stonearrow'); add('trap', 'bolt'); G.cycle = 3; G.day = 10; G.over = true; render(); document.querySelector('#bottom').insertAdjacentHTML('beforeend', '<button data-a="gameover" id="go">go</button>'); });
   await p.click('#go'); await p.waitForTimeout(150);
-  let n = 0; while (await p.$('[data-a=talkNext]') && n < 12) { await p.click('[data-a=talkNext]'); n++; await p.waitForTimeout(60); }
+  let n = 0; while (await p.$('[data-a=talkNext]') && n < 40) { await p.click('[data-a=talkNext]'); n++; await p.waitForTimeout(60); }
   await p.waitForTimeout(400);
   const ids = await p.evaluate(() => Object.fromEntries(G.items.map(i => [i.type, i.id])));
   out.dragonBtn = await p.$eval(`[data-hid="${ids.dragonking}"] button`, e => e.dataset.a + ':' + e.textContent);
@@ -30,10 +30,10 @@ const fs = require('fs');
   await p.evaluate(() => { const h = [...document.querySelectorAll('.heir-block')][0]; h.scrollIntoView(); document.querySelector('#sheet-root .sheet').scrollTop -= 90; });
   await p.screenshot({ path: 'sl1_heir.png' });
   // 新しいゲーム：眠り
-  await p.evaluate(() => { const m = loadMeta(); m.heir = [ ...m.heir, { id: 999, kind: 'mon', type: 'vampire', trait: null } ]; saveMeta(m); });
+  await p.evaluate(() => { const m = loadMeta(); m.heir = [ ...m.heir, { id: 999, kind: 'mon', type: 'vampire', trait: null } ]; m.nextStart = ['forest', 'mine', 'cave', 'swamp']; saveMeta(m); }); // ch96: 最初の探索先を固定
   await p.click('[data-a=restart]'); await p.waitForTimeout(400);
   out.talk = await p.evaluate(() => talkQ.map(t => t[1]).join(' / ').slice(-80));
-  n = 0; while (await p.$('[data-a=talkNext]') && n < 12) { await p.click('[data-a=talkNext]'); n++; await p.waitForTimeout(60); }
+  n = 0; while (await p.$('[data-a=talkNext]') && n < 40) { await p.click('[data-a=talkNext]'); n++; await p.waitForTimeout(60); }
   out.sleep = await p.evaluate(() => G.items.filter(i => i.heir).map(i => [i.type, !!i.sleep]));
   out.placeBlocked = await p.evaluate(() => { const it = G.items.find(i => i.sleep); return E.place(G, it.id, 1) === false; });
   out.bagCount = await p.evaluate(() => [bagCount(), E.inventory(G).length]);
@@ -44,7 +44,7 @@ const fs = require('fs');
   await p.evaluate(() => { G.day = 10; G.bossesBeaten = 1; finishCycle(); });
   await p.waitForTimeout(600);
   out.woke = await p.evaluate(() => ({ cycle: G.cycle, sleep: G.items.filter(i => i.sleep).map(i => i.type), talk: talkQ.map(t => t[1]).join(' / ').slice(0, 90) }));
-  n = 0; while (await p.$('[data-a=talkNext]') && n < 12) { await p.click('[data-a=talkNext]'); n++; await p.waitForTimeout(60); }
+  n = 0; while (await p.$('[data-a=talkNext]') && n < 40) { await p.click('[data-a=talkNext]'); n++; await p.waitForTimeout(60); }
   // 地図を買う：遺跡の子が目覚める
   out.map = await p.evaluate(() => { G.gold = 9999; G.shop = { key: `${G.cycle}-${G.day}`, wares: [{ kind: 'map', place: 'ruins', price: 100 }] }; const r = E.buy(G, 0); return { woke: r && r.woke && r.woke.length, sleep: G.items.filter(i => i.sleep).map(i => i.type) }; });
   out.sellHeir = await p.evaluate(() => { const it = G.items.find(i => i.heir); return [it.lv, it.lv0, E.sellValue(it)]; });

@@ -22,7 +22,7 @@ const fs = require('fs');
   const lum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
   const shots = [], L = [];
   for (let d = 1; d <= 10; d++) {
-    await p.evaluate(dd => { /* ch60: 空は20日で朝→夜。2日ごとに1段 */ G.cycle = dd <= 5 ? 1 : 2; dd = dd <= 5 ? dd * 2 : dd * 2 - 10; G.day = dd - 1; G.merchant = { key: `${G.cycle}-${dd}`, here: false, type: 'mon' }; G.noEvent = true; nextDay(); }, d);
+    await p.evaluate(dd => { /* ch96: 本番は10日ごと。空も10日で朝→夜 */ G.cycle = 1; G.day = dd - 1; G.merchant = { key: `${G.cycle}-${dd}`, here: false, type: 'mon' }; G.noEvent = true; nextDay(); }, d);
     await p.waitForTimeout(900); await talkAll(); await p.evaluate(() => closeSheet && closeSheet()); await p.waitForTimeout(600);
     const px = await skyPix(); L.push(Math.round(lum(px.top)));
     await p.screenshot({ path: `tour/sky_${d}.png`, clip: { x: 0, y: 0, width: 390, height: 430 } });
@@ -31,7 +31,7 @@ const fs = require('fs');
   console.log('sky luminance by day', L.join(','));
   t(L[0] > 100 && L[3] > 100, 'day1/4 bright');
   t(L[8] < 40 && L[9] < 40, 'day9/10 dark');
-  t(L[0] > L[6] && L[6] > L[8], 'gets darker toward the boss');
+  t(L[0] > L[7] && L[7] > L[8] && L[8] >= L[9], 'gets darker toward the boss (sunset days 5-7 are orange)');
   const sun = await p.evaluate(() => [1, 4, 7, 8, 10].map(d => { const o = skyOf(d); return o.sun ? [o.sun.x, o.sun.y] : null; }));
   t(sun[0][0] < 60 && sun[1][1] < sun[0][1] && sun[2][0] > 100 && !sun[3] && !sun[4], 'sun path ' + JSON.stringify(sun));
   // 勝率予測が消えたこと

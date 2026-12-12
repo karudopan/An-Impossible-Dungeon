@@ -33,7 +33,7 @@ const FILE = process.argv[2] || '/home/user/An-Impossible-Dungeon/prototype/inde
   await p.mouse.click(195, 500); await p.waitForTimeout(800);
   const bg = await p.evaluate(() => ({ un: BGM.unlocked, cur: BGM.current, title: document.title, lang: document.documentElement.lang, logo: document.querySelector('.title-logo').getAttribute('aria-label') }));
   t(bg.un && bg.cur === 'title', 'title BGM plays after tap ' + JSON.stringify(bg));
-  t(bg.title === 'An Impossible Dungeon' && bg.lang === 'en' && bg.logo === 'An Impossible Dungeon', 'EN page title ' + JSON.stringify(bg));
+  t(bg.title === 'Build an Unclearable Dungeon' && bg.lang === 'en' && bg.logo === 'Build an Unclearable Dungeon', 'EN page title ' + JSON.stringify(bg));
   t((await jaLeft(p)).length === 0, 'EN title has no japanese ' + (await jaLeft(p)).join(' | '));
   await p.screenshot({ path: 'tour64/l3_title_en.png' });
   // 音のボタン：切り替え

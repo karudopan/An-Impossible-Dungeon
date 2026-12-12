@@ -10641,9 +10641,10 @@ showTitle();
   const qs = location.search;
   let tap = false; try { tap = sessionStorage.getItem('impossible-dungeon-tap') === '1'; sessionStorage.removeItem('impossible-dungeon-tap'); } catch (e) {}
   let hasLang = true; try { hasLang = !!localStorage.getItem('impossible-dungeon-lang'); } catch (e) {}
-  // ch104: 起動のたびに言語を選ぶ（言語を切り替えて読み直した直後は「タップしてはじめる」だけ）
-  if (tap) tapStart();
-  else if (!navigator.webdriver || /langpick/.test(qs)) langPick(hasLang);
+  // 言語選択は初めて遊ぶときだけ（あとからはタイトル右上や設定で切りかえ）
+  const firstRun = (() => { try { return !hasLang && !localStorage.getItem(SAVE_KEY) && !localStorage.getItem(META_KEY); } catch (e) { return false; } })();
+  if ((firstRun && !navigator.webdriver) || (/langpick/.test(qs) && !hasLang)) langPick(false);
+  else if (tap) tapStart();
   else BGM.tryAuto();
 }
 </script>

@@ -12,7 +12,7 @@ for (const lang of ['ja', 'en']) {
   const E = new Function('localStorage', html.slice(html.indexOf('// ENGINE START'), html.indexOf('// ENGINE END')) + '\nreturn Engine;')({ getItem: () => lang });
   const L = s => lang + ' ' + s;
   ok(E.META.heirMon.cost(0) === 30 && E.META.heirMon.cost(1) === 45 && E.META.heirTrap.cost(4) === 90, L('heir slot cost 30+15*lv'));
-  let tot = 0; for (let l = 0; l < 10; l++) tot += E.META.heirMon.cost(l); ok(tot === 975, L('10 slots cost 975 (was 1750) ' + tot));
+  let tot = 0; for (let l = 0; l < 10; l++) tot += E.META.heirMon.cost(l); ok(tot === 800 && E.META.heirMon.cost(5) === 100 && E.META.heirTrap.cost(48) === 100, L('ch109: 10 slots cost 800, capped at 100 ' + tot));
   const s0 = E.newGame(mul(1));
   s0.cycle = 11; s0.day = 1; s0.bossesBeaten = 10; s0.legendsBeaten = 0;
   ok(E.dpointOf(s0) === Math.round(2.5 * 101 + 100), L('dpoint 2.5/day ' + E.dpointOf(s0)));

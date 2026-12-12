@@ -2551,8 +2551,9 @@ const Engine = (() => {
     kingGold: { cat: (EN ? 'Beyond Day 100' : '100日の先へ'), name: (EN ? 'Demon Lord\'s Treasure' : '魔王の財宝'), max: 5, cost: l => 60 * (l + 1), desc: l => (EN ? `Battle rewards after day 100 +${20 * l}%` : `100日目より後の戦いの報酬 +${20 * l}%`) },
     twin: { cat: (EN ? 'Beyond Day 100' : '100日の先へ'), name: (EN ? 'Twin Blueprints' : '双子の設計図'), max: 1, cost: () => 500, desc: () => (EN ? 'When Room Cards appear (each Boss Raid win), pick 2 and build 2 rooms' : '部屋カードから2枚選び、部屋を2つ作れる') },
     // ch109: 継承の書は1枠あたり最大100 D・POINT（30から15ずつ上がり、6枠目からは100のまま）
-    heirMon: { cat: (EN ? 'Legacy' : '引き継ぎ'), name: (EN ? 'Book of Legacy (Monsters)' : '継承の書（モンスター）'), max: 49, base: true, cost: l => Math.min(100, 30 + 15 * l), desc: l => (EN ? `Monster legacy slots: ${1 + l} (each ★ uses one slot)` : `モンスターの引き継ぎ枠：${1 + l}枠（★の数だけ枠を使う）`) },
-    heirTrap: { cat: (EN ? 'Legacy' : '引き継ぎ'), name: (EN ? 'Book of Legacy (Traps)' : '継承の書（罠）'), max: 49, base: true, cost: l => Math.min(100, 30 + 15 * l), desc: l => (EN ? `Trap legacy slots: ${1 + l} (each ★ uses one slot)` : `罠の引き継ぎ枠：${1 + l}枠（★の数だけ枠を使う）`) },
+    // ch110: 枠は最大300（max 299）。強化の進み具合（○/240）には前と同じ49回分だけ数える（prog）
+    heirMon: { cat: (EN ? 'Legacy' : '引き継ぎ'), name: (EN ? 'Book of Legacy (Monsters)' : '継承の書（モンスター）'), max: 299, prog: 49, base: true, cost: l => Math.min(100, 30 + 15 * l), desc: l => (EN ? `Monster legacy slots: ${1 + l} (each ★ uses one slot)` : `モンスターの引き継ぎ枠：${1 + l}枠（★の数だけ枠を使う）`) },
+    heirTrap: { cat: (EN ? 'Legacy' : '引き継ぎ'), name: (EN ? 'Book of Legacy (Traps)' : '継承の書（罠）'), max: 299, prog: 49, base: true, cost: l => Math.min(100, 30 + 15 * l), desc: l => (EN ? `Trap legacy slots: ${1 + l} (each ★ uses one slot)` : `罠の引き継ぎ枠：${1 + l}枠（★の数だけ枠を使う）`) },
     heirLv: { cat: (EN ? 'Legacy' : '引き継ぎ'), name: (EN ? 'Legacy Training' : '継承の鍛錬'), max: 20, cost: l => 40 * (l + 1), desc: l => (EN ? `Inherited traps and monsters start at Lv${1 + l}` : `引き継いだ罠・モンスターが Lv${1 + l} から始まる`) },
   };
 
@@ -9678,7 +9679,7 @@ function metaBody() {
   if (!flow.metaCat) flow.metaCat = allCan ? '買える' : cats[0];
   const tab = flow.metaCat === '買える' || cats.includes(flow.metaCat) ? flow.metaCat : cats[0];
   let done = 0, all = 0;
-  ent.forEach(([k, d]) => { done += Math.min(d.max, m.lv[k] || 0); all += d.max; });
+  ent.forEach(([k, d]) => { const mx = d.prog || d.max; done += Math.min(mx, m.lv[k] || 0); all += mx; });
   const pct = Math.round(100 * done / all);
   // いちばん安い次の強化（買えないとき「あと○DP」の目安）
   const next = ent.filter(([k, d]) => (m.lv[k] || 0) < d.max && !(d.need && !(m.lv[d.need] > 0))).map(([k, d]) => ({ k, d, c: d.cost(m.lv[k] || 0) })).sort((x, y) => x.c - y.c)[0];

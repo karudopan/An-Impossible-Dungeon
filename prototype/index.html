@@ -157,7 +157,7 @@ img.ico.dim { opacity: .35; }
 /* シート（ウィンドウ） */
 .scrim { position: fixed; inset: 0; background: rgba(13, 14, 22, .7); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
 .sheet {
-  width: 100%; max-width: 560px; max-height: 86%; overflow-y: auto; box-sizing: border-box;
+  width: 100%; max-width: 560px; max-height: 86%; overflow-y: auto; overflow-x: hidden; box-sizing: border-box;
   padding-top: 18px; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px));
   display: flex; flex-direction: column; gap: 12px;
@@ -211,7 +211,7 @@ img.ico.dim { opacity: .35; }
 .title-rec { font-size: 13px; color: var(--silver); }
 .title-rec b { color: var(--gold); font-weight: 400; }
 @media (prefers-reduced-motion: reduce) { .banner.daybn { animation: none; opacity: 0; } }
-.toast { position: fixed; left: 50%; top: calc(150px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 40; max-width: calc(100% - 32px); padding: 10px 16px; font-size: 14px; }
+.toast { position: fixed; left: 50%; top: calc(150px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 40; pointer-events: none; max-width: calc(100% - 32px); padding: 10px 16px; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .banner { animation: none; } }
 
 /* =========================================================
@@ -569,6 +569,8 @@ body { background: radial-gradient(120% 80% at 50% 0%, #20243c 0%, #12131d 70%) 
 @keyframes titleOut { to { opacity: 0; transform: scale(1.06); filter: brightness(2); } }
 @media (min-width: 700px) { .title-stage { height: 150px; } .title-menu { width: 380px; } }
 @media (max-height: 700px) { .title-stage { height: 104px; } .tl-big { font-size: clamp(30px, 8.6vw, 54px); } .tl-xl { font-size: clamp(36px, 10.4vw, 64px); } .title-top { padding-top: 8px; } }
+@media (max-height: 520px) and (orientation: landscape) { /* ch99: 横向きスマホ — ロゴ左・メニュー右 */ .title:not(.sub) { flex-direction: row; align-items: center; justify-content: center; gap: 12px; padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); } .title:not(.sub) .title-top { flex: 1 1 0; min-width: 0; padding: 6px 0; } .title:not(.sub) .title-stage { position: absolute; left: 0; top: 0; height: 62vh; } .tl-big { font-size: clamp(26px, 7vh, 40px); } .tl-xl { font-size: clamp(30px, 8.5vh, 48px); } .tl-rib { font-size: clamp(14px, 4vh, 20px); } .title:not(.sub) .title-menu { flex: 0 0 auto; width: min(340px, 46vw); max-height: calc(100vh - 16px); overflow-y: auto; gap: 7px; padding: 10px 12px 8px; margin: 8px 0; } .title-panel { max-height: 92vh; } }
+@media (max-height: 520px) and (orientation: landscape) { /* ch99: 横向きスマホ — 左にUI、右にダンジョン */ #app { max-width: none; display: grid; grid-template-columns: minmax(300px, 42%) 1fr; grid-template-rows: auto 1fr auto; grid-template-areas: "top stage" "info stage" "bottom stage"; column-gap: 6px; padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); } #top { grid-area: top; } #info { grid-area: info; min-height: 0; overflow-y: auto; } #stage { grid-area: stage; min-height: 0; } #bottom { grid-area: bottom; } .dplate { white-space: nowrap; } }
 @media (prefers-reduced-motion: reduce) { .title-logo, .tl-f, .tl-spk, .md.on .md-c { animation: none !important; } }
 /* ch63：タイトルを静かに。ロゴは浮かせず、きらめきなし。光の筋はたまに。メダルは点滅しない。メニューの下は透けない */
 .title-logo { animation: logoIn .9s cubic-bezier(.2, 1.5, .4, 1) both; }

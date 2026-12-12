@@ -559,6 +559,8 @@ body { background: radial-gradient(120% 80% at 50% 0%, #20243c 0%, #12131d 70%) 
 .lang-pick .lp-box { width: min(340px, 100%); display: flex; flex-direction: column; gap: 12px; padding: 22px 18px; text-align: center; background: var(--ink); box-shadow: inset 0 0 0 2px #333c57, 0 0 0 2px #07081a; }
 .lang-pick p { margin: 0 0 4px; font-size: 16px; color: var(--white); line-height: 1.5; }
 .lang-pick p small { font-size: 13px; color: #94b0c2; }
+.lang-pick .lp-cur { display: block; font-size: 11px; opacity: .8; letter-spacing: 0; }
+.quit-screen .lp-box p { font-size: 15px; } .quit-screen .lp-box p b { display: block; font-size: 20px; color: var(--gold); margin-bottom: 6px; }
 .lang-pick .pb { font-size: 18px; padding: 14px 12px; }
 .lang-pick.tap { cursor: pointer; background: rgba(7,8,26,.45); }
 .lang-pick.tap p { font-size: 18px; letter-spacing: .16em; color: #ffcd75; animation: blinkSoft 2.4s ease-in-out infinite; }
@@ -8047,6 +8049,7 @@ function menuSheet() {
       <button class="pb place" data-a="zukan" data-v="trap"><span><b>罠図鑑 <span class="num lv">${ct.seen}/${ct.all}</span>${ct.fresh ? ` <span class="newb">NEW ${ct.fresh}</span>` : ''}</b></span></button>
       <button class="pb place" data-a="zukan" data-v="adv"><span><b>冒険者図鑑 <span class="num lv">${ca.seen}/${ca.all}</span>${ca.fresh ? ` <span class="newb">NEW ${ca.fresh}</span>` : ''}</b></span></button>`); })()}
       <button class="pb place" data-a="toTitle"><span><b>Back to Title</b></span></button>
+      <button class="pb place" data-a="quit"><span><b>Quit Game</b><small>Saves your progress</small></span></button>
     </div>
     <h3>Settings</h3>
     <div class="list">
@@ -8077,6 +8080,7 @@ function menuSheet() {
       <button class="pb place" data-a="zukan" data-v="trap"><span><b>罠図鑑 <span class="num lv">${ct.seen}/${ct.all}</span>${ct.fresh ? ` <span class="newb">NEW ${ct.fresh}</span>` : ''}</b></span></button>
       <button class="pb place" data-a="zukan" data-v="adv"><span><b>冒険者図鑑 <span class="num lv">${ca.seen}/${ca.all}</span>${ca.fresh ? ` <span class="newb">NEW ${ca.fresh}</span>` : ''}</b></span></button>`); })()}
       <button class="pb place" data-a="toTitle"><span><b>タイトルへ</b></span></button>
+      <button class="pb place" data-a="quit"><span><b>ゲームを終わる</b><small>セーブしてから終わる</small></span></button>
     </div>
     <h3>設定</h3>
     <div class="list">
@@ -9214,18 +9218,34 @@ function titleOpts() {
 // 言語を切り替える（表の文字は読み込み時に作るので、ページを読み直す）
 function setLang(l) { try { if (G) save(); localStorage.setItem('impossible-dungeon-lang', l); } catch (e) {} location.reload(); }
 // 初めての起動：言語を選ぶ（このタップで音も鳴らせるようになる）
-function langPick() {
+function langPick(hasLang) {
   const d = document.createElement('div');
   d.className = 'lang-pick'; d.setAttribute('role', 'dialog');
-  d.innerHTML = '<div class="lp-box"><p>言語を選んでください<br><small lang="en">Choose your language</small></p><button class="pb gold wide" data-lang="ja" lang="ja">日本語</button><button class="pb gold wide" data-lang="en" lang="en">English</button></div>';
+  const cur = hasLang ? (EN ? 'en' : 'ja') : null;
+  const btn = (l, t) => `<button class="pb ${!cur || cur === l ? 'gold' : ''} wide" data-lang="${l}" lang="${l}">${t}${cur === l ? `<small class="lp-cur">${l === 'en' ? 'current' : 'いまの言語'}</small>` : ''}</button>`;
+  d.innerHTML = `<div class="lp-box"><p>言語を選んでください<br><small lang="en">Choose your language</small></p>${btn('ja', '日本語')}${btn('en', 'English')}</div>`;
   d.addEventListener('click', ev => {
     const b = ev.target.closest('[data-lang]'); if (!b) return;
+    const l = b.dataset.lang;
     SFX.play('click');
-    if (b.dataset.lang === 'en') { try { sessionStorage.setItem('impossible-dungeon-tap', '1'); } catch (e) {} setLang('en'); return; }
-    try { localStorage.setItem('impossible-dungeon-lang', 'ja'); } catch (e) {}
-    d.remove(); showTitle();
+    if ((l === 'en') !== EN) { try { sessionStorage.setItem('impossible-dungeon-tap', '1'); } catch (e) {} setLang(l); return; } // 表の文字を作り直すため読み直す
+    try { localStorage.setItem('impossible-dungeon-lang', l); } catch (e) {}
+    d.remove(); showTitle(); BGM.tryAuto();
   });
   document.body.appendChild(d);
+}
+// ch104: ゲームを終わる。ブラウザのゲームは自分でタブを閉じられないので、セーブして全画面を解き、終わりの画面を出す
+function quitGame() {
+  save(); saveBest();
+  try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch (e) {}
+  showTitle();
+  BGM.set(null); // 終わりの画面では音を止める（タイトルへ戻ると syncBGM でまた鳴る）
+  const d = document.createElement('div');
+  d.className = 'lang-pick quit-screen'; d.setAttribute('role', 'dialog');
+  d.innerHTML = `<div class="lp-box"><p><b>${EN ? 'Saved!' : 'セーブしました'}</b>${EN ? 'You can close this tab or app now.<br>Pick up any time with "Continue".' : 'このままタブやアプリを閉じれば終了です。<br>続きはいつでも「つづきから」で遊べます。'}</p><button class="pb wide" data-a="quitBack">${EN ? 'Back to Title' : 'タイトルへ戻る'}</button></div>`;
+  d.addEventListener('click', ev => { if (!ev.target.closest('[data-a=quitBack]')) return; d.remove(); showTitle(); syncBGM(); });
+  document.body.appendChild(d);
+  try { window.close(); } catch (e) {} // 自分で開いたウィンドウのときだけ閉じられる
 }
 // 読み直した直後など：タップで始める（このタップで音が鳴る）
 function tapStart() {
@@ -10271,6 +10291,7 @@ document.addEventListener('click', ev => {
       break;
     }
     case 'toTitle': closeSheet(); showTitle(); break;
+    case 'quit': closeSheet(); quitGame(); break;
     case 'tContinue': hideTitle(); SFX.play('start');
       if (!loadMeta().tutorial && !TUT.on && G.cycle === 1 && G.day <= 3) setTimeout(() => startTutorial(G.day === 1 ? (G.pick ? 'take' : 'explore') : G.day === 2 ? 'room' : 'merchant'), 500); if ((G.cards && G.cards.length) || (G.boons && G.boons.length)) { openSheet(expandSheet); break; } if (G.pick && G.pick.key === `${G.cycle}-${G.day}`) openSheet(pickSheet); break;
     case 'tNew': if (G && !G.over && (G.day > 1 || G.cycle > 1)) { flow.confirmNew = true; showTitle(); } else { hideTitle(); SFX.play('start'); newStart(true); } break;
@@ -10601,7 +10622,6 @@ document.addEventListener('keydown', ev => {
   const map = { '1': 'raid', '2': 'explore', '3': 'shop', b: 'bag', u: 'upgrade', f: 'forecast', m: 'menu', enter: 'boss' };
   if (map[k]) press(`[data-a=${map[k]}]`);
 });
-const firstRun = (() => { try { return !localStorage.getItem('impossible-dungeon-lang') && !localStorage.getItem(SAVE_KEY) && !localStorage.getItem(META_KEY); } catch (e) { return false; } })();
 G = load();
 if (!G) { G = E.newGame(rng); save(); }
 // 目標：もう1回以上遊び終えた人には出さない。初めての人の途中のセーブ（2周目まで）には出す
@@ -10614,8 +10634,9 @@ showTitle();
   const qs = location.search;
   let tap = false; try { tap = sessionStorage.getItem('impossible-dungeon-tap') === '1'; sessionStorage.removeItem('impossible-dungeon-tap'); } catch (e) {}
   let hasLang = true; try { hasLang = !!localStorage.getItem('impossible-dungeon-lang'); } catch (e) {}
-  if ((firstRun && !navigator.webdriver) || (/langpick/.test(qs) && !hasLang)) langPick();
-  else if (tap) tapStart();
+  // ch104: 起動のたびに言語を選ぶ（言語を切り替えて読み直した直後は「タップしてはじめる」だけ）
+  if (tap) tapStart();
+  else if (!navigator.webdriver || /langpick/.test(qs)) langPick(hasLang);
   else BGM.tryAuto();
 }
 </script>

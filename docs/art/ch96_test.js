@@ -47,7 +47,7 @@ const mul = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Mat
     const st = ['forest', 'mine', 'cave', 'grave'], g2 = E.newGame(mul(9), {}, [{ id: 1, kind: 'mon', type: 'skeleton' }, { id: 2, kind: 'mon', type: E.PLACES.find(p => p.id === 'swamp').table.find(e => e[0] === 'mon')[1] }], {}, st);
     ok(E.PLACES.filter(p => E.isOpen(g2, p)).map(p => p.id).sort().join() === st.slice().sort().join(), 'start set opens exactly those places');
     const hs = g2.items.filter(i => i.heir);
-    ok(!hs[0].sleep && hs[1].sleep, 'heir from grave awake, from swamp asleep ' + hs.map(h => h.type + ':' + !!h.sleep));
+    ok(!hs[0].sleep && !hs[1].sleep, 'ch108: heirs awake even from closed swamp ' + hs.map(h => h.type + ':' + !!h.sleep));
     E.openMap(g2, 'swamp'); ok(E.isOpen(g2, E.PLACES.find(p => p.id === 'swamp')) && !hs[1].sleep, 'swamp map opens it and wakes heir');
   }
 }

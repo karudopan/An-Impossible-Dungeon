@@ -2553,7 +2553,7 @@ const Engine = (() => {
       if (hb) it.book = hb;
       it.heir = true;
       it.lv = it.lv0 = 1 + ((s.meta || {}).heirLv || 0);
-      if (!isOpen(s, placeOf(h.kind, h.type))) it.sleep = true; // まだ行けない土地の子は、その土地が開くまで眠っている
+      // ch108: まだ行けない土地の子も、引き継いだらすぐ使える（前はその土地が開くまで眠っていた）
     }
   }
   function newGame(rng, meta, heirs, books, start) {
@@ -3666,6 +3666,7 @@ function load() {
         s.rooms.forEach(r => { if (r.up == null) { const base = (E.ROOMS[r.type] || E.ROOMS.basic).traps + (s.meta && s.meta.slots ? 1 : 0); r.up = Math.max(0, r.trapSlots - base); } });
         // 旧セーブ：経験値の単位を10倍にした
         if (!s.xp10) { s.items.forEach(it => { it.exp = (it.exp || 0) * 10; }); s.xp10 = 1; }
+        s.items.forEach(it => { delete it.sleep; }); // ch108: 眠っている引き継ぎの子はもういない
         return s;
       }
     }
@@ -7973,13 +7974,12 @@ function heirPanel(m) {
   const slot = kind => { const k = heirKey(kind), d = E.META[k], lv = m.lv[k] || 0; return { k, d, lv, cost: lv < d.max ? d.cost(lv) : null }; };
   const row = it => {
     const on = pickedIds.has(it.id), rk = itemDef(it).rank, need = heirUsed(m, it.kind) + rk - heirMax(it.kind), sl = slot(it.kind);
-    const zz = !E.isOpen({ cycle: 1, maps: [], start: m.nextStart }, E.placeOf(it.kind, it.type));
     let btn;
     if (on) btn = (EN ? `<button class="pb gold" data-a="heir" data-id="${it.id}">Selected</button>` : `<button class="pb gold" data-a="heir" data-id="${it.id}">選択中</button>`);
     else if (need <= 0) btn = (EN ? `<button class="pb hb" data-a="heir" data-id="${it.id}">Select<small>${rk} slot(s)</small></button>` : `<button class="pb hb" data-a="heir" data-id="${it.id}">選ぶ<small>${rk}枠</small></button>`);
     else if (sl.lv + need <= sl.d.max && metaAfford(m, sl.k, need).n >= need) btn = (EN ? `<button class="pb up-pick" data-a="heirUpPick" data-id="${it.id}"><small>+${need} slot(s) & select</small><span class="num">${metaCostN(m, sl.k, need)}DP</span></button>` : `<button class="pb up-pick" data-a="heirUpPick" data-id="${it.id}"><small>枠+${need}して選ぶ</small><span class="num">${metaCostN(m, sl.k, need)}DP</span></button>`);
     else btn = (EN ? `<button class="pb hb" disabled>Need<small>${need} more</small></button>` : `<button class="pb hb" disabled>枠が<small>あと${need}</small></button>`);
-    return `<div class="row ${on ? 'picked' : ''}" data-hid="${it.id}">${ico(itemKey(it))}<div class="row-main"><b>${stars(rk)} ${itemDef(it).name}${traitTag(it)}${it.heir ? (EN ? ' <span class="tag prev">Last time</span>' : ' <span class="tag prev">前回から</span>') : ''}${zz ? (EN ? ' <span class="tag zz">Will sleep</span>' : ' <span class="tag zz">眠る</span>') : ''}</b><span>${it.kind === 'mon' ? (EN ? `Trait "${E.traitOf(it).name}": ${E.traitOf(it).desc}` : `特性「${E.traitOf(it).name}」：${E.traitOf(it).desc}`) : itemDef(it).desc}${zz ? (EN ? `<br><span class="zzt">Sleeps next game until ${sleepWhere(it)} opens</span>` : `<br><span class="zzt">次のゲームでは${sleepWhere(it)}が開くまで眠っている</span>`) : ''}</span></div>${btn}</div>`;
+    return `<div class="row ${on ? 'picked' : ''}" data-hid="${it.id}">${ico(itemKey(it))}<div class="row-main"><b>${stars(rk)} ${itemDef(it).name}${traitTag(it)}${it.heir ? (EN ? ' <span class="tag prev">Last time</span>' : ' <span class="tag prev">前回から</span>') : ''}</b><span>${it.kind === 'mon' ? (EN ? `Trait "${E.traitOf(it).name}": ${E.traitOf(it).desc}` : `特性「${E.traitOf(it).name}」：${E.traitOf(it).desc}`) : itemDef(it).desc}</span></div>${btn}</div>`;
   };
   const block = (kind, label) => {
     const list = G.items.filter(it => it.kind === kind).sort(heirOrder), n = heirMax(kind), sl = slot(kind), used = heirUsed(m, kind);
@@ -8010,12 +8010,12 @@ function heirPanel(m) {
   const prevNote = prevN ? `<div class="note good heir-prev">${ico('pico_happy', 'm')}<span>${EN ? `I've already selected the <b>${prevN}</b> you carried over last time. Tap <b>Selected</b> to unselect one.` : `前回引き継いだ<b>${prevN}体</b>を、先に選んでおきました。外したいときは「選択中」をタップしてください。`}</span></div>` : '';
   return (EN ? `<h3>Carry Over to the Next Game</h3>
     <div class="dp-stick"><span>D-POINTS</span><b class="num" data-dp>${m.dp}</b><span class="sub">You can add slots here before choosing</span></div>
-    ${prevNote}<p class="sub">Each ★ uses one slot (★ = 1 slot, ★★★ = 3). Traits, rank and Talent Books are kept. Anything from an area you can't reach yet will <span class="lv">sleep</span> (can't be placed) until that area opens.</p>
+    ${prevNote}<p class="sub">Each ★ uses one slot (★ = 1 slot, ★★★ = 3). Traits, rank and Talent Books are kept. Ones from areas you can't reach yet can be used right away, too.</p>
     <div class="heir-lv" data-mk="heirLv">Inherited traps and monsters start at <b class="lv">Lv${1 + lvH}</b>
       ${cH == null ? (EN ? '<span class="sub">(max)</span>' : '<span class="sub">（最大）</span>') : (EN ? `<button class="chip" data-a="heirLvUp" ${m.dp < cH ? 'disabled' : ''}>Lv+1 (${cH}DP)</button>` : `<button class="chip" data-a="heirLvUp" ${m.dp < cH ? 'disabled' : ''}>Lv+1（${cH}DP）</button>`)}</div>
     ${block('mon', (EN ? 'Monsters' : 'モンスター'))}${block('trap', (EN ? 'Traps' : '罠'))}` : `<h3>次のゲームに引き継ぐ</h3>
     <div class="dp-stick"><span>所持D・POINT</span><b class="num" data-dp>${m.dp}</b><span class="sub">ここで枠を増やしてから選べる</span></div>
-    ${prevNote}<p class="sub">★の数だけ枠を使う（★は1枠、★★★は3枠）。特性・ランク・才能の書はそのまま。まだ行けない土地の子は、その土地が開くまで<span class="lv">眠っている</span>（置けない）。</p>
+    ${prevNote}<p class="sub">★の数だけ枠を使う（★は1枠、★★★は3枠）。特性・ランク・才能の書はそのまま。まだ行けない土地の子も、すぐに使える。</p>
     <div class="heir-lv" data-mk="heirLv">引き継いだ罠・モンスターは <b class="lv">Lv${1 + lvH}</b> から
       ${cH == null ? (EN ? '<span class="sub">(max)</span>' : '<span class="sub">（最大）</span>') : (EN ? `<button class="chip" data-a="heirLvUp" ${m.dp < cH ? 'disabled' : ''}>Lv+1 (${cH}DP)</button>` : `<button class="chip" data-a="heirLvUp" ${m.dp < cH ? 'disabled' : ''}>Lv+1（${cH}DP）</button>`)}</div>
     ${block('mon', (EN ? 'Monsters' : 'モンスター'))}${block('trap', (EN ? 'Traps' : '罠'))}`);
@@ -8428,7 +8428,7 @@ function helpSheet() {
       <li><span style="color:var(--gold)">Merchant</span>: Shows up on 20% of mornings with 3 items for that day only. There are 4 kinds: Monster Merchant (eggs), Trap Merchant (traps), Explorer (maps, Scout's Letters, charms) and Curio Dealer (Carpenter's Tools, Growth Elixirs, Weakening Talismans).</li>
       <li><span style="color:var(--gold)">Events</span>: Sometimes happens on mornings of days 2–9 (about 20%). Tap the pink banner at the top and pick an option. It doesn't use a day.</li>
       <li><span style="color:var(--gold)">Demon Lord's Spells</span>: Cast them with the buttons at the bottom during a Boss Raid (each is used up). Get them from the wizard merchant, events and Boss Raid rewards. You can hold up to ${E.SPELL_CAP}.</li>
-      <li><span style="color:var(--gold)">Legacy</span>: After a Game Over, you can bring traps and monsters into your next game. Each ★ uses one slot (★★★ uses 3). Add slots with the "Book of Legacy" D-POINT upgrade. Anything from an area you can't reach yet sleeps, and can't be placed, until that area opens (by advancing cycles or buying a map).</li>
+      <li><span style="color:var(--gold)">Legacy</span>: After a Game Over, you can bring traps and monsters into your next game. Each ★ uses one slot (★★★ uses 3). Add slots with the "Book of Legacy" D-POINT upgrade. Ones from areas you can't reach yet can be used right away, too.</li>
     </ul>
     <h3>Status Ailments & Combos</h3>
     <p>Some traps and monsters <span class="lv">inflict ailments</span> on adventurers, and others <span class="lv">exploit</span> adventurers who have them. Put the inflictors in earlier rooms and the exploiters deeper in to build combos. During battle, colored markers appear above the adventurers and in the panel below.</p>
@@ -8499,7 +8499,7 @@ function helpSheet() {
       <li><span style="color:var(--gold)">商人</span>：毎朝20%の確率でやって来て、その日だけ3つの品を売る。モンスター商人（卵）・罠商人（罠）・探索者（地図・偵察の手紙・お守り）・魔具商人（大工道具・成長の秘薬・弱体の呪符）の4種類。</li>
       <li><span style="color:var(--gold)">イベント発生</span>：2〜9日目の朝、ときどき（約20%）起きる。上のピンクの帯をタップして、選択肢を選ぶ。日は使わない。</li>
       <li><span style="color:var(--gold)">魔王の呪文</span>：本番の戦闘中に、下のボタンで唱える（使うとなくなる）。魔法使いの商人・イベント・本番のごほうびで手に入り、${E.SPELL_CAP}つまで持てる。</li>
-      <li><span style="color:var(--gold)">引き継ぎ</span>：ゲームオーバー後、罠とモンスターを次のゲームへ連れていける。★の数だけ枠を使う（★★★は3枠）。枠はD・POINTの「継承の書」で増える。まだ行けない土地の子は、その土地が開く（周が進む・地図を買う）まで眠っていて置けない。</li>
+      <li><span style="color:var(--gold)">引き継ぎ</span>：ゲームオーバー後、罠とモンスターを次のゲームへ連れていける。★の数だけ枠を使う（★★★は3枠）。枠はD・POINTの「継承の書」で増える。まだ行けない土地の子も、すぐに使える。</li>
     </ul>
     <h3>状態異常と組み合わせ</h3>
     <p>罠とモンスターには、冒険者を<span class="lv">状態異常にする</span>ものと、状態異常の冒険者を<span class="lv">狙い撃つ</span>ものがある。かける役を手前の部屋に、活かす役を奥に置くとコンボになる。戦闘中は冒険者の頭上と下の欄に色つきの印が出る。</p>
@@ -9908,6 +9908,7 @@ function restartFrom(lv) {
   const heirs = m.heir || [];
   const books = Object.assign({}, (G && G.books) || {});
   const s = JSON.parse(JSON.stringify(c));
+  s.items.forEach(it => { delete it.sleep; }); // ch108
   s.meta = Object.assign({}, m.lv); // 強化は今のものを使う
   s.books = books;                   // 才能の書は持ち越し（ch80）
   E.addHeirs(s, heirs, rng);

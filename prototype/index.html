@@ -5052,14 +5052,14 @@ function syncMerchant(fresh) {
 }
 function spawnMerchant(sc, type, key, walkIn) {
   const mi = MERCH[type] || MERCH.mon, k = mi.spr;
-  const s = sc.add.image(walkIn ? BW + 12 : MERCH_X, GROUND, k + '0').setOrigin(0.5, 1).setDepth(8).setFlipX(true);
+  const s = sc.add.image(walkIn ? BW + 12 : MERCH_X, GROUND, k + (walkIn && sc.textures.exists(k + '2') ? stepFrame(BW + 12, k) : 0)).setOrigin(0.5, 1).setDepth(8).setFlipX(true);
   const goods = sc.add.image(MERCH_X - 12, GROUND, 'mg_' + type).setOrigin(0.5, 1).setDepth(7).setAlpha(walkIn ? 0 : 1);
   const bub = sc.add.image(MERCH_X + 1, GROUND - 16, 'mbub').setOrigin(0.5, 1).setDepth(9).setAlpha(walkIn ? 0 : 1);
   const m = { key, s, goods, bub, walking: walkIn, n: 0 };
-  m.tick = sc.time.addEvent({ delay: 170, loop: true, callback: () => {
+  m.tick = sc.time.addEvent({ delay: 60, loop: true, callback: () => {
     m.n++;
-    const f = m.walking ? m.n % 2 : Math.floor(m.n / 3) % 2;
-    if (s.active) s.setTexture(k + f);
+    const f = m.walking ? stepFrame(s.x, k) : Math.floor(m.n / 8) % 2; // ch94: 歩くときは足を出す
+    if (s.active && sc.textures.exists(k + f)) s.setTexture(k + f);
   } });
   const bob = sc.tweens.add({ targets: bub, y: GROUND - 18, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   const arrive = () => {
@@ -5149,7 +5149,7 @@ function popNum(x, y, val, color) {
 }
 function bubble(a, key) {
   fx(() => {
-    const img = bt.sc.add.image(Math.round(a.spr.x + 5), Math.round(a.spr.y - a.spr.height), key).setOrigin(0.5, 1).setDepth(55).setScale(0.2);
+    const img = bt.sc.add.image(Math.round(a.spr.x + 5), Math.round(a.spr.y - actH(a)), key).setOrigin(0.5, 1).setDepth(55).setScale(0.2);
     bt.sc.tweens.add({ targets: img, scale: 1, duration: D(140), ease: 'Back.easeOut' });
     bt.sc.tweens.add({ targets: img, alpha: 0, delay: D(800), duration: D(150), onComplete: () => img.destroy() });
   });
@@ -5390,6 +5390,38 @@ function idleLife(time) {
 }
 
 // ---- 登場人物 ----
+// ch94: 歩く絵。前は「体全体を1ドット下げた絵」と交互にしていたので、足が動かず、影にめりこんで見えた。
+// 2：足を前後に開く（ローブの人はそのまま）・3：足をのばして体が1ドット上がる。どちらも上に1行足して17行（下そろえ）
+function walkFrames(rows) {
+  const W = rows[0].length, F = rows.length - 2, blank = '.'.repeat(W);
+  const m = /#([^#.])#([^#.])#/.exec(rows[F]);
+  let feet = rows[F];
+  if (m) {
+    const r = feet.split(''), i = m.index;
+    for (let x = i; x <= i + 4; x++) r[x] = '.';
+    const put = (x, c) => { if (x >= 0 && x < W) r[x] = c; };
+    put(i - 1, '#'); put(i, m[1]); put(i + 1, '#'); put(i + 3, '#'); put(i + 4, m[2]); put(i + 5, '#');
+    feet = r.join('');
+  }
+  const spread = [blank, ...rows.slice(0, F), feet, rows[F + 1]];
+  const pass = [...rows.slice(0, F), rows[F - 1], rows[F], rows[F + 1]];
+  return [spread, pass];
+}
+const WALKERS = [];
+function buildWalkFrames() {
+  if (WALKERS.length) return;
+  const keys = [...Object.keys(E.CLASSES), ...Object.values(MERCH).map(mi => mi.spr)];
+  for (const k of keys) {
+    const r = SPR16[k + '0'];
+    if (!r || r.length !== 16) continue;
+    const [a, b] = walkFrames(r);
+    SPR16[k + '2'] = a; SPR16[k + '3'] = b; WALKERS.push(k);
+  }
+}
+// 歩いた距離で足を出す（速さが変わっても足がすべらない）。5ドットで1歩
+const STEP_PX = 5;
+const stepFrame = (dist, k) => (k && SPR16[k + '2'] ? (Math.floor(Math.abs(dist) / STEP_PX) % 2 ? 3 : 2) : Math.floor(Math.abs(dist) / STEP_PX) % 2);
+const actH = a => (a.isMon ? a.spr.height : 16);
 const alive = () => (bt.order ? bt.order.map(i => bt.actors[i]) : bt.actors).filter(a => a && !a.dead);
 const leader = () => alive()[0];
 function walkTo(a, x, speed = 52) {
@@ -8518,6 +8550,7 @@ function dungeonScene() {
       bt.sc = sc;
       sc.time.paused = false;
       for (const k in SPR) { makeTex(sc, k, SPR[k]); makeTex(sc, k + 'w', SPR[k], '#f4f4f4'); }
+      buildWalkFrames();
       for (const k in SPR16) { makeTex(sc, k, SPR16[k], null, SP_PAL); makeTex(sc, k + 'w', SPR16[k], '#f4f4f4', SP_PAL); }
       if (sc.textures.exists('world')) sc.textures.remove('world');
       const n = G.rooms.length;
@@ -8624,7 +8657,7 @@ function dungeonScene() {
       if (!bt || !bt.sc) return;
       for (const a of bt.actors.concat(bt.monList)) {
         if (a.dead || !a.spr.visible) continue;
-        const f = a.isMon ? Math.floor(time / 420) % 2 : (a.moving || a.climb) ? Math.floor(time / 140) % 2 : 0;
+        const f = a.isMon ? Math.floor(time / 420) % 2 : a.climb ? stepFrame(a.spr.y * 1.4, a.key) : a.moving ? stepFrame(a.spr.x, a.key) : 0;
         const hit = bt.sc.time.now < a.flashUntil, white = hit && fxLevel() === 'high';
         const key = a.key + f + (white ? 'w' : '');
         if (a.spr.texture.key !== key) a.spr.setTexture(key);
@@ -8636,7 +8669,7 @@ function dungeonScene() {
       g.clear();
       if (bt.mode === 'battle') {
         const bar = (a, col) => {
-          const x = Math.round(a.spr.x - 6), y = Math.round(a.spr.y - a.spr.height - 3);
+          const x = Math.round(a.spr.x - 6), y = Math.round(a.spr.y - actH(a) - 3);
           g.fillStyle(0x1a1c2c).fillRect(x - 1, y - 1, 14, 4);
           g.fillStyle(0x333c57).fillRect(x, y, 12, 2);
           g.fillStyle(col).fillRect(x, y, Math.max(1, Math.round((12 * a.hp) / a.maxhp)), 2);
@@ -8644,7 +8677,7 @@ function dungeonScene() {
         bt.actors.forEach(a => {
           if (a.dead) return;
           bar(a, 0xb13e53);
-          if (a.st) stTok(a.st).forEach((t, k) => { const c = t[0], n = Math.min(6, +t.slice(1) || 1), x = Math.round(a.spr.x - 6) + k * 3, y = Math.round(a.spr.y - a.spr.height - 7); g.fillStyle(0x1a1c2c).fillRect(x - 1, y - 1 - 2 * (n - 1), 4, 2 * n + 2); g.fillStyle(ST_COL[c] || 0xf4f4f4); for (let q = 0; q < n; q++) g.fillRect(x, y - 2 * q, 2, 1 + (q === 0)); });
+          if (a.st) stTok(a.st).forEach((t, k) => { const c = t[0], n = Math.min(6, +t.slice(1) || 1), x = Math.round(a.spr.x - 6) + k * 3, y = Math.round(a.spr.y - actH(a) - 7); g.fillStyle(0x1a1c2c).fillRect(x - 1, y - 1 - 2 * (n - 1), 4, 2 * n + 2); g.fillStyle(ST_COL[c] || 0xf4f4f4); for (let q = 0; q < n; q++) g.fillRect(x, y - 2 * q, 2, 1 + (q === 0)); });
         });
         bt.monList.forEach(m => { if (!m.dead && m.spr.visible && m.engaged) bar(m, 0x38b764); });
       }

@@ -4418,6 +4418,14 @@ Object.assign(SPR, {
   poof: ['..ddd.dd..', '.dcccdccd.', 'dcccccccd.', 'dccccccccd', 'dccccccccd', '.dccccccd.', '..dddddd..'],
   xmark: ['2...2', '.2.2.', '..2..', '.2.2.', '2...2'],
   spark: ['.b.', 'bcb', '.b.'],
+  // ch93: 当たりの火花・ひっかき・土ぼこり・目が回る星・魔法の玉
+  hitspk: ['...4...', '.4.c.4.', '..ccc..', '4ccccc4', '..ccc..', '.4.c.4.', '...4...'],
+  slash: ['.......cc', '......cb.', '.....cb..', '....cb...', '...cb....', '..cb.....', '.cb......', 'cb.......', 'b........'],
+  claw: ['....c..c..c', '...cb.cb.cb', '..cb.cb.cb.', '.cb.cb.cb..', 'cb.cb.cb...', 'b..b..b....'],
+  dustp: ['.dd.', 'dccd', '.dd.'],
+  star3: ['.4.', '434', '.4.'],
+  orb: ['.cc.', 'cbbc', 'cbbc', '.cc.'],
+  ember: ['3', '2'],
   torch0: ['.2...', '.32..', '.333.', '23432', '.343.', '0ddd0', '.0e0.', '..f..'],
   torch1: ['...2.', '..23.', '.333.', '23432', '.343.', '0ddd0', '.0e0.', '..f..'],
   gem: ['.......00.......', '......0cb0......', '.....0cbaa0.....', '....0cbbaaa0....', '...0cbbbaaaa0...', '..0cbbbbaaaa90..', '..0bbbbbaaa990..', '...0aaaa99990...', '....0aaa9990....', '.....0aa990.....', '......0a90......', '.......00.......'],
@@ -5133,7 +5141,8 @@ function setCamFree(on) {
 const camFollowBtn = () => bt && bt.free && !bt.done ? `<button class="pb cam-follow" id="camFollow" data-a="camFollow">${EN ? '▼ Follow the party' : '▼ 冒険者を追う'}</button>` : '';
 function popNum(x, y, val, color) {
   fx(() => {
-    const img = bt.sc.add.image(Math.round(x), Math.round(y), numTex(bt.sc, val, color)).setOrigin(0.5, 1).setDepth(60);
+    const img = bt.sc.add.image(Math.round(x), Math.round(y), numTex(bt.sc, val, color)).setOrigin(0.5, 1).setDepth(60).setScale(1.6);
+    bt.sc.tweens.add({ targets: img, scale: 1, duration: D(140), ease: 'Back.easeOut' });
     bt.sc.tweens.add({ targets: img, y: img.y - 10, duration: D(260), ease: 'Quad.easeOut' });
     bt.sc.tweens.add({ targets: img, alpha: 0, delay: D(520), duration: D(200), onComplete: () => img.destroy() });
   });
@@ -5156,6 +5165,229 @@ function puff(x, y, key = 'poof', n = 4) {
 }
 // 当たったときの白い点滅：強めのときだけ。弱め・なしは、少し赤くするだけ（チカチカしない）
 function flash(a) { a.flashUntil = bt.sc.time.now + (fxLevel() === 'high' ? 110 : 160); }
+
+// ---- ch93: 罠とモンスターをいきいきと ----
+// モンスターの動き方（攻撃・登場・待機）。種族の見た目と性質から6つに分ける
+const MON_BOUNCE = ['slime', 'rockslime', 'poisonslime', 'slug', 'mudman', 'cavefrog', 'toadking', 'kinoko', 'pumpkin', 'dragonegg', 'leech', 'mimic', 'cartmimic', 'cauldron', 'jester'];
+const MON_POUNCE = ['wolf', 'grizzly', 'rat', 'mole', 'hellhound', 'blackcat', 'mummycat', 'jackal', 'abysshound', 'croc', 'spider', 'arachne', 'centipede', 'scarab', 'orecrab', 'gemlizard', 'basilisk'];
+const MON_STOMP = ['golem', 'crystalgolem', 'lavagolem', 'troll', 'titan', 'treant', 'forestlord', 'stonegargoyle', 'lavaturtle', 'hydra', 'firegiant', 'ancientweapon', 'magma'];
+const MON_CAST = ['witch', 'archwitch', 'lich', 'mandrake', 'eye', 'cursedoll', 'puppetmaster', 'shadowlord', 'sphinx', 'dryad', 'nightmare', 'pharaoh', 'guardianorb', 'seraph', 'succubus', 'archimp', 'banshee'];
+function monStyle(type) {
+  const M = E.MONSTERS[type] || {};
+  if (M.fire || M.breath) return 'breath';
+  if (MON_CAST.includes(type)) return 'cast';
+  if (M.fly) return 'swoop';
+  if (MON_BOUNCE.includes(type)) return 'bounce';
+  if (MON_POUNCE.includes(type)) return 'pounce';
+  if (MON_STOMP.includes(type)) return 'stomp';
+  return 'swing';
+}
+const CAST_COL = { witch: 0xa7f070, archwitch: 0xa7f070, lich: 0x73eff7, eye: 0xb13e53, mandrake: 0xa7f070, dryad: 0x38b764, seraph: 0xffcd75, guardianorb: 0x73eff7, sphinx: 0xffcd75, pharaoh: 0xffcd75 };
+// 動いている間は待機の動きを止める
+function busyFor(o, ms) { o.busy = (o.busy || 0) + 1; const done = () => { o.busy = Math.max(0, o.busy - 1); }; if (bt.skipping || ms <= 0) done(); else bt.sc.time.delayedCall(D(ms), done); }
+function img(key, x, y, depth = 47) { return bt.sc.add.image(Math.round(x), Math.round(y), key).setDepth(depth); }
+// 当たりの火花：ぱっと大きくなって消える
+function hitSpark(x, y, big) {
+  fx(() => {
+    const s = img('hitspk', x + (Math.random() - 0.5) * 4, y + (Math.random() - 0.5) * 3, 52).setScale(big ? 0.9 : 0.6).setAngle(Math.random() < 0.5 ? 0 : 45);
+    bt.sc.tweens.add({ targets: s, scale: big ? 1.7 : 1.2, alpha: 0, duration: D(200), ease: 'Quad.easeOut', onComplete: () => s.destroy() });
+  });
+}
+// ひっかき・斬りの線
+function slashFx(t, key = 'slash', flip = false) {
+  fx(() => {
+    const s = img(key, t.spr.x, t.spr.y - 8, 53).setFlipX(flip).setAlpha(0.95).setScale(0.6);
+    bt.sc.tweens.add({ targets: s, scale: 1.15, duration: D(90), ease: 'Quad.easeOut' });
+    bt.sc.tweens.add({ targets: s, alpha: 0, delay: D(110), duration: D(140), onComplete: () => s.destroy() });
+  });
+}
+// 足もとの土ぼこり（左右に広がる）
+function dust(x, y, n = 2, spread = 8) {
+  fx(() => {
+    for (let i = 0; i < n * 2; i++) {
+      const side = i % 2 ? 1 : -1, p = img('dustp', x + side * 2, y - 1, 49).setAlpha(0.85).setScale(0.7);
+      bt.sc.tweens.add({ targets: p, x: x + side * (spread * (0.5 + Math.random() * 0.6)), y: y - 2 - Math.random() * 3, alpha: 0, scale: 0.3, duration: D(320 + Math.random() * 120), ease: 'Quad.easeOut', onComplete: () => p.destroy() });
+    }
+  });
+}
+// 跳ねる：x へ移動しながら、h だけ上がって下りる
+function hopTo(o, x, y, h, ms, ease = 'Linear') {
+  return Promise.all([tw(o, { x }, ms, ease), (async () => { await tw(o, { y: y - h }, ms / 2, 'Quad.easeOut'); await tw(o, { y }, ms / 2, 'Quad.easeIn'); })()]);
+}
+// 勝ち誇る：ぴょんと跳ねて音符
+function cheer(o, isTrap) {
+  fx(() => {
+    const s = o.spr, y0 = isTrap ? o.by : (o.by != null ? o.by : s.y);
+    busyFor(o, 420);
+    bt.sc.tweens.add({ targets: s, y: y0 - (isTrap ? 2 : 4), duration: D(110), yoyo: true, repeat: isTrap ? 0 : 1, ease: 'Quad.easeOut', onComplete: () => { s.y = y0; } });
+    if (isTrap) puff(o.x, s.y - 6, 'sparkle', 4); else bubble(o, 'b_note');
+  });
+}
+// 罠が動く前の「カチッ」：ちょっと震えて光る
+async function trapTell(tr) {
+  if (bt.skipping) return;
+  sfx('detect');
+  const x0 = tr.spr.x;
+  fx(() => { const g = img('spark', tr.x, (tr.ceil ? tr.spr.getBottomCenter().y : tr.spr.getTopCenter().y) - 1, 54); bt.sc.tweens.add({ targets: g, scale: 1.8, alpha: 0, duration: D(200), onComplete: () => g.destroy() }); });
+  await tw(tr.spr, { x: x0 + 1 }, 35); await tw(tr.spr, { x: x0 - 1 }, 35); await tw(tr.spr, { x: x0 }, 35);
+}
+// 部屋に入ったとき：その部屋の罠が順にきらっと光る
+function roomWake(r) {
+  if (bt.skipping) return;
+  Object.values(bt.traps).filter(t => t.r === r && !t.off).sort((a, b) => (a.x - b.x) * bt.dir).forEach((t, k) => {
+    bt.sc.time.delayedCall(D(120 + k * 110), () => {
+      if (!bt || !bt.sc) return;
+      const g = img('sparkle', t.x + 3, (t.ceil ? t.spr.getBottomCenter().y : t.spr.getTopCenter().y) - 1, 54).setScale(0.3);
+      bt.sc.tweens.add({ targets: g, scale: 1, angle: 90, duration: D(160), yoyo: true, onComplete: () => g.destroy() });
+    });
+  });
+}
+// 登場：種族ごとの名乗り
+function monIntro(m) {
+  fx(() => {
+    const s = m.spr, sc = bt.sc, x0 = m.bx, y0 = m.by, h = s.height;
+    busyFor(m, 520);
+    const back = () => { s.setScale(1); s.x = x0; s.y = y0; s.angle = 0; };
+    if (m.style === 'bounce') {
+      sc.tweens.chain({ targets: s, tweens: [
+        { scaleX: 1.25, scaleY: 0.75, duration: D(70) }, { scaleX: 0.9, scaleY: 1.15, y: y0 - 7, duration: D(120), ease: 'Quad.easeOut' }, { scaleX: 1, scaleY: 1, y: y0, duration: D(110), ease: 'Quad.easeIn' },
+        { scaleX: 1.2, scaleY: 0.8, duration: D(60) }, { scaleX: 1, scaleY: 1, y: y0 - 3, duration: D(70) }, { y: y0, duration: D(70) }], onComplete: back });
+    } else if (m.style === 'stomp') {
+      sc.tweens.chain({ targets: s, tweens: [{ scaleY: 1.12, y: y0 - 3, duration: D(170), ease: 'Quad.easeOut' }, { scaleY: 0.92, y: y0, duration: D(80), ease: 'Quad.easeIn' }, { scaleY: 1, duration: D(120) }], onComplete: back });
+      sc.time.delayedCall(D(250), () => { if (!bt || !bt.sc) return; dust(x0, y0, 3, 12); shake(0.006); });
+    } else if (m.style === 'swoop') {
+      sc.tweens.chain({ targets: s, tweens: [{ y: y0 - 8, duration: D(150), ease: 'Quad.easeOut' }, { y: y0 + 1, duration: D(130), ease: 'Quad.easeIn' }, { y: y0, duration: D(90) }], onComplete: back });
+    } else if (m.style === 'cast' || m.style === 'breath') {
+      const col = m.style === 'breath' ? 0xef7d57 : (CAST_COL[m.type] || 0xc47ae0);
+      for (let i = 0; i < 5; i++) sc.time.delayedCall(D(i * 70), () => { if (!bt || !bt.sc) return; const p = img(m.style === 'breath' ? 'ember' : 'spark', x0 + (Math.random() - 0.5) * 12, y0 - 2, 48).setTint(col); sc.tweens.add({ targets: p, y: y0 - h - 4, alpha: 0, duration: D(420), onComplete: () => p.destroy() }); });
+      sc.tweens.add({ targets: s, y: y0 - 2, duration: D(160), yoyo: true, ease: 'Sine.easeInOut', onComplete: back });
+    } else if (m.style === 'pounce') {
+      sc.tweens.chain({ targets: s, tweens: [{ scaleX: 1.15, scaleY: 0.82, x: x0 + bt.dir * 2, duration: D(140) }, { scaleX: 1, scaleY: 1, x: x0, duration: D(70) }, { y: y0 - 4, duration: D(80), yoyo: true, ease: 'Quad.easeOut' }], onComplete: back });
+    } else {
+      sc.tweens.chain({ targets: s, tweens: [{ x: x0 - bt.dir * 3, y: y0 - 3, duration: D(110), ease: 'Quad.easeOut' }, { y: y0, duration: D(90), ease: 'Quad.easeIn' }, { x: x0, duration: D(160) }], onComplete: back });
+    }
+  });
+}
+// 攻撃：種族ごとの動き。当たりの瞬間に applySnap(e)
+async function monAttack(m, e) {
+  const s = m.spr, x0 = m.bx, y0 = m.by, d = bt.dir;
+  const targets = e.hits.map(h => bt.actors[h]).filter(Boolean), t = targets[0];
+  const tx = t ? t.spr.x : x0 - d * 16, ty = t ? t.spr.y : y0;
+  m.busy = (m.busy || 0) + 1;
+  try {
+    if (e.surprise) { bubble(m, 'b_ex'); await wait(250); }
+    const st = e.breath ? 'breath' : m.style;
+    if (st === 'breath') {
+      await tw(s, { x: x0 + d * 3, scaleY: 1.12, scaleX: 0.92 }, 120, 'Quad.easeOut');
+      await tw(s, { x: x0 - d * 2, scaleY: 0.95, scaleX: 1.08 }, 70, 'Quad.easeIn');
+      fx(() => { for (let i = 0; i < 6; i++) { const p = img('ember', x0 - d * 6, y0 - s.height * 0.6, 48); bt.sc.tweens.add({ targets: p, x: tx + (Math.random() - 0.5) * 10, y: ty - 4 - Math.random() * 8, alpha: 0.2, duration: D(160 + i * 25), onComplete: () => p.destroy() }); } });
+      const flames = targets.map(a => bt.sc.add.image(a.spr.x, a.spr.y + 1, 'flame').setOrigin(0.5, 1).setDepth(42));
+      await wait(140);
+      applySnap(e);
+      await wait(200);
+      flames.forEach(f => f.destroy());
+      await tw(s, { x: x0, scaleX: 1, scaleY: 1 }, 120);
+    } else if (st === 'bounce') {
+      await tw(s, { scaleX: 1.3, scaleY: 0.7 }, 80);
+      await Promise.all([hopTo(s, tx + d * 9, y0, 10, 200), tw(s, { scaleX: 0.85, scaleY: 1.2 }, 100)]);
+      s.setScale(1.3, 0.7);
+      dust(s.x, y0, 2, 7);
+      targets.forEach(a => hitSpark(a.spr.x, a.spr.y - 6, true));
+      applySnap(e);
+      shake(0.004);
+      await tw(s, { scaleX: 1, scaleY: 1 }, 80);
+      await hopTo(s, x0, y0, 6, 200);
+    } else if (st === 'pounce') {
+      await tw(s, { scaleX: 1.15, scaleY: 0.8, x: x0 + d * 2 }, 90);
+      s.setScale(1.05, 0.95);
+      await hopTo(s, tx + d * 8, y0, 6, 150, 'Quad.easeIn');
+      s.setScale(1);
+      targets.forEach(a => slashFx(a, 'claw', d > 0));
+      applySnap(e);
+      await wait(90);
+      await hopTo(s, x0, y0, 4, 180, 'Quad.easeOut');
+    } else if (st === 'swoop') {
+      await tw(s, { y: y0 - 9, x: x0 + d * 3 }, 130, 'Quad.easeOut');
+      await tw(s, { x: tx + d * 6, y: ty - 6 }, 120, 'Quad.easeIn');
+      targets.forEach(a => slashFx(a, 'slash', d < 0));
+      applySnap(e);
+      await tw(s, { x: (x0 + tx) / 2, y: y0 - 10 }, 130, 'Quad.easeOut');
+      await tw(s, { x: x0, y: y0 }, 130, 'Quad.easeIn');
+    } else if (st === 'stomp') {
+      await tw(s, { scaleY: 1.16, scaleX: 0.92, y: y0 - 5, x: x0 - d * 3 }, 180, 'Quad.easeOut');
+      await tw(s, { scaleY: 0.86, scaleX: 1.12, y: y0, x: x0 - d * 6 }, 80, 'Quad.easeIn');
+      dust(s.x, y0, 3, 14);
+      targets.forEach(a => { dust(a.spr.x, a.spr.y, 1, 6); hitSpark(a.spr.x, a.spr.y - 6, true); });
+      applySnap(e);
+      shake(0.012);
+      await tw(s, { scaleY: 1, scaleX: 1 }, 120, 'Back.easeOut');
+      await tw(s, { x: x0 }, 140);
+    } else if (st === 'cast') {
+      const col = CAST_COL[m.type] || 0xc47ae0;
+      fx(() => { for (let i = 0; i < 4; i++) { const ang = i * 1.57, p = img('spark', x0 + Math.cos(ang) * 9, y0 - s.height / 2 + Math.sin(ang) * 7, 48).setTint(col); bt.sc.tweens.add({ targets: p, x: x0, y: y0 - s.height / 2, alpha: 0.3, duration: D(170), onComplete: () => p.destroy() }); } });
+      await tw(s, { y: y0 - 3, scaleY: 1.08 }, 170, 'Quad.easeOut');
+      await Promise.all(targets.map(async (a, k) => {
+        await wait(k * 50);
+        if (bt.skipping) return;
+        const o = img('orb', x0 - d * 6, y0 - s.height * 0.6, 48).setTint(col);
+        await tw(o, { x: a.spr.x, y: a.spr.y - 8 }, 140, 'Quad.easeIn');
+        o.destroy();
+        hitSpark(a.spr.x, a.spr.y - 8, false);
+      }));
+      applySnap(e);
+      await tw(s, { y: y0, scaleY: 1 }, 140);
+    } else {
+      await tw(s, { x: x0 + d * 3, scaleX: 0.92 }, 90, 'Quad.easeOut');
+      await tw(s, { x: tx + d * 9, scaleX: 1.1 }, 90, 'Quad.easeIn');
+      s.scaleX = 1;
+      targets.forEach(a => slashFx(a, 'slash', d < 0));
+      applySnap(e);
+      await tw(s, { x: x0 }, 150);
+    }
+    if (e.surprise) shake(0.02);
+  } finally {
+    s.setScale(1); s.angle = 0; s.x = x0; s.y = y0;
+    m.busy = Math.max(0, m.busy - 1);
+  }
+  if (targets.some(a => a.dead)) cheer(m, false);
+}
+// 待機の動き（戦闘中だけ・動きを減らす設定では止める）
+function idleLife(time) {
+  if (bt.skipping || reduced()) return;
+  for (const m of bt.monList) {
+    if (m.dead || !m.spr.visible || m.busy) continue;
+    const s = m.spr, h = s.height, w = s.width, ph = m.ph, st = m.style;
+    let dy = 0, sx = 1, sy = 1;
+    if (st === 'swoop' || (E.MONSTERS[m.type] || {}).fly) dy = Math.round(Math.sin(time / 320 + ph) * 1.6);
+    else if (st === 'bounce') {
+      const p = ((time + ph * 300) % 1500) / 1500;
+      if (p < 0.08) { sx = 1 + 2 / w; sy = 1 - 2 / h; } else if (p < 0.28) dy = -Math.round(Math.sin((p - 0.08) / 0.2 * Math.PI) * 3); else if (p < 0.33) { sx = 1 + 2 / w; sy = 1 - 1 / h; }
+    } else if (st === 'stomp') { if (Math.sin(time / 700 + ph) > 0.4) sy = 1 + 1 / h; }
+    else if (st === 'cast') dy = Math.round(Math.sin(time / 450 + ph) * 1);
+    else if (Math.sin(time / (m.engaged ? 260 : 520) + ph) > 0.55) sy = 1 + 1 / h;
+    s.y = m.by + dy; s.setScale(sx, sy);
+    if (m.engaged && m.hp / m.maxhp <= 0.3 && !m.sweat) { m.sweat = true; bubble(m, 'b_sweat'); }
+  }
+  for (const id in bt.traps) {
+    const t = bt.traps[id], s = t.spr;
+    if (t.busy || t.off || !s.visible) continue;
+    if (t.vis === 'blade') s.angle = Math.sin(time / 520 + t.ph) * 7;
+    else if (t.vis === 'saw' && !NO_SPIN.includes(t.type)) s.angle = (time / 5 + t.ph * 60) % 360;
+    if (time < t.next) continue;
+    t.next = time + 1600 + Math.random() * 2600;
+    if (!t.next0) { t.next0 = true; continue; }
+    const top = t.ceil ? s.getBottomCenter().y : s.getTopCenter().y;
+    const rise = (key, n, col, dyy = -10) => { for (let i = 0; i < n; i++) { const p = img(key, t.x + (Math.random() - 0.5) * 8, top + 1, 15).setAlpha(0.8); if (col) p.setTint(col); bt.sc.tweens.add({ targets: p, y: top + dyy - Math.random() * 4, alpha: 0, duration: 700 + i * 120, delay: i * 140, onComplete: () => p.destroy() }); } };
+    if (t.vis === 'fire') rise('ember', 3);
+    else if (t.vis === 'poison' || t.vis === 'glue' || t.vis === 'acid') rise('spark', 2, 0x38b764, t.ceil ? 10 : -8);
+    else if (t.vis === 'ice') rise('spark', 2, 0x73eff7, -6);
+    else if (t.vis === 'rock') { const p = img('dustp', t.x + (Math.random() - 0.5) * 6, top, 15).setScale(0.5).setAlpha(0.8); bt.sc.tweens.add({ targets: p, y: top + 14, alpha: 0, duration: 700, ease: 'Quad.easeIn', onComplete: () => p.destroy() }); }
+    else if (t.vis === 'bolt') { const p = img('spark', t.x + (Math.random() - 0.5) * 4, top + 2, 15).setTint(0xfff09a); bt.sc.tweens.add({ targets: p, alpha: 0, scale: 1.6, duration: 160, yoyo: true, repeat: 1, onComplete: () => p.destroy() }); }
+    else if (t.vis === 'curse' || t.vis === 'mirror') rise('spark', 1, 0xc47ae0, -8);
+    else if (t.vis === 'flower') rise('sparkle', 1, null, -8);
+    else if (t.vis !== 'blade' && t.vis !== 'saw' && t.vis !== 'pit') { const g = img('spark', t.x + (Math.random() - 0.5) * 6, top + 2, 15); bt.sc.tweens.add({ targets: g, scale: 1.5, alpha: 0, duration: 260, onComplete: () => g.destroy() }); }
+  }
+}
 
 // ---- 登場人物 ----
 const alive = () => (bt.order ? bt.order.map(i => bt.actors[i]) : bt.actors).filter(a => a && !a.dead);
@@ -5200,7 +5432,10 @@ function applySnap(e) {
       flash(a);
       sfx('hit');
       popNum(a.spr.x, a.spr.y - 17, String(-d), '4');
-      fx(() => sc.tweens.add({ targets: a.spr, x: a.spr.x - bt.dir * 2, duration: D(50), yoyo: true }));
+      const heavy = -d >= a.maxhp * 0.25;
+      hitSpark(a.spr.x, a.spr.y - 7, heavy);
+      fx(() => sc.tweens.add({ targets: a.spr, x: a.spr.x - bt.dir * (heavy ? 3 : 2), duration: D(heavy ? 70 : 50), yoyo: true }));
+      if (heavy && !a.climb) fx(() => sc.tweens.add({ targets: a.spr, y: a.spr.y - 2, duration: D(70), yoyo: true, ease: 'Quad.easeOut' }));
       if (-d >= 20) shake(0.005);
       if (hp <= 0) killActor(a);
     } else {
@@ -5222,7 +5457,8 @@ function applySnap(e) {
       flash(m);
       sfx('monhit');
       popNum(m.spr.x, m.spr.y - m.spr.height - 1, String(-d), 'c');
-      fx(() => sc.tweens.add({ targets: m.spr, x: m.spr.x + bt.dir * 2, duration: D(50), yoyo: true }));
+      hitSpark(m.spr.x, m.spr.y - m.spr.height / 2, -d >= m.maxhp * 0.25);
+      if (!m.busy) fx(() => { busyFor(m, 140); m.spr.setScale(1.15, 0.85); sc.tweens.add({ targets: m.spr, x: m.bx + bt.dir * 2, duration: D(60), yoyo: true, onComplete: () => { m.spr.x = m.bx; } }); sc.tweens.add({ targets: m.spr, scaleX: 1, scaleY: 1, duration: D(130), ease: 'Back.easeOut' }); });
     }
   }
   const al = alive();
@@ -5235,6 +5471,7 @@ function killActor(a) {
   const sc = bt.sc;
   const done = () => {
     a.spr.setTexture('tomb').setFlipX(false);
+    fx(() => { const y0 = a.spr.y; a.spr.y = y0 - 7; sc.tweens.add({ targets: a.spr, y: y0, duration: D(300), ease: 'Bounce.easeOut' }); bt.sc.time.delayedCall(D(120), () => { if (bt && bt.sc) dust(a.spr.x, y0, 1, 6); }); });
     fx(() => {
       const s = sc.add.image(a.spr.x, a.spr.y - 12, 'soul').setDepth(45).setAlpha(0.9);
       sc.tweens.add({ targets: s, y: s.y - 22, alpha: 0, duration: D(900), ease: 'Sine.easeOut', onComplete: () => s.destroy() });
@@ -5280,11 +5517,12 @@ async function act(e, i) {
       else await descend(ladderX(r - 1), floorY(r), dirOf(r));
       bt.room = r;
       { const t = document.querySelector('.bt-title small'); if (t) t.textContent = (EN ? `Room ${r + 1}/${G.rooms.length}` : `部屋 ${r + 1}/${G.rooms.length}`); }
+      roomWake(r);
       await lineUp(startX(r) + dirOf(r) * 26);
       break;
     }
     case 'trait': {
-      if (bt.curMon) { bubble(bt.curMon, 'b_ex'); fx(() => bt.sc.tweens.add({ targets: bt.curMon.spr, y: bt.curMon.spr.y - 3, duration: D(100), yoyo: true })); }
+      if (bt.curMon) { bubble(bt.curMon, 'b_ex'); busyFor(bt.curMon, 220); fx(() => bt.sc.tweens.add({ targets: bt.curMon.spr, y: bt.curMon.spr.y - 3, duration: D(100), yoyo: true })); }
       sfx('monster');
       applySnap(e);
       await wait(650);
@@ -5313,7 +5551,7 @@ async function act(e, i) {
       bubble(thief, 'b_ex');
       sfx('detect');
       await wait(380);
-      tr.spr.setAlpha(0.45);
+      tr.spr.setAlpha(0.45); tr.off = true; tr.spr.angle = 0;
       fx(() => {
         const x = sc.add.image(tr.x, tr.spr.y - 10, 'xmark').setDepth(40);
         sc.tweens.add({ targets: x, alpha: 0, delay: D(600), duration: D(200), onComplete: () => x.destroy() });
@@ -5323,8 +5561,10 @@ async function act(e, i) {
     }
     case 'trap': {
       const tr = bt.traps[e.trapId];
-      tr.spr.setAlpha(1);
+      tr.spr.setAlpha(1); tr.off = false;
       await advanceTo(tr.x + bt.dir * 2);
+      tr.busy = (tr.busy || 0) + 1; tr.spr.angle = 0; tr.spr.y = tr.by;
+      await trapTell(tr);
       if (tr.vis !== 'arrow') sfx(TRAP_SFX[tr.vis]);
       const targets = e.hits.map(h => bt.actors[h]);
       // ch74: 専用の「発動中の絵」がある罠は、発動している間その絵にする（とげ・呪いは下でそれぞれ切りかえる）
@@ -5448,6 +5688,9 @@ async function act(e, i) {
         flames.forEach(f => f.destroy());
       }
       if (glowOn) tr.spr.setTexture(tr.tex);
+      tr.spr.angle = 0; tr.spr.y = tr.by;
+      tr.busy = Math.max(0, tr.busy - 1);
+      if (targets.some(a => a && a.dead)) { cheer(tr, true); await wait(200); }
       await wait(150);
       break;
     }
@@ -5458,29 +5701,13 @@ async function act(e, i) {
       await advanceTo(m.spr.x - bt.dir * 18);
       bubble(m, 'b_ex');
       sfx('monster');
-      fx(() => sc.tweens.add({ targets: m.spr, y: m.spr.y - 4, duration: D(110), yoyo: true, ease: 'Quad.easeOut' }));
-      await wait(520);
+      monIntro(m);
+      await wait(560);
       break;
     }
     case 'matk': {
-      const m = bt.curMon, ox = m.spr.x;
-      if (E.MONSTERS[m.type].fire || e.breath) {
-        await tw(m.spr, { x: ox - bt.dir * 3 }, 90);
-        const targets = e.hits.map(h => bt.actors[h]);
-        const flames = targets.map(t => sc.add.image(t.spr.x, t.spr.y + 1, 'flame').setOrigin(0.5, 1).setDepth(42));
-        await wait(140);
-        applySnap(e);
-        await wait(200);
-        flames.forEach(f => f.destroy());
-        await tw(m.spr, { x: ox }, 120);
-      } else {
-        if (e.surprise) { bubble(m, 'b_ex'); await wait(250); }
-        await tw(m.spr, { x: ox - bt.dir * 8 }, 90, 'Quad.easeOut');
-        applySnap(e);
-        if (e.surprise) shake(0.02);
-        await tw(m.spr, { x: ox }, 150);
-      }
-      await wait(240);
+      await monAttack(bt.curMon, e);
+      await wait(200);
       break;
     }
     case 'patk': {
@@ -5509,9 +5736,17 @@ async function act(e, i) {
     case 'mdown': {
       const m = bt.curMon;
       sfx('mdown');
+      m.busy = (m.busy || 0) + 1;
       await hitstop(140);
-      fx(() => sc.tweens.add({ targets: m.spr, alpha: 0.2, duration: D(60), yoyo: true, repeat: 3 }));
+      fx(() => {
+        m.spr.setScale(1.2, 0.8);
+        sc.tweens.add({ targets: m.spr, scaleX: 1, scaleY: 1, duration: D(120), ease: 'Back.easeOut' });
+        sc.tweens.add({ targets: m.spr, angle: bt.dir * 80, y: m.by + 1, delay: D(200), duration: D(220), ease: 'Quad.easeIn' });
+        sc.tweens.add({ targets: m.spr, alpha: 0.25, delay: D(260), duration: D(60), yoyo: true, repeat: 2 });
+        for (let i = 0; i < 3; i++) { const st = img('star3', m.bx, m.by - m.spr.height - 2, 55); sc.tweens.add({ targets: st, x: m.bx + Math.cos(i * 2.1) * 8, y: m.by - m.spr.height - 4 + Math.sin(i * 2.1) * 3, duration: D(240), yoyo: true, repeat: 1, onComplete: () => st.destroy() }); }
+      });
       await wait(480);
+      dust(m.bx, m.by, 2, 10);
       puff(m.spr.x, m.spr.y - 7, 'poof', 6);
       m.spr.setVisible(false);
       m.dead = true;
@@ -5609,7 +5844,7 @@ async function act(e, i) {
       sfx('heal');
       puff(m.spr.x, m.spr.y - 8, 'sparkle', 5);
       m.hp = e.mon.hp;
-      fx(() => sc.tweens.add({ targets: m.spr, y: m.spr.y - 3, duration: D(120), yoyo: true }));
+      busyFor(m, 260); fx(() => sc.tweens.add({ targets: m.spr, y: m.spr.y - 3, duration: D(120), yoyo: true }));
       await wait(500);
       break;
     }
@@ -8320,7 +8555,7 @@ function dungeonScene() {
             else spr = sc.add.image(x, ceilY(r) + (V.dy || 0), tex).setOrigin(0.5, 0);
           } else spr = sc.add.image(x, floorY(r) + V.dy, tex).setOrigin(0.5, V.oy);
           spr.setDepth(12);
-          bt.traps[id] = { spr, x, type: it.type, vis: V.name, tex, on, shot };
+          bt.traps[id] = { spr, x, type: it.type, vis: V.name, tex, on, shot, r, ceil: !!V.ceil, by: spr.y, ph: Math.random() * 6.28, next: 0 };
           const hang = !!V.ceil;
           label(x, hang ? Math.round(spr.getBottomCenter().y) + 8 : Math.round(spr.getTopCenter().y) - 1, it.lv);
         }
@@ -8334,7 +8569,7 @@ function dungeonScene() {
         const it = E.getItem(G, room.mon), st = E.itemStats(it);
         const y = floorY(r) + (E.MONSTERS[it.type].fly ? -3 : 0), mk = monTex(it.type);
         const spr = sc.add.image(x, y, mk + '0').setOrigin(0.5, 1).setDepth(20).setFlipX(dirOf(r) > 0);
-        const m = { spr, key: mk, type: it.type, isMon: true, hp: st.hp, maxhp: st.hp, flashUntil: 0 };
+        const m = { spr, key: mk, type: it.type, isMon: true, hp: st.hp, maxhp: st.hp, flashUntil: 0, r, bx: x, by: y, ph: Math.random() * 6.28, style: monStyle(it.type) };
         bt.mons[it.id] = m;
         bt.monList.push(m);
         label(x, y - spr.height - 1, it.lv);
@@ -8396,6 +8631,7 @@ function dungeonScene() {
         const fz = !a.isMon && !!(a.st && a.st.includes('凍')), tint = hit && !white ? 'hit' : fz ? 'fz' : '';
         if (tint !== (a.tintK || '')) { a.tintK = tint; if (tint === 'hit') a.spr.setTint(0xffb0a8); else if (tint === 'fz') a.spr.setTint(0x9fd8ff); else a.spr.clearTint(); }
       }
+      if (bt.mode === 'battle') idleLife(time);
       const g = bt.bars;
       g.clear();
       if (bt.mode === 'battle') {

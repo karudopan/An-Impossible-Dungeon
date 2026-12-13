@@ -2482,8 +2482,12 @@ const Engine = (() => {
     const st = monStats(it.type, it.lv), T = traitMix(it);
     return { hp: Math.max(1, Math.round(st.hp * (1 + (T.hp || 0)))), atk: Math.max(1, Math.round(st.atk * (1 + (T.atk || 0)))) };
   }
+  // ch111: 1体ずつの個体番号。引き継いでも同じ番号のまま（節目から始めるときに、同じ子を二重に連れて来ないため）。乱数の流れは変えない
+  const newUid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  // 節目のダンジョン s にもういる子か（個体番号、古いデータは番号と種類で見分ける）
+  const heirInState = (s, h) => s.items.some(it => (h.uid && it.uid ? it.uid === h.uid : it.id === h.id && it.kind === h.kind && it.type === h.type));
   function addItem(s, kind, type, rng) {
-    const it = { id: s.nextId++, kind, type, lv: 1, exp: 0 };
+    const it = { id: s.nextId++, kind, type, lv: 1, exp: 0, uid: newUid() };
     if (kind === 'mon') it.trait = rollTrait(type, rng);
     s.items.push(it);
     return it;
@@ -2554,6 +2558,7 @@ const Engine = (() => {
       if (h.trait && TRAITS[h.trait]) it.trait = h.trait;
       if (hb) it.book = hb;
       it.heir = true;
+      if (h.uid) it.uid = h.uid;
       it.lv = it.lv0 = 1 + ((s.meta || {}).heirLv || 0);
       // ch108: まだ行けない土地の子も、引き継いだらすぐ使える（前はその土地が開くまで眠っていた）
     }
@@ -3634,7 +3639,7 @@ const Engine = (() => {
     TRAPS, MONSTERS, CLASSES, PARTY_TRAITS, PLACES, SPECIALS: ROOMS,
     bagCap, sameOf, canTake, acquire, MERCHANT_KINDS, stoneCap, stonesOf, useStone, addStones, STONE_DROP, trapDmg, monStats, itemStats, monDef, TRAITS, rollTrait, traitOf, INNATE, TRAP_TAL, MON_TAL, BOOK_CLS, BOOKS, BOOK_DROP, makeForecast, LEGENDS, LEGEND_RATE, LEGEND_FROM, LEGEND_LV, LEGEND_NAMES, legendTitle, LEGEND_DP, bookDef, bookName, talOf, trapDefOf, trapDmgIt, traitMix, bookFits, booksOf, bookCount, addBook, useBook, removeBook, dropBook, autoBooks, expNeed, upgradeCost, itemRank, RANK_GROW, raidReward, bossReward,
     newGame, makeDailyParty, canWiden, widen, SLOT_UP_MAX, raidSpec, raidGoldOf, place, unplace, trapLayout, ADV_ORDER, classPool, explore, upgrade, battle, settle, analyze,
-    nextSpecial, expand, roomRange, moveRoom, roomFixed, ROOM_EVERY, roomTurn, nextRoomDay, BOONS, drawBoons, applyBoon, boonGold, SECRET_RATE, startNextCycle, getItem, roomOf, inventory, makeAdv, gainExp, wakeHeirs, nextMap, openMap, placeOf,
+    nextSpecial, expand, roomRange, moveRoom, roomFixed, ROOM_EVERY, roomTurn, nextRoomDay, BOONS, drawBoons, applyBoon, boonGold, SECRET_RATE, startNextCycle, getItem, roomOf, inventory, makeAdv, gainExp, wakeHeirs, heirInState, nextMap, openMap, placeOf,
     rollStart, START_POOL1, START_POOL2, addHeirs,
     milestone, TIRE, tireMul, isBossCycle, bossDay, cycDay, daysToBoss, ARMY_TITLE, STACK, STACKABLE, AURA_NAME, auraOf, stackCap, SPELLS, SPELL_CAP, spellPrice, spellsOf, spellCount, addSpell, useSpell, randSpell, seeded, SPECIES_SKIN, ROOMS, roomType, drawCards, simulate, guessParty, autoPlace, sellValue, sell, isOpen, makeShop, buy, SHOP_SPECIALS, exploreRoll, exploreTake, META, metaLv, totalDays, dpointOf, STORY_CYCLE,
   };
@@ -7954,7 +7959,7 @@ const heirKey = kind => (kind === 'trap' ? 'heirTrap' : 'heirMon');
 function heirAutoPick(m, kind) {
   m.heir = (m.heir || []).filter(h => h.kind !== kind);
   let left = heirMax(kind);
-  for (const it of G.items.filter(x => x.kind === kind).sort(heirOrder)) { const c = itemDef(it).rank; if (c <= left) { left -= c; m.heir.push({ id: it.id, kind: it.kind, type: it.type, trait: it.trait || null, book: it.book || null }); } }
+  for (const it of G.items.filter(x => x.kind === kind).sort(heirOrder)) { const c = itemDef(it).rank; if (c <= left) { left -= c; m.heir.push({ id: it.id, uid: it.uid || null, kind: it.kind, type: it.type, trait: it.trait || null, book: it.book || null }); } }
 }
 // ch87: ゲームオーバーのとき、前回引き継いだ子（it.heir）を、枠に入るだけ自動で選んでおく（1回だけ。いつでも解除できる）
 function heirPrevPick() {
@@ -7965,7 +7970,7 @@ function heirPrevPick() {
     let left = heirMax(kind) - heirUsed(m, kind);
     for (const it of G.items.filter(x => x.kind === kind && x.heir && !m.heir.some(h => h.id === x.id)).sort(heirOrder)) {
       const c = itemDef(it).rank;
-      if (c <= left) { left -= c; m.heir.push({ id: it.id, kind: it.kind, type: it.type, trait: it.trait || null, book: it.book || null }); }
+      if (c <= left) { left -= c; m.heir.push({ id: it.id, uid: it.uid || null, kind: it.kind, type: it.type, trait: it.trait || null, book: it.book || null }); }
     }
   }
   saveMeta(m); save();
@@ -9907,9 +9912,10 @@ function restartFrom(lv) {
   if (!c) { restart(); return; }
   const m = loadMeta();
   if (TUT.on) { TUT.on = false; clearInterval(TUT.timer); $('#tut-root').innerHTML = ''; }
-  const heirs = m.heir || [];
   const books = Object.assign({}, (G && G.books) || {});
   const s = JSON.parse(JSON.stringify(c));
+  // ch111: 節目のダンジョンにもういる子は連れて来ない（同じ子が二重になり、くり返すと無限に増えていた）
+  const all = m.heir || [], heirs = all.filter(h => !E.heirInState(s, h)), dup = all.length - heirs.length;
   s.items.forEach(it => { delete it.sleep; }); // ch108
   s.meta = Object.assign({}, m.lv); // 強化は今のものを使う
   s.books = books;                   // 才能の書は持ち越し（ch80）
@@ -9923,7 +9929,7 @@ function restartFrom(lv) {
   goHome();
   setTimeout(() => dayBanner((EN ? `Day ${E.totalDays(G)}` : `${E.totalDays(G)}日目`)), 150);
   const nm = lv === 100 ? (EN ? 'the Hero\'s Party' : '勇者パーティー') : lv === 200 ? (EN ? 'the Demon Lord' : '魔王') : (EN ? 'the Awakened Hero\'s Party' : '覚醒勇者パーティー');
-  talk([['happy', EN ? `Welcome back, Master! We're picking up from the dungeon that repelled ${nm} — day ${lv + 1}.` : `おかえりなさい、マスター！ ${nm}を撃退したときのダンジョン、${lv + 1}日目から再開です！`]].concat(heirs.length ? [['normal', EN ? 'Your heirs are waiting in your bag.' : '引き継いだ子たちは手持ちに入っています。']] : []).concat([['normal', EN ? 'D-POINTS at game over count only how far you get from here.' : 'ゲームオーバーのときのD・POINTは、ここから進んだ分だけ手に入ります。']]));
+  talk([['happy', EN ? `Welcome back, Master! We're picking up from the dungeon that repelled ${nm} — day ${lv + 1}.` : `おかえりなさい、マスター！ ${nm}を撃退したときのダンジョン、${lv + 1}日目から再開です！`]].concat(heirs.length ? [['normal', EN ? 'Your heirs are waiting in your bag.' : '引き継いだ子たちは手持ちに入っています。']] : []).concat(dup ? [['normal', EN ? `${dup} of the ones you chose were already in this dungeon, so they stay as they are (no duplicates).` : `選んだうち${dup}体は、このダンジョンにもういるので、そのままです（同じ子は二重になりません）。`]] : []).concat([['normal', EN ? 'D-POINTS at game over count only how far you get from here.' : 'ゲームオーバーのときのD・POINTは、ここから進んだ分だけ手に入ります。']]));
 }
 function finishCycle() {
   E.startNextCycle(G, rng);
@@ -10224,7 +10230,7 @@ document.addEventListener('click', ev => {
       m.heir = m.heir || [];
       const i = m.heir.findIndex(h => h.id === it.id);
       if (i >= 0) m.heir.splice(i, 1);
-      else if (heirUsed(m, it.kind) + itemDef(it).rank <= heirMax(it.kind)) m.heir.push({ id: it.id, kind: it.kind, type: it.type, trait: it.trait || null, book: it.book || null });
+      else if (heirUsed(m, it.kind) + itemDef(it).rank <= heirMax(it.kind)) m.heir.push({ id: it.id, uid: it.uid || null, kind: it.kind, type: it.type, trait: it.trait || null, book: it.book || null });
       saveMeta(m); renderSheet();
       break;
     }
@@ -10259,7 +10265,7 @@ document.addEventListener('click', ev => {
       if (need > 0 && metaAfford(loadMeta(), heirKey(it.kind), need).n < need) break;
       if (need > 0 && !buyMeta(heirKey(it.kind), need)) break;
       const m = loadMeta(); m.heir = m.heir || [];
-      if (!m.heir.some(h => h.id === it.id) && heirUsed(m, it.kind) + itemDef(it).rank <= heirMax(it.kind)) m.heir.push({ id: it.id, kind: it.kind, type: it.type, trait: it.trait || null, book: it.book || null });
+      if (!m.heir.some(h => h.id === it.id) && heirUsed(m, it.kind) + itemDef(it).rank <= heirMax(it.kind)) m.heir.push({ id: it.id, uid: it.uid || null, kind: it.kind, type: it.type, trait: it.trait || null, book: it.book || null });
       if (!flow.metaFx) flow.metaFx = { k: heirKey(it.kind), n: 0, spent: 0, from: m.dp, to: m.dp };
       saveMeta(m); flow.metaFx.pick = it.id; metaRefresh();
       break;
